@@ -1,4 +1,4 @@
-# ep02 — Món càng rẻ, phí sàn cắn càng sâu (bản v2 viết lại 17/12/2026 theo báo cáo chấm độc lập 83/100 — CHỜ SẾP DUYỆT KỊCH BẢN, CHƯA DỰNG)
+# ep02 — Món càng rẻ, phí sàn cắn càng sâu (kịch bản **v2.1 Sếp đã duyệt** 17/12/2026, viết lại theo báo cáo chấm độc lập 83/100 — CHƯA DỰNG, chờ mẫu dựng v3)
 
 Kênh: Kiến thức Ecom (KIẾN THỨC ECOM; handle: TODO(Sếp), bỏ handle cũ — đổi tên 17/12/2026). Giọng VieNeu "Hải Đăng", linh vật cú luật sư mặc định.
 
@@ -20,26 +20,27 @@ Luật chữ cho VieNeu (Sếp 17/12): không mở câu bằng "Gộp"; không d
 | A2 `scripts/v2_A_noi_dau_ty_le.txt` | Nỗi đau (20K vs 200K → combo) | 100 | 194 | 14 | 52,1 | 14 | 4 |
 | **B2 `scripts/v2_B_so_sanh_combo.txt`** | So sánh số liệu trực diện (bán lẻ vs combo) | **100** | **194** | 14 | **52,1** | 15 | 4 |
 
-**Vô địch: B2.** Cùng điểm, cùng độ dài; chọn B2 vì cặp VS mở đầu chính là ý Sếp duyệt (tỷ lệ phí bán lẻ vs combo, cùng một đại lượng), bỏ hẳn nhánh 200 nghìn/7,5% nên ít số hơn, không lặp thẻ 21%/7,5%. A2 giữ lại làm phương án dự phòng.
+| **v2.1 `scripts/v2_1_duyet.txt` (Sếp duyệt)** | B2 sửa theo Sếp | 90 (lint báo ít nhịp giữ chân 2 < 4; Sếp đã duyệt nguyên văn) | **182** | 13 | **49,0** | 15 | 2 |
+
+**Vô địch: B2 → Sếp sửa thành v2.1 và DUYỆT** (hook "Bán lẻ món…", bỏ câu "Thực tế, khoản ba nghìn không đổi…", "khoản cố định" → "phí cố định", câu 11 mới "Ba món chung một đơn, mỗi món chỉ gánh một nghìn."). Cùng điểm, cùng độ dài; chọn B2 vì cặp VS mở đầu chính là ý Sếp duyệt (tỷ lệ phí bán lẻ vs combo, cùng một đại lượng), bỏ hẳn nhánh 200 nghìn/7,5% nên ít số hơn, không lặp thẻ 21%/7,5%. A2 giữ lại làm phương án dự phòng.
 Bản cũ (`A_noi_dau.txt`, `B_dao_nguoc.txt`, `C_so_sanh.txt`) giữ làm lịch sử, không dùng.
 
-Ước lượng thật: bản cũ lint ~47,4 s (theo tốc độ hiện tại) ra video 45,7 s → bản B2 dự kiến ~50–52 s (đo lại sau khi đọc; ngoài 45–55 s thì `build_episode.py` dừng).
+Ước lượng thật: bản cũ lint ~47,4 s (theo tốc độ hiện tại) ra video 45,7 s → bản v2.1 (lint 49,0 s) dự kiến ~47–49 s (đo lại sau khi đọc; ngoài 45–55 s thì `build_episode.py` dừng).
 
-### Kịch bản chọn (B2 — trùng khớp `text` các câu trong `episode.json`)
-1. Cùng món hai mươi nghìn, bán lẻ mất hai mươi mốt phần trăm cho phí.
+### Kịch bản DUYỆT v2.1 (`scripts/v2_1_duyet.txt` — trùng khớp `text` các câu trong `episode.json`)
+1. Bán lẻ món hai mươi nghìn, bạn mất hai mươi mốt phần trăm cho phí.
 2. Bán combo ba món, phí chỉ còn khoảng mười một phần trăm.
 3. Tại sao cùng một biểu phí mà chênh gần gấp đôi?
 4. Lý do nằm ở ba nghìn đồng thu cố định trên mỗi đơn.
 5. Shopee và TikTok Shop cùng thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn.
 6. Đơn hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.
 7. Tức là hai mươi mốt phần trăm giá bán bay mất, chưa tính hoa hồng ngành hàng.
-8. Thực tế, khoản ba nghìn không đổi dù đơn to hay nhỏ.
-9. Combo ba món giá sáu mươi nghìn: sáu phần trăm là ba nghìn sáu.
-10. Cộng ba nghìn cố định, tổng phí sáu nghìn sáu, khoảng mười một phần trăm.
-11. Giá trị đơn lên gấp ba, khoản cố định vẫn ba nghìn.
-12. Vậy thì ba nghìn đó được chia mỏng cho ba món.
-13. Món bạn đang bán giá bao nhiêu?
-14. Bình luận số một nếu dưới năm mươi nghìn, số hai nếu từ năm mươi nghìn trở lên nhé!
+8. Combo ba món giá sáu mươi nghìn: sáu phần trăm là ba nghìn sáu.
+9. Cộng ba nghìn cố định, tổng phí sáu nghìn sáu, khoảng mười một phần trăm.
+10. Giá trị đơn lên gấp ba, phí cố định vẫn ba nghìn.
+11. Ba món chung một đơn, mỗi món chỉ gánh một nghìn.
+12. Món bạn đang bán giá bao nhiêu?
+13. Bình luận số một nếu dưới năm mươi nghìn, số hai nếu từ năm mươi nghìn trở lên nhé!
 
 ## Bảng nguồn (truy cập 2026-12-17)
 | Khoản phí | Nguồn | Ghi chú |
@@ -57,14 +58,14 @@ Bản cũ (`A_noi_dau.txt`, `B_dao_nguoc.txt`, `C_so_sanh.txt`) giữ làm lịc
 | Bán lẻ 1 món 20.000đ (1 đơn) | 20.000 × 6% = 1.200đ | 3.000đ | **4.200đ** | 4.200 / 20.000 = **21%** |
 | Combo 3 món × 20.000đ = 60.000đ (1 đơn) | 60.000 × 6% = 3.600đ | 3.000đ | **6.600đ** | 6.600 / 60.000 = **11%** (đúng 11%, lời đọc nói "khoảng" vì 6% là làm tròn cách Shopee tính) |
 
-- Chênh tỷ lệ: 21 / 11 = 1,909… → "gần gấp đôi", thẻ "x1,9".
+- Chênh tỷ lệ: 21 / 11 = 1,909… → lời đọc "gần gấp đôi"; thẻ ghi chữ "GẦN GẤP ĐÔI" + 2 ô 21% / 11% (không dùng số "x1,9" để thẻ khớp lời đọc).
 - Giá trị đơn: 60.000 / 20.000 = **gấp ba**; phí cố định vẫn 3.000đ.
-- Phí cố định chia cho mỗi món trong combo: 3.000 / 3 = **1.000đ** (bán lẻ: 1 món gánh trọn 3.000đ).
+- Phí cố định chia cho mỗi món trong combo: **3.000 / 3 = 1.000đ** (câu 11 "mỗi món chỉ gánh một nghìn"; bán lẻ: 1 món gánh trọn 3.000đ).
 - Ý đúng: combo kéo giá trị mỗi đơn lên nên khoản 3.000đ cố định bị chia mỏng. **Không** suy ra "tiết kiệm X đồng mỗi khách".
 
 ### Danh sách số hợp lệ của tập (chỉ được xuất hiện các số này trên thẻ/lời đọc/caption)
-20.000đ (20K, hai mươi nghìn) · 60.000đ (60K, sáu mươi nghìn) · 3 món · 6% · 1.200đ · 3.600đ · 3.000đ · 4.200đ · 6.600đ · 21% · 11% · x1,9 / gần gấp đôi · gấp ba · 1.000đ/món · mốc CTA 50 nghìn (dưới 50 nghìn / từ 50 nghìn trở lên) · số tim CTA 1.500 (số minh hoạ, Sếp đã duyệt giữ) · ngày hiệu lực phí trong bảng nguồn.
-**Đã bỏ khỏi tập:** 200.000đ, 15.000đ, 7,5%, "gần gấp ba"/x3, 12.600đ, 6.000đ, "ba đơn".
+20.000đ (20K, hai mươi nghìn) · 60.000đ (60K, sáu mươi nghìn) · 3 món · 6% · 1.200đ · 3.600đ · 3.000đ · 4.200đ · 6.600đ · 21% · 11% · gần gấp đôi (chữ, không ghi số) · gấp ba · 1.000đ/món · mốc CTA 50 nghìn (dưới 50 nghìn / từ 50 nghìn trở lên) · số tim CTA 1.500 (số minh hoạ, Sếp đã duyệt giữ) · ngày hiệu lực phí trong bảng nguồn.
+**Đã bỏ khỏi tập:** x1,9, 200.000đ, 15.000đ, 7,5%, "gần gấp ba"/x3, 12.600đ, 6.000đ, "ba đơn".
 
 ## Khác bản cũ
 - Bỏ lập luận "3 món lẻ = 3 đơn" + "giữ lại 6.000đ mỗi khách"; thay bằng so tỷ lệ phí 21% (lẻ) vs 11% (combo).
@@ -97,10 +98,10 @@ Bản dựng cũ schema 2 (17/12): mọi ô ảnh đã qua `scripts/image_check.
 Bản v2 dùng lại ảnh có sẵn, không vẽ mới: `s01_mon_re.jpg` (s01, s08 trái), `s06_combo.jpg` (s01 phải, s07, s08 phải), `s04_bang_phi.jpg` (s03), `s05_may_tinh.jpg` (s05). Ô ảnh đổi tỷ lệ (s06_combo ở ô 6:7, 16:9, 7:6) → khi dựng phải qua lại `image_check.py`.
 
 ## TODO(Sếp)
-1. **Duyệt kịch bản B2** (hoặc chọn A2) trước khi dựng.
+1. ~~Duyệt kịch bản~~ — Sếp đã duyệt v2.1 (17/12/2026).
 2. Phí Shopee/TikTok: đã xác nhận trên trang chính thức 17/12/2026; kiểm lại ngay trước ngày dựng nếu nền tảng đổi phí.
 3. Chốt cách nói "6% giá bán" (đã làm tròn; Shopee tính trên cả phí ship người mua trả trừ khuyến mãi người bán).
 4. Thẻ CTA tự chạy số tim `0 → 1.500` (số minh hoạ) — Sếp đã duyệt GIỮ.
-5. **PUBLISH.md chưa sửa** (ngoài phạm vi việc này): caption còn "Ba món 20 nghìn bán lẻ mất 12.600đ phí…", "mỗi đơn thành công" cho Shopee, mốc "trên 50 nghìn" và lời hứa bảng tính → phải viết lại theo bản v2 trước khi đăng.
-6. Chữ mới cần nghe lại khi dựng (VieNeu chưa thử): "chênh", "chia mỏng", "mười một phần trăm", "x1,9" (chỉ trên thẻ, không đọc).
-7. Nếu worker sửa mẫu dựng đổi schema/kiểu thẻ: `episode.json` v2 chỉ dùng các kiểu thẻ đã có (stat, split, question, bigstat, image, pills, steps, boxes, cta); cần khớp lại tên trường nếu schema đổi. Thẻ `bigstat` "x1,9" cần soát hiển thị số có dấu phẩy sau tiền tố "x".
+5. ~~PUBLISH.md~~ — đã viết lại theo v2.1 (17/12/2026); thời lượng video điền sau khi dựng.
+6. Chữ mới cần nghe lại khi dựng (VieNeu chưa thử): "chênh", "chia mỏng", "mười một phần trăm", "chung một đơn", "gánh".
+7. Nếu worker sửa mẫu dựng đổi schema/kiểu thẻ: `episode.json` v2 chỉ dùng các kiểu thẻ đã có (stat, split, question, bigstat, image, pills, steps, boxes, cta); cần khớp lại tên trường nếu schema đổi. Ký hiệu "÷" trên thẻ bước câu 11 cần soát hiển thị.
