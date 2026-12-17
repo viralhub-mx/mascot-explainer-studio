@@ -1,5 +1,5 @@
 {
-  "_doc": "Nguồn duy nhất cho cỡ chữ, màu, vùng bố cục. MascotExplainer.tsx, compose_scene.py và run_qa.py cùng đọc file này. Cấm viết số fontSize trực tiếp trong TSX (run_qa kiểm). Chữ phụ >= min.body, nhãn/pill >= min.label.",
+  "_doc": "Nguồn duy nhất cho cỡ chữ, màu, vùng bố cục. MascotExplainer.tsx, compose_scene.py và run_qa.py cùng đọc file này. Cấm viết số fontSize trực tiếp trong TSX (run_qa kiểm). Chữ thân >= min.body (34), nhãn/pill/ô bước >= min.label (30). Số: chỉ tiền lớn mới đếm (countUpSec <= 0.3 s, bắt đầu từ countFromFrac >= 0.8 giá trị thật); số nhỏ <= 20, %, x3, #4 hiện ngay giá trị cuối + nảy. phone: khung thu về 390px ngang, chữ phải cao >= minTextPx.",
   "font": {
     "family": "\"Be Vietnam Pro\", \"Segoe UI\", system-ui, sans-serif",
     "caption": 46,
@@ -8,13 +8,16 @@
     "num": 72,
     "title": 42,
     "heading": 36,
-    "body": 30,
-    "label": 26,
-    "pill": 26,
+    "body": 34,
+    "label": 30,
+    "pill": 30,
     "vs": 34,
     "icon": 40
   },
-  "min": { "body": 28, "label": 24 },
+  "min": {
+    "body": 34,
+    "label": 30
+  },
   "color": {
     "bg": "#F5F1E8",
     "ink": "#1F1F1F",
@@ -26,8 +29,33 @@
     "card": "#FFFFFF",
     "accentTint": "#FBEDE6"
   },
-  "zone": { "top": 285, "left": 48, "right": 48, "height": 760, "gap": 16 },
-  "subtitle": { "top": 1058, "left": 54, "right": 54, "height": 165 },
-  "mascot": { "top": 1230, "height": 550, "spriteH": 525 },
-  "timing": { "beatLeadSec": 0.12, "staggerSec": 0.12, "countUpSec": 0.7, "tailHoldMaxSec": 3.0 }
+  "zone": {
+    "top": 285,
+    "left": 48,
+    "right": 48,
+    "height": 760,
+    "gap": 16
+  },
+  "subtitle": {
+    "top": 1058,
+    "left": 54,
+    "right": 54,
+    "height": 165
+  },
+  "mascot": {
+    "top": 1230,
+    "height": 550,
+    "spriteH": 525
+  },
+  "timing": {
+    "beatLeadSec": 0.12,
+    "staggerSec": 0.12,
+    "countUpSec": 0.3,
+    "tailHoldMaxSec": 3.0,
+    "countFromFrac": 0.85
+  },
+  "phone": {
+    "widthPx": 390,
+    "minTextPx": 10
+  }
 }

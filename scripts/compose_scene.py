@@ -38,8 +38,60 @@ SFX = {
     "pills": ("sfx/data-tick.wav", 0.28), "split": ("sfx/move-spring.wav", 0.34), "steps": ("sfx/move-spring.wav", 0.32),
     "cta": ("sfx/move-spring.wav", 0.34), "item": ("sfx/click-button-soft.wav", 0.30), "vs": ("sfx/boom-hit-soft.wav", 0.42),
     "type": ("sfx/data-tick.wav", 0.30), "send": ("sfx/click-button-firm.wav", 0.40), "heart": ("sfx/sfx_ding.wav", 0.36),
-    "money": ("sfx/sfx_money.wav", 0.34),
+    "money": ("sfx/sfx_money.wav", 0.34), "strike": ("sfx/boom-hit-soft.wav", 0.36), "bars": ("sfx/move-spring.wav", 0.32),
+    "beforeafter": ("sfx/move-spring.wav", 0.32),
 }
+CARD_TYPES = ("header", "stat", "bigstat", "image", "steps", "split", "question", "boxes", "pills", "vs", "cta",
+              "strike", "bars", "beforeafter")
+BIG_TYPES = ("bigstat", "image", "stat", "bars", "beforeafter", "strike")  # cards that fill the middle of a twist scene
+OPS = {"+": lambda a, b: a + b, "−": lambda a, b: a - b, "-": lambda a, b: a - b, "×": lambda a, b: a * b,
+       "x": lambda a, b: a * b, "÷": lambda a, b: a / b}
+
+
+def num_of(v) -> float | None:
+    """20000, "20.000đ", "6%" (-> 0.06), "7,5%", "200 triệu" -> number (Vietnamese separators)."""
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.search(r"(\d[\d.,]*)", str(v))
+    if not m:
+        return None
+    raw = m.group(1)
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+", raw):
+        raw = raw.replace(".", "")
+    x = float(raw.replace(",", "."))
+    tail = str(v)[m.end():].strip().lower()
+    if tail.startswith("%"):
+        x /= 100
+    elif tail.startswith("triệu"):
+        x *= 1e6
+    elif tail.startswith(("nghìn", "ngàn", "k")):
+        x *= 1e3
+    return x
+
+
+def check_steps(c: dict, w: str) -> None:
+    """Steps: each item declares its operator 'op' (shown on screen) — nothing is hard-coded.
+    If items carry numeric 'value's the chain is evaluated left to right and every '=' must hold."""
+    items = c["items"]
+    for k, it in enumerate(items):
+        if "symbol" in it:
+            raise ComposeError(f"{w}: steps item uses old 'symbol'; declare 'op' ('+','−','×','÷','=','→') and 'value'")
+        if k > 0 and it.get("op") not in ("+", "−", "-", "×", "x", "÷", "=", "→"):
+            raise ComposeError(f"{w}: steps item {k + 1} needs 'op' in + − × ÷ = →")
+    vals = [num_of(it.get("value")) if it.get("value") is not None else None for it in items]
+    if all(v is not None for v in vals):
+        acc = vals[0]
+        for k in range(1, len(items)):
+            op, v = items[k]["op"], vals[k]
+            if op == "=":
+                if abs(acc - v) > max(0.5, abs(v) * 1e-6):
+                    raise ComposeError(f"{w}: steps arithmetic wrong at item {k + 1}: chain gives {acc:g}, card says {v:g}")
+            elif op == "→":
+                acc = v
+            else:
+                acc = OPS[op](acc, v)
+    elif any(v is not None for v in vals):
+        raise ComposeError(f"{w}: steps give 'value' to some items but not all (all or none)")
 
 
 class ComposeError(Exception):
@@ -82,11 +134,12 @@ def image_meta(spec: dict, where: str) -> dict:
 
 
 def has_image(c: dict) -> bool:
-    return bool(c.get("image") or (c["type"] == "split" and (c["left"].get("image") or c["right"].get("image"))))
+    return bool(c.get("image") or (c["type"] == "split" and (c["left"].get("image") or c["right"].get("image")))
+                or (c["type"] == "beforeafter" and (c["before"].get("image") or c["after"].get("image"))))
 
 
 def card_last_time(c: dict) -> float:
-    ts = [c["t"]] + [x for x in (c.get("vsT"), c.get("followT")) if x is not None]
+    ts = [c["t"]] + [x for x in (c.get("vsT"), c.get("followT"), c.get("newT"), c.get("afterT")) if x is not None]
     for k in ("items",):
         ts += [i["t"] for i in c.get(k, [])]
     if c["type"] == "split":
@@ -153,17 +206,40 @@ def compose(ep: dict, timings: dict) -> dict:
                 continue
             c = json.loads(json.dumps(spec))
             c["key"] = key
-            if c.get("type") not in ("header", "stat", "bigstat", "image", "steps", "split", "question", "boxes", "pills", "vs", "cta"):
+            if c.get("type") not in CARD_TYPES:
                 raise ComposeError(f"{w}: unknown card type {c.get('type')!r} (a card that only names a key must still be on screen)")
             if c.get("at"):
                 c["t"] = at(c["at"], start, w)
             else:
                 c["t"] = round(start + stagger * tm["staggerSec"], 3)
                 stagger += 1
-            for item in c.get("items", []):
-                item["t"] = at(item.get("at"), c["t"], w)
-                item["t"] = max(item["t"], c["t"])
+            for k_it, item in enumerate(c.get("items", [])):
+                # the first item is always on with its card: no greyed-out empty row while waiting for a word
+                item["t"] = c["t"] if k_it == 0 else max(c["t"], at(item.get("at"), c["t"], w))
+            if c["type"] == "steps":
+                check_steps(c, w)
+            if c["type"] == "bars":
+                for it in c["items"]:
+                    if num_of(it.get("value")) is None or num_of(it["value"]) <= 0:
+                        raise ComposeError(f"{w}: bars item {it.get('label')!r} needs a positive numeric 'value'")
+                    shown = num_of(it.get("display", it["value"]))
+                    if shown is not None and abs(shown - num_of(it["value"])) > abs(num_of(it["value"])) * 0.01:
+                        raise ComposeError(f"{w}: bars item {it.get('label')!r} shows {it.get('display')} but value is {it['value']}")
+                mx = max(num_of(it["value"]) for it in c["items"])
+                for it in c["items"]:
+                    it["frac"] = round(num_of(it["value"]) / mx, 4)  # bar length = exact ratio
+            if c["type"] == "strike":
+                c["newT"] = max(c["t"] + 0.5, at(c.get("newAt"), c["t"] + 0.6, w))
+            if c["type"] == "beforeafter":
+                c["afterT"] = max(c["t"] + 0.4, at(c.get("afterAt"), c["t"] + 0.6, w))
+                for side in ("before", "after"):
+                    if c[side].get("image"):
+                        c[side]["image"] = image_meta(c[side]["image"], f"{w}.{side}")
             if c["type"] == "split":
+                for side in ("left", "right"):
+                    if str(c[side].get("at", "")).startswith("+"):
+                        raise ComposeError(f"{w}.{side}: both sides of a comparison must appear in the sentence that talks "
+                                           f"about them — no '+N:' anchors on split sides (move the split to that sentence)")
                 c["left"]["t"] = max(c["t"], at(c["left"].get("at"), c["t"], w))
                 c["right"]["t"] = max(c["t"], at(c["right"].get("at"), c["t"] + 0.35, w))
                 if c.get("vs", True):
@@ -181,7 +257,27 @@ def compose(ep: dict, timings: dict) -> dict:
             c["grow"] = c.get("grow", 1 if has_image(c) else 0)
             known[key] = c
             built.append(c)
+        if "cards" in ph:
+            fresh = [c for c in built if c["type"] != "vs" and c.get("_first_beat", bi) == bi]
+            if fresh and min(c["t"] for c in fresh) > start + 1e-6:
+                first = fresh[0]
+                shift = first["t"] - start
+                first["t"] = round(start, 3)  # the new scene opens with a card at once (old cards leave only now)
+                if first.get("items"):
+                    first["items"][0]["t"] = first["t"]
+                if first["type"] == "split":  # left side opens with the card; VS still waits for both sides
+                    first["left"]["t"] = first["t"]
+                    if first.get("vsT") is not None:
+                        first["vsT"] = round(max(first["left"]["t"], first["right"]["t"]) + 0.15, 3)
+                print(f"[COMPOSE] {where}: first card {first['key']} moved {shift:.2f}s earlier to the sentence start")
+        for c in built:
+            c.setdefault("_first_beat", bi)
         stack = base + built if "addCards" in ph else (built if "cards" in ph else stack)
+        if any(c["type"] == "question" for c in stack):
+            big = [c for c in stack if (c["type"] in BIG_TYPES or has_image(c)) and c["t"] <= start + 0.25]
+            if not big and any(c["type"] == "question" and c["_first_beat"] == bi for c in stack):
+                raise ComposeError(f"{where}: a question/twist scene needs one big card (bigstat, image, stat, bars, "
+                                   f"beforeafter, strike) on screen from the start of the sentence")
 
         # VS badge between two cards: appears with the later of its neighbours
         for k, c in enumerate(stack):
@@ -226,6 +322,11 @@ def compose(ep: dict, timings: dict) -> dict:
                 for j in range(4):
                     sfx.append((c["typeT"] + 0.3 * j, *SFX["type"]))
                 sfx += [(c["sendT"], *SFX["send"]), (c["heartT"], *SFX["heart"]), (c["followT"], *SFX["item"])]
+            if c["type"] == "strike":
+                sfx.append((c["newT"], *SFX["vs"]))
+                shakes.append(c["newT"])
+            if c["type"] == "beforeafter":
+                sfx.append((c["afterT"], *SFX["item"]))
             if c["type"] in ("stat", "bigstat"):
                 sfx.append((c["t"] + tm["countUpSec"], *SFX["money"]))
             slots = []
@@ -235,6 +336,10 @@ def compose(ep: dict, timings: dict) -> dict:
                 for side in ("left", "right"):
                     if c[side].get("image"):
                         slots.append((f"{c['key']}.{side}", c[side]["image"], c[side]["t"]))
+            if c["type"] == "beforeafter":
+                for side, t_side in (("before", c["t"]), ("after", c["afterT"])):
+                    if c[side].get("image"):
+                        slots.append((f"{c['key']}.{side}", c[side]["image"], t_side))
             for slot, img, t0 in slots:
                 t_probe = None
                 for cand in (max(card_last_time(c), t0) + 0.9, t0 + 0.6, t0 + 0.35):
@@ -256,9 +361,11 @@ def compose(ep: dict, timings: dict) -> dict:
     for b in beats:
         for c in b["cards"]:
             c.pop("_beat", None)
+            c.pop("_first_beat", None)
 
     lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
-    scene = {"schema": 2, "id": ep["id"], "fps": FPS, "durationSec": duration, "frames": int(math.ceil(duration * FPS)),
+    scene = {"schema": 2, "id": ep["id"], "internalSample": bool(ep.get("internalSample")),
+             "validNumbers": ep.get("validNumbers", []), "fps": FPS, "durationSec": duration, "frames": int(math.ceil(duration * FPS)),
              "lastSpeechEnd": last_end, "channelName": ep["channelName"], "channelTagline": ep["channelTagline"],
              "signTextLines": ep.get("signTextLines", ["Đến lượt", "bạn!"]), "beats": beats, "sfx": dedup,
              "shakes": sorted(set(round(s, 3) for s in shakes)), "probes": probes}

@@ -9,7 +9,8 @@ export type Tone = 'accent' | 'blue' | 'green' | 'dark' | 'light';
 /** Anchor: a word fragment of the CURRENT phrase, written as spoken ("ba nghìn"). The element appears
  *  when that fragment is spoken. No anchor -> appears at the start of the phrase.
  *  "+1:combo" = the word "combo" in the NEXT phrase (+2: two phrases ahead) — for a card that opens in one
- *  sentence and completes in the next. */
+ *  sentence and completes in the next. NOT allowed on split sides: both sides of a comparison appear in the
+ *  sentence that talks about them. The FIRST card of a new stack ("cards") always appears at the sentence start. */
 export type Anchor = string | undefined;
 
 export interface ImageSpec {
@@ -61,7 +62,38 @@ export interface ImageCard extends CardBase {
 export interface StepsCard extends CardBase {
   type: 'steps';
   title?: string;
-  items: Array<{ symbol: string; label: string; tone?: Tone; at?: Anchor }>;
+  /** op = how this item joins the previous one ('+','−','×','÷','=','→'); the connector drawn on screen comes
+   *  ONLY from op. With numeric 'value' on every item compose_scene.py evaluates the chain and rejects a wrong '='. */
+  items: Array<{ op?: '+' | '−' | '×' | '÷' | '=' | '→'; value?: string | number; display?: string; label: string; tone?: Tone; at?: Anchor }>;
+}
+/** old number crossed out, new number replaces it (at newAt) */
+export interface StrikeCard extends CardBase {
+  type: 'strike';
+  label?: string;
+  old: string;
+  new: string;
+  sub?: string;
+  newAt?: Anchor;
+}
+/** horizontal bars; length = value / max value exactly (compose computes 'frac'); display must equal value */
+export interface BarsCard extends CardBase {
+  type: 'bars';
+  title?: string;
+  items: Array<{ label: string; value: number | string; display?: string; tone?: Tone; at?: Anchor }>;
+}
+export interface BeforeAfterSide {
+  tag?: string; // default TRƯỚC / SAU
+  label?: string;
+  value?: string;
+  image?: ImageSpec;
+}
+/** before -> arrow -> after; after lands at afterAt */
+export interface BeforeAfterCard extends CardBase {
+  type: 'beforeafter';
+  title?: string;
+  before: BeforeAfterSide;
+  after: BeforeAfterSide;
+  afterAt?: Anchor;
 }
 export interface SplitSide {
   title?: string;
@@ -110,7 +142,7 @@ export interface CtaCard extends CardBase {
 
 export type CardSpec =
   | HeaderCard | StatCard | BigStatCard | ImageCard | StepsCard | SplitCard
-  | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard;
+  | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard | StrikeCard | BarsCard | BeforeAfterCard;
 
 export interface PhraseSpec {
   text: string;
@@ -139,6 +171,10 @@ export interface EpisodeConfig {
   voiceTempo?: number;
   bgmFile?: string;
   signTextLines?: [string, string];
+  /** every number allowed on screen (G9). Numbers in cards/captions not in this list fail the build. */
+  validNumbers?: Array<string | number>;
+  /** internal sample (not published): script-review gate only warns */
+  internalSample?: boolean;
   segments: SegmentConfig[];
 }
 
@@ -158,6 +194,8 @@ export type SceneCard = CardSpec & {
   sendT?: number;
   heartT?: number;
   followT?: number;
+  newT?: number;
+  afterT?: number;
   // resolved per-item times are written back into items[].t / left.t / right.t
   [k: string]: any;
 };

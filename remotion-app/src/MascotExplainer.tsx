@@ -18,7 +18,8 @@ const DOWNBEATS = ((beatsRaw as any).downbeats_frame || []) as number[];
 const F = TOK.font;
 const C = TOK.color;
 const Z = TOK.zone;
-const COUNT_SEC = TOK.timing.countUpSec;
+const COUNT_SEC = Math.min(0.3, TOK.timing.countUpSec);
+const COUNT_FROM = Math.max(0.8, (TOK.timing as any).countFromFrac ?? 0.85);
 
 const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: C.card };
 const POSE_FILE_MAP: Record<OwlPose, string> = {
@@ -66,20 +67,30 @@ const formatNum = (n: number, decimals: number, grouped: boolean) => {
   const ii = grouped ? i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : i;
   return d ? `${ii},${d}` : ii;
 };
+/** Only big money counts up ("200 triệu", "12.600đ"): short (<= 0.3 s) and from >= 80% of the true value.
+ *  Small integers (<= 20), percentages, multipliers (x3) and ranks (#4) never count: the final value pops in. */
+const countsUp = (pv: NonNullable<ReturnType<typeof parseValue>>) =>
+  pv.num > 20 && !/^\s*%/.test(pv.suffix) && !/[x×#]\s*$/i.test(pv.prefix) && !/^\s*[x×]/i.test(pv.suffix);
 const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, ctx }) => {
   const pv = parseValue(value);
-  if (!pv) return <>{value}</>;
+  const f = ctx.frame - Math.round(t * ctx.fps);
+  const bounce = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 260 } }) : 0;
+  const pop: React.CSSProperties = { display: 'inline-block', whiteSpace: 'nowrap', transform: `scale(${interpolate(bounce, [0, 1], [1.35, 1])})` };
+  if (!pv || !countsUp(pv)) return <span style={pop}>{value}</span>;
   const k = interpolate(ctx.sec, [t, t + COUNT_SEC], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const eased = 1 - Math.pow(1 - k, 3);
+  const eased = COUNT_FROM + (1 - COUNT_FROM) * (1 - Math.pow(1 - k, 3));
   // whole value in ONE block: prefix + number + suffix share the same size and baseline
   return (
     <span style={{ whiteSpace: 'nowrap' }}>
       {pv.prefix}
-      {formatNum(pv.num * eased, pv.decimals, pv.grouped)}
+      {k >= 1 ? formatNum(pv.num, pv.decimals, pv.grouped) : formatNum(pv.num * eased, pv.decimals, pv.grouped)}
       {pv.suffix}
     </span>
   );
 };
+
+/** steps connector: drawn from the declared operation, never hard-coded */
+const OP_GLYPH: Record<string, string> = { '+': '+', '−': '−', '-': '−', '×': '×', x: '×', '÷': '÷', '=': '=', '→': '→' };
 
 const Pill: React.FC<{ text: string; tone?: Tone; outline?: boolean; style?: React.CSSProperties }> = ({ text, tone = 'accent', outline, style }) => (
   <span
@@ -236,9 +247,10 @@ const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
             }}
           >
             <div style={{ width: 54, height: 54, borderRadius: 99, background: col, color: '#FFF', fontSize: F.heading, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {st.symbol}
+              {i === 0 ? i + 1 : OP_GLYPH[st.op] ?? st.op}
             </div>
-            <div style={{ fontSize: F.body, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{st.label}</div>
+            {st.value !== undefined && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.accent, lineHeight: 1, whiteSpace: 'nowrap' }}>{st.display ?? st.value}</div>}
+            <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{st.label}</div>
           </div>
         );
       })}
@@ -319,6 +331,70 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; style?: React.CSSProperties }> = 
       }}
     >
       VS
+    </div>
+  );
+};
+
+/** strike: the old number is crossed out, then the new number replaces it (at newT) */
+const StrikeView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const line = interpolate(ctx.sec, [c.newT! - 0.35, c.newT! - 0.05], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const isNew = ctx.sec >= c.newT!;
+  return (
+    <div style={{ ...cardStyle, border: `5px solid ${C.accent}`, padding: '22px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center' }}>
+      {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.label}</div>}
+      <div style={{ position: 'relative', fontSize: F.stat, fontWeight: 900, color: isNew ? C.inkSub : C.ink, lineHeight: 1, opacity: isNew ? 0.55 : 1, whiteSpace: 'nowrap' }}>
+        {c.old}
+        <div style={{ position: 'absolute', left: -8, top: '52%', height: 10, width: `calc(${line}% + 16px)`, background: C.accent, borderRadius: 6, transform: 'rotate(-4deg)' }} />
+      </div>
+      <div style={{ fontSize: F.bigstat * 0.8, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -4, ...appear(ctx, c.newT!, 9, 240) }}>
+        <CountValue value={String(c.new)} t={c.newT!} ctx={ctx} />
+      </div>
+      {c.sub && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3, ...appear(ctx, c.newT! + 0.15) }}>{c.sub}</div>}
+    </div>
+  );
+};
+
+/** bars: lengths are the exact ratio value / max (frac computed in compose_scene.py) */
+const BarsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ ...cardStyle, padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
+    {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.title}</div>}
+    {(c.items as any[]).map((b, i) => {
+      const col = TONE[(b.tone as Tone) || (i === 0 ? 'dark' : 'accent')];
+      const f = ctx.frame - Math.round(b.t * ctx.fps);
+      const grow = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 16, stiffness: 140 } }) : 0;
+      return (
+        <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: 8, ...appear(ctx, b.t, 13, 200) }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
+            <span style={{ fontSize: F.label, fontWeight: 800, color: C.inkSub }}>{b.label}</span>
+            <span style={{ fontSize: F.num * 0.75, fontWeight: 900, color: col, whiteSpace: 'nowrap' }}>{b.display ?? b.value}</span>
+          </div>
+          <div style={{ height: 46, borderRadius: 12, background: 'rgba(31,31,31,0.06)', overflow: 'hidden' }}>
+            <div style={{ height: '100%', width: `${100 * b.frac * Math.min(1, grow)}%`, background: col, borderRadius: 12 }} />
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
+
+/** before -> after with an arrow; the after side lands at afterT */
+const BeforeAfterView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const box = (s: any, after: boolean, t: number) => (
+    <div style={{ ...cardStyle, flex: 1, minWidth: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxSizing: 'border-box', border: `4px solid ${after ? C.green : 'rgba(31,31,31,0.25)'}`, ...appear(ctx, t, 12, 200) }}>
+      <span style={{ fontSize: F.label, fontWeight: 900, color: after ? C.green : C.inkSub, letterSpacing: 0.5 }}>{s.tag ?? (after ? 'SAU' : 'TRƯỚC')}</span>
+      {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${after ? 'after' : 'before'}`} ctx={ctx} radius={14} style={{ width: '100%' }} />}
+      {s.value && <div style={{ fontSize: F.num, fontWeight: 900, color: after ? C.accent : C.ink, lineHeight: 1, whiteSpace: 'nowrap' }}><CountValue value={String(s.value)} t={t} ctx={ctx} /></div>}
+      {s.label && <div style={{ fontSize: F.body, fontWeight: 800, color: C.ink, lineHeight: 1.2 }}>{s.label}</div>}
+    </div>
+  );
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, paddingLeft: 6 }}>{c.title}</div>}
+      <div style={{ flex: 1, display: 'flex', alignItems: 'stretch', gap: 10, minHeight: 0 }}>
+        {box(c.before, false, c.t)}
+        <div style={{ alignSelf: 'center', fontSize: F.stat * 0.7, fontWeight: 900, color: C.accent, ...appear(ctx, c.afterT! - 0.1, 10, 240) }}>→</div>
+        {box(c.after, true, c.afterT!)}
+      </div>
     </div>
   );
 };
@@ -422,6 +498,12 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       return <PillsView c={c} ctx={ctx} />;
     case 'cta':
       return <CtaView c={c} ctx={ctx} />;
+    case 'strike':
+      return <StrikeView c={c} ctx={ctx} />;
+    case 'bars':
+      return <BarsView c={c} ctx={ctx} />;
+    case 'beforeafter':
+      return <BeforeAfterView c={c} ctx={ctx} />;
     default:
       return null;
   }
