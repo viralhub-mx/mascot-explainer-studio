@@ -46,5 +46,5 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - Âm lượng tổng: **`-14.5 LUFS`**, đỉnh **`-2.0 dBFS`**, `AAC 192k 48kHz`, `+faststart`.
 
 10. **Cổng tự động + chấm độc lập (`scripts/run_qa.py`, `docs/RUBRIC_CHECKER.md`):**
-    - Cổng G2–G8 (cỡ chữ, độ dài, WER giọng, mỏ cú, định dạng, LUFS, ảnh đã kiểm) trượt là **không có FINAL**; G1 (phủ vùng thẻ) chỉ cảnh báo.
+    - Cổng G2–G10 (cỡ chữ + chữ cỡ điện thoại, độ dài, WER giọng, mỏ cú, định dạng, LUFS, ảnh đã kiểm, số lạ trên màn hình, hình khớp câu) trượt là **không có FINAL**; G1 (phủ vùng thẻ) chỉ cảnh báo.
     - Checker khác maker xem trọn video + tờ 30 khung `qc/qc_contact_30.jpg` (kèm `qc_closeup_1x1.jpg`, `qc_image_slots.jpg`) và chấm theo rubric. Maker không tự chấm.

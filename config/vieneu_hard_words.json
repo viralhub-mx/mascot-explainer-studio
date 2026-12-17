@@ -1,0 +1,13 @@
+{
+  "_doc": "Từ giọng VieNeu (Hải Đăng) hay đọc sai — đo thật qua Whisper và người chấm (docs/VIENEU_TU_KHO.md). script_lint.py cảnh báo khi kịch bản có các từ này. 'heard' = máy nghe ra; 'use' = từ thay gợi ý. Thêm từ mới: ghi kèm tập + giây phát hiện.",
+  "words": [
+    {"word": "gộp", "heard": ["gục", "góp"], "use": ["chung một đơn", "gom lại", "ghép"], "note": "đầu câu không sửa được bằng dấu phẩy / phoneme_dict (ep02 @30,8)"},
+    {"word": "sàn", "heard": ["sản", "san"], "use": ["nền tảng", "chợ online", "Shopee/TikTok Shop (tên riêng)"], "note": "ep01 @4,3 'sàn online', @24,5 'phí sàn'"},
+    {"word": "mổ xẻ", "heard": ["màu xe"], "use": ["soi kỹ", "phân tích"], "note": "ep01 @42,5"},
+    {"word": "sao", "heard": ["sau"], "use": ["vì đâu", "tại vì đâu", "lý do gì"], "note": "ep01 'Nhưng sao...', ep02"},
+    {"word": "đều", "heard": ["điệu"], "use": ["ổn định", "liên tục"], "note": "ep01 @39,8 'đơn đều'"},
+    {"word": "thủ phạm", "heard": ["thủ phạm là" ], "use": ["lý do", "nguyên nhân"], "note": "cần dấu phẩy sau mới đọc được ('Thủ phạm, là'); tránh luôn cho chắc"},
+    {"word": "ngành", "heard": ["ngàn", "nghành"], "use": ["lĩnh vực", "nhóm hàng"], "note": "dễ lẫn với số 'ngàn'"},
+    {"word": "chôn", "heard": ["trôn"], "use": ["bỏ ra", "giam"], "note": "ep01 @2 'chôn ngay hai trăm triệu'"}
+  ]
+}

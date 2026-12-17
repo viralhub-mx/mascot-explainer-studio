@@ -1,4 +1,4 @@
-# QUY TRÌNH CHUẨN — làm 1 tập video linh vật (bản 1, 17/12/2026)
+# QUY TRÌNH CHUẨN — làm 1 tập video linh vật (bản 2 — mẫu dựng v3, 17/12/2026)
 
 Đây là **tài liệu duy nhất** mô tả cách làm một tập từ `episode.json` đã duyệt tới gói đăng bài.
 Khi tài liệu khác (README, SKILL.md, PRODUCTION_RULES.md, DECISION_MATRIX.md) nói khác, **tài liệu này thắng**.
@@ -10,19 +10,31 @@ Khi tài liệu khác (README, SKILL.md, PRODUCTION_RULES.md, DECISION_MATRIX.md
 
 ## 1. Các khâu và bước kỹ thuật
 
+**Thứ tự mới (Sếp duyệt 17/12/2026):**
+chủ đề → kịch bản → **soát logic + giọng (người khác người viết)** → Sếp duyệt kịch bản (theo lô) → dựng (ảnh và giọng chạy song song) → cổng kiểm tự động → chấm độc lập → Sếp duyệt video.
+
 Tên khâu K0–K6 khớp với `docs/DIEU_PHOI_NHIEU_TAP.md`.
 
 | Khâu | Việc | Lệnh / người | Đầu vào | Đầu ra | Điều kiện qua |
 |---|---|---|---|---|---|
 | K0–K2 *(TẠM)* | Chủ đề → nguồn → kịch bản → `episode.json` | Maker + Sếp (Cổng A, B) | — | `episodes/<id>/episode.json` (schema 2), `BRIEF.md` (nguồn) | Sếp duyệt kịch bản |
+| K2b Soát kịch bản | Người **khác người viết** soát từng câu: nguồn số liệu, lập luận đúng đời thật, phép tính, lời hứa CTA, lặp ý, từ VieNeu hay đọc sai (mục 1b) | `script_review.py --prompt` → người soát ghi `script_review.json` | `episode.json`, `BRIEF.md` | `episodes/<id>/script_review.json` (verdict `QUA`, đúng `script_sha`) | **Chưa QUA = không dựng** (`build_episode.py` thoát 6; tập mẫu nội bộ chỉ cảnh báo) |
 | K3a Giọng | VieNeu đọc 3 bản/câu, Whisper chọn bản sát kịch bản, lấy mốc giờ từng chữ | `build_episode.py` bước 2 (`build_audio.py`) | `episode.json`, `config/pronunciation_vi.json`, `config/voice_profile.json` | `voice.mp3`, `timings.json` (có `words`), `lipsync.json`, `beats.json`, `_work/voice_report.json` | Có báo cáo WER từng câu |
 | K3b Ảnh | Vẽ ảnh theo ý câu + điều cấm + tỷ lệ ô | `gen_image.py --missing` | khai báo `image` trong `episode.json` | ảnh trong `remotion-app/public/episodes/<id>/` + `*.prompt.txt` | — (kiểm ở K4) |
-| K4 Dựng | Ghép cảnh theo giọng → kiểm ảnh trong ô → render → trộn nhạc → **cổng tự động** | `build_episode.py` | tất cả ở trên | `outputs/<id>/<id>-FINAL.mp4` **chỉ khi qua mọi cổng chặn** | Cổng C1–C3 + G2–G8 chặn; G1 cảnh báo (mục 3) |
+| K4 Dựng | Ghép cảnh theo giọng → kiểm ảnh trong ô → render → trộn nhạc → **cổng tự động** | `build_episode.py` | tất cả ở trên | `outputs/<id>/<id>-FINAL.mp4` **chỉ khi qua mọi cổng chặn** | Cổng C0–C3 + G2–G10 chặn; G1 cảnh báo (mục 3) |
 | K5 Chấm độc lập | Agent KHÁC maker chấm theo rubric | Checker, `docs/RUBRIC_CHECKER.md` | FINAL.mp4, `qc/` | `outputs/<id>/qc/qc_report.md` | ≥ 85/100, 0 lỗi chặn. Tối đa 3 lần; trượt lần 3 → Cần Sếp xử lý |
 | Cổng C | Sếp xem video | Sếp | FINAL + `qc_report.md` | Sếp ghi duyệt | — |
 | K6 Gói đăng | Tiêu đề bìa, caption, hashtag, bình luận ghim | Maker | FINAL | `outputs/<id>/PUBLISH.md` | Tập mức Đỏ: JNT duyệt |
 
 **Maker không tự chấm, không tự tuyên bố "đạt".** Maker chỉ báo "đã qua cổng tự động" và chuyển cho Checker.
+
+### 1b. Cổng soát kịch bản (trước khi dựng)
+
+1. Người viết xong `episode.json` + `BRIEF.md` (nguồn) → chạy `script_lint.py episodes/<id>/episode.json` (độ dài, câu dài, văn AI, **từ VieNeu hay đọc sai** kèm từ thay).
+2. `python scripts/script_review.py episodes/<id>/episode.json --prompt` → in lời giao việc (ghi kèm `_review_prompt.md`) cho **một worker khác người viết**.
+3. Người soát kiểm **từng câu**: (1) mỗi con số và khẳng định có nguồn — số chỉ là ví dụ thì trên hình ghi "VÍ DỤ"; (2) lập luận đúng ngoài đời (vd: khách mua 3 món cùng shop thì sàn có gộp 1 đơn không); (3) phép tính đúng dấu, đúng kết quả; (4) lời hứa CTA làm được; (5) không lặp ý; (6) không dùng từ trong `docs/VIENEU_TU_KHO.md` (hoặc có bằng chứng đã thử giọng và Whisper nghe đúng); (7) so sánh cùng loại.
+4. Người soát ghi `episodes/<id>/script_review.json` (`verdict` `QUA`/`KHONG_QUA`, `script_sha`, `writer`, `reviewer`, từng câu). Kịch bản sửa sau khi soát → mã đổi → **soát lại**.
+5. `build_episode.py` kiểm phiếu trước mọi bước (thoát 6 nếu thiếu/sai mã/trùng người). Tập `"internalSample": true` (mẫu nội bộ, không đăng — hiện chỉ ep01) chỉ cảnh báo.
 
 ## 2. Chuẩn bị (1 lần cho mỗi máy)
 
@@ -45,18 +57,23 @@ export NR_KEY=$(sqlite3 ~/.9router/db/data.sqlite "select key from apiKeys where
 | C2 Độ dài | `compose_scene.py` (thoát 3) | Video = chữ cuối + giữ cảnh cuối | 45–55 s; giữ cảnh cuối ≤ 3 s | **Sửa kịch bản** (thêm/bớt ý), không kéo giãn giọng/khoảng lặng |
 | C3 Ảnh trong ô | `image_check.py` (thoát 4) | Render đúng ô như video, AI thị giác riêng hỏi: ảnh có minh hoạ đúng ý câu, vật chính có bị cắt, có điều cấm/người/chữ tiếng Anh | Tỷ lệ ô đo được lệch khai báo ≤ 15 %; 5 câu trả lời đều đạt | `--redraw N` vẽ lại theo lý do; lệch tỷ lệ → sửa `"aspect"` theo số đo |
 | G1 Phủ vùng thẻ — **CẢNH BÁO, không chặn** | `run_qa.py` | Mỗi 2 khung: vùng thẻ y 285–1045 phủ nội dung thật; mảnh nhỏ < 1,5 % vùng (VS lẻ, 1 pill) không tính | dưới 35 % quá 0,5 s → ghi `warnings` trong `qa_report.json`, khung bị đánh dấu đỏ trên `qc_contact_30.jpg` | Sếp chốt 17/12/2026: không phải luật cứng. Maker xem và thường sửa bằng cách cho thẻ chính hiện đầu câu; Checker chấm theo rubric |
-| G2 Cỡ chữ | `run_qa.py` | TSX không có số `fontSize` viết tay; token | chữ phụ ≥ 28 px, nhãn/pill ≥ 24 px (hiện: body 30, label 26, phụ đề 46) | Sửa `design_tokens.json`, không hạ min |
+| C0 Soát kịch bản | `build_episode.py` (thoát 6) | `script_review.json` = `QUA`, đúng mã lời thoại, người soát ≠ người viết | 100 % | Soát lại (mục 1b) |
+| C1b Luật hình | `compose_scene.py` (thoát 2) | (a) thẻ `steps` khai `op` cho mọi bước sau bước 1, có `value` thì **tính lại chuỗi phép tính** và chặn nếu `=` sai; cấm trường `symbol` cũ · (b) câu có thẻ `question` phải có **một thẻ lớn** (`bigstat/stat/image/strike/bars/beforeafter`) hiện từ đầu câu · (c) vế `split` không được neo `+N:` (hai vế hiện trong cùng câu nói về chúng) · (d) `bars`: `display` phải bằng `value`, độ dài thanh = value/max | 100 % | Sửa `episode.json` |
+| G2 Cỡ chữ | `run_qa.py` | TSX không có số `fontSize` viết tay; token | thân chữ ≥ **34** px, nhãn/pill/ô bước ≥ **30** px (hiện: body 34, label 30, pill 30, phụ đề 46) | Sửa `design_tokens.json`, không hạ min |
+| G2b Chữ trên điện thoại | `run_qa.py` (`qa_extra.py`) | (a) mọi token chữ × 390/1080 ≥ 10 px; (b) mỗi giây đo các dòng chữ trong khung (đo ở độ phân giải gốc, quy về màn 390 px) | (a) 100 %; (b) dòng nào có cỡ chữ đo được < 8 px → chặn (phép đo đọc thấp ~25 % với dòng chữ thường ngắn, nên ngưỡng đo thấp hơn sàn token) | Tăng token / bỏ chữ nhỏ. Xem `qc_phone_390.jpg` |
 | G3 Độ dài file | `run_qa.py` | ffprobe | 45–55 s | như C2 |
 | G4 Giọng | `run_qa.py` | Whisper chép lại audio cuối theo từng câu, so kịch bản (số/đơn vị quy đổi) | WER mỗi câu ≤ 0,20; trung bình ≤ 0,08 | `--fresh-tts` đọc lại; thêm từ vào từ điển phát âm (đã thử bằng `pron_test.py`) |
 | G5 Mỏ cú | `run_qa.py` (`mascot_pair_qc.py`) | Cặp mỏ đóng/mở mỗi dáng chỉ khác ở mỏ | 6/6 | `prepare_mascot.py` |
 | G6 Định dạng | `run_qa.py` | 1080×1920, yuv420p, tv, 3 thẻ bt709, AAC 48 kHz stereo | đúng hết | sửa bước trộn |
 | G7 Âm lượng | `run_qa.py` | EBU R128 | −14,5 LUFS ± 1 | sửa bước trộn |
 | G8 Ảnh đã kiểm | `run_qa.py` | `qc/image_check.json` đủ ô, đều đạt, không có ảnh vẽ lại sau lần kiểm | 100 % | chạy lại `image_check.py` |
+| G9 Số trên màn hình | `run_qa.py` (`qa_extra.py`) | Mọi con số video vẽ ra (thẻ, pill, bước, thanh, CTA, phụ đề, dòng kênh) — đọc từ dữ liệu render `scene.json`, đúng thứ Remotion vẽ — phải nằm trong `validNumbers` của `episode.json` | 0 số lạ; thiếu `validNumbers` = trượt | Sửa số trên thẻ hoặc bổ sung `validNumbers` (kèm nguồn trong BRIEF) |
+| G10 Hình khớp câu | `run_qa.py` (`qa_extra.py`) | Mỗi câu lấy 2 khung (40 % và 80 % câu) + câu đang đọc → AI thị giác riêng (`cx/gpt-6.2-sol`): hình có nói đúng ý câu không | mọi câu khớp; trượt in câu + giây; chi tiết `qc/g10_visual.json`, khung `qc/g10/` | Sửa thẻ/ảnh của câu đó |
 
 Ngưỡng nằm ở `config/voice_profile.json` (độ dài, WER, số bản), `remotion-app/src/design_tokens.json` (cỡ chữ, vùng, giữ cảnh cuối) và đầu `scripts/run_qa.py` (phủ vùng, LUFS).
 Báo cáo đầy đủ: `outputs/<id>/qc/qa_report.json`. Trượt bất kỳ cổng **chặn** nào (mọi cổng trừ G1) → `[BLOCKED]`, chỉ có `_work/<id>-candidate.mp4` để soi, **không có FINAL**.
 
-Tờ cho người chấm (không phải cổng): `qc/qc_contact_30.jpg` (30 khung, mỗi khung ≈ thời lượng/30 ≈ 1,5 s, có ghi giây), `qc/qc_coverage.png`, `qc/qc_image_slots.jpg`, `qc/qc_sheet_9grid.jpg`, `qc/qc_closeup_1x1.jpg`, `qc/qc_mascot_pairs.jpg`, `_work/voice_report.json`.
+Tờ cho người chấm (không phải cổng): **`qc/qc_contact_1s.jpg` (mỗi giây 1 khung, có ghi giây)**, `qc/qc_phone_390.jpg` (khung cỡ điện thoại 390 px, mỗi 5 s), `qc/qc_contact_30.jpg` (30 khung, mỗi khung ≈ thời lượng/30 ≈ 1,5 s, có ghi giây), `qc/qc_coverage.png`, `qc/qc_image_slots.jpg`, `qc/qc_sheet_9grid.jpg`, `qc/qc_closeup_1x1.jpg`, `qc/qc_mascot_pairs.jpg`, `_work/voice_report.json`.
 
 ## 4. Viết `episode.json` (schema 2)
 
@@ -73,11 +90,20 @@ Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_
 - **Tên kênh:** "Kiến thức Ecom" (trên video viết `KIẾN THỨC ECOM`; hashtag `#kienthucecom`). Handle: TODO(Sếp) — để trống `channelHandle`, không dùng handle cũ. Chưa gắn logo kênh cho tới khi Sếp chốt.
 - **Mỗi câu (phrase) là một nhịp hình.** `cards` = thay cả chồng thẻ từ câu này; `addCards` = thêm vào chồng đang có; không ghi gì = giữ nguyên chồng của câu trước.
 - **Mốc theo giọng:** `"at": "ba nghìn"` — thẻ/ô/bước hiện đúng lúc giọng đọc tới chữ đó (viết như lời đọc, số bằng chữ). Không có `"at"` → hiện ngay đầu câu (cách nhau 0,12 s). `"+1:combo"` = chữ "combo" ở câu kế tiếp. **Không còn mốc khung hình cố định.**
-- **Mặc định để không trống:** thẻ chính của câu nên hiện **đầu câu**; chỉ đặt `"at"` muộn cho chi tiết phụ (bước 2–4, vế phải so sánh, pill). G1 cảnh báo nếu vùng thẻ < 35 % quá 0,5 s.
+- **Chuyển cảnh (tự động trong `compose_scene.py`):** câu có `cards` mới → **thẻ mới đầu tiên luôn hiện ngay đầu câu** (kể cả khi có `"at"` — mốc bị bỏ qua và in `[COMPOSE] … moved`), bước/ô/pill đầu tiên của thẻ sáng cùng thẻ, vế trái `split` hiện cùng thẻ. Thẻ cũ chỉ rời khi thẻ mới vào → không có khung chỉ còn tiêu đề mờ / thẻ xám. Chỉ đặt `"at"` muộn cho chi tiết phụ (bước 2–4, vế phải, pill).
+- **Câu hỏi / câu twist:** luôn có **một thẻ lớn** lấp giữa vùng thẻ từ đầu câu (`bigstat` số sốc, `image` minh hoạ, `strike`, `bars`, `beforeafter`) — `question` + vài pill nhỏ là bị chặn (C1b).
+- **Hình nói đúng câu đang đọc:** thứ hiện trên màn hình phải nói **đúng ý câu đang đọc**, không phải ý câu sau/câu trước. Ví dụ sai (ep01 bản 2): câu "Bốn: test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn". G10 kiểm tự động.
+- **Vế so sánh:** `split`/VS có 2 vế → **cả hai vế hiện trong cùng câu đang nói về chúng** (cấm `+N:` trên vế; vế trái hiện đầu câu, vế phải neo chữ trong câu đó). Câu nào chỉ nói một vế thì dùng thẻ một vế (`image`, `stat`).
 - **Giữ thẻ qua câu:** đặt `"key"` cho thẻ; câu sau ghi `{ "key": "s05_steps" }` → thẻ giữ nguyên, không bật lại.
-- **Loại thẻ:** `header` (số mục, icon, tiêu đề, pill, phụ đề) · `stat` (số chạy + nhãn + pill + ảnh) · `bigstat` (một con số rất to cho câu then chốt) · `image` · `steps` (các bước sáng dần theo `at`) · `split` (2 vế, mỗi vế có `title/value/image/logo/pill/desc/at`; `"vs": true` → VS chỉ hiện khi **cả hai vế** đã lên) · `vs` (huy hiệu VS giữa thẻ trên và dưới, hiện khi cả hai đã lên) · `question` (thẻ tối) · `boxes` · `pills` · `cta` (gõ bình luận, tim chạy, follow — mốc `typeAt`, `heartAt`, `followAt`).
+- **Loại thẻ:** `header` (số mục, icon, tiêu đề, pill, phụ đề) · `stat` (số + nhãn + pill + ảnh) · `bigstat` (một con số rất to cho câu then chốt) · `image` · `steps` (các bước sáng dần theo `at`; **mỗi bước sau bước 1 khai `op`**: `+` `−` `×` `÷` `=` `→` — ký hiệu nối trên màn hình lấy từ `op`, không viết tay; có `value` ở mọi bước thì compose tính lại và chặn nếu sai, vd `{"value":"20.000đ"},{"op":"−","value":"1.200đ"},{"op":"=","value":"18.800đ"}`) · `split` (2 vế, mỗi vế có `title/value/image/logo/pill/desc/at`; `"vs": true` → VS chỉ hiện khi **cả hai vế** đã lên) · `vs` (huy hiệu VS giữa thẻ trên và dưới, hiện khi cả hai đã lên) · `question` (thẻ tối) · `boxes` · `pills` · `cta` (gõ bình luận, tim chạy, follow — mốc `typeAt`, `heartAt`, `followAt`).
+- **3 thẻ mới (v3):**
+  - `strike` — số cũ bị gạch, số mới thay vào: `{"type":"strike","label":"PHÍ CỐ ĐỊNH","old":"12.600đ","new":"6.600đ","sub":"gộp 1 đơn","newAt":"sáu nghìn"}`. Dùng khi câu nói "từ A còn B" / "không phải A mà là B".
+  - `bars` — so sánh độ lớn bằng thanh ngang, **độ dài đúng tỷ lệ số** (compose tính `value/max`, `display` phải bằng `value`): `{"type":"bars","title":"…","items":[{"label":"3 đơn lẻ","value":12600,"display":"12.600đ"},{"label":"1 combo","value":6600,"display":"6.600đ","at":"combo"}]}`. Dùng khi hai/ba số cùng đơn vị cần thấy chênh lệch.
+  - `beforeafter` — trước → mũi tên → sau (mỗi bên `tag/label/value/image`; bên sau hiện ở `afterAt`): dùng cho câu chuyển trạng thái ("mở gian hàng 0đ → tháng đầu vẫn lỗ").
 - **So sánh cùng loại:** hai vế của `split`/VS phải cùng một đại lượng (tổng phí với tổng phí, phí cố định với phí cố định) — ví dụ ep02: 12.600đ (3 đơn lẻ) vs 6.600đ (1 combo).
-- **Số liệu một khối:** `"value": "21%"`, `"3.000đ"`, `"7,5%"`, `"200 triệu"`, `"x3"` — phần số chạy từ 0, tiền tố/hậu tố cùng cỡ, cùng dòng.
+- **Số liệu một khối:** `"value": "21%"`, `"3.000đ"`, `"7,5%"`, `"200 triệu"`, `"x3"` — tiền tố/hậu tố cùng cỡ, cùng dòng. **Ô số không bao giờ hiện giá trị sai:** số nguyên nhỏ ≤ 20, phần trăm, hệ số (`x3`) và thứ hạng (`#4`) hiện **ngay giá trị cuối** kèm nảy; chỉ số tiền lớn mới chạy, trong ≤ 0,3 s và bắt đầu từ ≥ 85 % giá trị thật (`timing.countUpSec`, `countFromFrac`).
+- **Số hợp lệ:** khai `"validNumbers": ["12.600đ", "6.600đ", "3", "x3", …]` ở đầu `episode.json` — mọi số vẽ trên màn hình (kể cả số mục `01`, số tim CTA `1.500`) phải có ở đây, kèm nguồn trong `BRIEF.md` (G9).
+- **Số ví dụ:** số không có nguồn chỉ được dùng như ví dụ minh hoạ và **thẻ phải ghi "VÍ DỤ"** (vd ep01 "200 triệu").
 - **Bố cục:** vùng thẻ 285–1045 px luôn được lấp đầy: thẻ có ảnh giãn chiếm chỗ trống (`grow`), chồng không có ảnh thì chia đều. Bố cục cố định trong cả câu (thẻ chưa tới lượt vẫn giữ chỗ) nên không nhảy.
 - **Ô ảnh** bắt buộc khai báo:
   ```jsonc
@@ -99,7 +125,10 @@ Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_
 # soi riêng:  scripts/compose_scene.py · scripts/image_check.py · scripts/run_qa.py <mp4> --episode <json>
 ```
 `--qa-only`: chạy lại cổng trên `_work/<id>-candidate.mp4` đã có (khi chỉ sửa bộ kiểm) rồi mới đưa lên FINAL.
-Mã thoát `build_episode.py`: 0 có FINAL · 1 cổng QA trượt · 2 lỗi mốc chữ/thẻ · 3 độ dài ngoài 45–55 s · 4 ảnh trượt kiểm.
+Mã thoát `build_episode.py`: 0 có FINAL · 1 cổng QA trượt · 2 lỗi mốc chữ/thẻ/luật hình · 3 độ dài ngoài 45–55 s · 4 ảnh trượt kiểm · 6 kịch bản chưa được soát (C0).
+Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`. Từ khó đọc: `docs/VIENEU_TU_KHO.md`.
+
+**Tập mẫu:** `episodes/ep01_ecom_4_pillars` là **tập mẫu nội bộ, không đăng** (`"internalSample": true`) — dùng thử mẫu dựng; CTA nói "tập sau", số 200 triệu ghi "VÍ DỤ".
 
 **Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm. Mỗi mục mới phải thử bằng
 `cd scripts && ../.venv/bin/python pron_test.py "câu gốc" "câu viết lại" --takes 3` và chỉ giữ khi hạ WER trên cả 3 bản (kết quả ghi vào `_tests`). Ví dụ đã thử: viết "Sốp pi / Tích tóc Sốp" làm **tệ hơn** (nghe thành "Soapy"), đã bỏ; "Thủ phạm, là" (thêm ngắt) sửa được "Thu phạm".
@@ -108,7 +137,7 @@ Mã thoát `build_episode.py`: 0 có FINAL · 1 cổng QA trượt · 2 lỗi m�
 
 ## 6. Chấm độc lập (K5) và duyệt
 
-1. Maker chạy xong `build_episode.py` (đủ cổng) → gửi Checker: đường dẫn FINAL, `qc/qa_report.json`, `qc/qc_contact_30.jpg`, `qc/image_check.json`, `_work/voice_report.json`, `BRIEF.md` (nguồn số liệu). **Không gửi kèm nhận xét "đạt".**
+1. Maker chạy xong `build_episode.py` (đủ cổng) → gửi Checker: đường dẫn FINAL, `qc/qa_report.json`, `qc/qc_contact_1s.jpg`, `qc/qc_contact_30.jpg`, `qc/g10_visual.json`, `qc/image_check.json`, `_work/voice_report.json`, `BRIEF.md` (nguồn số liệu). **Không gửi kèm nhận xét "đạt".**
 2. Checker là agent/người **khác maker**, chấm theo `docs/RUBRIC_CHECKER.md`, ghi `outputs/<id>/qc/qc_report.md`. Checker chỉ chấm, không sửa.
 3. Trượt → maker sửa `episode.json`/ảnh/từ điển (không sửa bộ máy giữa lô), dựng lại, gửi chấm lại. Tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý".
 4. Đạt → Cổng C: Sếp xem video. Chỉ Sếp ghi duyệt (`OK:v<N>`); bot không bao giờ ghi cột duyệt.

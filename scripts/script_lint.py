@@ -3,7 +3,9 @@
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45-55 s) from the MEASURED reading speed of the voice in
 config/voice_profile.json (VieNeu "Hải Đăng" ~4.5 words/s + ~0.45 s pause per sentence + end hold),
-hook punchiness (<= 18w, no greetings), sentence length (<= 22w), re-hook density, Vietnamese AI cliches.
+hook punchiness (<= 18w, no greetings), sentence length (<= 22w), re-hook density, Vietnamese AI cliches,
+and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
+Accepts a .txt/.md script or an episode.json (lints the spoken phrases).
 This is only an estimate: build_episode.py / compose_scene.py measure the real length after TTS and stop
 outside 45-55 s.
 """
@@ -14,6 +16,19 @@ from pathlib import Path
 
 PROFILE_PATH = Path(__file__).resolve().parent.parent / "config" / "voice_profile.json"
 PROFILE = json.loads(PROFILE_PATH.read_text(encoding="utf-8")) if PROFILE_PATH.exists() else {}
+HARD_PATH = Path(__file__).resolve().parent.parent / "config" / "vieneu_hard_words.json"
+HARD_WORDS = json.loads(HARD_PATH.read_text(encoding="utf-8"))["words"] if HARD_PATH.exists() else []
+
+
+def hard_word_hits(text: str) -> list[dict]:
+    """Words VieNeu misreads (docs/VIENEU_TU_KHO.md): whole-word match, case-insensitive, with suggestions."""
+    hits = []
+    for i, line in enumerate(text.splitlines(), 1):
+        for hw in HARD_WORDS:
+            for m in re.finditer(r"(?<!\w)" + re.escape(hw["word"]) + r"(?!\w)", line, flags=re.IGNORECASE | re.UNICODE):
+                hits.append({"line": i, "word": m.group(0), "heard_as": hw["heard"], "use_instead": hw["use"],
+                             "context": line.strip()[:90]})
+    return hits
 
 AI_CLICHES_VI = [
     "trong thời đại", "trong bối cảnh", "không chỉ", "mà còn",
@@ -60,6 +75,7 @@ def lint_script(text: str, wps: float | None = None) -> dict:
     hook_words = sent_lens[0] if sent_lens else 0
     hook_banned_hits = [b for b in HOOK_BANNED if b in hook_text.lower()]
     cliche_hits = [c for c in AI_CLICHES_VI if c in cleaned.lower()]
+    hard_hits = hard_word_hits(cleaned)
     rehooks = sum(1 for s in sentences[1:] if any(m in s.lower() for m in CONTRAST_MARKERS))
     expected_rehooks = max(2, total_words // 45)
 
@@ -87,6 +103,9 @@ def lint_script(text: str, wps: float | None = None) -> dict:
         score -= 10
         issues.append(f"It nhip giu chan ({rehooks} < {expected_rehooks}).")
 
+    if hard_hits:
+        issues.append(f"Tu VieNeu hay doc sai ({len(hard_hits)}): " + ", ".join(
+            f"'{h['word']}' -> {' / '.join(h['use_instead'])}" for h in hard_hits[:8]) + " (xem docs/VIENEU_TU_KHO.md)")
     score = max(0, score)
     return {
         "lint_score": score,
@@ -100,6 +119,7 @@ def lint_script(text: str, wps: float | None = None) -> dict:
         "ai_cliche_hits": cliche_hits,
         "rehook_beats": rehooks,
         "long_sentences_over_22w": long_sents,
+        "vieneu_hard_words": hard_hits,
         "issues": issues,
     }
 
@@ -109,8 +129,14 @@ def main():
     parser.add_argument("script_file", help="Path to .txt or .md script file")
     args = parser.parse_args()
     p = Path(args.script_file)
-    res = lint_script(p.read_text(encoding="utf-8-sig"))
+    raw = p.read_text(encoding="utf-8-sig")
+    if p.suffix == ".json":  # episode.json: lint the spoken phrases
+        ep = json.loads(raw)
+        raw = "\n".join(ph["text"] for seg in ep["segments"] for ph in seg["phrases"])
+    res = lint_script(raw)
     print(json.dumps(res, ensure_ascii=False, indent=2))
+    for h in res["vieneu_hard_words"]:
+        print(f"[CANH BAO] dong {h['line']}: '{h['word']}' VieNeu hay doc thanh {h['heard_as']} -> thay bang: {', '.join(h['use_instead'])}")
 
 
 if __name__ == "__main__":

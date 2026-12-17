@@ -64,7 +64,7 @@ python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json
 ```
 
 Thành phẩm xuất ra tại `outputs/<episode_id>/` (quy trình đầy đủ, cổng tự động và ngưỡng: **`docs/QUY_TRINH_CHUAN.md`**):
-- `<episode_id>-FINAL.mp4` — chỉ được tạo khi **qua mọi cổng tự động chặn G2–G8 (G1 phủ vùng thẻ chỉ cảnh báo)**: `1080×1920`, 3 thẻ màu `bt709`, `-14.5 LUFS`, nhạc nền đều 20%, 45–55 s, vùng thẻ không trống, giọng khớp kịch bản.
+- `<episode_id>-FINAL.mp4` — chỉ được tạo khi **qua mọi cổng tự động chặn G2–G10 (G1 phủ vùng thẻ chỉ cảnh báo)**: `1080×1920`, 3 thẻ màu `bt709`, `-14.5 LUFS`, nhạc nền đều 20%, 45–55 s, vùng thẻ không trống, giọng khớp kịch bản.
 - `qc/qa_report.json` — kết quả từng cổng; `qc/qc_contact_30.jpg` — 30 khung (~1,5 s/khung) cho người chấm độc lập;
   `qc/qc_image_slots.jpg` — từng ảnh trong ô đúng như khi dựng + kết quả AI kiểm; `qc/qc_sheet_9grid.jpg`, `qc/qc_closeup_1x1.jpg`.
 - Chấm độc lập theo `docs/RUBRIC_CHECKER.md` (người làm không tự chấm).
