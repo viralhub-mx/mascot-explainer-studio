@@ -80,7 +80,6 @@
               "right": {
                 "title": "Combo 3 món 60K",
                 "value": "11%",
-                "at": "combo",
                 "image": {
                   "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
                   "aspect": "6:7",
@@ -107,7 +106,7 @@
       "boost_db": 0.3,
       "phrases": [
         {
-          "text": "Tại sao cùng một biểu phí mà chênh gần gấp đôi?",
+          "text": "Tại sao cùng biểu phí mà chênh gần gấp đôi?",
           "hl": [
             "gần gấp đôi"
           ],
@@ -120,22 +119,10 @@
               "text": "Tại sao bán lẻ mất tỷ lệ phí GẦN GẤP ĐÔI?"
             },
             {
-              "type": "bars",
-              "title": "PHÍ / GIÁ TRỊ ĐƠN — CÙNG BIỂU PHÍ",
-              "items": [
-                {
-                  "label": "Bán lẻ 1 món 20K",
-                  "value": "21%",
-                  "display": "21%",
-                  "tone": "accent"
-                },
-                {
-                  "label": "Combo 3 món 60K",
-                  "value": "11%",
-                  "display": "11%",
-                  "tone": "green"
-                }
-              ]
+              "type": "bigstat",
+              "label": "CÙNG MỘT BIỂU PHÍ",
+              "value": "?",
+              "sub": "6% + 3.000đ mỗi đơn, mà tỷ lệ phí chênh gần gấp đôi"
             }
           ]
         }
@@ -203,33 +190,22 @@
               "vs": false,
               "left": {
                 "logo": "sample_assets/logo_shopee.svg",
-                "pill": "6% + 3.000Đ",
-                "desc": "Phí xử lý giao dịch 6% + phí hạ tầng 3.000đ/đơn",
+                "lines": [
+                  "6% phí xử lý giao dịch",
+                  "+ 3.000đ mỗi đơn"
+                ],
+                "desc": "phí hạ tầng",
                 "tone": "light"
               },
               "right": {
-                "title": "TikTok Shop",
                 "logo": "sample_assets/logo_tiktok.svg",
-                "pill": "6% + 3.000Đ",
-                "desc": "Phí giao dịch 6% + phí xử lý đơn 3.000đ/đơn giao thành công",
-                "tone": "light",
-                "at": "TikTok Shop"
+                "lines": [
+                  "6% phí giao dịch",
+                  "+ 3.000đ mỗi đơn"
+                ],
+                "desc": "đơn giao thành công",
+                "tone": "light"
               }
-            },
-            {
-              "type": "pills",
-              "items": [
-                {
-                  "text": "6% PHÍ GIAO DỊCH",
-                  "tone": "accent",
-                  "at": "sáu phần trăm"
-                },
-                {
-                  "text": "+ 3.000Đ MỖI ĐƠN",
-                  "tone": "accent",
-                  "at": "ba nghìn đồng"
-                }
-              ]
             }
           ]
         }
@@ -250,6 +226,21 @@
           "pose": "magnifier",
           "pauseAfter": 0.22,
           "cards": [
+            {
+              "type": "image",
+              "image": {
+                "src": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
+                "aspect": "213:100",
+                "meaning": "máy tính bỏ túi và hoá đơn/sổ ghi để tính phí cho một đơn hàng nhỏ",
+                "forbid": [
+                  "biểu đồ đi lên",
+                  "người",
+                  "bàn tay",
+                  "chữ tiếng Anh"
+                ]
+              },
+              "badge": "1.200Đ + 3.000Đ = 4.200Đ"
+            },
             {
               "key": "s05_steps",
               "type": "steps",
@@ -283,21 +274,6 @@
                   "at": "bốn nghìn hai"
                 }
               ]
-            },
-            {
-              "type": "image",
-              "image": {
-                "src": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
-                "aspect": "16:9",
-                "meaning": "máy tính bỏ túi và hoá đơn/sổ ghi để tính phí cho một đơn hàng nhỏ",
-                "forbid": [
-                  "biểu đồ đi lên",
-                  "người",
-                  "bàn tay",
-                  "chữ tiếng Anh"
-                ]
-              },
-              "badge": "1.200Đ + 3.000Đ = 4.200Đ"
             }
           ]
         },
@@ -347,6 +323,21 @@
           "pauseAfter": 0.2,
           "cards": [
             {
+              "type": "image",
+              "image": {
+                "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+                "aspect": "212:100",
+                "meaning": "ba món nhỏ đóng chung trong một hộp combo duy nhất (một đơn)",
+                "forbid": [
+                  "người",
+                  "bàn tay",
+                  "chữ tiếng Anh",
+                  "logo"
+                ]
+              },
+              "badge": "1 ĐƠN · 3 MÓN"
+            },
+            {
               "key": "s07_steps",
               "type": "steps",
               "title": "Soi 1 đơn combo 60 nghìn",
@@ -379,21 +370,6 @@
                   "at": "+1:sáu nghìn sáu"
                 }
               ]
-            },
-            {
-              "type": "image",
-              "image": {
-                "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
-                "aspect": "212:100",
-                "meaning": "ba món nhỏ đóng chung trong một hộp combo duy nhất (một đơn)",
-                "forbid": [
-                  "người",
-                  "bàn tay",
-                  "chữ tiếng Anh",
-                  "logo"
-                ]
-              },
-              "badge": "1 ĐƠN · 3 MÓN"
             }
           ]
         },
@@ -412,7 +388,8 @@
               "type": "bigstat",
               "label": "PHÍ / GIÁ TRỊ ĐƠN",
               "value": "11%",
-              "sub": "6.600đ / 60.000đ"
+              "sub": "6.600đ / 60.000đ",
+              "at": "mười một phần trăm"
             }
           ]
         }
@@ -455,7 +432,6 @@
               "right": {
                 "title": "Đơn combo",
                 "value": "60.000đ",
-                "at": "gấp ba",
                 "image": {
                   "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
                   "aspect": "88:100",
@@ -474,39 +450,13 @@
           ]
         },
         {
-          "text": "Ba món chung một đơn, mỗi món chỉ gánh một nghìn.",
+          "text": "Ba món trong một đơn, mỗi món chỉ gánh một nghìn.",
           "hl": [
-            "chung một đơn",
+            "trong một đơn",
             "một nghìn"
           ],
           "pose": "eureka",
           "cards": [
-            {
-              "type": "steps",
-              "title": "Chia phí cố định cho combo",
-              "items": [
-                {
-                  "value": "3.000đ",
-                  "label": "PHÍ CỐ ĐỊNH / ĐƠN",
-                  "tone": "blue"
-                },
-                {
-                  "op": "÷",
-                  "value": "3",
-                  "display": "3 món",
-                  "label": "CHUNG 1 ĐƠN",
-                  "tone": "accent",
-                  "at": "chung một đơn"
-                },
-                {
-                  "op": "=",
-                  "value": "1.000đ",
-                  "label": "MỖI MÓN GÁNH",
-                  "tone": "green",
-                  "at": "một nghìn"
-                }
-              ]
-            },
             {
               "type": "image",
               "image": {
@@ -521,8 +471,33 @@
                   "logo"
                 ],
                 "draw": "Ảnh chụp sản phẩm trên nền giấy kem ấm (#F5F1E8): một hộp carton mở nắp chứa ba món phụ kiện nhỏ (kẹp tóc, dây buộc tóc, móc khoá trơn); trước hộp có đúng ba đồng xu vàng, mỗi đồng xu đặt ngay trước một món, thẳng hàng, khoảng cách đều. Ánh sáng mềm, sạch, không chữ, không số, không logo."
-              },
-              "badge": "3 MÓN CHUNG 1 ĐƠN"
+              }
+            },
+            {
+              "type": "steps",
+              "title": "Chia phí cố định cho combo",
+              "items": [
+                {
+                  "value": "3.000đ",
+                  "label": "PHÍ CỐ ĐỊNH / ĐƠN",
+                  "tone": "blue"
+                },
+                {
+                  "op": "÷",
+                  "value": "3",
+                  "display": "3 món",
+                  "label": "TRONG 1 ĐƠN",
+                  "tone": "accent",
+                  "at": "trong một đơn"
+                },
+                {
+                  "op": "=",
+                  "value": "1.000đ",
+                  "label": "MỖI MÓN GÁNH",
+                  "tone": "green",
+                  "at": "một nghìn"
+                }
+              ]
             },
             {
               "type": "pills",

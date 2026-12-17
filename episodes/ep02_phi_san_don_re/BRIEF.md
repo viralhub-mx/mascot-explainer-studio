@@ -1,4 +1,4 @@
-# ep02 — Món càng rẻ, phí sàn cắn càng sâu (kịch bản **v2.1 Sếp đã duyệt** 17/12/2026, viết lại theo báo cáo chấm độc lập 83/100 — CHƯA DỰNG, chờ mẫu dựng v3)
+# ep02 — Món càng rẻ, phí sàn cắn càng sâu (kịch bản **v2.2 Sếp đã duyệt** 17/12/2026 = v2.1 + sửa 2 chữ giọng đọc lệch sau chấm vòng 3; dựng vòng 4)
 
 Kênh: Kiến thức Ecom (KIẾN THỨC ECOM; handle: TODO(Sếp), bỏ handle cũ — đổi tên 17/12/2026). Giọng VieNeu "Hải Đăng", linh vật cú luật sư mặc định.
 
@@ -27,10 +27,12 @@ Bản cũ (`A_noi_dau.txt`, `B_dao_nguoc.txt`, `C_so_sanh.txt`) giữ làm lịc
 
 Ước lượng thật: bản cũ lint ~47,4 s (theo tốc độ hiện tại) ra video 45,7 s → bản v2.1 (lint 49,0 s) dự kiến ~47–49 s (đo lại sau khi đọc; ngoài 45–55 s thì `build_episode.py` dừng).
 
-### Kịch bản DUYỆT v2.1 (`scripts/v2_1_duyet.txt` — trùng khớp `text` các câu trong `episode.json`)
+### Kịch bản DUYỆT v2.2 (`scripts/v2_2_duyet.txt` — trùng khớp `text` các câu trong `episode.json`)
+
+v2.2 (Sếp duyệt 17/12/2026, sau chấm vòng 3): câu 3 bỏ "một" ("cùng một" bị đọc thành "có/cũng một"); câu 11 "chung" → "trong" ("chung" bị đọc thành "xung"). Bản v2.1 giữ ở `scripts/v2_1_duyet.txt`.
 1. Bán lẻ món hai mươi nghìn, bạn mất hai mươi mốt phần trăm cho phí.
 2. Bán combo ba món, phí chỉ còn khoảng mười một phần trăm.
-3. Tại sao cùng một biểu phí mà chênh gần gấp đôi?
+3. Tại sao cùng biểu phí mà chênh gần gấp đôi?
 4. Lý do nằm ở ba nghìn đồng thu cố định trên mỗi đơn.
 5. Shopee và TikTok Shop cùng thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn.
 6. Đơn hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.
@@ -38,7 +40,7 @@ Bản cũ (`A_noi_dau.txt`, `B_dao_nguoc.txt`, `C_so_sanh.txt`) giữ làm lịc
 8. Combo ba món giá sáu mươi nghìn: sáu phần trăm là ba nghìn sáu.
 9. Cộng ba nghìn cố định, tổng phí sáu nghìn sáu, khoảng mười một phần trăm.
 10. Giá trị đơn lên gấp ba, phí cố định vẫn ba nghìn.
-11. Ba món chung một đơn, mỗi món chỉ gánh một nghìn.
+11. Ba món trong một đơn, mỗi món chỉ gánh một nghìn.
 12. Món bạn đang bán giá bao nhiêu?
 13. Bình luận số một nếu dưới năm mươi nghìn, số hai nếu từ năm mươi nghìn trở lên nhé!
 

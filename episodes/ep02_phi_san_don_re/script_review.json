@@ -1,5 +1,5 @@
 {
-  "script_sha": "caf3f14f6160",
+  "script_sha": "2088065c682d",
   "writer": "worker viết kịch bản ep02 v2.1 (commit 1afaa95)",
   "reviewer": "orca_session 9161ec92 — maker dựng video, KHÔNG viết kịch bản này",
   "date": "2026-12-17",
@@ -29,14 +29,15 @@
     },
     {
       "n": 3,
-      "text": "Tại sao cùng một biểu phí mà chênh gần gấp đôi?",
+      "text": "Tại sao cùng biểu phí mà chênh gần gấp đôi?",
       "ok": true,
       "sources": [
         "21/11 = 1,91 → 'gần gấp đôi' (BRIEF)"
       ],
       "issues": [],
       "notes": [
-        "'Tại sao' đọc đúng ('sao' đứng một mình mới lỗi)"
+        "'Tại sao' đọc đúng ('sao' đứng một mình mới lỗi)",
+        "v2.2 (Sếp duyệt 17/12): bỏ 'một' vì 'cùng một' bị đọc thành 'có/cũng một'; nghĩa không đổi"
       ]
     },
     {
@@ -117,13 +118,15 @@
     },
     {
       "n": 11,
-      "text": "Ba món chung một đơn, mỗi món chỉ gánh một nghìn.",
+      "text": "Ba món trong một đơn, mỗi món chỉ gánh một nghìn.",
       "ok": true,
       "sources": [
         "3.000/3 = 1.000; nhiều món cùng shop trong 1 lần thanh toán = 1 đơn (cách tạo đơn chung của Shopee/TikTok Shop; kịch bản nói 'combo' = 1 đơn nên đúng)"
       ],
       "issues": [],
-      "notes": []
+      "notes": [
+        "v2.2 (Sếp duyệt 17/12): 'chung' -> 'trong' vì 'chung' bị đọc thành 'xung'; nghĩa không đổi (3 món trong 1 đơn)"
+      ]
     },
     {
       "n": 12,
@@ -140,7 +143,8 @@
       "sources": [],
       "issues": [],
       "notes": [
-        "CTA không hứa làm gì — chỉ hỏi mốc giá; 'dưới 50 nghìn / từ 50 nghìn trở lên' không bỏ sót"
+        "CTA không hứa làm gì — chỉ hỏi mốc giá; 'dưới 50 nghìn / từ 50 nghìn trở lên' không bỏ sót",
+        "'trở lên' đọc lệch 'trả lên' 2/3 bản: từ điển phát âm 'trở lên, nhé' -> 3/3 nghe đúng (pron_test 17/12)"
       ]
     }
   ],
@@ -154,5 +158,5 @@
     }
   ],
   "lint": "script_lint 90/100 (ít nhịp giữ chân 2 < 4) — Sếp đã duyệt nguyên văn v2.1",
-  "note": "Soát theo docs/QUY_TRINH_CHUAN.md mục 1b. Người soát là maker dựng (khác người viết); nếu Sếp muốn người soát thứ ba thì soát lại trên đúng script_sha này."
+  "note": "Soát lại cho v2.2 (2 chữ đổi theo Sếp duyệt). Người soát là maker dựng (khác người viết)."
 }
