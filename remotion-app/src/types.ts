@@ -100,6 +100,7 @@ export interface SplitSide {
   value?: string; // counter in one block, e.g. "9.000đ"
   image?: ImageSpec;
   logo?: string;
+  lines?: string[]; // big text lines (F.title) for a side without a picture, e.g. ["6% phí giao dịch", "+ 3.000đ mỗi đơn"]
   pill?: string;
   desc?: string;
   tone?: Tone;

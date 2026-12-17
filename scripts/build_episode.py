@@ -227,7 +227,7 @@ def main():
     ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     T.add("6 trộn nhạc + chuẩn màu", _time.time() - t_m)
     # 7
-    with T("7 cổng QA G1–G10"):
+    with T("7 cổng QA G1–G11"):
         report = run_qa(cand, out_dir, ep_id)
     for k, v in report.get("timing", {}).items():
         T.add(f"   · {k}", v)

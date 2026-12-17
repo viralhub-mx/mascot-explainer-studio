@@ -3,7 +3,7 @@
 // No hard-coded frame marks: every card / item / VS / counter starts at a time that came from the voice.
 // Every font size / colour / zone comes from design_tokens.json (run_qa.py rejects literal fontSize numbers here).
 import React from 'react';
-import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, cancelRender, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import sceneRaw from './active_episode/scene.json';
 import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
@@ -12,6 +12,33 @@ import TOK from './design_tokens.json';
 import { OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
 
 export const SCENE = sceneRaw as unknown as Scene;
+
+// ---------- font: the REAL Be Vietnam Pro files (public/fonts, OFL), loaded before any frame is rendered ----------
+// No silent fallback: if a weight fails to load or the browser does not report the family as ready, the render is
+// cancelled (build fails) — run_qa G2c also checks the files and their Vietnamese glyph coverage.
+export const FONT_FAMILY = 'Be Vietnam Pro';
+const FONT_WEIGHTS: Array<[string, string]> = [['400', 'Regular'], ['600', 'SemiBold'], ['700', 'Bold'], ['800', 'ExtraBold'], ['900', 'Black']];
+if (typeof document !== 'undefined' && !(window as any).__vhFontsLoading) {
+  (window as any).__vhFontsLoading = true;
+  const handle = delayRender('Loading Be Vietnam Pro');
+  Promise.all(
+    FONT_WEIGHTS.map(([weight, file]) =>
+      new FontFace(FONT_FAMILY, `url(${staticFile(`fonts/BeVietnamPro-${file}.ttf`)}) format('truetype')`, { weight }).load().then((f) => {
+        (document.fonts as any).add(f);
+      }),
+    ),
+  )
+    .then(() => document.fonts.ready)
+    .then(() => {
+      for (const [weight] of FONT_WEIGHTS) {
+        if (!document.fonts.check(`${weight} 40px "${FONT_FAMILY}"`, 'Tiếng Việt đủ dấu ạ ỹ ữ ậ')) {
+          throw new Error(`font ${FONT_FAMILY} ${weight} not available after load`);
+        }
+      }
+      continueRender(handle);
+    })
+    .catch((e) => cancelRender(e));
+}
 const MOUTH_CUES = ((lipsyncRaw as any).mouthCues || []) as Array<{ start: number; end: number; value: RhubarbCue }>;
 const DOWNBEATS = ((beatsRaw as any).downbeats_frame || []) as number[];
 
@@ -276,7 +303,11 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           border: dark ? 'none' : `3px solid ${C.green}`,
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
+          gap: s.image ? 12 : 22,
+          // a side without a picture centres its content: no white block under a short text
+          justifyContent: s.image ? 'flex-start' : 'center',
+          alignItems: s.image ? 'stretch' : 'center',
+          textAlign: s.image ? 'left' : 'center',
           boxSizing: 'border-box',
           ...appear(ctx, s.t, 13, 190),
         }}
@@ -287,7 +318,14 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
             <CountValue value={s.value} t={s.t} ctx={ctx} />
           </div>
         )}
-        {s.logo && <Img src={staticFile(s.logo)} style={{ height: 56, width: 'auto', objectFit: 'contain', alignSelf: 'flex-start' }} />}
+        {s.logo && (
+          <Img src={staticFile(s.logo)} style={{ height: s.image ? 56 : 110, width: 'auto', maxWidth: '100%', objectFit: 'contain', alignSelf: s.image ? 'flex-start' : 'center' }} />
+        )}
+        {(s.lines as string[] | undefined)?.map((ln, k) => (
+          <div key={k} style={{ fontSize: F.title, fontWeight: 900, lineHeight: 1.15, color: k === 0 ? C.accent : dark ? '#FFF' : C.ink }}>
+            {ln}
+          </div>
+        ))}
         {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${which}`} ctx={ctx} radius={14} />}
         {s.pill && (
           <div>

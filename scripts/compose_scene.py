@@ -188,6 +188,11 @@ def compose(ep: dict, timings: dict) -> dict:
             src_words = caps[bi + ahead][3]["words"]
             return max(start, find_anchor(anchor, src_words, f"{w} (+{ahead})" if ahead else w, pron) - 0.05)
 
+        def mark(el: dict, anchor_key: str = "at"):
+            """remember when the anchor word is spoken -> G11 checks nothing shows > 0.3 s before its word"""
+            if el.get(anchor_key):
+                el["_anchorT"] = round(at(el[anchor_key], start), 3)
+
         if "cards" in ph:
             new_specs, base = ph["cards"], []
         elif "addCards" in ph:
@@ -213,9 +218,11 @@ def compose(ep: dict, timings: dict) -> dict:
             else:
                 c["t"] = round(start + stagger * tm["staggerSec"], 3)
                 stagger += 1
+            mark(c)
             for k_it, item in enumerate(c.get("items", [])):
-                # the first item is always on with its card: no greyed-out empty row while waiting for a word
-                item["t"] = c["t"] if k_it == 0 else max(c["t"], at(item.get("at"), c["t"], w))
+                # an un-anchored first item is on with its card (no greyed-out empty row); an anchored item waits for its word
+                item["t"] = max(c["t"], at(item.get("at"), c["t"], w))
+                mark(item)
             if c["type"] == "steps":
                 check_steps(c, w)
             if c["type"] == "bars":
@@ -241,7 +248,11 @@ def compose(ep: dict, timings: dict) -> dict:
                         raise ComposeError(f"{w}.{side}: both sides of a comparison must appear in the sentence that talks "
                                            f"about them — no '+N:' anchors on split sides (move the split to that sentence)")
                 c["left"]["t"] = max(c["t"], at(c["left"].get("at"), c["t"], w))
-                c["right"]["t"] = max(c["t"], at(c["right"].get("at"), c["t"] + 0.35, w))
+                c["right"]["t"] = max(c["t"], at(c["right"].get("at"), c["t"], w))
+                mark(c["left"]), mark(c["right"])
+                if abs(c["right"]["t"] - c["left"]["t"]) > 0.3:
+                    raise ComposeError(f"{w}: split sides appear {abs(c['right']['t'] - c['left']['t']):.2f}s apart — one side "
+                                       f"would stand alone; both sides must land within 0.3 s (drop or move the 'at' of a side)")
                 if c.get("vs", True):
                     c["vsT"] = round(max(c["left"]["t"], c["right"]["t"]) + 0.15, 3)
                 for side in ("left", "right"):
@@ -260,16 +271,26 @@ def compose(ep: dict, timings: dict) -> dict:
             built.append(c)
         if "cards" in ph:
             fresh = [c for c in built if c["type"] != "vs" and c.get("_first_beat", bi) == bi]
-            if fresh and min(c["t"] for c in fresh) > start + 1e-6:
+            kept = [c for c in built if c.get("_first_beat", bi) != bi]
+            lead = next((c for c in built if c["type"] != "vs"), None)
+            if not kept and lead is not None and lead["type"] in ("steps", "pills", "boxes"):
+                raise ComposeError(f"{where}: a new scene must open with a main card (image, bigstat, stat, split, bars, strike, "
+                                   f"beforeafter, header, question) — not a row of {lead['type']} that starts greyed out")
+            if fresh and not kept and fresh[0].get("at"):
+                raise ComposeError(f"{where}: the first card of a new scene always shows at the sentence start; remove its "
+                                   f"'at' ({fresh[0]['at']!r}) or put an un-anchored card first")
+            if fresh and not kept and min(c["t"] for c in fresh) > start + 1e-6:  # only when nothing stays on screen
                 first = fresh[0]
                 shift = first["t"] - start
                 first["t"] = round(start, 3)  # the new scene opens with a card at once (old cards leave only now)
-                if first.get("items"):
+                if first.get("items") and not first["items"][0].get("at"):
                     first["items"][0]["t"] = first["t"]
                 if first["type"] == "split":  # left side opens with the card; VS still waits for both sides
                     first["left"]["t"] = first["t"]
                     if first.get("vsT") is not None:
                         first["vsT"] = round(max(first["left"]["t"], first["right"]["t"]) + 0.15, 3)
+                if first["type"] == "split" and abs(first["right"]["t"] - first["left"]["t"]) > 0.3:
+                    raise ComposeError(f"{where}: split sides would appear {abs(first['right']['t'] - first['left']['t']):.2f}s apart")
                 print(f"[COMPOSE] {where}: first card {first['key']} moved {shift:.2f}s earlier to the sentence start")
         for c in built:
             c.setdefault("_first_beat", bi)

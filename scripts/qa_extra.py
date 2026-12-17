@@ -42,7 +42,7 @@ NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
 # fields that are never drawn as text
 NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meaning", "forbid", "draw", "tone", "pillTone",
              "w", "h", "bg", "t", "grow", "vsT", "typeT", "sendT", "heartT", "followT", "newT", "afterT", "frac",
-             "typeAt", "heartAt", "followAt", "newAt", "afterAt", "op", "logo", "follow", "vs", "value_num"}
+             "typeAt", "heartAt", "followAt", "newAt", "afterAt", "op", "logo", "follow", "vs", "value_num", "_anchorT"}
 
 
 def font(size: int):
@@ -102,6 +102,59 @@ def g9_numbers(scene: dict, valid: list) -> dict:
     return {"pass": bool(valid) and not uniq, "valid_declared": [str(v) for v in valid],
             "numbers_on_screen": sorted(seen), "unknown": list(uniq.values())[:40],
             **({} if valid else {"detail": "episode.json has no 'validNumbers' list"})}
+
+
+# ---------------- G2c ----------------
+def g2c_font(scene: dict) -> dict:
+    """G2c: the real font is shipped and loaded — public/fonts/BeVietnamPro-{weights}.ttf exist, every character drawn
+    in this episode (cards, captions, channel line) has a glyph in every weight, and MascotExplainer.tsx loads them with
+    delayRender + cancelRender (a font that fails to load stops the render instead of falling back silently)."""
+    from fontTools.ttLib import TTFont
+    fdir = ROOT / "remotion-app" / "public" / "fonts"
+    weights = ["Regular", "SemiBold", "Bold", "ExtraBold", "Black"]
+    problems = []
+    tsx = (ROOT / "remotion-app" / "src" / "MascotExplainer.tsx").read_text(encoding="utf-8")
+    for need in ("delayRender('Loading Be Vietnam Pro')", "cancelRender(e)", "document.fonts.check"):
+        if need not in tsx:
+            problems.append(f"MascotExplainer.tsx lacks {need}")
+    if "Be Vietnam Pro" not in TOK["font"]["family"].split(",")[0]:
+        problems.append("design_tokens font.family does not start with Be Vietnam Pro")
+    text = " ".join([scene.get("channelName", ""), scene.get("channelTagline", ""), " ".join(scene.get("signTextLines", []))] +
+                    [b["caption"]["text"] for b in scene["beats"]] + [s for b in scene["beats"] for c in b["cards"] for _, s in drawn_strings(c)])
+    chars = {ch for ch in text if not ch.isspace() and ord(ch) < 0x2000}
+    for w in weights:
+        f = fdir / f"BeVietnamPro-{w}.ttf"
+        if not f.exists():
+            problems.append(f"missing {f.name}")
+            continue
+        cmap = TTFont(str(f)).getBestCmap()
+        miss = sorted(ch for ch in chars if ord(ch) not in cmap)
+        if miss:
+            problems.append(f"{f.name} has no glyph for {''.join(miss)}")
+    return {"pass": not problems, "family": TOK["font"]["family"], "chars_checked": len(chars), "problems": problems}
+
+
+# ---------------- G11 ----------------
+def g11_order(scene: dict, early_tol: float = 0.3) -> dict:
+    """G11 timing/order of what is shown (from the render data):
+    (a) nothing that is anchored to a word shows more than 0.3 s before that word is spoken;
+    (b) a result card (bigstat / stat / strike) never shows before the '=' step that computes it (same beat)."""
+    bad = []
+    for b in scene["beats"]:
+        for c in b["cards"]:
+            els = [(c, c["key"])] + [(it, f"{c['key']}.item{k + 1}") for k, it in enumerate(c.get("items", []))]
+            els += [(c[sd], f"{c['key']}.{sd}") for sd in ("left", "right") if isinstance(c.get(sd), dict)]
+            for el, name in els:
+                if el.get("_anchorT") is not None and el.get("t") is not None and el["t"] < el["_anchorT"] - early_tol:
+                    bad.append({"rule": "early", "beat": b["id"], "element": name, "shows_at": el["t"], "word_at": el["_anchorT"],
+                                "early_sec": round(el["_anchorT"] - el["t"], 2)})
+        eq_t = [it["t"] for c in b["cards"] if c["type"] == "steps" for it in c["items"] if it.get("op") == "="]
+        for c in b["cards"]:
+            if eq_t and c["type"] in ("bigstat", "stat", "strike") and b["start"] - 0.01 <= c["t"] < max(eq_t) - 0.05:
+                bad.append({"rule": "result_before_steps", "beat": b["id"], "element": c["key"], "shows_at": c["t"],
+                            "equals_step_at": max(eq_t)})
+    uniq = {(x["rule"], x["element"]): x for x in bad}
+    return {"pass": not uniq, "early_tolerance_sec": early_tol, "problems": list(uniq.values())[:30]}
 
 
 # ---------------- G10 ----------------
@@ -206,15 +259,15 @@ def text_lines(gray: np.ndarray, k: float):
     bg = np.repeat(np.repeat(small, 4, 0), 4, 1)[: gray.shape[0], : gray.shape[1]]
     ink = np.abs(gray.astype(int) - bg.astype(int)) > 60
     lab, _ = ndimage.label(ink, structure=np.ones((3, 3)))
-    parts = []
-    for sl in ndimage.find_objects(lab):
-        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
-        if 12 <= h <= 90 and w <= 25 * h:
-            parts.append((sl[0].start, sl[0].stop, sl[1].start, sl[1].stop))
+    allp = [(sl[0].start, sl[0].stop, sl[1].start, sl[1].stop) for sl in ndimage.find_objects(lab)]
+    parts = [g for g in allp if 12 <= g[1] - g[0] <= 90 and g[3] - g[2] <= 25 * (g[1] - g[0])]
     # holes inside a filled shape (the counters of "0" in white text on an orange pill) are not text: drop any part
-    # lying wholly inside another, bigger part
+    # lying wholly inside another, bigger shape -- checked against ALL shapes, also ones too tall to be text
+    # (a 120 px pill holds the counters of "3.000Đ": round 4 false G2b hit)
     inside = lambda a, b: a != b and b[0] <= a[0] and a[1] <= b[1] and b[2] <= a[2] and a[3] <= b[3]
-    parts = [g for g in parts if not any(inside(g, o) for o in parts if (o[1] - o[0]) * (o[3] - o[2]) > (g[1] - g[0]) * (g[3] - g[2]))]
+    area = lambda g: (g[1] - g[0]) * (g[3] - g[2])
+    big = sorted(allp, key=area, reverse=True)
+    parts = [g for g in parts if not any(inside(g, o) for o in big if area(o) > area(g))]
     parts.sort(key=lambda g: g[2])
     lines = []
     for g in parts:

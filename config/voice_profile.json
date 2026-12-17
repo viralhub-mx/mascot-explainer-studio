@@ -3,7 +3,7 @@
   "voice": "Hải Đăng",
   "words_per_sec": 4.5,
   "pause_per_sentence_sec": 0.45,
-  "tail_hold_sec": 2.5,
+  "tail_hold_sec": 2.0,
   "target_min_sec": 45,
   "target_max_sec": 55,
   "takes": 1,

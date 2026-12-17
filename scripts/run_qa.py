@@ -9,9 +9,11 @@ Gates
                 count). Warn when below 35 % for > 0.5 s; the stretches are listed in qa_report.json and marked in red
                 on qc_contact_30.jpg for the checker.
   G2 fonts      MascotExplainer.tsx has no literal fontSize numbers; tokens body >= 34 px, label/pill/step >= 30 px.
+  G2c font      (qa_extra.py) the real Be Vietnam Pro TTFs ship in public/fonts, cover every character drawn, and the
+                renderer loads them with delayRender/cancelRender (no silent fallback to a system font).
   G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
                 a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
-  G3 length     45 s <= video <= 55 s.
+  G3 length     45 s <= video <= 55 s, and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
   G4 voice      final audio re-transcribed (scripts/asr.py: mlx-whisper on the Apple GPU, cached; one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
   G5 beak pairs every mascot pose: closed/open sprites differ only at the beak (scripts/mascot_pair_qc.py).
@@ -20,6 +22,8 @@ Gates
   G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
   G9 numbers    (qa_extra.py) every number drawn on screen (cards, pills, steps, bars, CTA, captions) is in
                 episode.json "validNumbers". Unknown number = fail (where + text listed).
+  G11 order     (qa_extra.py) nothing shows > 0.3 s before its anchor word; a result card (bigstat/stat/strike) never
+                shows before the '=' step that computes it.
   G10 visual    (qa_extra.py) per sentence 2 frames (40 % / 80 %) + the sentence -> vision model: does the picture
                 say the sentence's idea? Fail lists the sentence and second. Detail: qc/g10_visual.json.
 Sheets for the human/AI grader (not gates): qc_contact_1s.jpg (one frame per second), qc_phone_390.jpg, qc_contact_30.jpg (30 frames, one every duration/30 ~= 1.5 s),
@@ -178,7 +182,9 @@ def wer_gate(mp4: Path, timings: dict):
                          stdout=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(raw, np.float32)
     # one pass over the WHOLE final mix (full context, nothing clipped), words assigned to sentences by time
-    words = [(w, (s0 + s1) / 2) for w, s0, s1 in asr.transcribe(audio)["words"]]
+    tw = asr.transcribe(audio)["words"]
+    words = [(w, (s0 + s1) / 2) for w, s0, s1 in tw]
+    wer_gate.last_word_end = max((s1 for _, _, s1 in tw), default=0.0)
     caps = [c for seg in timings["segments"] for c in seg["captions"]]
     rows = []
     for k, c in enumerate(caps):
@@ -273,6 +279,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         gates["G4_voice_wer"] = {"pass": worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
                                  "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"],
                                  "mean": round(mean, 3), "worst": worst, "phrases": rows}
+        # end scene measured from the LAST WORD HEARD in the final mix (not from the caption end, which includes the
+        # take's trailing silence): must stay <= tailHoldMaxSec
+        tail = round(dur - wer_gate.last_word_end, 2)
+        tmax = TOK["timing"]["tailHoldMaxSec"]
+        gates["G3_length"].update(tail_after_last_word=tail, tail_max=tmax, pass_=None)
+        gates["G3_length"].pop("pass_")
+        gates["G3_length"]["pass"] = gates["G3_length"]["pass"] and tail <= tmax
     lap("G4 chép lời bản trộn")
     vr = ROOT / "outputs" / (ep_id or "") / "_work" / "voice_report.json"
     if vr.exists():
@@ -312,6 +325,9 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
     ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
     gates["G9_numbers"] = g9_numbers(scene, ep.get("validNumbers", []))
+    from qa_extra import g11_order, g2c_font
+    gates["G11_order_timing"] = g11_order(scene)
+    gates["G2c_font_loaded"] = g2c_font(scene)
     lap("G5–G9 (mỏ, định dạng, LUFS, ảnh, số)")
     gates["G2b_phone_text"] = phone_text(mp4, dur, qc)
     lap("G2b chữ cỡ điện thoại")

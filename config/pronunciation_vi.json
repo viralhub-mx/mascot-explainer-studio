@@ -1,13 +1,28 @@
 {
   "_doc": "tts_rewrite: viết lại chữ TRƯỚC khi đưa VieNeu (phụ đề, mốc chữ và chấm WER vẫn dùng chữ gốc). asr_alias: các cách faster-whisper có thể chép ra -> quy về 1 dạng chung khi chấm WER (áp cho cả kịch bản lẫn bản chép). Mỗi mục mới PHẢI thử bằng: cd scripts && ../.venv/bin/python pron_test.py \"câu gốc\" \"câu viết lại\" --takes 3, rồi ghi kết quả vào _tests. Chỉ giữ cách viết lại nào hạ WER trên cả 3 bản.",
   "tts_rewrite": {
-    "Thủ phạm là": "Thủ phạm, là"
+    "Thủ phạm là": "Thủ phạm, là",
+    "trở lên nhé": "trở lên, nhé"
   },
   "asr_alias": {
-    "sốp pi": "shopee", "sóp pi": "shopee", "shop pi": "shopee", "sopi": "shopee", "sốp-pi": "shopee", "shoppe": "shopee", "shopi": "shopee",
-    "tích tóc": "tiktok", "tik tok": "tiktok", "tíc tóc": "tiktok", "tick tock": "tiktok",
-    "com bô": "combo", "côm bô": "combo", "com bo": "combo", "cômbô": "combo",
-    "sốp": "shop", "sóp": "shop", "shốp": "shop",
+    "sốp pi": "shopee",
+    "sóp pi": "shopee",
+    "shop pi": "shopee",
+    "sopi": "shopee",
+    "sốp-pi": "shopee",
+    "shoppe": "shopee",
+    "shopi": "shopee",
+    "tích tóc": "tiktok",
+    "tik tok": "tiktok",
+    "tíc tóc": "tiktok",
+    "tick tock": "tiktok",
+    "com bô": "combo",
+    "côm bô": "combo",
+    "com bo": "combo",
+    "cômbô": "combo",
+    "sốp": "shop",
+    "sóp": "shop",
+    "shốp": "shop",
     "khoảng": "khoản",
     "ngàn": "nghìn"
   },
@@ -21,6 +36,13 @@
     "Thủ phạm là khoản... (gốc)": "đa số bản nghe 'Thu phạm' (thanh hỏi đọc nhẹ), WER [0.231, 0.077, 0.077] / lần khác [0.154 x3]",
     "Thũ phạm (đổi thanh ngã)": "WER [0.154 x3], vẫn 'Thu phạm' -> BỎ",
     "Thủ phạm chính là": "nghe 'Thu vạng', WER 0.308 -> BỎ",
-    "Thủ phạm, là (thêm ngắt)": "WER [0.077, 0.077, 0.077], cả 3 bản nghe ĐÚNG 'Thủ phạm'; 0.077 còn lại là 'khoảng' (whisper, gần đồng âm) -> GIỮ + asr_alias khoảng->khoản"
+    "Thủ phạm, là (thêm ngắt)": "WER [0.077, 0.077, 0.077], cả 3 bản nghe ĐÚNG 'Thủ phạm'; 0.077 còn lại là 'khoảng' (whisper, gần đồng âm) -> GIỮ + asr_alias khoảng->khoản",
+    "trở lên nhé": {
+      "date": "2026-12-17",
+      "rewrite": "trở lên nhé -> trở lên, nhé",
+      "sentence": "ep02 câu 13 (CTA)",
+      "result": "gốc: 'trở lên' nghe đúng 1/3 bản ('trả lên' 2/3); viết lại: 3/3 nghe 'trở lên' (pron_test --takes 3, faster-whisper medium)",
+      "kept": true
+    }
   }
 }

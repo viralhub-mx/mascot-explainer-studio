@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
 ASPECT_TOL = 0.15
 TIME_KEYS = {"t", "vsT", "typeT", "sendT", "heartT", "followT", "newT", "afterT", "at", "typeAt", "heartAt", "followAt",
-             "newAt", "afterAt"}
+             "newAt", "afterAt", "_anchorT"}
 
 
 def _strip(o):
