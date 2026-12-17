@@ -242,19 +242,19 @@
               "type": "split",
               "vs": true,
               "left": {
-                "title": "3 món lẻ = 3 đơn",
-                "value": "9.000đ",
+                "title": "3 đơn lẻ: tổng phí",
+                "value": "12.600đ",
                 "image": {
                   "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
                   "aspect": "7:6",
                   "meaning": "ba gói hàng nhỏ riêng lẻ, mỗi gói là một đơn",
                   "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo"]
                 },
-                "pill": "3 LẦN PHÍ ĐƠN",
+                "pill": "GÁNH 3 LẦN 3.000Đ",
                 "tone": "dark"
               },
               "right": {
-                "title": "1 combo 60K",
+                "title": "1 combo 60K: tổng phí",
                 "value": "6.600đ",
                 "at": "+1:combo",
                 "image": {
@@ -263,7 +263,7 @@
                   "meaning": "ba món được gộp chung trong một hộp combo duy nhất",
                   "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo"]
                 },
-                "pill": "TỔNG PHÍ CẢ ĐƠN",
+                "pill": "CHỈ 1 LẦN 3.000Đ",
                 "tone": "light"
               }
             }

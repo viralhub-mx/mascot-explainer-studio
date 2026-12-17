@@ -12,7 +12,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
 
 2. **Thẻ theo giọng, chống trống màn hình:**
    - Mỗi câu một nhịp hình; mọi thẻ/ô/VS hiện đúng lúc giọng đọc tới chữ neo (`"at"`), không còn mốc khung hình cố định. Thẻ không neo hiện ngay đầu câu.
-   - Vùng thẻ phải phủ ≥ `35%` nội dung thật (VS lẻ, 1 pill không tính); dưới ngưỡng quá `0.5 giây` là cổng G1 chặn xuất bản.
+   - Vùng thẻ nên phủ ≥ `35%` nội dung thật (VS lẻ, 1 pill không tính); dưới ngưỡng quá `0.5 giây` thì cổng G1 **cảnh báo** (không chặn — Sếp chốt 17/12/2026), Checker xem và chấm.
 
 3. **Chuyển động bắt mắt (Không hiện cứng cả cụm):**
    - Số liệu quan trọng dùng **Number Counter** chạy động, số kèm đơn vị trong **một khối** (`21%`, `3.000đ`, `7,5%`, `♥ 0 → 1.500`).
@@ -46,5 +46,5 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - Âm lượng tổng: **`-14.5 LUFS`**, đỉnh **`-2.0 dBFS`**, `AAC 192k 48kHz`, `+faststart`.
 
 10. **Cổng tự động + chấm độc lập (`scripts/run_qa.py`, `docs/RUBRIC_CHECKER.md`):**
-    - Cổng G1–G8 (phủ vùng thẻ, cỡ chữ, độ dài, WER giọng, mỏ cú, định dạng, LUFS, ảnh đã kiểm) trượt là **không có FINAL**.
+    - Cổng G2–G8 (cỡ chữ, độ dài, WER giọng, mỏ cú, định dạng, LUFS, ảnh đã kiểm) trượt là **không có FINAL**; G1 (phủ vùng thẻ) chỉ cảnh báo.
     - Checker khác maker xem trọn video + tờ 30 khung `qc/qc_contact_30.jpg` (kèm `qc_closeup_1x1.jpg`, `qc_image_slots.jpg`) và chấm theo rubric. Maker không tự chấm.

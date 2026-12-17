@@ -37,6 +37,7 @@ Shop bạn đang bán món giá bao nhiêu? Bình luận **1** nếu dưới 50 
 - Giọng: 3 bản/câu, faster-whisper chọn bản sát nhất (`_work/voice_report.json`). WER trên audio cuối: trung bình 0,024, câu tệ nhất 0,077.
   Câu mà cả 3 bản đều lệch ít nhất 1 chữ (cần Checker/Sếp nghe): s01 "sàn" nghe như "san"; s02 "sàn" nghe như "sản"; s03 "sao" nghe như "sau"; s06 **"Gộp" đầu câu nghe như "Gục/Lột/góp" ở mọi bản** (đã thử từ điển phiên âm và thêm ngắt, không sửa được — nếu không chấp nhận thì đổi câu ở Cổng B).
 - "Thủ phạm" đã sửa bằng từ điển phát âm (đưa VieNeu "Thủ phạm, là"): cả 3 bản nghe đúng. "ngành hàng" lần này cả 3 bản nghe đúng.
+- Cảnh combo (Sếp sửa 17/12): hai vế VS so cùng loại — tổng phí 12.600đ (3 đơn lẻ, gánh 3 lần 3.000đ) vs 6.600đ (1 combo, 1 lần 3.000đ).
 - Pose theo câu: pointing → shocked → curious → eureka → pointing → magnifier → shocked → shocked → eureka → eureka → curious → sign. Mỏ cú 6/6 cặp đạt.
 
 ### Bản cũ 44,7 s (trước schema 2) — lỗi đã ghi nhận

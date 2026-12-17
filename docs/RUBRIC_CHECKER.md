@@ -6,7 +6,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 ## Đầu vào Checker phải mở
 1. `outputs/<id>/<id>-FINAL.mp4` — **xem và nghe trọn video ít nhất 1 lần** (không chỉ nhìn ảnh tĩnh).
 2. `outputs/<id>/qc/qc_contact_30.jpg` — 30 khung, mỗi khung ≈ 1,5 s, có ghi giây.
-3. `outputs/<id>/qc/qa_report.json` — kết quả cổng tự động G1–G8 (tất cả phải `pass: true`; nếu không có FINAL thì không chấm).
+3. `outputs/<id>/qc/qa_report.json` — kết quả cổng tự động: G2–G8 phải `pass: true` (nếu không có FINAL thì không chấm); G1 là cảnh báo, xem mục `warnings`.
 4. `outputs/<id>/qc/qc_image_slots.jpg` + `image_check.json`, `outputs/<id>/qc/qc_coverage.png`, `qc_closeup_1x1.jpg`, `qc_mascot_pairs.jpg`.
 5. `outputs/<id>/_work/voice_report.json` (câu nào cả 3 bản đều lệch), `episodes/<id>/episode.json`, `episodes/<id>/BRIEF.md`.
 
@@ -16,11 +16,11 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 | X1 | Con số/phí/luật sai so với nguồn trong `BRIEF.md`, hoặc con số không có nguồn cấp 1 |
 | X2 | Giọng đọc sai chữ làm đổi nghĩa (ví dụ số sai "20%" thay "21%", "thu phạm", tên sàn sai) |
 | X3 | Hình trái nghĩa câu đang đọc (ví dụ biểu đồ tăng khi nói bị trừ phí), có người/bàn tay, watermark, chữ tiếng Anh đọc được trong ảnh |
-| X4 | Vùng thẻ (giữa màn hình) trống hoặc chỉ có một mảnh lẻ (VS, 1 pill) > 0,5 s; VS hiện khi chưa đủ 2 vế |
+| X4 | VS hiện khi chưa đủ 2 vế, hoặc hai vế so sánh khác loại đại lượng (ví dụ phí cố định một bên, tổng phí một bên) |
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |
 | X7 | Độ dài ngoài 45–55 s, hoặc cảnh cuối đứng yên > 3 s |
-| X8 | Một cổng tự động trong `qa_report.json` không `pass` |
+| X8 | Một cổng **chặn** (G2–G8) trong `qa_report.json` không `pass` (G1 chỉ là cảnh báo) |
 
 ## B. Thang điểm 100
 
@@ -29,7 +29,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 | 1. Đúng sự thật & nguồn | 15 | Mọi con số khớp `BRIEF.md`, phép tính đúng (ví dụ 6 % × 20.000 = 1.200) | −5 mỗi chỗ diễn đạt dễ hiểu lầm (lỗi sai số = X1) |
 | 2. Giọng đọc | 15 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −3 mỗi chữ đọc lệch không đổi nghĩa; −5 nếu nhịp gấp/vấp rõ |
 | 3. Hình khớp câu | 20 | Mỗi câu có hình/thẻ riêng nói đúng ý câu; thẻ, số, bước hiện **đúng lúc** giọng đọc tới | −4 mỗi câu thiếu hình riêng; −3 mỗi thẻ hiện lệch > 0,7 s so với chữ |
-| 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; chữ đủ lớn đọc được trên điện thoại; tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc |
+| 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; chữ đủ lớn đọc được trên điện thoại; tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc; −3 mỗi đoạn vùng thẻ trống/chỉ còn mảnh lẻ > 0,5 s (cảnh báo G1 — khung viền đỏ trên `qc_contact_30.jpg`; không còn là lỗi chặn theo Sếp 17/12/2026, Checker tự xem và chấm) |
 | 5. Ảnh | 10 | Ảnh đúng ý, vật chính trọn trong ô, cùng tông kem, không chữ | −3 mỗi ảnh yếu ý hoặc bị cắt nhẹ |
 | 6. Linh vật | 10 | Dáng khớp ý câu (khẳng định → chỉ tay, hỏi → "?", sốc → "!!", soi số → kính lúp, giải pháp → bóng đèn, CTA → bảng "Đến lượt bạn!"); nhép mỏ theo tiếng | −3 mỗi câu sai dáng (dùng "?" cho câu khẳng định = −5) |
 | 7. Chuyển động & nhịp | 5 | Có số chạy, VS rung, bước sáng dần; không cảnh đứng yên; cảnh cuối sống | −2 mỗi đoạn đứng yên > 2 s |

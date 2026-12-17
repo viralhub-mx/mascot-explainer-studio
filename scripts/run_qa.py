@@ -4,8 +4,10 @@ run_qa.py — Automatic QA GATE for a rendered episode. Any failed gate => exit 
 publish <id>-FINAL.mp4. Thresholds live in config/voice_profile.json, remotion-app/src/design_tokens.json and below.
 
 Gates
-  G1 coverage   every 2nd frame: card zone (y 285-1045, x 48-1032) must be >= 35 % covered by real content
-                (components < 1.5 % of the zone — a lone VS badge, a pill — do not count). FAIL if below for > 0.5 s.
+  G1 coverage   WARNING ONLY (Sếp 17/12/2026: not a hard rule, does not block FINAL). Every 2nd frame: card zone
+                (y 285-1045, x 48-1032) covered by real content (parts < 1.5 % of the zone — a lone VS, one pill — do not
+                count). Warn when below 35 % for > 0.5 s; the stretches are listed in qa_report.json and marked in red
+                on qc_contact_30.jpg for the checker.
   G2 fonts      MascotExplainer.tsx has no literal fontSize numbers; tokens body >= 28 px, label/pill >= 24 px.
   G3 length     45 s <= video <= 55 s.
   G4 voice      final audio re-transcribed by faster-whisper (one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
@@ -185,7 +187,7 @@ def wer_gate(mp4: Path, timings: dict):
     return rows
 
 
-def contact_sheet(mp4: Path, dur: float, fps: float, out: Path, n=30, cols=6):
+def contact_sheet(mp4: Path, dur: float, fps: float, out: Path, n=30, cols=6, warn_runs=()):
     tw, th = 270, 480
     times = [(k + 0.5) * dur / n for k in range(n)]
     frames = [min(int(round(t * fps)), int(dur * fps) - 1) for t in times]
@@ -199,7 +201,11 @@ def contact_sheet(mp4: Path, dur: float, fps: float, out: Path, n=30, cols=6):
     for i, (im, t) in enumerate(zip(imgs, times)):
         x, y = (i % cols) * tw, (i // cols) * (th + 26)
         sheet.paste(im, (x, y + 26))
-        d.text((x + 6, y + 3), f"#{i + 1:02d}  {t:5.1f}s", fill=(20, 20, 20), font=font(18))
+        low = any(a - 0.05 <= t <= b + 0.05 for a, b in warn_runs)
+        d.text((x + 6, y + 3), f"#{i + 1:02d}  {t:5.1f}s" + ("  G1: vùng thẻ trống?" if low else ""),
+               fill=(200, 30, 30) if low else (20, 20, 20), font=font(18))
+        if low:
+            d.rectangle([x + 1, y + 26, x + tw - 2, y + 26 + th - 1], outline=(220, 30, 30), width=4)
     sheet.save(out, quality=88)
     return round(dur / n, 2)
 
@@ -235,7 +241,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     bad_runs = [(round(s, 2), round(e, 2)) for s, e in runs if e - s > COVERAGE_MAX_LOW_SEC]
     coverage_plot(series, qc / "qc_coverage.png")
     covs = [c for _, c in series]
-    gates["G1_coverage"] = {"pass": not bad_runs, "min_required": COVERAGE_MIN, "max_low_sec": COVERAGE_MAX_LOW_SEC,
+    gates["G1_coverage"] = {"pass": not bad_runs, "blocking": False, "min_required": COVERAGE_MIN, "max_low_sec": COVERAGE_MAX_LOW_SEC,
                             "mean": round(float(np.mean(covs)), 3), "min": round(min(covs), 3),
                             "low_runs_over_limit": bad_runs, "all_low_runs": [(round(s, 2), round(e, 2)) for s, e in runs]}
     # G2 fonts
@@ -290,9 +296,10 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
 
     total_frames = int(round(dur * fps))
     legacy_sheets(mp4, total_frames, qc)
-    step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg")
-    passed = all(g["pass"] for g in gates.values())
-    report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "gates": gates,
+    step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg", warn_runs=bad_runs)
+    passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))
+    warnings = [k for k, g in gates.items() if not g.get("blocking", True) and not g["pass"]]
+    report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "warnings": warnings, "gates": gates,
               "sheets": {"contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
                          "closeup": str(qc / "qc_closeup_1x1.jpg"), "coverage": str(qc / "qc_coverage.png"),
                          "mascot_pairs": str(qc / "qc_mascot_pairs.jpg")}}
@@ -300,8 +307,9 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     print("=== QA GATES ===")
     for k, g in gates.items():
         brief = {kk: vv for kk, vv in g.items() if kk not in ("pass", "phrases", "all_low_runs")}
-        print(f"  [{'PASS' if g['pass'] else 'FAIL'}] {k}: {json.dumps(brief, ensure_ascii=False)[:300]}")
-    print(f"[QA] {'ALL GATES PASS' if passed else 'BLOCKED'} -> {qc / 'qa_report.json'}")
+        tag = "PASS" if g["pass"] else ("WARN" if not g.get("blocking", True) else "FAIL")
+        print(f"  [{tag}] {k}: {json.dumps(brief, ensure_ascii=False)[:300]}")
+    print(f"[QA] {'ALL BLOCKING GATES PASS' if passed else 'BLOCKED'}{' · warnings: ' + ', '.join(warnings) if warnings else ''} -> {qc / 'qa_report.json'}")
     print(f"[QA] contact sheet (30 frames, every {step}s): {qc / 'qc_contact_30.jpg'}")
     return report
 

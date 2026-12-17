@@ -21,6 +21,6 @@
   - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.
   - Ảnh: `scripts/gen_image.py` (ảnh AI theo ý câu + điều cấm + tỷ lệ ô); 0% người, 0% watermark, 0% chữ tiếng Anh. Linh vật: bộ 6 dáng trong `remotion-app/public/mascot/` (đổi linh vật: `docs/CUSTOM_MASCOT_GUIDE.md`).
   - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói**: khẳng định → `pointing` *(CẤM `curious` trên câu khẳng định)*; đối lập gây sốc → `shocked`; câu hỏi → `curious`; soi số → `magnifier`; giải pháp → `eureka`; kêu gọi bình luận → `sign`.
-  - Chạy `python scripts/build_episode.py episodes/<episode_id>/episode.json` — giọng 3 bản/câu + Whisper chọn, ghép cảnh theo giọng, kiểm ảnh trong ô bằng AI riêng, render, trộn nhạc, **cổng tự động G1–G8 chặn FINAL**.
+  - Chạy `python scripts/build_episode.py episodes/<episode_id>/episode.json` — giọng 3 bản/câu + Whisper chọn, ghép cảnh theo giọng, kiểm ảnh trong ô bằng AI riêng, render, trộn nhạc, **cổng tự động G2–G8 chặn FINAL** (G1 chỉ cảnh báo).
   - Maker **không tự chấm**; Checker khác chấm theo `docs/RUBRIC_CHECKER.md` (mở `qc/qc_contact_30.jpg` + xem trọn video).
 - **Khâu 6 — Bàn giao & Gói đăng bài:** Xuất kèm Tiêu đề bìa, Caption, Hashtag và Bình luận ghim.

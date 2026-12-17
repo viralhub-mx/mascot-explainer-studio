@@ -8,7 +8,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
   6. mix BGM at 20 % (-14 dB under voice, no ducking), loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
-  7. QA gates G1-G8 (run_qa.py). ALL pass -> outputs/<id>/<id>-FINAL.mp4. Any fail -> BLOCKED, no FINAL.
+  7. QA gates (run_qa.py): G2-G8 block, G1 coverage warns. All blocking pass -> outputs/<id>/<id>-FINAL.mp4, else BLOCKED.
 
 Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-55 s · 4 image check failed · 1 QA gate failed
 Usage:

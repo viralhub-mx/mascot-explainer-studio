@@ -1132,8 +1132,8 @@
      "type": "split",
      "vs": true,
      "left": {
-      "title": "3 món lẻ = 3 đơn",
-      "value": "9.000đ",
+      "title": "3 đơn lẻ: tổng phí",
+      "value": "12.600đ",
       "image": {
        "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
        "aspect": "7:6",
@@ -1149,12 +1149,12 @@
        "fitResolved": "contain",
        "bg": "#ecddcd"
       },
-      "pill": "3 LẦN PHÍ ĐƠN",
+      "pill": "GÁNH 3 LẦN 3.000Đ",
       "tone": "dark",
       "t": 27.22
      },
      "right": {
-      "title": "1 combo 60K",
+      "title": "1 combo 60K: tổng phí",
       "value": "6.600đ",
       "at": "+1:combo",
       "image": {
@@ -1172,7 +1172,7 @@
        "fitResolved": "contain",
        "bg": "#f0dfcf"
       },
-      "pill": "TỔNG PHÍ CẢ ĐƠN",
+      "pill": "CHỈ 1 LẦN 3.000Đ",
       "tone": "light",
       "t": 31.509999999999998
      },
@@ -1279,8 +1279,8 @@
      "type": "split",
      "vs": true,
      "left": {
-      "title": "3 món lẻ = 3 đơn",
-      "value": "9.000đ",
+      "title": "3 đơn lẻ: tổng phí",
+      "value": "12.600đ",
       "image": {
        "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
        "aspect": "7:6",
@@ -1296,12 +1296,12 @@
        "fitResolved": "contain",
        "bg": "#ecddcd"
       },
-      "pill": "3 LẦN PHÍ ĐƠN",
+      "pill": "GÁNH 3 LẦN 3.000Đ",
       "tone": "dark",
       "t": 27.22
      },
      "right": {
-      "title": "1 combo 60K",
+      "title": "1 combo 60K: tổng phí",
       "value": "6.600đ",
       "at": "+1:combo",
       "image": {
@@ -1319,7 +1319,7 @@
        "fitResolved": "contain",
        "bg": "#f0dfcf"
       },
-      "pill": "TỔNG PHÍ CẢ ĐƠN",
+      "pill": "CHỈ 1 LẦN 3.000Đ",
       "tone": "light",
       "t": 31.509999999999998
      },
