@@ -158,3 +158,33 @@ Kết quả: `/Users/ViralHub-Universe/tmp/kte-v38-hoiquy/` (FINAL, `qc_contact_
 | Dựng đủ (giọng 6,1 · ghép 0,4 · kiểm ảnh 0,1 · render 21,7 · trộn 6,2 · cổng 20,3) | 54,8 s |
 
 **Chờ Sếp quyết:** thu giọng từng câu (hiện tại) hay cả bài 1 lần (v3.8); giữ EQ + loudnorm riêng của giọng không; file nhạc `bgm_pixabay_chill_piano.mp3` có trong kho duyệt không; đường cong làm phẳng nhạc (để đuôi không to hơn) có chấp nhận không; bỏ khẩu hiệu khỏi dải follow (hay rút khẩu hiệu ngắn hơn); vẽ lại 6 dáng mới cùng nét; cài các công cụ v3.8 chưa có (last30days, TubeLabHQ, humanizer, fabric, Nano Banana).
+
+## Vòng 5 — chỉ sửa dữ liệu + chế độ giọng "cả bài" (Sếp quyết) — 17/12/2026
+
+Mẫu v3.8 đóng băng; chỉ đổi `episode.json`, ảnh, giọng. Ngoại lệ duy nhất: chế độ giọng (`scripts/build_audio.py`, `scripts/asr.py`, `config/voice_profile.json`).
+
+| # | Lỗi | Sửa |
+|---|---|---|
+| 1 | Giọng thu từng câu (v3.8 yêu cầu cả bài 1 lần) | `voice_mode: "whole"` mặc định: đọc cả bài 1 lượt ở 1 tốc độ, cắt theo câu ở 10 ms lặng nhất; mỗi câu soát chữ khoá (`keywords`) + mọi con số bằng **2 mô hình** (mlx large-v3-turbo + faster-whisper medium); câu lệch đọc lại riêng cùng tốc độ, ≤ 3 bản/câu; vẫn lệch → giữ chữ, cờ `all_takes_deviate` |
+| 2 | 30,2–32,8 s: ảnh combo tắt trước thẻ 11 %, nửa dưới vùng thẻ trống | Thử A (giữ thẻ ảnh + steps + bigstat) hỏng: ô bigstat chưa hiện vẫn giữ chỗ → ảnh bị ép thành dải mỏng. Chốt B: `bigstat` → `beforeafter` (trước = ảnh combo + 60.000đ hiện từ đầu câu; sau = 11 % hiện ở "mười một phần trăm"). Ảnh combo nằm liền 24,2–31,4 s; khai `aspect 161:100` theo đo ô thật (slots báo 396×246) |
+| 3 | Ảnh chia phí (~36–40 s) khác đồ vật ảnh combo | Vẽ lại `s08_chia_phi.jpg` bằng 9router đúng 3 món (kẹp càng cua hồng vân đá, chun vải kem hoa nhí, gương hồng viền lượn sóng) trong hộp kraft + 3 đồng xu; G8 đạt |
+| 4 | Thẻ Shopee / TikTok Shop trắng dưới chữ, nhãn nhỏ | Bỏ dòng mô tả nhỏ 2 vế → `pill` ("PHÍ HẠ TẦNG" / "ĐƠN GIAO THÀNH CÔNG"); thêm thẻ `boxes` "CẢ HAI SÀN ĐỀU THU · 6% giá bán + 3.000đ mỗi đơn" lấp nửa dưới |
+| 5 | Dải follow bỏ khẩu hiệu | `channelTagline` "Bán hàng thực chiến" → "KIẾN THỨC ECOM · Bán hàng thực chiến", 1 dòng (G2d 74 px) |
+
+**Chữ khoá (bản chọn — mlx / faster-whisper):**
+
+| Câu | Chữ khoá | Số bản | Bản chọn | Nghe được |
+|---|---|---|---|---|
+| 3 | gấp đôi | 3 | bản cả bài | mlx "…mà tranh gần gấp đôi" / fw "…mà tranh gần **cấp đôi**" — cả 3 bản fw đều "cấp đôi", "chênh" → "tranh"; **không đổi chữ, báo Sếp** |
+| 7 | giá bán | 3 | đọc lại 2 | "tức là 21% giá bán bay mất…" / như nhau — đúng |
+| 8 | Combo ba món | 3 | đọc lại 2 | "Combo 3 món giá 60.000, 6% là 3.600" / như nhau — đúng |
+| 13 | trở lên | 3 | bản cả bài | "…từ 50.000 trở lên nha" / như nhau — đúng |
+
+Các câu khác: 1 bản (câu 1, 4–6, 9–10), câu 2 và 12: 2 bản, câu 11: 3 bản (số đều đúng ở bản chọn). WER trung bình 0,029; G4 đạt.
+
+**Thời gian thật:** thử chế độ giọng (đọc cả bài 41,9 s + 6 lần đọc lại + nạp faster-whisper) 166,7 s · vẽ lại ảnh chia phí 34 s · `--stills` lần 1 12,4 s, lần 2 (sau beforeafter) 12,1 s · dựng Full HD 108,2 s (giọng 7,9 · ghép 0,4 · kiểm ảnh 18,1 · render 19,9 · trộn 5,8 · cổng 56,2, trong đó G10 32,2). Tổng từ lúc nhận spec đến bản cuối: ~12 phút.
+
+**Cổng:** mọi cổng chặn đạt — G3 45,18 s (đuôi 2,0 s), G4 0,029, G5b mở dài nhất 0,24 s, G7 −14,4 LUFS, G8 10 ô, G9 0 số lạ, G10 13/13, G11 0, G12 0/156 khung, G13 −9,0 dB, G2d 74 px. Cảnh báo: trùng ảnh (`s01_mon_re.jpg`, `s06_combo.jpg` 3 cảnh — cố ý giữ cùng đồ vật).
+Kết quả: `/Users/ViralHub-Universe/tmp/kte-vong5/`.
+
+**Chưa sửa được:** (1) câu 3 "gấp đôi" — faster-whisper nghe "cấp đôi" cả 3 bản (mlx nghe đúng ở bản chọn), "chênh" cả 2 mô hình nghe "tranh"; theo luật không đổi chữ. (2) Thẻ Shopee/TikTok: cột `split` giãn theo chiều cao vùng thẻ nên vẫn còn khoảng trắng dưới pill — chỉ sửa được bằng mẫu (để nguyên). (3) Ô "sau" của beforeafter trống 28,2–30,6 s cho tới chữ "mười một phần trăm" (mẫu giữ chỗ). (4) Câu 13: vùng CTA trái tim trống tới "số hai" (mẫu, ngoài spec). (5) Video 45,18 s sát ngưỡng 45 s.
