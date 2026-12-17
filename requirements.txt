@@ -6,3 +6,5 @@ faster-whisper>=1.1.0
 scenedetect>=0.6.4
 vieneu>=0.1.0
 scipy>=1.11
+fonttools
+mlx-whisper  # Apple Silicon ASR (scripts/asr.py)

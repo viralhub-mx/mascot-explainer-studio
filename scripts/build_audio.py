@@ -4,7 +4,8 @@ build_audio.py — Voice pack for one episode (schema v2).
 
 For every phrase (= one sentence / beat):
   1. text -> pronunciation dictionary (config/pronunciation_vi.json, TTS input only)
-  2. VieNeu-TTS makes N takes (default 3), each tempo/EQ processed
+  2. VieNeu-TTS makes 1 take per sentence (voice_profile "takes"); only a sentence whose WER > "retake_if_wer_over"
+     gets up to "extra_takes_if_bad" more takes; each tempo/EQ processed; ASR = scripts/asr.py (mlx-whisper, cached)
   3. faster-whisper (medium, int8) transcribes every take with word timestamps
   4. the take whose transcript is closest to the script (WER, numbers/aliases normalized) wins
   5. script words get start/end times from the chosen take (anchors for the visuals)
@@ -81,14 +82,9 @@ def pcm16k(ffmpeg: str, path: Path) -> np.ndarray:
     return np.frombuffer(raw, np.float32)
 
 
-def transcribe(asr, ffmpeg: str, wav: Path) -> dict:
-    segs, _ = asr.transcribe(pcm16k(ffmpeg, wav), language="vi", beam_size=5, word_timestamps=True)
-    words, texts = [], []
-    for s in segs:
-        texts.append(s.text.strip())
-        for w in (s.words or []):
-            words.append([w.word.strip(), round(float(w.start), 3), round(float(w.end), 3)])
-    return {"text": " ".join(texts).strip(), "words": words}
+def transcribe(ffmpeg: str, wav: Path) -> dict:
+    import asr  # backend + content cache (scripts/asr.py)
+    return asr.transcribe(pcm16k(ffmpeg, wav))
 
 
 class Voice:
@@ -110,14 +106,6 @@ class Voice:
             self._tts = Vieneu()
         return self._tts
 
-    @property
-    def asr(self):
-        if self._asr is None:
-            from faster_whisper import WhisperModel
-            print(f"[ASR] Loading faster-whisper {self.whisper_model} (int8, CPU)...")
-            self._asr = WhisperModel(self.whisper_model, device="cpu", compute_type="int8")
-        return self._asr
-
     def take(self, tts_text: str, k: int, boost_db: float) -> dict:
         key = hashlib.sha1(f"{tts_text}|{self.voice}|{k}".encode()).hexdigest()[:12]
         raw = self.cache / f"{key}_raw.wav"
@@ -131,10 +119,7 @@ class Voice:
                   f"volume={boost_db}dB,afade=t=in:st=0:d=0.015,afade=t=out:st={fade_out:.3f}:d=0.025")
             subprocess.run([self.ffmpeg, "-y", "-i", str(raw), "-af", af, "-ar", "48000", "-ac", "2", str(proc)],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
-        asr_json = proc.with_suffix(".asr.json")
-        if self.fresh or not asr_json.exists():
-            asr_json.write_text(json.dumps(transcribe(self.asr, self.ffmpeg, proc), ensure_ascii=False), encoding="utf-8")
-        a = json.loads(asr_json.read_text(encoding="utf-8"))
+        a = transcribe(self.ffmpeg, proc)  # cached by audio content + ASR model
         return {"take": k, "wav": proc, "dur": get_duration(self.ffmpeg, proc), "hyp": a["text"], "words": a["words"]}
 
 
@@ -145,7 +130,9 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     ffmpeg = find_ffmpeg()
     rhubarb = find_rhubarb()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
-    n_takes = int(takes or prof["takes"])
+    n_takes = int(takes or prof["takes"])  # first pass: 1 take per sentence (voice_profile "takes")
+    retake_wer = float(prof.get("retake_if_wer_over", 0.05))
+    extra = int(prof["extra_takes_if_bad"])
 
     tempo = float(ep.get("voiceTempo", 0.99))
     audio_parts = work_dir / "audio_parts"
@@ -178,8 +165,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
                 t["cer"] = round(cer_vs_script(text, t["hyp"], pron), 3)
                 cands.append(t)
                 k += 1
-                if k == limit and limit == n_takes and min(c["wer"] for c in cands) > prof["phrase_wer_max"]:
-                    limit += int(prof["extra_takes_if_bad"])  # still bad after N takes -> a few more tries
+                if k == limit and limit == n_takes and min(c["wer"] for c in cands) > retake_wer:
+                    limit += extra  # only a sentence that came out wrong gets a few more takes
             best = min(cands, key=lambda c: (c["wer"], c["cer"], c["take"]))
             words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
             deviate = all(c["wer"] > prof["take_deviates_wer"] for c in cands)

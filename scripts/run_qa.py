@@ -12,7 +12,7 @@ Gates
   G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
                 a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
   G3 length     45 s <= video <= 55 s.
-  G4 voice      final audio re-transcribed by faster-whisper (one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
+  G4 voice      final audio re-transcribed (scripts/asr.py: mlx-whisper on the Apple GPU, cached; one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
   G5 beak pairs every mascot pose: closed/open sprites differ only at the beak (scripts/mascot_pair_qc.py).
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
@@ -171,16 +171,14 @@ def loudness(mp4: Path) -> float:
 
 
 def wer_gate(mp4: Path, timings: dict):
-    from faster_whisper import WhisperModel
+    import asr  # mlx-whisper / faster-whisper per voice_profile, cached by audio content
     from vi_text import load_pron, wer_vs_script
     pron = load_pron()
     raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          stdout=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(raw, np.float32)
-    asr = WhisperModel(PROFILE.get("whisper_model", "medium"), device="cpu", compute_type="int8")
     # one pass over the WHOLE final mix (full context, nothing clipped), words assigned to sentences by time
-    segs, _ = asr.transcribe(audio, language="vi", beam_size=5, word_timestamps=True)
-    words = [(w.word.strip(), (w.start + w.end) / 2) for s_ in segs for w in (s_.words or [])]
+    words = [(w, (s0 + s1) / 2) for w, s0, s1 in asr.transcribe(audio)["words"]]
     caps = [c for seg in timings["segments"] for c in seg["captions"]]
     rows = []
     for k, c in enumerate(caps):
@@ -241,6 +239,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     num, den = (int(x) for x in v["r_frame_rate"].split("/"))
     fps = num / den
 
+    import time as _time
+    tim, t0 = {}, _time.time()
+
+    def lap(name):
+        nonlocal t0
+        tim[name] = round(_time.time() - t0, 1)
+        t0 = _time.time()
     # G1 coverage
     series = coverage_series(mp4, fps)
     runs = low_runs(series, fps / 2)
@@ -250,6 +255,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     gates["G1_coverage"] = {"pass": not bad_runs, "blocking": False, "min_required": COVERAGE_MIN, "max_low_sec": COVERAGE_MAX_LOW_SEC,
                             "mean": round(float(np.mean(covs)), 3), "min": round(min(covs), 3),
                             "low_runs_over_limit": bad_runs, "all_low_runs": [(round(s, 2), round(e, 2)) for s, e in runs]}
+    lap("G1 phủ vùng thẻ")
     # G2 fonts
     ok, msg = font_gate()
     gates["G2_fonts"] = {"pass": ok, "detail": msg}
@@ -267,6 +273,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         gates["G4_voice_wer"] = {"pass": worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
                                  "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"],
                                  "mean": round(mean, 3), "worst": worst, "phrases": rows}
+    lap("G4 chép lời bản trộn")
     vr = ROOT / "outputs" / (ep_id or "") / "_work" / "voice_report.json"
     if vr.exists():
         gates["G4_voice_wer"]["all_takes_deviate (warn)"] = json.loads(vr.read_text(encoding="utf-8"))["summary"]["phrases_all_takes_deviate"]
@@ -305,19 +312,24 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
     ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
     gates["G9_numbers"] = g9_numbers(scene, ep.get("validNumbers", []))
+    lap("G5–G9 (mỏ, định dạng, LUFS, ảnh, số)")
     gates["G2b_phone_text"] = phone_text(mp4, dur, qc)
+    lap("G2b chữ cỡ điện thoại")
     g10 = g10_visual(mp4, scene, qc)
+    lap("G10 hình khớp câu (AI, song song)")
     (qc / "g10_visual.json").write_text(json.dumps(g10, ensure_ascii=False, indent=2), encoding="utf-8")
     gates["G10_visual_matches"] = {k: v for k, v in g10.items() if k != "rows"}
     sheet_1s = contact_1s(mp4, dur, qc / "qc_contact_1s.jpg")
     phone_sheet = contact_1s(mp4, dur, qc / "qc_phone_390.jpg", cols=5, w=390, step=5.0)
 
     total_frames = int(round(dur * fps))
+    sheets_t0 = t0
     legacy_sheets(mp4, total_frames, qc)
     step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg", warn_runs=bad_runs)
+    tim["tờ soát (contact sheets)"] = round(_time.time() - sheets_t0, 1)
     passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))
     warnings = [k for k, g in gates.items() if not g.get("blocking", True) and not g["pass"]]
-    report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "warnings": warnings, "gates": gates,
+    report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "timing": tim, "warnings": warnings, "gates": gates,
               "sheets": {"contact_1s": sheet_1s, "phone_390": phone_sheet, "contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
                          "closeup": str(qc / "qc_closeup_1x1.jpg"), "coverage": str(qc / "qc_coverage.png"),
                          "mascot_pairs": str(qc / "qc_mascot_pairs.jpg")}}

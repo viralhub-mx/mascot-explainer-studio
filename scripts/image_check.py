@@ -9,6 +9,7 @@ image_check.py — Check every image IN ITS SLOT, exactly as the video renders i
 3. checks the slot aspect against the declared "aspect" (|ln ratio| <= 0.15)
 4. asks a vision model (9router chat, default cx/gpt-6.2-sol; it never saw the maker's reasoning) whether the
    picture in the slot illustrates the sentence, whether the main object is cut, forbidden things, people, English text
+   (verdicts + slot geometry cached by content in outputs/_cache/; vision calls run 5 in parallel)
 5. writes outputs/<id>/qc/image_check.json + qc_image_slots.jpg; exit 1 if any slot fails
    --redraw N : redraw failed images with gen_image.py (feedback = the checker's reason), up to N rounds
 
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
 CHAT_URL = "http://127.0.0.1:20128/v1/chat/completions"
 ASPECT_TOL = 0.15
+VISION_WORKERS = int(os.environ.get("VISION_WORKERS", "5"))
 
 QUESTION = """Bạn là người kiểm duyệt hình ảnh độc lập cho video giải thích dạng dọc (Facebook Reels, tiếng Việt).
 Ảnh 1 là Ô ẢNH đúng như khi phát video (đã cắt/khung sẵn). Ảnh 2 là toàn khung hình lúc đó (để hiểu ngữ cảnh).
@@ -105,46 +107,69 @@ def ask_vision(model: str, slot_img: Image.Image, frame_img: Image.Image, probe:
 
 
 def check_once(ep_id: str, model: str) -> list[dict]:
+    """Every slot: geometry (cached by layout) + vision verdict (cached by image bytes + slot + sentence + rules).
+    Renders Slot-Probe only if some slot is not cached; vision calls run in parallel (VISION_WORKERS)."""
+    import vh_cache
+    from concurrent.futures import ThreadPoolExecutor
+    from slots import geometry, layout_sig, renderer_sig
     scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
     if scene["id"] != ep_id:
         sys.exit(f"scene.json is for {scene['id']}, not {ep_id} — run compose_scene.py first")
     qc = ROOT / "outputs" / ep_id / "qc"
     slot_dir = qc / "slots"
     slot_dir.mkdir(parents=True, exist_ok=True)
-    frames = render_probe(ROOT / "outputs" / ep_id / "_work" / "probe")
-    results = []
-    for i, p in enumerate(scene["probes"]):
-        real = Image.open(frames[2 * i]).convert("RGB")
-        dbg = Image.open(frames[2 * i + 1]).convert("RGB")
-        bb = magenta_bbox(dbg)
+    beats = {b["id"]: b for b in scene["beats"]}
+    rsig = renderer_sig()
+    keys = {}
+    for p in scene["probes"]:
+        keys[p["slot"]] = vh_cache.key("imgcheck-v1", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
+                                       p["slot"], p["sentence"], p.get("meaning"), p.get("forbid"), p["aspect"])
+    cached = {sl: vh_cache.get("imgcheck", k) for sl, k in keys.items()}
+    frames = None
+    if any(v is None for v in cached.values()):
+        frames = render_probe(ROOT / "outputs" / ep_id / "_work" / "probe")
+    geo = geometry(scene, ROOT / "outputs" / ep_id / "_work" / "probe", frames)
+
+    def one(i_p):
+        i, p = i_p
         r = {"slot": p["slot"], "src": p["src"], "t": p["t"], "sentence": p["sentence"], "declared_aspect": p["aspect"]}
-        if not bb:
-            r.update(passed=False, reason="slot not visible in probe frame")
-            print(f"  [FAIL] {p['slot']:<22} slot not visible at t={p['t']}")
-            results.append(r)
-            continue
-        x0, y0, x1, y1 = bb
+        if cached[p["slot"]] is not None:
+            return {**cached[p["slot"]], **r, "cached": True}
+        g = geo.get(p["slot"])
+        if not g:
+            return {**r, "passed": False, "reason": "slot not visible in probe frame"}
+        real = Image.open(frames[2 * i]).convert("RGB")
+        x0, y0, w, h = g
+        bb = (x0, y0, x0 + w, y0 + h)
         crop = real.crop(bb)
         name = re.sub(r"[^\w.-]", "_", p["slot"])
         crop.save(slot_dir / f"{name}.png")
         real.save(slot_dir / f"{name}__frame.jpg", quality=85)
         aw, ah = (float(v) for v in p["aspect"].split(":"))
-        measured = (x1 - x0) / (y1 - y0)
+        measured = w / h
         aspect_ok = abs(math.log(measured / (aw / ah))) <= ASPECT_TOL
         v = ask_vision(model, crop, real, p)
         ok = (not v.get("error") and v.get("minh_hoa_dung") is True and not v.get("vat_chinh_bi_cat")
               and not v.get("co_dieu_cam") and not v.get("co_nguoi_hoac_tay") and not v.get("co_chu_tieng_anh"))
         reasons = []
         if not aspect_ok:
-            reasons.append(f"slot is {x1 - x0}x{y1 - y0} = {measured:.2f}:1 but declared {p['aspect']} -> set \"aspect\" to "
+            reasons.append(f"slot is {w}x{h} = {measured:.2f}:1 but declared {p['aspect']} -> set \"aspect\" to "
                            f"\"{round(measured * 100)}:100\" and redraw/recheck")
         if not ok:
             reasons.append(v.get("error") or v.get("ly_do") or "vision check failed")
-        r.update(slot_px=[x0, y0, x1 - x0, y1 - y0], measured_aspect=round(measured, 3), aspect_ok=aspect_ok, vision=v,
+        r.update(slot_px=[x0, y0, w, h], measured_aspect=round(measured, 3), aspect_ok=aspect_ok, vision=v,
                  passed=bool(aspect_ok and ok), reason="; ".join(reasons))
-        print(f"  [{'PASS' if r['passed'] else 'FAIL'}] {p['slot']:<22} {x1 - x0}x{y1 - y0} ({measured:.2f}) "
-              f"{p['src'].split('/')[-1]} :: {v.get('mo_ta', '')} {('-> ' + r['reason']) if r['reason'] else ''}")
-        results.append(r)
+        if r["passed"]:  # only verdicts that passed are reused; a failure is always asked again
+            vh_cache.put("imgcheck", keys[p["slot"]], {k: r[k] for k in ("slot_px", "measured_aspect", "aspect_ok", "vision", "passed", "reason")})
+        return r
+
+    with ThreadPoolExecutor(max_workers=VISION_WORKERS) as ex:
+        results = list(ex.map(one, enumerate(scene["probes"])))
+    for r in results:
+        v = r.get("vision", {})
+        print(f"  [{'PASS' if r['passed'] else 'FAIL'}]{'(cache)' if r.get('cached') else ''} {r['slot']:<22} "
+              f"{r.get('measured_aspect', '?')} {r['src'].split('/')[-1]} :: {v.get('mo_ta', '')} "
+              f"{('-> ' + r['reason']) if r.get('reason') else ''}")
     sheet(results, slot_dir, qc / "qc_image_slots.jpg")
     return results
 

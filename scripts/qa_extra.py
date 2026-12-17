@@ -147,25 +147,52 @@ def ask(content: list) -> dict:
 
 
 def g10_visual(mp4: Path, scene: dict, qc: Path) -> dict:
-    rows = []
+    """Per sentence, in parallel (VISION_WORKERS): 2 frames + sentence -> vision verdict.
+    Cached by (beat cards + times, image files, renderer code, sentence, previous sentence, model, prompt): an
+    unchanged sentence is not asked again."""
+    import vh_cache
+    from concurrent.futures import ThreadPoolExecutor
+    from slots import renderer_sig
+    rsig = renderer_sig()
     out = qc / "g10"
     out.mkdir(parents=True, exist_ok=True)
-    prev = ""
+    jobs, prev = [], ""
     for b in scene["beats"]:
         cap = b["caption"]
         d = cap["end"] - cap["start"]
-        ts = [round(cap["start"] + d * 0.4, 2), round(cap["start"] + d * 0.8, 2)]
+        jobs.append((b, [round(cap["start"] + d * 0.4, 2), round(cap["start"] + d * 0.8, 2)], prev))
+        prev = cap["text"]
+
+    def one(job):
+        b, ts, prev_t = job
+        cap = b["caption"]
         imgs = [grab(mp4, t) for t in ts]
         for t, im in zip(ts, imgs):
             im.resize((360, 640)).save(out / f"{b['id']}_{t:.2f}.jpg", quality=80)
-        v = ask([{"type": "text", "text": G10_Q.format(sentence=cap["text"], prev=prev or "(không có)")},
-                 *[{"type": "image_url", "image_url": {"url": b64(im)}} for im in imgs]])
+        # key = what decides the picture (the beat's cards with their times, the image files, the renderer code, the
+        # two seconds) — NOT pixels: h264 frames are not bit-identical between renders of the same scene
+        srcs = sorted({x["src"] for c in b["cards"] for x in [c.get("image")] + [(c.get(sd) or {}).get("image") for sd in
+                       ("left", "right", "before", "after")] if x})
+        k = vh_cache.key("g10-v2", VISION_MODEL, G10_Q, cap["text"], prev_t, ts, b["cards"], rsig, b["start"],
+                         *[ROOT / "remotion-app" / "public" / sp for sp in srcs])
+        v = vh_cache.get("g10", k)
+        cached = v is not None
+        if not cached:
+            v = ask([{"type": "text", "text": G10_Q.format(sentence=cap["text"], prev=prev_t or "(không có)")},
+                     *[{"type": "image_url", "image_url": {"url": b64(im)}} for im in imgs]])
+            if v.get("khop") is True:
+                vh_cache.put("g10", k, v)
         ok = v.get("khop") is True
-        rows.append({"beat": b["id"], "sentence": cap["text"], "seconds": ts, "pass": ok, **v})
-        print(f"  [G10 {'PASS' if ok else 'FAIL'}] {ts[0]:5.1f}s {cap['text'][:60]}" + ("" if ok else f" -> {v.get('ly_do') or v.get('error')}"))
-        prev = cap["text"]
+        return {"beat": b["id"], "sentence": cap["text"], "seconds": ts, "pass": ok, "cached": cached, **v}
+
+    with ThreadPoolExecutor(max_workers=int(os.environ.get("VISION_WORKERS", "5"))) as ex:
+        rows = list(ex.map(one, jobs))
+    for r in rows:
+        print(f"  [G10 {'PASS' if r['pass'] else 'FAIL'}]{'(cache)' if r['cached'] else ''} {r['seconds'][0]:5.1f}s "
+              f"{r['sentence'][:60]}" + ("" if r["pass"] else f" -> {r.get('ly_do') or r.get('error')}"))
     failed = [{"second": r["seconds"][0], "sentence": r["sentence"], "why": r.get("ly_do") or r.get("error")} for r in rows if not r["pass"]]
-    return {"pass": not failed, "model": VISION_MODEL, "sentences": len(rows), "failed": failed, "rows": rows}
+    return {"pass": not failed, "model": VISION_MODEL, "sentences": len(rows), "cached": sum(r["cached"] for r in rows),
+            "failed": failed, "rows": rows}
 
 
 # ---------------- G2b phone text ----------------
@@ -219,11 +246,14 @@ def phone_text(mp4: Path, dur: float, qc: Path) -> dict:
     k = W / 1080
     # token floor first (deterministic): every text token, shrunk to the phone width
     small = {n: round(v * k, 1) for n, v in TOK["font"].items() if n != "family" and v * k < need}
-    worst = []
-    for t in np.arange(0.5, dur - 0.2, 1.0):
+    from concurrent.futures import ThreadPoolExecutor
+
+    def lines_at(t):
         g = np.asarray(grab(mp4, float(t)).convert("L"))
-        for (cy, x0, x1, em, ng) in text_lines(g[zone_top:zone_bot], k):
-            worst.append({"t": round(float(t), 1), "y": round(cy + zone_top), "x": [int(x0), int(x1)], "em_phone_px": em, "parts": ng})
+        return [{"t": round(float(t), 1), "y": round(cy + zone_top), "x": [int(x0), int(x1)], "em_phone_px": em, "parts": ng}
+                for (cy, x0, x1, em, ng) in text_lines(g[zone_top:zone_bot], k)]
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        worst = [r for rows in ex.map(lines_at, np.arange(0.5, dur - 0.2, 1.0)) for r in rows]
     worst.sort(key=lambda r: r["em_phone_px"])
     # measured em is exact for capitals (+-0.3 px) but reads ~25% low on short lower-case lines with few tall
     # letters ("món cần mua"), so the pixel check blocks below 80% of the floor; the token floor above is exact.
@@ -242,8 +272,10 @@ def contact_1s(mp4: Path, dur: float, out: Path, cols=10, w=216, step=1.0) -> st
     sheet = Image.new("RGB", (cols * w, rows * (h + 26)), "white")
     d = ImageDraw.Draw(sheet)
     f = font(18)
-    for i, t in enumerate(ts):
-        im = grab(mp4, t, w)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        ims = list(ex.map(lambda t: grab(mp4, t, w), ts))
+    for i, (t, im) in enumerate(zip(ts, ims)):
         x, y = (i % cols) * w, (i // cols) * (h + 26)
         sheet.paste(im.resize((w, h)), (x, y))
         d.text((x + 6, y + h + 3), f"{t:.1f}s", fill="black", font=f)

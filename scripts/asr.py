@@ -1,0 +1,54 @@
+"""asr.py — one speech-to-text entry for the whole pipeline (take picking, G4, pron_test).
+
+Backend from config/voice_profile.json:
+  "asr_backend": "mlx"    -> mlx-whisper on the Apple GPU (asr_model_mlx, default mlx-community/whisper-large-v3-turbo)
+  "asr_backend": "faster" -> faster-whisper on CPU int8 (whisper_model, default medium)
+Results are cached by (audio samples, backend, model) in outputs/_cache/asr/.
+"""
+import json
+import threading
+from pathlib import Path
+
+import numpy as np
+
+import vh_cache
+
+ROOT = Path(__file__).resolve().parent.parent
+PROFILE = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
+BACKEND = PROFILE.get("asr_backend", "faster")
+MODEL = PROFILE.get("asr_model_mlx", "mlx-community/whisper-large-v3-turbo") if BACKEND == "mlx" else PROFILE.get("whisper_model", "medium")
+_lock = threading.Lock()
+_fw = None
+
+
+def name() -> str:
+    return f"{BACKEND}:{MODEL}"
+
+
+def transcribe(pcm16k: np.ndarray) -> dict:
+    """-> {"text": str, "words": [[word, start, end], ...]} (seconds from the start of pcm16k)."""
+    k = vh_cache.key("asr-v1", name(), pcm16k.astype(np.float32).tobytes())
+    hit = vh_cache.get("asr", k)
+    if hit is not None:
+        return hit
+    with _lock:  # one model, one GPU/CPU stream at a time
+        if BACKEND == "mlx":
+            import mlx_whisper
+            o = mlx_whisper.transcribe(pcm16k.astype(np.float32), path_or_hf_repo=MODEL, language="vi", word_timestamps=True,
+                                       condition_on_previous_text=False)
+            segs = o.get("segments", [])
+            texts = [s["text"].strip() for s in segs]
+            words = [[w["word"].strip(), round(float(w["start"]), 3), round(float(w["end"]), 3)] for s in segs for w in s.get("words", [])]
+        else:
+            global _fw
+            if _fw is None:
+                from faster_whisper import WhisperModel
+                _fw = WhisperModel(MODEL, device="cpu", compute_type="int8")
+            segs, _ = _fw.transcribe(pcm16k, language="vi", beam_size=5, word_timestamps=True)
+            texts, words = [], []
+            for s in segs:
+                texts.append(s.text.strip())
+                words += [[w.word.strip(), round(float(w.start), 3), round(float(w.end), 3)] for w in (s.words or [])]
+    res = {"text": " ".join(texts).strip(), "words": words}
+    vh_cache.put("asr", k, res)
+    return res
