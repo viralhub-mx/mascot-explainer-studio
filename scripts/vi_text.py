@@ -143,6 +143,15 @@ def number_variants(tok: str) -> list[list[str]] | None:
 def tokenize(text: str) -> list[str]:
     """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole."""
     t = nfc(text).lower()
+    t = re.sub(r"(\d)\s+([.,]\d)", r"\1\2", t)  # ASR spacing "6 .6" -> "6.6"
+
+    def _scaled(m):  # "6.6 nghìn" / "6,6 nghìn" -> "6.600" (spoken "sáu nghìn sáu"); same for triệu
+        whole, frac, unit = m.group(1), m.group(2), m.group(3)
+        mult = 1000 if unit in ("nghìn", "ngàn") else 1_000_000
+        val = int(round(float(f"{whole}.{frac}") * mult))
+        return f"{val:,}".replace(",", ".") + " "
+
+    t = re.sub(r"(\d+)[.,](\d{1,2})\s*(nghìn|ngàn|triệu)\b", _scaled, t)
     t = re.sub(r"[“”\"'«»…!?;:()\[\]{}]", " ", t)
     toks = re.findall(r"\d[\d.,]*\s?%?|\w+", t, flags=re.UNICODE)
     return [x.strip().rstrip(".,") if not x.strip().endswith("%") else x.strip() for x in toks if x.strip(" .,")]

@@ -181,8 +181,8 @@ const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
     <div
       style={{
         ...cardStyle,
-        background: C.accentTint,
-        border: `4px solid ${C.accent}`,
+        background: C.card,
+        border: `5px solid ${C.accent}`,
         padding: '22px 28px',
         height: '100%',
         boxSizing: 'border-box',

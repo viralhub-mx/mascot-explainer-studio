@@ -12,7 +12,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
 
 Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-55 s · 4 image check failed · 1 QA gate failed
 Usage:
-  python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2]
+  python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2] [--qa-only]
 """
 import argparse
 import json
@@ -58,6 +58,8 @@ def main():
     ap.add_argument("--fresh-tts", action="store_true", help="re-roll every take (ignore take cache)")
     ap.add_argument("--redraw", type=int, default=0, help="let image_check redraw failed images up to N rounds")
     ap.add_argument("--concurrency", type=int, default=2)
+    ap.add_argument("--qa-only", action="store_true",
+                    help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
     a = ap.parse_args()
 
     ep_path = Path(a.episode_json).resolve()
@@ -72,6 +74,18 @@ def main():
     for d in (active_src, active_pub, work_dir):
         d.mkdir(parents=True, exist_ok=True)
     final_mp4 = out_dir / f"{ep_id}-FINAL.mp4"
+    cand = work_dir / f"{ep_id}-candidate.mp4"
+    if a.qa_only:
+        scene = json.loads((active_src / "scene.json").read_text(encoding="utf-8"))
+        if scene["id"] != ep_id or not cand.exists():
+            sys.exit("[STOP] --qa-only needs this episode's candidate and scene.json in active_episode")
+        report = run_qa(cand, out_dir, ep_id)
+        if not report["passed"]:
+            print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
+            sys.exit(1)
+        shutil.copy2(cand, final_mp4)
+        print(f"\n[DONE] gates passed -> {final_mp4}")
+        return
     if final_mp4.exists():  # never leave an old FINAL next to a new, possibly blocked build
         final_mp4.rename(out_dir / f"{ep_id}-FINAL.prev.mp4")
 
@@ -106,7 +120,6 @@ def main():
     gain_db = (voice_db - 14.0) - bgm_db  # 20 % amplitude = -14 dB under the voice
     bgm_vol = round(10 ** (gain_db / 20.0), 4)
     print(f"[AUDIO] voice={voice_db:.1f}dB bgm={bgm_db:.1f}dB -> BGM gain {gain_db:.1f}dB (vol={bgm_vol})")
-    cand = work_dir / f"{ep_id}-candidate.mp4"
     subprocess.run([
         ffmpeg, "-y", "-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3),
         "-filter_complex",

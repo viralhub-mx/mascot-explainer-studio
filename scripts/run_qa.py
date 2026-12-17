@@ -8,7 +8,7 @@ Gates
                 (components < 1.5 % of the zone — a lone VS badge, a pill — do not count). FAIL if below for > 0.5 s.
   G2 fonts      MascotExplainer.tsx has no literal fontSize numbers; tokens body >= 28 px, label/pill >= 24 px.
   G3 length     45 s <= video <= 55 s.
-  G4 voice      final audio re-transcribed by faster-whisper per sentence: WER <= phrase_wer_max (0.20) each,
+  G4 voice      final audio re-transcribed by faster-whisper (one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
   G5 beak pairs every mascot pose: closed/open sprites differ only at the beak (scripts/mascot_pair_qc.py).
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
@@ -170,14 +170,18 @@ def wer_gate(mp4: Path, timings: dict):
                          stdout=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(raw, np.float32)
     asr = WhisperModel(PROFILE.get("whisper_model", "medium"), device="cpu", compute_type="int8")
+    # one pass over the WHOLE final mix (full context, nothing clipped), words assigned to sentences by time
+    segs, _ = asr.transcribe(audio, language="vi", beam_size=5, word_timestamps=True)
+    words = [(w.word.strip(), (w.start + w.end) / 2) for s_ in segs for w in (s_.words or [])]
+    caps = [c for seg in timings["segments"] for c in seg["captions"]]
     rows = []
-    for seg in timings["segments"]:
-        for c in seg["captions"]:
-            a = audio[int(max(0, c["start"] - 0.1) * 16000): int((c["end"] + 0.15) * 16000)]
-            segs, _ = asr.transcribe(a, language="vi", beam_size=5, without_timestamps=True)
-            hyp = " ".join(s.text.strip() for s in segs)
-            w = wer_vs_script(c["text"], hyp, pron)[0]
-            rows.append({"text": c["text"], "heard": hyp, "wer": round(w, 3)})
+    for k, c in enumerate(caps):
+        lo = c["start"] - 0.2 if k == 0 else (caps[k - 1]["end"] + c["start"]) / 2
+        hi = caps[k + 1]["start"] - 0.05 if k + 1 < len(caps) else c["end"] + 1.0
+        hi = min(hi, (c["end"] + caps[k + 1]["start"]) / 2) if k + 1 < len(caps) else hi
+        hyp = " ".join(w for w, m in words if lo <= m < hi)
+        w = wer_vs_script(c["text"], hyp, pron)[0]
+        rows.append({"text": c["text"], "heard": hyp, "wer": round(w, 3)})
     return rows
 
 
