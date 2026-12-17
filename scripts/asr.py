@@ -25,9 +25,16 @@ def name() -> str:
     return f"{BACKEND}:{MODEL}"
 
 
-def transcribe(pcm16k: np.ndarray) -> dict:
-    """-> {"text": str, "words": [[word, start, end], ...]} (seconds from the start of pcm16k)."""
-    k = vh_cache.key("asr-v1", name(), pcm16k.astype(np.float32).tobytes())
+SECOND = ("faster", PROFILE.get("whisper_model", "medium")) if BACKEND == "mlx" else \
+    ("mlx", PROFILE.get("asr_model_mlx", "mlx-community/whisper-large-v3-turbo"))
+
+
+def transcribe(pcm16k: np.ndarray, backend: str | None = None, model: str | None = None) -> dict:
+    """-> {"text": str, "words": [[word, start, end], ...]} (seconds from the start of pcm16k).
+    Default backend/model from voice_profile; pass backend/model (e.g. asr.SECOND) for the second opinion
+    (vòng 5: key words must be heard right by BOTH models)."""
+    BACKEND, MODEL = (backend, model) if backend else (globals()["BACKEND"], globals()["MODEL"])
+    k = vh_cache.key("asr-v1", f"{BACKEND}:{MODEL}", pcm16k.astype(np.float32).tobytes())
     hit = vh_cache.get("asr", k)
     if hit is not None:
         return hit
@@ -41,10 +48,10 @@ def transcribe(pcm16k: np.ndarray) -> dict:
             words = [[w["word"].strip(), round(float(w["start"]), 3), round(float(w["end"]), 3)] for s in segs for w in s.get("words", [])]
         else:
             global _fw
-            if _fw is None:
+            if _fw is None or _fw[0] != MODEL:
                 from faster_whisper import WhisperModel
-                _fw = WhisperModel(MODEL, device="cpu", compute_type="int8")
-            segs, _ = _fw.transcribe(pcm16k, language="vi", beam_size=5, word_timestamps=True)
+                _fw = (MODEL, WhisperModel(MODEL, device="cpu", compute_type="int8"))
+            segs, _ = _fw[1].transcribe(pcm16k, language="vi", beam_size=5, word_timestamps=True)
             texts, words = [], []
             for s in segs:
                 texts.append(s.text.strip())
