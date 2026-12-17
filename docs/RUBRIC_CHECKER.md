@@ -6,7 +6,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 ## Đầu vào Checker phải mở
 1. `outputs/<id>/<id>-FINAL.mp4` — **xem và nghe trọn video ít nhất 1 lần** (không chỉ nhìn ảnh tĩnh).
 2. `outputs/<id>/qc/qc_contact_1s.jpg` — **mỗi giây 1 khung**, có ghi giây (tờ chính); `qc_contact_30.jpg` (30 khung); `qc_phone_390.jpg` (cỡ điện thoại).
-3. `outputs/<id>/qc/qa_report.json` — kết quả cổng tự động: G2–G10 (gồm G2b chữ điện thoại, G9 số lạ, G10 hình khớp câu — chi tiết `qc/g10_visual.json`) phải `pass: true` (nếu không có FINAL thì không chấm); G1 là cảnh báo, xem mục `warnings`.
+3. `outputs/<id>/qc/qa_report.json` — kết quả cổng tự động: G2–G11 (gồm G2b chữ điện thoại, G2c phông, G9 số lạ, G10 hình khớp câu, G11 thứ tự hiện — chi tiết `qc/g10_visual.json`) phải `pass: true` (nếu không có FINAL thì không chấm); G1 là cảnh báo, xem mục `warnings`.
 4. `outputs/<id>/qc/qc_image_slots.jpg` + `image_check.json`, `outputs/<id>/qc/qc_coverage.png`, `qc_closeup_1x1.jpg`, `qc_mascot_pairs.jpg`.
 5. `outputs/<id>/_work/voice_report.json` (câu nào cả 3 bản đều lệch), `episodes/<id>/episode.json`, `episodes/<id>/BRIEF.md`, `episodes/<id>/script_review.json` (phiếu soát kịch bản), `docs/VIENEU_TU_KHO.md`.
 
@@ -20,7 +20,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |
 | X7 | Độ dài ngoài 45–55 s, hoặc cảnh cuối đứng yên > 3 s |
-| X8 | Một cổng **chặn** (G2–G10) trong `qa_report.json` không `pass` (G1 chỉ là cảnh báo) |
+| X8 | Một cổng **chặn** (G2–G11) trong `qa_report.json` không `pass` (G1 chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |
 | X10 | Hình đang nói ý **khác** câu đang đọc (vd câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hoặc vế so sánh thứ hai chỉ hiện ở câu sau |
 

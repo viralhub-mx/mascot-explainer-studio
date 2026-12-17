@@ -64,3 +64,61 @@ Thời gian vòng 3 (17/12/2026):
 | Cổng G1–G10 (G10 13 câu ~45 s) | ~1 phút 40 s |
 | Sửa mẫu sau tờ 1 s + dựng lại (bỏ qua giọng) | ~3 phút 20 s |
 | Chấm độc lập | chưa |
+
+## Vòng 4 — tăng tốc quy trình + sửa theo chấm độc lập vòng 3 (79/100, 0 lỗi chặn) — 17/12/2026
+Nguồn chấm: `/Users/ViralHub-Universe/tmp/checker-kte/BAO_CAO_CHAM_VONG3.md`. Sếp duyệt "sửa hết vòng 4" + lời câu 3/11 (kịch bản `scripts/v2_2_duyet.txt`).
+
+### Phần A — tăng tốc (không đổi nội dung ep02)
+Đã làm: bộ nhớ đệm theo nội dung (`scripts/vh_cache.py`, `outputs/_cache/`: giọng từng câu, chép lời, kiểm ảnh, G10; `--no-cache` bỏ hết) ·
+giọng 1 bản/câu, chỉ câu lệch (WER > 0,05) đọc thêm ≤ 2 bản · Whisper mlx `large-v3-turbo` (`scripts/asr.py`) ·
+kiểm ảnh và G10 chạy 5 luồng, cắt khung 6 luồng · vẽ ảnh song song với đọc giọng · soát tỷ lệ ô ảnh **trước** khi đọc giọng (`scripts/slots.py`) ·
+`_work/timing.json` + bảng "THỜI GIAN TỪNG KHÂU".
+
+Đo Whisper (26 đoạn, 83 s âm thanh, cùng ngưỡng): faster-whisper medium int8 CPU 111 s, WER tb 0,061 · mlx medium 31 s, 0,067 · **mlx large-v3-turbo 41,5 s, 0,036** → chọn turbo (nhanh 2,7 lần, đúng hơn).
+
+| Khâu | Vòng 3 (trước) | Dựng đủ không đệm (`--no-cache`) | Sửa nhỏ 1 thẻ (bỏ huy hiệu thẻ chia phí) |
+|---|---|---|---|
+| Giọng (13 câu + Whisper) | 2 phút 52 s | 56,6 s | 6,7 s (giọng giữ nguyên từng byte) |
+| Soát tỷ lệ ô sớm | — | 4,5 s (song song giọng) | 2,8 s |
+| Ghép cảnh | (trong khâu kiểm ảnh) | 0,1 s | 0,1 s |
+| Kiểm ảnh trong ô | 1 phút 20 s (+1 phút 15 s lần 2) | 11,3 s | 6,7 s |
+| Render | ~50 s | 21,9 s | 22,6 s |
+| Trộn nhạc | ~10 s | 5,1 s | 5,4 s |
+| Cổng G1–G10 | ~1 phút 40 s | 31,5 s | 27,6 s |
+| **Tổng** | **~7 phút 30 s** (chưa kể sửa mẫu) | **126,5 s** | **69,1 s** |
+
+Kiểm "sửa nhỏ": video lần 2 so lần 1 giống từng khung ngoài 37–40 s (thẻ đã sửa); khác duy nhất ở 22,75 s là lệch ranh khung khi cắt (22,7/22,8 s giống hệt).
+Lỗi tìm ra khi đo: G10 không bao giờ trúng đệm vì khung h264 giữa hai lần render không giống từng bit → khoá đệm G10 theo **dữ liệu thẻ của câu + chữ ký mẫu dựng** (g10-v2), không theo điểm ảnh.
+
+### Phần B — nội dung (chấm độc lập vòng 3)
+| # | Lỗi | Ai phát hiện | Gốc lỗi | Đã chặn ở |
+|---|---|---|---|---|
+| 1 | Câu 3 "cùng một" nghe "có/cũng một"; câu 11 "chung" nghe "xung" | Chấm độc lập (Whisper vòng 3 đã cảnh báo) | Giọng VieNeu | Sếp duyệt lời mới: câu 3 "Tại sao cùng biểu phí mà chênh gần gấp đôi?", câu 11 "Ba món trong một đơn, mỗi món chỉ gánh một nghìn." (`v2_2_duyet.txt`, soát C0 lại) |
+| 2 | "trở lên" @45,1 s nghe lệch | Chấm độc lập | VieNeu đọc dính "trở lên nhé" | Từ điển phát âm: `tts_rewrite` "trở lên nhé" → "trở lên, nhé" (thử `pron_test`: gốc 1/3 bản đúng, viết lại 3/3) — không đổi lời |
+| 3 | Pill 6% hiện @13,1 s trước khi đọc; ô 11% @30,2 s hiện trước 6.600đ | Chấm độc lập | Compose ép **bước/ô đầu tiên sáng cùng thẻ** bỏ qua `at`; ô kết quả không neo chữ kết quả | Compose: ô có `at` luôn chờ chữ, ghi `_anchorT`; **cổng G11** chặn mọi thứ hiện sớm hơn chữ neo > 0,3 s và thẻ kết quả hiện trước bước `=` |
+| 4 | Thẻ Shopee/TikTok @13–17,9 s trắng, nhiều khoảng trống, chữ nhỏ | Chấm độc lập | Vế `split` không ảnh chỉ có logo nhỏ + 1 dòng | Mẫu: vế không ảnh căn giữa, logo 110 px, trường `lines` (chữ to cỡ tiêu đề, dòng đầu màu nhấn); ep02 câu 4 gộp thành 1 thẻ split đầy |
+| 5 | @26,5 s gần trống, chỉ có hàng bước mờ | Chấm độc lập | Cảnh mới mở bằng hàng `steps` (các bước chưa sáng) | Compose chặn: cảnh mới phải mở bằng thẻ chính, thẻ đầu không có `at`; ep02 câu 5/7 đặt ảnh trước, bước sau |
+| 6 | Vế "Đơn lẻ" đứng một mình 0,8 s @34,3 s | Chấm độc lập | Vế phải neo chữ muộn | Compose chặn: hai vế `split` hiện cách nhau ≤ 0,3 s |
+| 7 | Cảnh CTA cuối ~6 s | Chấm độc lập | `tailHoldMaxSec` chỉ kiểm số khai, không đo file | G3 đo thật: thời lượng − chữ cuối Whisper ≤ 3 s; `tail_hold_sec` 2,0 s |
+| 8 | "21%" lặp lại | Chấm độc lập | **[riêng tập]** thẻ `bars` câu 3 nhắc lại 21% của câu 2 | Câu 3 thay bằng ô "?" CÙNG MỘT BIỂU PHÍ |
+| 9 | Phông Be Vietnam Pro không thật sự nạp (rơi về phông hệ thống) | Chấm độc lập | Token ghi tên phông nhưng không có file/`@font-face` | Mẫu: 5 file TTF trong `public/fonts/` (OFL), nạp bằng `delayRender`, lỗi → `cancelRender`; **cổng G2c** |
+| 10 | PUBLISH.md còn dòng "chưa dựng", chưa có thời lượng thật | Chấm độc lập | Không có bước cập nhật gói đăng sau dựng | Cập nhật PUBLISH.md sau dựng (K6) |
+
+Lỗi gặp khi dựng lại (các chốt chặn mới làm việc):
+| # | Lỗi | Ai phát hiện | Gốc | Xử lý |
+|---|---|---|---|---|
+| a | Ảnh câu 5 tỷ lệ 2,13:1, khai 16:9 (do đổi thứ tự thẻ) | Soát tỷ lệ sớm (3 s sau khi bắt đầu đọc giọng) | Khai tay | Sửa `aspect` "213:100" |
+| b | Hai vế split câu 1 cách nhau 0,33 s | Compose (luật mới ≤ 0,3 s) | Vế phải neo "combo" | Bỏ `at` vế phải |
+| c | G2b báo chữ 6 px trong pill "GÁNH TRỌN 3.000Đ" | Cổng G2b | **Lỗi bộ đo**: pill cao 120 px bị lọc khỏi danh sách mảnh trước khi xét "lỗ nằm trong hình lớn" → lỗ chữ "0" bị tính là chữ | Bộ đo xét lỗ với **mọi** hình, kể cả hình quá cao để là chữ (`qa_extra.text_lines`) |
+
+Còn lại (cảnh báo, không chặn): G1 @30,3–31,9 s vùng thẻ chỉ có hàng bước trong lúc chờ đọc "mười một phần trăm" — đúng theo yêu cầu #3 (ô 11% không hiện trước chữ). Câu 2 "chênh" Whisper nghe "Trinh/tranh" ở mọi bản (G4 vẫn đạt, WER 0,1) — báo Sếp, không tự đổi lời.
+
+Thời gian vòng 4, phần nội dung (dựng lại sau mỗi lần sửa; giây, từ `_work/timing.json`):
+| Lượt | Giọng | Ghép | Kiểm ảnh | Render | Trộn | Cổng | Tổng | Kết quả |
+|---|---|---|---|---|---|---|---|---|
+| 1 (lời câu 3/11 mới + thẻ mới) | ~3 (chặn sớm) | — | — | — | — | — | ~5 | thoát 2: tỷ lệ ô câu 5 (soát sớm) |
+| 2 | — | 0,1 | — | — | — | — | — | thoát 2: hai vế split câu 1 cách 0,33 s |
+| 3 | 6,2 | 0,1 | 10,9 | 21,3 | 5,0 | 31,1 | 74,5 | BLOCKED: G2b (lỗi bộ đo, mục c) |
+| 4 (sửa bộ đo, chạy lại) | 6,0 | 0,1 | 0,1 | 21,5 | 5,0 | 16,9 | **49,6** | **FINAL**, mọi cổng chặn đạt |
+
+FINAL vòng 4: `outputs/ep02_phi_san_don_re/ep02_phi_san_don_re-FINAL.mp4` (48,3 s) — bản sao để chấm độc lập: `/Users/ViralHub-Universe/tmp/kte-vong4/` (FINAL, `qc_contact_1s.jpg`, `qc_contact_30.jpg`, `qa_report.json`, `g10_visual.json`, `voice_report.json`).
