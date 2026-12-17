@@ -1,81 +1,319 @@
 #!/usr/bin/env python3
 """
-run_qa.py — Khau 5 Automated 2-Layer Visual & Technical QA
-Generates:
-  1. qc_sheet_9grid.jpg (9-frame overview across the episode)
-  2. qc_closeup_1x1.jpg (2x2 full-resolution 1:1 close-up of mascot face, beak & sign)
-  3. Verifies FFprobe specs (1080x1920, yuv420p, tv, all 3 bt709 tags, 48kHz stereo)
-  4. qc_mascot_pairs.jpg + beak-pair check: each pose's _closed/_open sprites may differ ONLY at the beak
+run_qa.py — Automatic QA GATE for a rendered episode. Any failed gate => exit 1 and build_episode.py does NOT
+publish <id>-FINAL.mp4. Thresholds live in config/voice_profile.json, remotion-app/src/design_tokens.json and below.
+
+Gates
+  G1 coverage   every 2nd frame: card zone (y 285-1045, x 48-1032) must be >= 35 % covered by real content
+                (components < 1.5 % of the zone — a lone VS badge, a pill — do not count). FAIL if below for > 0.5 s.
+  G2 fonts      MascotExplainer.tsx has no literal fontSize numbers; tokens body >= 28 px, label/pill >= 24 px.
+  G3 length     45 s <= video <= 55 s.
+  G4 voice      final audio re-transcribed by faster-whisper per sentence: WER <= phrase_wer_max (0.20) each,
+                mean <= mean_wer_max (0.08).
+  G5 beak pairs every mascot pose: closed/open sprites differ only at the beak (scripts/mascot_pair_qc.py).
+  G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
+  G7 loudness   integrated loudness -14.5 LUFS +- 1.0.
+  G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
+Sheets for the human/AI grader (not gates): qc_contact_30.jpg (30 frames, one every duration/30 ~= 1.5 s),
+qc_sheet_9grid.jpg, qc_closeup_1x1.jpg, qc_coverage.png, qc_mascot_pairs.jpg. Report: qc/qa_report.json.
+
+Usage: python scripts/run_qa.py outputs/<id>/<file>.mp4 --episode episodes/<id>/episode.json [--skip-wer]
 """
 import argparse
+import hashlib
+import json
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
-from mascot_pair_qc import check_dir
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+from scipy import ndimage
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mascot_pair_qc import check_dir  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "remotion-app"
+TOK = json.loads((APP / "src" / "design_tokens.json").read_text(encoding="utf-8"))
+PROFILE = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
+
+COVERAGE_MIN = 0.35
+COVERAGE_MAX_LOW_SEC = 0.5
+SMALL_COMPONENT = 0.015
+LUFS_TARGET, LUFS_TOL = -14.5, 1.0
+FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
+FFPROBE = shutil.which("ffprobe") or "ffprobe"
+W, H = 1080, 1920
 
 
-def run_qa(mp4_path: Path, out_dir: Path) -> None:
-    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
-    ffprobe = shutil.which("ffprobe") or "ffprobe"
-    out_dir.mkdir(parents=True, exist_ok=True)
+def font(size: int):
+    for p in ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/Library/Fonts/Arial Unicode.ttf"):
+        try:
+            return ImageFont.truetype(p, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
 
-    # Probe total frames
-    p_frames = subprocess.run(
-        [ffprobe, "-v", "error", "-select_streams", "v:0", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", str(mp4_path)],
-        stdout=subprocess.PIPE, text=True, check=True,
-    )
-    total_frames = max(120, int(p_frames.stdout.strip() or "1200"))
 
-    # 9 evenly spaced frames covering start -> middle -> end
+def probe(mp4: Path) -> dict:
+    out = subprocess.run([FFPROBE, "-v", "error", "-show_entries",
+                          "format=duration:stream=codec_type,codec_name,width,height,pix_fmt,color_space,color_primaries,"
+                          "color_transfer,color_range,sample_rate,channels,r_frame_rate", "-of", "json", str(mp4)],
+                         stdout=subprocess.PIPE, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def background_ref() -> np.ndarray:
+    """The page background exactly as CSS draws it (cream + 44 px grid of 1.5 px lines, 16 % alpha)."""
+    bg = np.array([int(TOK["color"]["bg"][i:i + 2], 16) for i in (1, 3, 5)], float)
+    line = np.array([160, 148, 132], float)
+    cov = np.zeros(44)
+    cov[0], cov[1] = 1.0, 0.5
+    ax = np.tile(cov, W // 44 + 1)[:W] * 0.16
+    ay = np.tile(cov, H // 44 + 1)[:H] * 0.16
+    img = np.broadcast_to(bg, (H, W, 3)).copy()
+    img = img * (1 - ax[None, :, None]) + line * ax[None, :, None]
+    img = img * (1 - ay[:, None, None]) + line * ay[:, None, None]
+    return img
+
+
+def coverage_series(mp4: Path, fps: float, step: int = 2):
+    z = TOK["zone"]
+    x0, y0, zw, zh = z["left"], z["top"], W - z["left"] - z["right"], z["height"]
+    ref = background_ref()[y0:y0 + zh, x0:x0 + zw]
+    cmd = [FFMPEG, "-v", "error", "-i", str(mp4), "-vf", f"select='not(mod(n\\,{step}))',crop={zw}:{zh}:{x0}:{y0}",
+           "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    n = zw * zh * 3
+    series = []
+    k = 0
+    while True:
+        buf = p.stdout.read(n)
+        if len(buf) < n:
+            break
+        a = np.frombuffer(buf, np.uint8).reshape(zh, zw, 3).astype(float)
+        diff = np.abs(a - ref).sum(axis=2) > 30
+        m = diff.reshape(zh // 4, 4, zw // 4, 4).mean(axis=(1, 3)) > 0.4  # 4x4 blocks
+        m = ndimage.binary_closing(m, iterations=3)
+        m = ndimage.binary_fill_holes(m)
+        lab, nlab = ndimage.label(m)
+        if nlab:
+            sizes = ndimage.sum(m, lab, range(1, nlab + 1))
+            keep = sum(s for s in sizes if s >= SMALL_COMPONENT * m.size)
+        else:
+            keep = 0
+        series.append((round(k * step / fps, 3), keep / m.size))
+        k += 1
+    p.wait()
+    return series
+
+
+def low_runs(series, fps_s: float):
+    runs, start = [], None
+    for t, c in series + [(series[-1][0] + 1 / fps_s, 1.0)]:
+        if c < COVERAGE_MIN and start is None:
+            start = t
+        elif c >= COVERAGE_MIN and start is not None:
+            runs.append((start, t))
+            start = None
+    return runs
+
+
+def coverage_plot(series, out: Path):
+    wpx, hpx = 1600, 360
+    im = Image.new("RGB", (wpx, hpx), "white")
+    d = ImageDraw.Draw(im)
+    dur = series[-1][0] or 1
+    ythr = hpx - 30 - COVERAGE_MIN * (hpx - 50)
+    d.line([(40, ythr), (wpx - 10, ythr)], fill=(220, 60, 60), width=2)
+    pts = [(40 + t / dur * (wpx - 60), hpx - 30 - c * (hpx - 50)) for t, c in series]
+    d.line(pts, fill=(40, 90, 160), width=2)
+    for s in range(0, int(dur) + 1, 5):
+        x = 40 + s / dur * (wpx - 60)
+        d.text((x, hpx - 25), f"{s}s", fill=(80, 80, 80), font=font(16))
+    d.text((44, 6), f"card-zone coverage (red line = {int(COVERAGE_MIN * 100)}% gate)", fill=(30, 30, 30), font=font(18))
+    im.save(out)
+
+
+def font_gate() -> tuple[bool, str]:
+    tsx = (APP / "src" / "MascotExplainer.tsx").read_text(encoding="utf-8")
+    literals = re.findall(r"fontSize:\s*\d+", tsx)
+    f, mn = TOK["font"], TOK["min"]
+    problems = []
+    if literals:
+        problems.append(f"literal fontSize in TSX: {literals[:5]}")
+    if mn["body"] < 28 or mn["label"] < 24:
+        problems.append(f"min tokens lowered: {mn}")
+    for k, v in f.items():
+        if k == "family":
+            continue
+        need = mn["label"] if k in ("label", "pill") else mn["body"]
+        if v < need:
+            problems.append(f"font.{k}={v} < {need}")
+    return (not problems), "; ".join(problems) or f"tokens ok (body {f['body']}px, label {f['label']}px, pill {f['pill']}px, caption {f['caption']}px)"
+
+
+def loudness(mp4: Path) -> float:
+    p = subprocess.run([FFMPEG, "-nostats", "-i", str(mp4), "-af", "ebur128", "-f", "null", "-"], stderr=subprocess.PIPE, text=True)
+    m = re.findall(r"I:\s*(-?[\d.]+)\s*LUFS", p.stderr)
+    return float(m[-1]) if m else 0.0
+
+
+def wer_gate(mp4: Path, timings: dict):
+    from faster_whisper import WhisperModel
+    from vi_text import load_pron, wer_vs_script
+    pron = load_pron()
+    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                         stdout=subprocess.PIPE, check=True).stdout
+    audio = np.frombuffer(raw, np.float32)
+    asr = WhisperModel(PROFILE.get("whisper_model", "medium"), device="cpu", compute_type="int8")
+    rows = []
+    for seg in timings["segments"]:
+        for c in seg["captions"]:
+            a = audio[int(max(0, c["start"] - 0.1) * 16000): int((c["end"] + 0.15) * 16000)]
+            segs, _ = asr.transcribe(a, language="vi", beam_size=5, without_timestamps=True)
+            hyp = " ".join(s.text.strip() for s in segs)
+            w = wer_vs_script(c["text"], hyp, pron)[0]
+            rows.append({"text": c["text"], "heard": hyp, "wer": round(w, 3)})
+    return rows
+
+
+def contact_sheet(mp4: Path, dur: float, fps: float, out: Path, n=30, cols=6):
+    tw, th = 270, 480
+    times = [(k + 0.5) * dur / n for k in range(n)]
+    frames = [min(int(round(t * fps)), int(dur * fps) - 1) for t in times]
+    sel = "+".join(f"eq(n\\,{f})" for f in frames)
+    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-vf", f"select='{sel}',scale={tw}:{th}", "-fps_mode", "passthrough",
+                          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, check=True).stdout
+    imgs = [Image.frombytes("RGB", (tw, th), raw[i * tw * th * 3:(i + 1) * tw * th * 3]) for i in range(len(raw) // (tw * th * 3))]
+    rows = (len(imgs) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * tw, rows * (th + 26)), "white")
+    d = ImageDraw.Draw(sheet)
+    for i, (im, t) in enumerate(zip(imgs, times)):
+        x, y = (i % cols) * tw, (i // cols) * (th + 26)
+        sheet.paste(im, (x, y + 26))
+        d.text((x + 6, y + 3), f"#{i + 1:02d}  {t:5.1f}s", fill=(20, 20, 20), font=font(18))
+    sheet.save(out, quality=88)
+    return round(dur / n, 2)
+
+
+def legacy_sheets(mp4: Path, total_frames: int, out_dir: Path):
     picks = [int(total_frames * r) for r in (0.05, 0.14, 0.22, 0.36, 0.49, 0.62, 0.76, 0.87, 0.96)]
     sel9 = "+".join(f"eq(n,{n})" for n in picks)
-    qc9 = out_dir / "qc_sheet_9grid.jpg"
-    subprocess.run(
-        [ffmpeg, "-y", "-i", str(mp4_path), "-vf", f"select='{sel9}',scale=360:640,tile=3x3", "-frames:v", "1", "-q:v", "2", str(qc9)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
-    )
+    subprocess.run([FFMPEG, "-y", "-i", str(mp4), "-vf", f"select='{sel9}',scale=360:640,tile=3x3", "-frames:v", "1", "-q:v", "2",
+                    str(out_dir / "qc_sheet_9grid.jpg")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    sel4 = "+".join(f"eq(n,{n})" for n in (picks[0], picks[1], picks[4], picks[8]))
+    subprocess.run([FFMPEG, "-y", "-i", str(mp4), "-vf", f"select='{sel4}',crop=600:600:240:1200,tile=2x2", "-frames:v", "1", "-q:v", "2",
+                    str(out_dir / "qc_closeup_1x1.jpg")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
-    # 4 close-up 1:1 crops of the mascot zone (y=1200..1800, x=240..840)
-    picks4 = [picks[0], picks[1], picks[4], picks[8]]
-    sel4 = "+".join(f"eq(n,{n})" for n in picks4)
-    qc_zoom = out_dir / "qc_closeup_1x1.jpg"
-    subprocess.run(
-        [ffmpeg, "-y", "-i", str(mp4_path), "-vf", f"select='{sel4}',crop=600:600:240:1200,tile=2x2", "-frames:v", "1", "-q:v", "2", str(qc_zoom)],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
-    )
 
-    print("=== FFPROBE TECHNICAL CHECK ===")
-    subprocess.run(
-        [
-            ffprobe, "-v", "error",
-            "-show_entries", "stream=codec_name,width,height,pix_fmt,color_space,color_primaries,color_transfer,color_range,sample_rate,channels",
-            "-of", "default=noprint_wrappers=1", str(mp4_path),
-        ],
-        check=True,
-    )
-    print("=== MASCOT BEAK-PAIR CHECK ===")
-    qc_pairs = out_dir / "qc_mascot_pairs.jpg"
-    pair_res = check_dir(ROOT / "remotion-app" / "public" / "mascot", qc_pairs)
-    for r in pair_res:
-        print(f"  {'OK  ' if r.get('ok') else 'FAIL'} {r['pose']}: box={r.get('bbox_frac')} outside_px={r.get('outside_px')} {r.get('reason', '')}")
-    bad = [r["pose"] for r in pair_res if not r.get("ok")]
-    if bad:
-        print(f"[WARN] Mascot beak pairs FAILED: {bad} -> redraw with scripts/prepare_mascot.py")
-    print(f"[OK] 9-frame QC sheet : {qc9}")
-    print(f"[OK] 1:1 Close-up QC  : {qc_zoom}")
-    print(f"[OK] Beak-pair QC      : {qc_pairs}")
+def sha1(p: Path) -> str:
+    return hashlib.sha1(p.read_bytes()).hexdigest()[:12] if p.exists() else ""
+
+
+def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = False) -> dict:
+    qc = out_dir / "qc"
+    qc.mkdir(parents=True, exist_ok=True)
+    gates = {}
+    info = probe(mp4)
+    v = next(s for s in info["streams"] if s["codec_type"] == "video")
+    a = next((s for s in info["streams"] if s["codec_type"] == "audio"), {})
+    dur = float(info["format"]["duration"])
+    num, den = (int(x) for x in v["r_frame_rate"].split("/"))
+    fps = num / den
+
+    # G1 coverage
+    series = coverage_series(mp4, fps)
+    runs = low_runs(series, fps / 2)
+    bad_runs = [(round(s, 2), round(e, 2)) for s, e in runs if e - s > COVERAGE_MAX_LOW_SEC]
+    coverage_plot(series, qc / "qc_coverage.png")
+    covs = [c for _, c in series]
+    gates["G1_coverage"] = {"pass": not bad_runs, "min_required": COVERAGE_MIN, "max_low_sec": COVERAGE_MAX_LOW_SEC,
+                            "mean": round(float(np.mean(covs)), 3), "min": round(min(covs), 3),
+                            "low_runs_over_limit": bad_runs, "all_low_runs": [(round(s, 2), round(e, 2)) for s, e in runs]}
+    # G2 fonts
+    ok, msg = font_gate()
+    gates["G2_fonts"] = {"pass": ok, "detail": msg}
+    # G3 length
+    lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
+    gates["G3_length"] = {"pass": lo <= dur <= hi, "duration": round(dur, 2), "range": [lo, hi]}
+    # G4 voice WER
+    timings = json.loads((APP / "src" / "active_episode" / "timings.json").read_text(encoding="utf-8"))
+    if skip_wer:
+        gates["G4_voice_wer"] = {"pass": False, "detail": "skipped (--skip-wer) -> cannot publish FINAL"}
+    else:
+        rows = wer_gate(mp4, timings)
+        mean = float(np.mean([r["wer"] for r in rows]))
+        worst = max(rows, key=lambda r: r["wer"])
+        gates["G4_voice_wer"] = {"pass": worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
+                                 "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"],
+                                 "mean": round(mean, 3), "worst": worst, "phrases": rows}
+    vr = ROOT / "outputs" / (ep_id or "") / "_work" / "voice_report.json"
+    if vr.exists():
+        gates["G4_voice_wer"]["all_takes_deviate (warn)"] = json.loads(vr.read_text(encoding="utf-8"))["summary"]["phrases_all_takes_deviate"]
+    # G5 beak pairs
+    pairs = check_dir(APP / "public" / "mascot", qc / "qc_mascot_pairs.jpg")
+    gates["G5_beak_pairs"] = {"pass": all(r.get("ok") for r in pairs), "failed": [r["pose"] for r in pairs if not r.get("ok")]}
+    # G6 format
+    fmt_ok = (v.get("width") == 1080 and v.get("height") == 1920 and v.get("pix_fmt") == "yuv420p" and v.get("color_range") == "tv"
+              and v.get("color_space") == "bt709" and v.get("color_primaries") == "bt709" and v.get("color_transfer") == "bt709"
+              and a.get("sample_rate") == "48000" and a.get("channels") == 2)
+    gates["G6_format"] = {"pass": fmt_ok, "video": {k: v.get(k) for k in ("codec_name", "width", "height", "pix_fmt", "color_range",
+                                                                            "color_space", "color_primaries", "color_transfer")},
+                          "audio": {k: a.get(k) for k in ("codec_name", "sample_rate", "channels")}}
+    # G7 loudness
+    lufs = loudness(mp4)
+    gates["G7_loudness"] = {"pass": abs(lufs - LUFS_TARGET) <= LUFS_TOL, "integrated_lufs": lufs, "target": LUFS_TARGET, "tol": LUFS_TOL}
+    # G8 images
+    ic = out_dir / "qc" / "image_check.json"
+    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    want = sorted({p["slot"] for p in scene["probes"]})
+    if not want:
+        gates["G8_images"] = {"pass": True, "detail": "no image slots"}
+    elif not ic.exists():
+        gates["G8_images"] = {"pass": False, "detail": "image_check.json missing — run scripts/image_check.py"}
+    else:
+        d = json.loads(ic.read_text(encoding="utf-8"))
+        got = {r["slot"]: r for r in d["slots"]}
+        missing = [s for s in want if s not in got]
+        failed = [s for s in want if s in got and not got[s]["passed"]]
+        stale = [s for s in want if s in got and ic.stat().st_mtime < (APP / "public" / got[s]["src"]).stat().st_mtime]
+        gates["G8_images"] = {"pass": not (missing or failed or stale), "slots": len(want), "missing": missing, "failed": failed,
+                              "redrawn_after_check": stale}
+
+    total_frames = int(round(dur * fps))
+    legacy_sheets(mp4, total_frames, qc)
+    step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg")
+    passed = all(g["pass"] for g in gates.values())
+    report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "gates": gates,
+              "sheets": {"contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
+                         "closeup": str(qc / "qc_closeup_1x1.jpg"), "coverage": str(qc / "qc_coverage.png"),
+                         "mascot_pairs": str(qc / "qc_mascot_pairs.jpg")}}
+    (qc / "qa_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("=== QA GATES ===")
+    for k, g in gates.items():
+        brief = {kk: vv for kk, vv in g.items() if kk not in ("pass", "phrases", "all_low_runs")}
+        print(f"  [{'PASS' if g['pass'] else 'FAIL'}] {k}: {json.dumps(brief, ensure_ascii=False)[:300]}")
+    print(f"[QA] {'ALL GATES PASS' if passed else 'BLOCKED'} -> {qc / 'qa_report.json'}")
+    print(f"[QA] contact sheet (30 frames, every {step}s): {qc / 'qc_contact_30.jpg'}")
+    return report
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Run 2-layer QA on rendered MP4")
-    parser.add_argument("mp4", help="Path to final MP4")
-    parser.add_argument("--out-dir", default="", help="Output directory for QC images")
-    args = parser.parse_args()
-    mp4 = Path(args.mp4).resolve()
-    run_qa(mp4, Path(args.out_dir) if args.out_dir else mp4.parent)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("mp4")
+    ap.add_argument("--episode", help="episode.json (for its id)")
+    ap.add_argument("--out-dir", default="")
+    ap.add_argument("--skip-wer", action="store_true")
+    a = ap.parse_args()
+    mp4 = Path(a.mp4).resolve()
+    ep_id = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))["id"] if a.episode else None
+    out = Path(a.out_dir) if a.out_dir else (ROOT / "outputs" / ep_id if ep_id else mp4.parent)
+    r = run_qa(mp4, out, ep_id, a.skip_wer)
+    sys.exit(0 if r["passed"] else 1)
 
 
 if __name__ == "__main__":

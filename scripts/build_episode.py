@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-build_episode.py — 1-Command End-to-End Video Builder
-Pipeline:
-  1. Copies episode.json into remotion-app/src/active_episode/
-  2. Builds VieNeu-TTS voiceover + timings.json + Rhubarb Lip Sync + librosa beats
-  3. Renders Remotion composition (Mascot-Explainer) with voice + SFX
-  4. Measures exact voice RMS & BGM RMS, mixes steady warm 20% BGM (-14 dB below voice,
-     lowpass=2800Hz, -3.5dB @ 1800Hz, NO ducking), locks all 3 bt709 tags & -14.5 LUFS
-  5. Runs 2-layer QA (9-frame grid + 1:1 face close-up + FFprobe check)
+build_episode.py — one command from an APPROVED episode.json (schema v2) to a gated FINAL video.
 
+  1. stage episode.json -> remotion-app/src/active_episode/
+  2. voice: VieNeu x3 takes/sentence + faster-whisper pick + word timings      (build_audio.py)
+  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-55 s (compose_scene.py)
+  4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
+  5. render Remotion "Mascot-Explainer" -> raw.mp4
+  6. mix BGM at 20 % (-14 dB under voice, no ducking), loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
+  7. QA gates G1-G8 (run_qa.py). ALL pass -> outputs/<id>/<id>-FINAL.mp4. Any fail -> BLOCKED, no FINAL.
+
+Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-55 s · 4 image check failed · 1 QA gate failed
 Usage:
-  python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json [--skip-tts]
+  python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2]
 """
 import argparse
 import json
@@ -18,13 +20,28 @@ import os
 import platform
 import re
 import shutil
+import sqlite3
 import subprocess
+import sys
 from pathlib import Path
 
-from build_audio import build_audio_pack
-from run_qa import run_qa
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_audio import build_audio_pack  # noqa: E402
+from run_qa import run_qa  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+PY = sys.executable
+
+
+def ensure_nr_key() -> None:
+    """Put the 9router key into this process env WITHOUT printing it (needed by the image check)."""
+    if os.environ.get("NR_KEY"):
+        return
+    db = Path.home() / ".9router" / "db" / "data.sqlite"
+    if db.exists():
+        row = sqlite3.connect(str(db)).execute("select key from apiKeys where name='Default Key' limit 1").fetchone()
+        if row and row[0]:
+            os.environ["NR_KEY"] = row[0]
 
 
 def measure_mean_db(ffmpeg: str, audio_path: Path, limit_sec: float = 48.0) -> float:
@@ -35,88 +52,81 @@ def measure_mean_db(ffmpeg: str, audio_path: Path, limit_sec: float = 48.0) -> f
 
 
 def main():
-    parser = argparse.ArgumentParser(description="1-Command Mascot Explainer Episode Builder")
-    parser.add_argument("episode_json", help="Path to episode.json")
-    parser.add_argument("--skip-tts", action="store_true", help="Reuse existing voice/timings/lipsync in active_episode")
-    parser.add_argument("--concurrency", type=int, default=2, help="Remotion render concurrency (default: 2)")
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("episode_json")
+    ap.add_argument("--skip-tts", action="store_true", help="reuse voice/timings already in active_episode (same script only)")
+    ap.add_argument("--fresh-tts", action="store_true", help="re-roll every take (ignore take cache)")
+    ap.add_argument("--redraw", type=int, default=0, help="let image_check redraw failed images up to N rounds")
+    ap.add_argument("--concurrency", type=int, default=2)
+    a = ap.parse_args()
 
-    ep_path = Path(args.episode_json).resolve()
+    ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
-
+    if ep.get("schema") != 2:
+        sys.exit("[STOP] episode.json is not schema 2 — see docs/QUY_TRINH_CHUAN.md")
     active_src = ROOT / "remotion-app" / "src" / "active_episode"
     active_pub = ROOT / "remotion-app" / "public" / "active_episode"
     out_dir = ROOT / "outputs" / ep_id
     work_dir = out_dir / "_work"
-    active_src.mkdir(parents=True, exist_ok=True)
-    active_pub.mkdir(parents=True, exist_ok=True)
-    work_dir.mkdir(parents=True, exist_ok=True)
-
-    # 1. Stage episode.json
-    shutil.copy2(ep_path, active_src / "episode.json")
-
-    # 2. Build Audio + Rhubarb Lip Sync + Librosa Beats
-    if not args.skip_tts:
-        build_audio_pack(ep_path, active_src, active_pub, work_dir)
-    else:
-        print("[INFO] --skip-tts enabled, reusing existing active_episode audio & lipsync.")
-
-    # 3. Render Remotion MP4 (voice + SFX, steady 20% BGM mixed cleanly in step 4)
-    raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
-    npx_cmd = "npx.cmd" if "windows" in platform.system().lower() else "npx"
-    env = os.environ.copy()
-    env["TEMP"] = str(work_dir)
-    env["TMP"] = str(work_dir)
-
-    print("[RENDER] Rendering Remotion composition Mascot-Explainer...")
-    subprocess.run(
-        [npx_cmd, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264", f"--concurrency={args.concurrency}"],
-        cwd=str(ROOT / "remotion-app"),
-        env=env,
-        check=True,
-    )
-
-    # 4. Exact 20% Steady Warm BGM (-14 dB below voice RMS, NO ducking) + bt709 + -14.5 LUFS
-    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
-    voice_mp3 = active_pub / "voice.mp3"
-    bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
-    bgm_mp3 = ROOT / "remotion-app" / "public" / bgm_rel
-
-    voice_db = measure_mean_db(ffmpeg, voice_mp3)
-    bgm_db = measure_mean_db(ffmpeg, bgm_mp3)
-    # 20% linear amplitude = -14.0 dB below voice
-    target_bgm_db = voice_db - 14.0
-    gain_db = target_bgm_db - bgm_db
-    bgm_vol = round(10 ** (gain_db / 20.0), 4)
-    print(f"[AUDIO] Voice={voice_db:.1f}dB | Raw BGM={bgm_db:.1f}dB -> Steady 20% BGM gain={gain_db:.1f}dB (vol={bgm_vol})")
-
+    for d in (active_src, active_pub, work_dir):
+        d.mkdir(parents=True, exist_ok=True)
     final_mp4 = out_dir / f"{ep_id}-FINAL.mp4"
-    subprocess.run(
-        [
-            ffmpeg, "-y",
-            "-i", str(raw_mp4),
-            "-stream_loop", "-1", "-i", str(bgm_mp3),
-            "-filter_complex",
-            f"[1:a]lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5,volume={bgm_vol}[bgm];"
-            f"[0:a][bgm]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14.5:TP=-2.0:LRA=7[aout]",
-            "-map", "0:v:0", "-map", "[aout]",
-            # Remotion tags its raw render as sRGB (iec61966-2-1); without setparams the MP4 'colr'
-            # atom keeps that transfer even though the H.264 VUI says bt709.
-            "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
-            "-c:v", "libx264", "-pix_fmt", "yuv420p",
-            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-            "-crf", "18", "-preset", "fast",
-            "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",
-            "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart",
-            str(final_mp4),
-        ],
-        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True,
-    )
+    if final_mp4.exists():  # never leave an old FINAL next to a new, possibly blocked build
+        final_mp4.rename(out_dir / f"{ep_id}-FINAL.prev.mp4")
 
-    # 5. Run 2-Layer QA
-    run_qa(final_mp4, out_dir)
-    print(f"\n[DONE] Final mastered video ready: {final_mp4}")
+    # 1-2
+    shutil.copy2(ep_path, active_src / "episode.json")
+    if not a.skip_tts:
+        build_audio_pack(ep_path, active_src, active_pub, work_dir, fresh=a.fresh_tts)
+    # 3
+    r = subprocess.run([PY, str(ROOT / "scripts" / "compose_scene.py"), str(ep_path)])
+    if r.returncode:
+        sys.exit(r.returncode)
+    # 4
+    ensure_nr_key()
+    cmd = [PY, str(ROOT / "scripts" / "image_check.py"), str(ep_path)] + (["--redraw", str(a.redraw)] if a.redraw else [])
+    if subprocess.run(cmd).returncode:
+        print("[STOP] image check failed — see outputs/<id>/qc/image_check.json and qc_image_slots.jpg")
+        sys.exit(4)
+    # 5
+    raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
+    npx = "npx.cmd" if "windows" in platform.system().lower() else "npx"
+    env = os.environ.copy()
+    env.pop("NR_KEY", None)
+    env["TEMP"] = env["TMP"] = str(work_dir)
+    print("[RENDER] Mascot-Explainer ...")
+    subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264",
+                    f"--concurrency={a.concurrency}", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
+    # 6
+    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    bgm_mp3 = ROOT / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
+    voice_db = measure_mean_db(ffmpeg, active_pub / "voice.mp3")
+    bgm_db = measure_mean_db(ffmpeg, bgm_mp3)
+    gain_db = (voice_db - 14.0) - bgm_db  # 20 % amplitude = -14 dB under the voice
+    bgm_vol = round(10 ** (gain_db / 20.0), 4)
+    print(f"[AUDIO] voice={voice_db:.1f}dB bgm={bgm_db:.1f}dB -> BGM gain {gain_db:.1f}dB (vol={bgm_vol})")
+    cand = work_dir / f"{ep_id}-candidate.mp4"
+    subprocess.run([
+        ffmpeg, "-y", "-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3),
+        "-filter_complex",
+        f"[1:a]lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5,volume={bgm_vol}[bgm];"
+        f"[0:a][bgm]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14.5:TP=-2.0:LRA=7[aout]",
+        "-map", "0:v:0", "-map", "[aout]",
+        # Remotion tags its raw render sRGB; setparams makes the MP4 colr atom say bt709 too
+        "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-color_range", "tv", "-crf", "18", "-preset", "fast",
+        "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",
+        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(cand),
+    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    # 7
+    report = run_qa(cand, out_dir, ep_id)
+    if not report["passed"]:
+        print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate for inspection only: {cand}")
+        sys.exit(1)
+    shutil.copy2(cand, final_mp4)
+    print(f"\n[DONE] gates passed -> {final_mp4}\n       next: independent checker grades it with docs/RUBRIC_CHECKER.md")
 
 
 if __name__ == "__main__":
