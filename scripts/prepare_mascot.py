@@ -1,129 +1,172 @@
 #!/usr/bin/env python3
 """
-prepare_mascot.py — Crops a 2x3 hand-drawn mascot sheet (pure white #FFFFFF background)
-into 6 transparent PNG poses + creates matched _closed and _open mouth pairs by
-transplanting real hand-drawn mouth/beak pixels (zero fake geometric overlays!).
+prepare_mascot.py — Turns hand-drawn mascot art into the 12 sprites Remotion uses:
+  mascot_<n>_<pose>_closed.png / mascot_<n>_<pose>_open.png   (n_pose = 1_curious ... 6_sign)
+
+Each pose MUST come with its own real closed-beak and open-beak drawing (no more beak cut-and-paste
+between poses). Two input layouts are supported:
+
+  --sheets DIR   6 two-frame sheets on white, file name contains the pose word
+                 (curious, shocked, pointing, magnifier, eureka, sign).
+                 LEFT half = beak closed, RIGHT half = beak open, same drawing otherwise.
+  --pairs DIR    12 images on white (or transparent), file names contain the pose word and
+                 'closed' or 'open', e.g. curious_closed.png / curious_open.png.
+
+Steps: cut out the outer white background, crop both frames of a pose with the SAME box,
+scale so the character is --height px tall, then run the beak-pair check (mascot_pair_qc.py):
+the closed/open difference must sit in a small box around the beak, otherwise the script fails.
+It also measures the sign board of the `sign` pose and writes remotion-app/src/mascot_meta.json
+so the "Đến lượt bạn!" text lands on the board.
 
 Usage:
-  python scripts/prepare_mascot.py path/to/sheet_2x3.jpg --out-dir remotion-app/public/mascot
+  python scripts/prepare_mascot.py --sheets path/to/sheets/ --out-dir remotion-app/public/mascot
+  python scripts/prepare_mascot.py --pairs  path/to/pairs/  --out-dir remotion-app/public/mascot
+  python scripts/prepare_mascot.py --check-only --out-dir remotion-app/public/mascot
 """
 import argparse
+import json
+import sys
+from pathlib import Path
+
 import cv2
 import numpy as np
-from pathlib import Path
 from PIL import Image
 
-POSE_SPECS = [
-    ("mascot_1_curious", "closed", (0.50, 0.42)),
-    ("mascot_2_shocked", "open",   (0.45, 0.44)),
-    ("mascot_3_pointing", "open",  (0.45, 0.41)),
-    ("mascot_4_magnifier", "closed", (0.54, 0.43)),
-    ("mascot_5_eureka", "open",    (0.44, 0.43)),
-    ("mascot_6_sign", "open",      (0.50, 0.43)),
-]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mascot_pair_qc import POSES, check_dir  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
-def cutout_outer_white(crop_bgr: np.ndarray) -> np.ndarray:
-    ch, cw = crop_bgr.shape[:2]
-    mask = np.zeros((ch + 2, cw + 2), np.uint8)
-    flags = 4 | (255 << 8) | cv2.FLOODFILL_MASK_ONLY
-    for seed in [(2, 2), (cw - 3, 2), (2, ch - 3), (cw - 3, ch - 3), (cw // 2, 2), (cw // 2, ch - 3)]:
-        if crop_bgr[seed[1], seed[0]].mean() > 235:
-            cv2.floodFill(crop_bgr, mask, seed, (0, 0, 0), (18, 18, 18), (18, 18, 18), flags)
-    alpha = 255 - mask[1:-1, 1:-1]
-    alpha = cv2.GaussianBlur(alpha, (3, 3), 0)
-    alpha = np.clip((alpha.astype(np.float32) - 40.0) * (255.0 / 215.0), 0, 255).astype(np.uint8)
-    ys, xs = np.where(alpha > 20)
-    pad = 12
-    y0, y1 = max(0, ys.min() - pad), min(ch, ys.max() + pad)
-    x0, x1 = max(0, xs.min() - pad), min(cw, xs.max() + pad)
-    rgba = cv2.cvtColor(crop_bgr[y0:y1, x0:x1], cv2.COLOR_BGR2RGBA)
-    rgba[:, :, 3] = alpha[y0:y1, x0:x1]
-    return rgba
+def pose_word(pose: str) -> str:
+    return pose.split("_", 1)[1]
 
 
-def find_mouth_center(rgba: np.ndarray, approx_xy: tuple[float, float]) -> tuple[int, int]:
-    h, w = rgba.shape[:2]
-    ax, ay = int(approx_xy[0] * w), int(approx_xy[1] * h)
-    x0, x1 = max(0, ax - 42), min(w, ax + 42)
-    y0, y1 = max(0, ay - 36), min(h, ay + 36)
-    roi = rgba[y0:y1, x0:x1]
-    hsv = cv2.cvtColor(roi[:, :, :3], cv2.COLOR_RGB2HSV)
-    mask = ((hsv[:, :, 0] >= 12) & (hsv[:, :, 0] <= 36) & (hsv[:, :, 1] >= 85) & (hsv[:, :, 2] >= 145) & (roi[:, :, 3] > 200)).astype(np.uint8)
-    num, _, stats, centroids = cv2.connectedComponentsWithStats(mask)
-    best, best_d = (ax, ay), 1e9
-    for i in range(1, num):
-        if 35 <= stats[i, cv2.CC_STAT_AREA] <= 500:
-            cx, cy = centroids[i][0] + x0, centroids[i][1] + y0
-            d = (cx - ax) ** 2 + (cy - ay) ** 2
-            if d < best_d:
-                best_d, best = d, (int(round(cx)), int(round(cy)))
-    return best
+def find_file(folder: Path, *words: str) -> Path:
+    hits = [p for p in sorted(folder.iterdir())
+            if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") and all(w in p.stem.lower() for w in words)]
+    if "closed" not in words and "open" in words:
+        hits = [p for p in hits if "closed" not in p.stem.lower()]
+    if len(hits) != 1:
+        raise SystemExit(f"[ERR] expected exactly 1 file containing {words} in {folder}, found {[h.name for h in hits]}")
+    return hits[0]
 
 
-def blend_patch(base: np.ndarray, patch: np.ndarray, cx: int, cy: int) -> np.ndarray:
-    out = base.copy()
-    ph, pw = patch.shape[:2]
-    x0, y0 = cx - pw // 2, cy - ph // 2
-    yy, xx = np.ogrid[:ph, :pw]
-    dist = ((xx - pw / 2.0) / (pw * 0.48)) ** 2 + ((yy - ph / 2.0) / (ph * 0.48)) ** 2
-    w_mask = np.clip((1.0 - dist) * 2.5, 0.0, 1.0)[:, :, None]
-    roi = out[y0:y0 + ph, x0:x0 + pw].astype(np.float32)
-    out[y0:y0 + ph, x0:x0 + pw] = np.clip(roi * (1.0 - w_mask) + patch.astype(np.float32) * w_mask, 0, 255).astype(np.uint8)
-    return out
+def load_rgb_on_white(path: Path) -> np.ndarray:
+    im = Image.open(path)
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA")
+        bg = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(bg, im)
+    return np.array(im.convert("RGB"))
+
+
+def outer_white_alpha(rgb: np.ndarray, tol: int = 14) -> np.ndarray:
+    """Alpha = 0 for near-white pixels connected to the image border (keeps eye whites / sign board)."""
+    h, w = rgb.shape[:2]
+    near_white = (rgb.min(2) >= 255 - 3 * tol).astype(np.uint8)
+    n, lab = cv2.connectedComponents(near_white, connectivity=4)
+    border = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+    bg = np.isin(lab, border[border > 0])
+    fg = (~bg).astype(np.uint8)
+    alpha = fg * 255
+    # anti-aliased edge: the 2 px band just outside the drawing fades by its distance from white
+    ring = (cv2.dilate(fg, np.ones((5, 5), np.uint8)) > 0) & bg
+    soft = np.clip((255.0 - rgb.min(2).astype(np.float32)) * (255.0 / 60.0), 0, 255).astype(np.uint8)
+    alpha[ring] = soft[ring]
+    return alpha
+
+
+def decontaminate(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """Remove the white halo from semi-transparent edge pixels."""
+    a = alpha.astype(np.float32)[..., None] / 255.0
+    out = rgb.astype(np.float32)
+    edge = (a > 0.02) & (a < 0.98)
+    fixed = np.clip((out - (1.0 - a) * 255.0) / np.maximum(a, 0.02), 0, 255)
+    out = np.where(edge, fixed, out)
+    return np.dstack([out.astype(np.uint8), alpha])
+
+
+def build_pair(closed_rgb: np.ndarray, open_rgb: np.ndarray, height: int, pad: int = 14):
+    if open_rgb.shape != closed_rgb.shape:
+        open_rgb = cv2.resize(open_rgb, (closed_rgb.shape[1], closed_rgb.shape[0]), interpolation=cv2.INTER_AREA)
+    ac, ao = outer_white_alpha(closed_rgb), outer_white_alpha(open_rgb)
+    union = (ac > 20) | (ao > 20)
+    ys, xs = np.where(union)
+    y0, y1 = max(0, ys.min() - pad), min(union.shape[0], ys.max() + pad + 1)
+    x0, x1 = max(0, xs.min() - pad), min(union.shape[1], xs.max() + pad + 1)
+    s = height / float(y1 - y0)
+    out = []
+    for rgb, a in ((closed_rgb, ac), (open_rgb, ao)):
+        rgba = decontaminate(rgb, a)[y0:y1, x0:x1]
+        im = Image.fromarray(rgba, "RGBA")
+        if abs(s - 1.0) > 1e-3:
+            im = im.resize((round(im.width * s), height), Image.LANCZOS)
+        out.append(im)
+    return out[0], out[1], round(s, 3), int(y1 - y0)
+
+
+def sign_board_box(rgba: Image.Image) -> dict | None:
+    """Largest enclosed bright rectangle inside the sign sprite, as fractions of sprite size."""
+    a = np.array(rgba)
+    rgb, al = a[..., :3], a[..., 3]
+    bright = ((rgb.min(2) > 225) & (al > 200)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(bright, connectivity=4)
+    if n <= 1:
+        return None
+    i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    x, y, w, h = st[i, :4]
+    H, W = al.shape
+    return {"x": round(x / W, 4), "y": round(y / H, 4), "w": round(w / W, 4), "h": round(h / H, 4)}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Prepare 6-pose mascot sprites + closed/open mouth pairs")
-    parser.add_argument("sheet", help="Path to 2x3 mascot character sheet on white background")
-    parser.add_argument("--out-dir", default="remotion-app/public/mascot", help="Output folder for PNGs")
-    args = parser.parse_args()
+    ap = argparse.ArgumentParser(description="Prepare 6-pose mascot sprites with real closed/open beak pairs")
+    src = ap.add_mutually_exclusive_group(required=True)
+    src.add_argument("--sheets", help="Folder with 6 two-frame sheets (left closed, right open)")
+    src.add_argument("--pairs", help="Folder with 12 images (<pose>..closed / <pose>..open)")
+    src.add_argument("--check-only", action="store_true", help="Only run the beak-pair check on --out-dir")
+    ap.add_argument("--out-dir", default=str(ROOT / "remotion-app" / "public" / "mascot"))
+    ap.add_argument("--height", type=int, default=1100, help="Sprite height in px (character + floating props)")
+    ap.add_argument("--meta-out", default=str(ROOT / "remotion-app" / "src" / "mascot_meta.json"))
+    ap.add_argument("--allow-fail", action="store_true", help="Write sprites even if a pair fails the check")
+    args = ap.parse_args()
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    img_bgr = cv2.imread(args.sheet)
-    H, W = img_bgr.shape[:2]
-    ch, cw = H // 2, W // 3
 
-    imgs, centers = {}, {}
-    idx = 0
-    for r in range(2):
-        for c in range(3):
-            name, _, approx = POSE_SPECS[idx]
-            crop = img_bgr[r * ch:(r + 1) * ch, c * cw:(c + 1) * cw].copy()
-            rgba = cutout_outer_white(crop)
-            imgs[name] = rgba
-            centers[name] = find_mouth_center(rgba, approx)
-            idx += 1
+    if not args.check_only:
+        meta = {"sprites": {}, "signBoard": None}
+        for pose in POSES:
+            word = pose_word(pose)
+            if args.sheets:
+                sheet = load_rgb_on_white(find_file(Path(args.sheets), word))
+                half = sheet.shape[1] // 2
+                closed_rgb, open_rgb = sheet[:, :half].copy(), sheet[:, half:2 * half].copy()
+            else:
+                closed_rgb = load_rgb_on_white(find_file(Path(args.pairs), word, "closed"))
+                open_rgb = load_rgb_on_white(find_file(Path(args.pairs), word, "open"))
+            ci, oi, scale, native_h = build_pair(closed_rgb, open_rgb, args.height)
+            ci.save(out_dir / f"mascot_{pose}_closed.png", optimize=True)
+            oi.save(out_dir / f"mascot_{pose}_open.png", optimize=True)
+            meta["sprites"][pose] = {"w": ci.width, "h": ci.height, "nativeHeight": native_h, "scale": scale}
+            if word == "sign":
+                meta["signBoard"] = sign_board_box(ci)
+            print(f"[OK] {pose}: {ci.width}x{ci.height} (native crop {native_h}px, scale {scale})")
+        Path(args.meta_out).write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        print(f"[OK] meta -> {args.meta_out}")
 
-    c_cx, c_cy = centers["mascot_1_curious"]
-    closed_patch = imgs["mascot_1_curious"][c_cy - 13:c_cy + 15, c_cx - 12:c_cx + 12].copy()
-    o_cx, o_cy = centers["mascot_6_sign"]
-    open_patch = imgs["mascot_6_sign"][o_cy - 12:o_cy + 18, o_cx - 12:o_cx + 12].copy()
-
-    previews = []
-    for name, orig_state, _ in POSE_SPECS:
-        rgba = imgs[name]
-        cx, cy = centers[name]
-        closed_im = rgba.copy() if orig_state == "closed" else blend_patch(rgba, closed_patch, cx, cy + 2)
-        open_im = rgba.copy() if orig_state == "open" else blend_patch(rgba, open_patch, cx, cy + 3)
-        Image.fromarray(closed_im).save(out_dir / f"{name}_closed.png")
-        Image.fromarray(open_im).save(out_dir / f"{name}_open.png")
-        h, w = rgba.shape[:2]
-        fy0, fy1 = max(0, cy - 80), min(h, cy + 70)
-        fx0, fx1 = max(0, cx - 80), min(w, cx + 80)
-        previews.append((Image.fromarray(closed_im[fy0:fy1, fx0:fx1]), Image.fromarray(open_im[fy0:fy1, fx0:fx1])))
-
-    qc = Image.new("RGB", (1200, 440), (245, 241, 232))
-    cell = 200
-    for i, (ci, oi) in enumerate(previews):
-        ci.thumbnail((cell - 16, 195))
-        oi.thumbnail((cell - 16, 195))
-        qc.paste(ci, (i * cell + (cell - ci.width) // 2, 16), ci)
-        qc.paste(oi, (i * cell + (cell - oi.width) // 2, 224), oi)
-    qc_path = out_dir / "mascot_beak_pairs_qc.jpg"
-    qc.save(qc_path, quality=95)
-    print(f"[OK] Saved 12 mascot sprites + 1:1 QC sheet: {qc_path}")
+    results = check_dir(out_dir, out_dir / "mascot_beak_pairs_qc.jpg")
+    for r in results:
+        flag = "OK  " if r.get("ok") else "FAIL"
+        print(f"[PAIR {flag}] {r['pose']}: box={r.get('bbox_frac')} diff_px={r.get('diff_px')} "
+              f"outside_px={r.get('outside_px')} {r.get('reason', '')}")
+    print(f"[OK] Close-up QC of 6 beak pairs: {out_dir / 'mascot_beak_pairs_qc.jpg'}")
+    bad = [r["pose"] for r in results if not r.get("ok")]
+    if bad:
+        print(f"[ERR] beak pairs failed: {bad}. Redraw those poses (only the beak may differ).")
+        if not args.allow_fail:
+            sys.exit(1)
 
 
 if __name__ == "__main__":

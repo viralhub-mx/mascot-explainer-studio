@@ -14,7 +14,11 @@ import episodeRaw from './active_episode/episode.json';
 import timingsRaw from './active_episode/timings.json';
 import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
+import mascotMeta from './mascot_meta.json';
 import { EpisodeConfig, OwlPose, RhubarbCue } from './types';
+
+// Rendered mascot sprite height (sprites are ~1100px tall, downscaled for a crisp result)
+const MASCOT_H = 525;
 
 const BG = '#F5F1E8';
 const INK = '#1F1F1F';
@@ -626,15 +630,23 @@ export const MascotExplainer: React.FC = () => {
         <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transform: `translateY(${owlBob}px) rotate(${talkTilt}deg) scale(${owlScale * talkSquashX}, ${owlScale * talkSquashY})`, transformOrigin: 'center bottom' }}>
           <Img
             src={staticFile(`mascot/${POSE_FILE_MAP[activePose]}_${isMouthOpen ? 'open' : 'closed'}.png`)}
-            style={{ height: 525, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 12px 22px rgba(31, 31, 31, 0.10))' }}
+            style={{ height: MASCOT_H, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 12px 22px rgba(31, 31, 31, 0.10))' }}
           />
-          {activePose === 'sign' && (
-            <div style={{ position: 'absolute', top: 332, left: '50%', transform: 'translateX(-50%)', width: 195, textAlign: 'center', fontSize: 30, fontWeight: 900, color: ACCENT, lineHeight: 1.15 }}>
-              {signLines[0]}
-              <br />
-              {signLines[1]}
-            </div>
-          )}
+          {activePose === 'sign' && (() => {
+            // Board box measured by scripts/prepare_mascot.py (fractions of the sign sprite) -> mascot_meta.json
+            const sp = (mascotMeta as any).sprites?.['6_sign'];
+            const bd = (mascotMeta as any).signBoard || { x: 0.24, y: 0.61, w: 0.53, h: 0.21 };
+            const spriteW = sp ? (MASCOT_H * sp.w) / sp.h : MASCOT_H * 0.765;
+            return (
+              <div style={{ position: 'absolute', top: bd.y * MASCOT_H, left: bd.x * spriteW, width: bd.w * spriteW, height: bd.h * MASCOT_H, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 30, fontWeight: 900, color: ACCENT, lineHeight: 1.15 }}>
+                <div>
+                  {signLines[0]}
+                  <br />
+                  {signLines[1]}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </div>
     </AbsoluteFill>

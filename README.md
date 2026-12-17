@@ -23,7 +23,8 @@ mascot-explainer-studio/
 │   ├── setup_tools.py               # Tải tự động Rhubarb Lip Sync v1.14.0 & kiểm tra FFmpeg/Node
 │   ├── script_lint.py               # Máy đo kịch bản tiếng Việt (100 điểm, chống mùi văn AI)
 │   ├── fetch_media.py               # Săn ảnh miễn phí lọc theo mã màu (Pexels / Pixabay API)
-│   ├── prepare_mascot.py            # Cắt ảnh 2x3 -> 6 dáng tách nền + cặp mỏ đóng/mở vẽ tay
+│   ├── prepare_mascot.py            # 6 sheet 2 khung (mỏ khép | mỏ hé) -> 12 sprite tách nền + kiểm cặp mỏ
+│   ├── mascot_pair_qc.py            # Kiểm cặp _closed/_open chỉ khác nhau ở mỏ
 │   ├── build_audio.py               # Tạo giọng VieNeu-TTS + timings.json + Rhubarb lipsync + librosa beats
 │   ├── build_episode.py             # LỆNH 1 CHẠM: chạy toàn bộ từ episode.json -> MP4 Final + QC Sheets
 │   └── run_qa.py                    # Xuất lưới 9 khung hình + ảnh zoom 1:1 mặt linh vật + đo FFprobe

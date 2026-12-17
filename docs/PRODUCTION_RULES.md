@@ -18,7 +18,7 @@ Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 
    - Cảnh kết có ô bình luận gõ từng ký tự thật + con trỏ cam nhấp nháy + nút `GỬI` nhấn lún + dải `+ FOLLOW`.
 
 4. **Nhép mỏ thật bằng `Rhubarb Lip Sync v1.14.0` (Cấm dán hình giả lên mặt):**
-   - Giữ nguyên 100% ảnh linh vật vẽ tay gốc; chỉ ghép cặp **mỏ đóng (`_closed.png`) ↔ mỏ mở (`_open.png`)** lấy từ chính nét vẽ tay gốc bằng `scripts/prepare_mascot.py`.
+   - Mỗi dáng có **cặp mỏ đóng (`_closed.png`) ↔ mỏ mở (`_open.png`) vẽ thật của chính dáng đó** (vẽ cùng 1 lần trong sheet 2 khung), tạo bằng `scripts/prepare_mascot.py`. Cấm cắt–dán mỏ từ dáng này sang dáng khác. Cặp phải qua kiểm `scripts/mascot_pair_qc.py` (chỉ khác nhau ở vùng mỏ).
    - Công thức khớp âm tiết bắt buộc: **Khép mỏ** ở `X, A, B, G` (nghỉ & phụ âm) · **Mở mỏ** ở `C, D, E, F, H` (nguyên âm) → mỏ đóng mở 4–6 nhịp/giây đúng từng tiếng nói.
 
 5. **Biểu cảm khớp 100% ngữ cảnh câu nói:**

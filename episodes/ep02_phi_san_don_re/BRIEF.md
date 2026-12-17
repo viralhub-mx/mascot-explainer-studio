@@ -1,4 +1,4 @@
-# ep02 — Món càng rẻ, phí sàn cắn càng sâu (NHÁP, chưa dựng)
+# ep02 — Món càng rẻ, phí sàn cắn càng sâu (Sếp đã duyệt kịch bản A, chưa dựng)
 
 Kênh: Học viện Ecom (HỌC VIỆN ECOMMERCE · @hocvienecom). Giọng VieNeu "Hải Đăng", linh vật cú luật sư mặc định.
 
@@ -22,8 +22,8 @@ Kênh: Học viện Ecom (HỌC VIỆN ECOMMERCE · @hocvienecom). Giọng VieNe
 |---|---|---|
 | TikTok Shop phí giao dịch 6% (đơn từ 00:00 09/05/2026, đã gồm thuế) | TikTok Shop Seller Center (chính thức): https://seller-vn.tiktok.com/university/essay?knowledge_id=753295858337537 và https://seller-vn.tiktok.com/university/essay?knowledge_id=8858869405370113 (cập nhật 04/08/2026) | Đã mở trực tiếp và đọc được nội dung |
 | TikTok Shop phí xử lý đơn 3.000đ/đơn giao thành công (từ 27/10/2025, đã gồm thuế) | Seller Center: https://seller-vn.tiktok.com/university/essay?knowledge_id=2968734088120080 | Đã mở trực tiếp; đơn trả hàng sau khi giao vẫn bị thu |
-| Shopee phí xử lý giao dịch 6% (đổi tên từ "phí thanh toán" ngày 24/04/2026, áp dụng từ 01/05/2026) | Shopee Kênh Người Bán: https://banhang.shopee.vn/edu/article/2150 và https://banhang.shopee.vn/edu/article/25329 ; báo: https://znews.vn/shopee-tang-phi-gap-doi-sau-3-nam-post1653055.html , https://tuoitre.vn/nld/nguoi-ban-hang-tren-shopee-vua-nhan-thong-bao-quan-trong-19626042414065608.htm | Trang Shopee là SPA, curl không đọc được; số 6% lấy từ bản trích của công cụ tìm kiếm + báo. **Cần người mở trình duyệt xác nhận.** Công thức Shopee tính trên (giá + phí ship người mua trả − khuyến mãi người bán…), kịch bản làm tròn là "6% giá bán" |
-| Shopee phí hạ tầng 3.000đ/đơn (từ 01/07/2025) | https://znews.vn/shopee-thu-phi-ha-tang-3000-dongdon-hang-tu-17-post1560390.html , https://cafef.vn/shopee-ly-giai-muc-dich-thu-phi-ha-tang-3000-dong-moi-don-hang-188250614090626828.chn , https://tuoitre.vn/shopee-them-phi-moi-tu-dong-cat-truc-tiep-tu-doanh-thu-cua-tieu-thuong-online-20250612165346621.htm | Nguồn báo 06/2025; bảng thuế suất trên phí Shopee (article 25329) vẫn liệt kê 3.000đ/đơn đến 12/2026 theo bản trích tìm kiếm. **Cần xác nhận còn hiệu lực** |
+| Shopee Phí Xử Lý Giao Dịch 6% (shop thường và Mall, đã gồm GTGT; đổi tên từ "phí thanh toán" 24/04/2026, áp dụng từ 01/05/2026) | Shopee Kênh Người Bán (chính thức, đăng 14/05/2026): https://banhang.shopee.vn/edu/article/25329 ; tham khảo thêm https://banhang.shopee.vn/edu/article/2150 | Đã xác nhận trên trang chính thức. Shopee tính trên (giá + phí ship người mua trả − khuyến mãi người bán…), kịch bản làm tròn là "6% giá bán" |
+| Shopee Phí hạ tầng 3.000đ/đơn (đã gồm GTGT, áp dụng từ 01/07/2025) | Shopee Kênh Người Bán (chính thức, đăng 14/05/2026): https://banhang.shopee.vn/edu/article/25329 ; báo: https://znews.vn/shopee-thu-phi-ha-tang-3000-dongdon-hang-tu-17-post1560390.html | Đã xác nhận trên trang chính thức |
 | Hoa hồng/phí cố định theo ngành: thay đổi theo ngành, không đưa số | TikTok Seller Center (8858869405370113, file PDF phí suất từ 3/7/2026) | Cố ý không nêu số |
 | 20.000 × 6% = 1.200 + 3.000 = 4.200đ = 21%; 200.000 × 6% = 12.000 + 3.000 = 15.000đ = 7,5%; 3 đơn lẻ 12.600đ vs combo 60.000đ: 3.600 + 3.000 = 6.600đ → giữ lại 6.000đ | Tự tính từ 2 khoản trên | 21 / 7,5 = 2,8 → "gần gấp ba" |
 
@@ -40,8 +40,8 @@ Kênh: Học viện Ecom (HỌC VIỆN ECOMMERCE · @hocvienecom). Giọng VieNe
 Logo dùng lại `sample_assets/logo_shopee.svg`, `logo_tiktok.svg`. Nếu săn ảnh bằng `scripts/fetch_media.py` thì cần khoá Pexels/Pixabay (chưa có).
 
 ## TODO(Sếp)
-1. Xác nhận lại 2 khoản phí Shopee (6% xử lý giao dịch, 3.000đ hạ tầng) trên Kênh Người Bán ngay trước khi dựng — phí sàn đổi nhiều lần trong 2026.
+1. ~~Xác nhận phí Shopee~~ — ĐÃ XÁC NHẬN trên banhang.shopee.vn/edu/article/25329 (truy cập 17/12/2026). Vẫn nên kiểm lại ngay trước ngày dựng nếu sàn đổi phí.
 2. Chốt cách nói "6% giá bán" (đã làm tròn; Shopee tính trên cả phí ship người mua trả trừ khuyến mãi người bán).
-3. Thẻ CTA của template tự chạy số tim `0 → 1.500` (giống ep01) — là số minh hoạ, không phải số thật. Giữ hay bỏ?
+3. Thẻ CTA tự chạy số tim `0 → 1.500` (số minh hoạ) — Sếp đã duyệt GIỮ.
 4. Từ "combo", "Shopee", "TikTok Shop" là tiếng Anh trong lời đọc — nghe thử VieNeu đọc có ổn không.
 5. Nhãn bước trong `four_step_flow` ("PHÍ ĐƠN 3.000Đ", "6% = 1.200Đ") dài hơn ep01, cần soi QA xem có tràn ô không.

@@ -5,11 +5,16 @@ Generates:
   1. qc_sheet_9grid.jpg (9-frame overview across the episode)
   2. qc_closeup_1x1.jpg (2x2 full-resolution 1:1 close-up of mascot face, beak & sign)
   3. Verifies FFprobe specs (1080x1920, yuv420p, tv, all 3 bt709 tags, 48kHz stereo)
+  4. qc_mascot_pairs.jpg + beak-pair check: each pose's _closed/_open sprites may differ ONLY at the beak
 """
 import argparse
 import shutil
 import subprocess
 from pathlib import Path
+
+from mascot_pair_qc import check_dir
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_qa(mp4_path: Path, out_dir: Path) -> None:
@@ -51,8 +56,17 @@ def run_qa(mp4_path: Path, out_dir: Path) -> None:
         ],
         check=True,
     )
+    print("=== MASCOT BEAK-PAIR CHECK ===")
+    qc_pairs = out_dir / "qc_mascot_pairs.jpg"
+    pair_res = check_dir(ROOT / "remotion-app" / "public" / "mascot", qc_pairs)
+    for r in pair_res:
+        print(f"  {'OK  ' if r.get('ok') else 'FAIL'} {r['pose']}: box={r.get('bbox_frac')} outside_px={r.get('outside_px')} {r.get('reason', '')}")
+    bad = [r["pose"] for r in pair_res if not r.get("ok")]
+    if bad:
+        print(f"[WARN] Mascot beak pairs FAILED: {bad} -> redraw with scripts/prepare_mascot.py")
     print(f"[OK] 9-frame QC sheet : {qc9}")
     print(f"[OK] 1:1 Close-up QC  : {qc_zoom}")
+    print(f"[OK] Beak-pair QC      : {qc_pairs}")
 
 
 def main():

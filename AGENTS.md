@@ -15,7 +15,7 @@
   - Chọn **1 bản Vô địch (`≥ 85/100`)** trình người dùng duyệt trước khi dựng.
 - **Khâu 3 — Chuẩn bị 100% Tài nguyên (Asset Pack):**
   - Hình ảnh: Chọn theo `docs/DECISION_MATRIX.md` (có thể dùng `scripts/fetch_media.py` lọc ảnh đúng tông màu từ Pexels/Pixabay), đảm bảo 0% hình người, 0% watermark, 0% chữ tiếng Anh thừa, logo thương hiệu đúng tỷ lệ ngang (không lặp chữ).
-  - Linh vật: Dùng bộ 6 dáng mặc định trong `remotion-app/public/mascot/` (hoặc chạy `python scripts/prepare_mascot.py <sheet_2x3.jpg>` nếu đổi linh vật mới).
+  - Linh vật: Dùng bộ 6 dáng mặc định trong `remotion-app/public/mascot/` (hoặc chạy `python scripts/prepare_mascot.py --sheets <thư_mục_6_sheet>` nếu đổi linh vật mới — xem `docs/CUSTOM_MASCOT_GUIDE.md`).
   - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói**:
     - Câu khẳng định mở đầu → `pointing` *(CẤM dùng `curious` dấu `?` trên câu khẳng định!)*.
     - Câu đối lập gây sốc → `shocked` (`!!`).

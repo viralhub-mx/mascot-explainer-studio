@@ -1,0 +1,46 @@
+{
+  "sprites": {
+    "1_curious": {
+      "w": 789,
+      "h": 1100,
+      "nativeHeight": 887,
+      "scale": 1.24
+    },
+    "2_shocked": {
+      "w": 741,
+      "h": 1100,
+      "nativeHeight": 1022,
+      "scale": 1.076
+    },
+    "3_pointing": {
+      "w": 872,
+      "h": 1100,
+      "nativeHeight": 883,
+      "scale": 1.246
+    },
+    "4_magnifier": {
+      "w": 950,
+      "h": 1100,
+      "nativeHeight": 887,
+      "scale": 1.24
+    },
+    "5_eureka": {
+      "w": 978,
+      "h": 1100,
+      "nativeHeight": 887,
+      "scale": 1.24
+    },
+    "6_sign": {
+      "w": 842,
+      "h": 1100,
+      "nativeHeight": 887,
+      "scale": 1.24
+    }
+  },
+  "signBoard": {
+    "x": 0.2363,
+    "y": 0.6136,
+    "w": 0.5285,
+    "h": 0.2136
+  }
+}
