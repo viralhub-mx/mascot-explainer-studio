@@ -20,7 +20,11 @@ import cv2
 import numpy as np
 from PIL import Image
 
-POSES = ["1_curious", "2_shocked", "3_pointing", "4_magnifier", "5_eureka", "6_sign"]
+BASE_POSES = ["1_curious", "2_shocked", "3_pointing", "4_magnifier", "5_eureka", "6_sign"]
+# v3.8: 6 more poses from the upstream repo (registered; G5 blocks any pose an episode uses whose pair fails)
+EXTRA_POSES = ["7_warning", "8_gavel", "9_book", "10_thumbsup", "11_sad", "12_celebrate"]
+POSES = BASE_POSES + EXTRA_POSES
+MIN_SPRITE_H = 350  # Sếp v3.8: a beak pair under 350 px is reported (it is upscaled and blurs on screen)
 
 
 def to_rgb_on_white(img: np.ndarray) -> np.ndarray:
@@ -81,10 +85,10 @@ def check_pair(closed: np.ndarray, open_: np.ndarray, thr: int = 48, max_w: floa
     return res, keep
 
 
-def check_dir(mascot_dir: Path, qc_path: Path | None = None) -> list[dict]:
-    """Check all 6 pairs in a sprite folder; optionally write a 6-pair close-up QC image."""
+def check_dir(mascot_dir: Path, qc_path: Path | None = None, poses: list[str] | None = None) -> list[dict]:
+    """Check pose pairs in a sprite folder (default: all 12); optionally write a close-up QC image."""
     results, tiles = [], []
-    for pose in POSES:
+    for pose in poses or POSES:
         cp, op = mascot_dir / f"mascot_{pose}_closed.png", mascot_dir / f"mascot_{pose}_open.png"
         if not (cp.exists() and op.exists()):
             results.append({"pose": pose, "ok": False, "reason": "missing file"})
@@ -93,6 +97,9 @@ def check_dir(mascot_dir: Path, qc_path: Path | None = None) -> list[dict]:
         o = np.array(Image.open(op).convert("RGBA"))
         r, _ = check_pair(c, o)
         r["pose"] = pose
+        r["sprite_h"] = int(c.shape[0])
+        if c.shape[0] < MIN_SPRITE_H:
+            r.update(ok=False, reason=(r.get("reason") + "; " if r.get("reason") else "") + f"sprite {c.shape[0]} px tall < {MIN_SPRITE_H} px")
         results.append(r)
         if qc_path is not None:
             h = c.shape[0]
@@ -132,7 +139,7 @@ def main():
     for r in res:
         print(json.dumps(r, ensure_ascii=False))
     bad = [r["pose"] for r in res if not r.get("ok")]
-    print("[MASCOT QC] all 6 pairs OK" if not bad else f"[MASCOT QC] FAILED pairs: {bad}")
+    print(f"[MASCOT QC] all {len(res)} pairs OK" if not bad else f"[MASCOT QC] FAILED pairs: {bad}")
     if bad and args.strict:
         sys.exit(1)
 

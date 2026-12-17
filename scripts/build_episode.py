@@ -15,8 +15,11 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
 
 Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-55 s · 4 image check failed · 1 QA gate failed
             · 6 script not reviewed (no QUA for this script)
+  v3.8: --stills (Cổng Boss 2: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
+        no gates) · --audio-only (re-mix music on the raw render, gates) · mix = two-pass linear loudnorm
 Usage:
   python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2] [--qa-only]
+         [--stills | --preview | --audio-only] [--no-cache]
 """
 import argparse
 import json
@@ -54,6 +57,148 @@ def measure_mean_db(ffmpeg: str, audio_path: Path, limit_sec: float = 48.0) -> f
     p = subprocess.run(cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     m = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", p.stderr)
     return float(m.group(1)) if m else -18.0
+
+
+BGM_CHAIN = "lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5"  # Sếp: lowpass 2800 Hz, -3.5 dB @ 1800 Hz
+# peaks capped at -4 dBFS BEFORE loudnorm, so the constant (linear) gain to -14.5 LUFS never needs to exceed -2 dBTP
+# (without it loudnorm silently fell back to its dynamic mode)
+LIMIT = "alimiter=limit=0.63:level=false:attack=2:release=60"
+
+
+def bgm_level_curve(ffmpeg: str, bgm_mp3: Path, dur: float) -> str:
+    """'Nhạc đều 20 %' over the WHOLE video: the approved piano track swells by itself (~-17 dB at 0-20 s, ~-12 dB at
+    46-48 s), which made the end scene ~2.5 dB louder than the quiet gaps mid-video. A slow gain curve (3 s RMS
+    windows, smoothed over ~6 s, capped +-6 dB) flattens only that drift; phrasing inside a few seconds stays.
+    Not ducking: the curve depends on the music alone, never on the voice. Returns an ffmpeg volume expression."""
+    import numpy as np
+    sr = 8000
+    a = np.frombuffer(subprocess.run([ffmpeg, "-v", "error", "-t", f"{dur + 4:.2f}", "-stream_loop", "-1", "-i", str(bgm_mp3),
+                                      "-af", BGM_CHAIN, "-ac", "1", "-ar", str(sr), "-f", "f32le", "pipe:1"],
+                                     stdout=subprocess.PIPE, check=True).stdout, np.float32).astype(np.float64)
+    ts = np.arange(0.0, dur + 2.0, 2.0)
+    lv = np.array([10 * np.log10(np.mean(a[max(0, int((t - 1.5) * sr)):int((t + 1.5) * sr)] ** 2) + 1e-12) for t in ts])
+    sm = np.convolve(np.pad(lv, 1, mode="edge"), np.ones(3) / 3, mode="valid")  # ~6 s smoothing
+    target = 10 * np.log10(np.mean(a[: int(dur * sr)] ** 2) + 1e-12)
+    g = np.clip(target - sm, -6, 6)
+    expr = f"{10 ** (g[-1] / 20):.4f}"
+    for k in range(len(ts) - 2, -1, -1):  # piecewise linear in dB, built from the end
+        g0, g1 = 10 ** (g[k] / 20), 10 ** (g[k + 1] / 20)
+        expr = f"if(lt(t,{ts[k + 1]:.1f}),{g0:.4f}+({g1:.4f}-{g0:.4f})*(t-{ts[k]:.1f})/2,{expr})"
+    return f"volume='{expr}':eval=frame"
+
+
+def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path) -> tuple[Path, float]:
+    """steady BGM at 20 % = -14 dB under the voice RMS, no ducking"""
+    bgm_mp3 = ROOT / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
+    voice_db, bgm_db = measure_mean_db(ffmpeg, voice_mp3), measure_mean_db(ffmpeg, bgm_mp3)
+    gain_db = (voice_db - 14.0) - bgm_db
+    vol = round(10 ** (gain_db / 20.0), 4)
+    print(f"[AUDIO] voice={voice_db:.1f}dB bgm={bgm_db:.1f}dB -> BGM gain {gain_db:.1f}dB (vol={vol})")
+    return bgm_mp3, vol
+
+
+def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str) -> str:
+    """Two-pass loudnorm -> ONE constant gain to -14.5 LUFS (v3.8). The old single pass ran in dynamic mode: it
+    rode the gain like a compressor and lifted the music in the end scene (~2.5 dB over the mid-video gaps)."""
+    p = subprocess.run([ffmpeg, "-hide_banner", *inputs, "-filter_complex",
+                        f"{pre},{LIMIT},loudnorm=I=-14.5:TP=-2.0:LRA=20:print_format=json", "-f", "null", "-"],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
+    m = json.loads(p.stderr[p.stderr.rindex("{"):p.stderr.rindex("}") + 1])
+    return (f"{LIMIT},loudnorm=I=-14.5:TP=-2.0:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+            f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+
+
+def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
+    bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3)
+    inputs = ["-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3)]
+    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json")
+                                                             .read_text(encoding="utf-8"))["durationSec"]))
+    pre = f"[1:a]{BGM_CHAIN},{curve},volume={vol}[bgm];[0:a][bgm]amix=inputs=2:duration=first:normalize=0"
+    ln = loudnorm_linear(ffmpeg, inputs, pre)
+    vcodec = (["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "veryfast"] if preview else [
+        # Remotion tags its raw render sRGB; setparams makes the MP4 colr atom say bt709 too
+        "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
+        "-color_range", "tv", "-crf", "18", "-preset", "fast",
+        "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0"])
+    subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[aout]", "-map", "0:v:0", "-map", "[aout]", *vcodec,
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out)],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+
+
+def raw_signature(active_src: Path, active_pub: Path) -> str:
+    """what a raw render depends on: scene, voice, lipsync, renderer files and every image file it shows"""
+    import vh_cache
+    from slots import renderer_sig
+    scene = json.loads((active_src / "scene.json").read_text(encoding="utf-8"))
+    imgs = sorted({m.group(1) for m in re.finditer(r'"src":\s*"([^"]+)"', json.dumps(scene))})
+    pub = ROOT / "remotion-app" / "public"
+    return vh_cache.key("raw-v1", renderer_sig(), active_src / "scene.json", active_src / "lipsync.json",
+                        active_pub / "voice.mp3", *[pub / i for i in imgs if (pub / i).exists()])
+
+
+def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_dir: Path, ep: dict, T) -> None:
+    """Cổng Boss 2: one still per sentence (middle of the sentence) + voice-with-music MP3 + one grid.
+    Sentences whose picture changed since the last --stills run are marked ĐỔI (per-sentence content hash)."""
+    import time as _t
+    import vh_cache
+    from PIL import Image, ImageDraw, ImageFont
+    from slots import layout_sig, renderer_sig
+    rev = out_dir / "_review"
+    rev.mkdir(parents=True, exist_ok=True)
+    scene = json.loads((active_src / "scene.json").read_text(encoding="utf-8"))
+    rs = renderer_sig()
+    pub = ROOT / "remotion-app" / "public"
+    sigs = []
+    for b in scene["beats"]:
+        imgs = sorted({m.group(1) for m in re.finditer(r'"src":\s*"([^"]+)"', json.dumps(b["cards"]))})
+        sigs.append(vh_cache.key("still-v1", layout_sig(b, rs), b["caption"]["text"], b["caption"]["pose"],
+                                 *[pub / i for i in imgs if (pub / i).exists()]))
+    man = rev / "stills.json"
+    old = json.loads(man.read_text(encoding="utf-8")).get("sigs", []) if man.exists() else []
+    changed = [i for i, sg in enumerate(sigs) if i >= len(old) or old[i] != sg]
+    t0 = _t.time()
+    seq = rev / "_frames"
+    subprocess.run([npx, "remotion", "render", "src/index.ts", "Review-Stills", str(seq), "--sequence", "--image-format=jpeg",
+                    "--jpeg-quality=88", "--concurrency=6", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
+    files = sorted([*seq.glob("*.jpg"), *seq.glob("*.jpeg")])
+    for i, f in enumerate(files):
+        f.replace(rev / f"still_{i + 1:02d}.jpg")
+    T.add("B2 ảnh tĩnh từng câu (render)", _t.time() - t0, f"{len(files)} câu, {len(changed)} đổi")
+    t1 = _t.time()
+    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
+    bgm_mp3, vol = bgm_volume(ffmpeg, ep, active_pub / "voice.mp3")
+    inputs = ["-i", str(active_pub / "voice.mp3"), "-stream_loop", "-1", "-i", str(bgm_mp3)]
+    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json")
+                                                             .read_text(encoding="utf-8"))["durationSec"]))
+    pre = f"[1:a]{BGM_CHAIN},{curve},volume={vol}[bgm];[0:a][bgm]amix=inputs=2:duration=first:normalize=0"
+    ln = loudnorm_linear(ffmpeg, inputs, pre)
+    subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[a]", "-map", "[a]", "-ar", "48000", "-b:a", "192k",
+                    str(rev / "voice_mix.mp3")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    T.add("B2 MP3 giọng + nhạc", _t.time() - t1)
+    # grid: 5 columns, 270 px wide tiles, label "câu N · giây" (+ ĐỔI in accent)
+    tw, th, cols = 270, 480, 5
+    rows = (len(files) + cols - 1) // cols
+    grid = Image.new("RGB", (cols * tw, rows * (th + 34)), (255, 255, 255))
+    d = ImageDraw.Draw(grid)
+    try:
+        fnt = ImageFont.truetype(str(pub / "fonts" / "BeVietnamPro-Bold.ttf"), 20)
+    except OSError:
+        fnt = None
+    for i in range(len(files)):
+        im = Image.open(rev / f"still_{i + 1:02d}.jpg").resize((tw, th))
+        x, y = (i % cols) * tw, (i // cols) * (th + 34)
+        grid.paste(im, (x, y + 34))
+        b = scene["beats"][i]
+        mid = (b["caption"]["start"] + b["caption"]["end"]) / 2
+        d.text((x + 6, y + 6), f"câu {i + 1} · {mid:.1f}s" + ("  ĐỔI" if i in changed else ""), font=fnt,
+               fill=(204, 107, 73) if i in changed else (31, 31, 31))
+        if i in changed:
+            d.rectangle([x + 1, y + 34, x + tw - 2, y + 34 + th - 1], outline=(204, 107, 73), width=4)
+    grid.save(rev / "stills_grid.jpg", quality=88)
+    man.write_text(json.dumps({"sigs": sigs, "changed": [i + 1 for i in changed]}, indent=1), encoding="utf-8")
+    print(f"[STILLS] {len(files)} stills -> {rev} · changed sentences: {[i + 1 for i in changed] or 'none'}\n"
+          f"         grid: {rev / 'stills_grid.jpg'} · voice+music: {rev / 'voice_mix.mp3'}")
 
 
 class Timer:
@@ -100,6 +245,12 @@ def main():
     ap.add_argument("--redraw", type=int, default=0, help="let image_check redraw failed images up to N rounds")
     ap.add_argument("--concurrency", type=int, default=6, help="Remotion render threads (M4: 6 measured fastest)")
     ap.add_argument("--no-cache", action="store_true", help="ignore every content cache (voice takes, ASR, image check, G10)")
+    ap.add_argument("--preview", action="store_true",
+                    help="fast draft: half-size render, no image check / gates -> _work/<id>-PREVIEW.mp4 (never FINAL)")
+    ap.add_argument("--audio-only", action="store_true",
+                    help="re-mix music onto the existing raw render (must match the current scene/voice/images), then gates")
+    ap.add_argument("--stills", action="store_true",
+                    help="Cổng Boss 2: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
     a = ap.parse_args()
@@ -134,11 +285,35 @@ def main():
         shutil.copy2(cand, final_mp4)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
+    raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
+    raw_sig_file = work_dir / f"{ep_id}_raw.sig"
+    if a.audio_only:
+        import time as _t
+        scene = json.loads((active_src / "scene.json").read_text(encoding="utf-8"))
+        if scene["id"] != ep_id or not raw_mp4.exists() or not raw_sig_file.exists():
+            sys.exit("[STOP] --audio-only needs this episode's raw render in _work/ (run a full build first)")
+        if raw_sig_file.read_text().strip() != raw_signature(active_src, active_pub):
+            sys.exit("[STOP] --audio-only: the raw render is older than the current scene/voice/images — run a full build")
+        ensure_nr_key()
+        t_m = _t.time()
+        mix_video(shutil.which("ffmpeg") or "ffmpeg", raw_mp4, cand, ep, active_pub / "voice.mp3")
+        T.add("6 trộn nhạc + chuẩn màu (--audio-only)", _t.time() - t_m)
+        with T("7 cổng QA"):
+            report = run_qa(cand, out_dir, ep_id)
+        for k, v in report.get("timing", {}).items():
+            T.add(f"   · {k}", v)
+        T.table()
+        if not report["passed"]:
+            print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
+            sys.exit(1)
+        shutil.copy2(cand, final_mp4)
+        print(f"\n[DONE] gates passed -> {final_mp4}")
+        return
     ok, msg = script_review_check(ep_path)  # 0. script reviewed by someone else, for THIS script text
     print(("[SCRIPT-REVIEW] " if ok else "[STOP] script review: ") + msg)
     if not ok:
         sys.exit(6)
-    if final_mp4.exists():  # never leave an old FINAL next to a new, possibly blocked build
+    if final_mp4.exists() and not (a.preview or a.stills):  # never leave an old FINAL next to a new, possibly blocked build
         final_mp4.rename(out_dir / f"{ep_id}-FINAL.prev.mp4")
 
     # 1-2  voice (main thread)  ||  missing images drawn + early slot-aspect check (side thread)
@@ -184,6 +359,26 @@ def main():
         r = subprocess.run([PY, str(ROOT / "scripts" / "compose_scene.py"), str(ep_path)])
     if r.returncode:
         sys.exit(r.returncode)
+    npx = "npx.cmd" if "windows" in platform.system().lower() else "npx"
+    env = os.environ.copy()
+    env.pop("NR_KEY", None)
+    env["TEMP"] = env["TMP"] = str(work_dir)
+    if a.stills:
+        render_stills(npx, env, active_src, active_pub, out_dir, ep, T)
+        T.table()
+        return
+    if a.preview:
+        prev_raw, prev = work_dir / f"{ep_id}_preview_raw.mp4", work_dir / f"{ep_id}-PREVIEW.mp4"
+        t_r = _time.time()
+        subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(prev_raw), "--codec=h264", "--scale=0.5",
+                        "--crf=28", f"--concurrency={a.concurrency}", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
+        T.add("5 render nháp (nửa cỡ)", _time.time() - t_r)
+        t_m = _time.time()
+        mix_video(shutil.which("ffmpeg") or "ffmpeg", prev_raw, prev, ep, active_pub / "voice.mp3", preview=True)
+        T.add("6 trộn nhạc (nháp)", _time.time() - t_m)
+        T.table()
+        print(f"\n[PREVIEW] draft (no image check, no gates, never FINAL): {prev}")
+        return
     # 4
     cmd = [PY, str(ROOT / "scripts" / "image_check.py"), str(ep_path)] + (["--redraw", str(a.redraw)] if a.redraw else [])
     with T("4 kiểm ảnh trong ô (AI, song song)"):
@@ -193,41 +388,18 @@ def main():
         T.table()
         sys.exit(4)
     # 5
-    raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
-    npx = "npx.cmd" if "windows" in platform.system().lower() else "npx"
-    env = os.environ.copy()
-    env.pop("NR_KEY", None)
-    env["TEMP"] = env["TMP"] = str(work_dir)
     print("[RENDER] Mascot-Explainer ...")
     t_r = _time.time()
     subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264",
                     f"--concurrency={a.concurrency}", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
+    raw_sig_file.write_text(raw_signature(active_src, active_pub))
     T.add("5 render Remotion", _time.time() - t_r, f"concurrency {a.concurrency}")
     # 6
     t_m = _time.time()
-    ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
-    bgm_mp3 = ROOT / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
-    voice_db = measure_mean_db(ffmpeg, active_pub / "voice.mp3")
-    bgm_db = measure_mean_db(ffmpeg, bgm_mp3)
-    gain_db = (voice_db - 14.0) - bgm_db  # 20 % amplitude = -14 dB under the voice
-    bgm_vol = round(10 ** (gain_db / 20.0), 4)
-    print(f"[AUDIO] voice={voice_db:.1f}dB bgm={bgm_db:.1f}dB -> BGM gain {gain_db:.1f}dB (vol={bgm_vol})")
-    subprocess.run([
-        ffmpeg, "-y", "-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3),
-        "-filter_complex",
-        f"[1:a]lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5,volume={bgm_vol}[bgm];"
-        f"[0:a][bgm]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14.5:TP=-2.0:LRA=7[aout]",
-        "-map", "0:v:0", "-map", "[aout]",
-        # Remotion tags its raw render sRGB; setparams makes the MP4 colr atom say bt709 too
-        "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-        "-color_range", "tv", "-crf", "18", "-preset", "fast",
-        "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",
-        "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(cand),
-    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    mix_video(shutil.which("ffmpeg") or "ffmpeg", raw_mp4, cand, ep, active_pub / "voice.mp3")
     T.add("6 trộn nhạc + chuẩn màu", _time.time() - t_m)
     # 7
-    with T("7 cổng QA G1–G11"):
+    with T("7 cổng QA G1–G13"):
         report = run_qa(cand, out_dir, ep_id)
     for k, v in report.get("timing", {}).items():
         T.add(f"   · {k}", v)

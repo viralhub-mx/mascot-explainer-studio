@@ -16,7 +16,14 @@ Gates
   G3 length     45 s <= video <= 55 s, and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
   G4 voice      final audio re-transcribed (scripts/asr.py: mlx-whisper on the Apple GPU, cached; one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
-  G5 beak pairs every mascot pose: closed/open sprites differ only at the beak (scripts/mascot_pair_qc.py).
+  G5 beak pairs the 6 base poses + every pose the episode uses: closed/open sprites differ only at the beak, sprite
+                >= 350 px tall (scripts/mascot_pair_qc.py; 12 poses registered, failing ones listed as unusable).
+  G5b lipsync   (qa_v38.py) flap rate >= 2/s of speech and no beak open > 0.28 s (build_audio chops long open runs).
+  G5c pose      (qa_v38.py) 'curious' only on a question sentence (has "?").
+  G12 scenes    (qa_v38.py) 30 fps around every scene change: no empty / see-through card-zone frame. qc_transitions.jpg.
+  G13 tail      (qa_v38.py) end scene not louder than the music-only gaps mid-video by > 2 dB.
+  G2d follow    (qa_v38.py) the "+ FOLLOW" strip is one line (<= 100 px tall).
+  warnings      W_orphan_words (caption last line a lone short word), W_duplicate_images (same file in 2+ scenes).
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
   G7 loudness   integrated loudness -14.5 LUFS +- 1.0.
   G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
@@ -45,7 +52,9 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from mascot_pair_qc import check_dir  # noqa: E402
+from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
+from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
+                    lipsync_strip, orphan_words)
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
@@ -291,8 +300,18 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     if vr.exists():
         gates["G4_voice_wer"]["all_takes_deviate (warn)"] = json.loads(vr.read_text(encoding="utf-8"))["summary"]["phrases_all_takes_deviate"]
     # G5 beak pairs
+    # v3.8: 12 poses are registered; the 6 base poses + every pose THIS episode uses must pass, others are only listed
+    scene0 = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    used = {b["caption"]["pose"] for b in scene0["beats"]}
     pairs = check_dir(APP / "public" / "mascot", qc / "qc_mascot_pairs.jpg")
-    gates["G5_beak_pairs"] = {"pass": all(r.get("ok") for r in pairs), "failed": [r["pose"] for r in pairs if not r.get("ok")]}
+    must = [r for r in pairs if r["pose"] in BASE_POSES or r["pose"].split("_", 1)[1] in used]
+    gates["G5_beak_pairs"] = {"pass": all(r.get("ok") for r in must), "failed": [r["pose"] for r in must if not r.get("ok")],
+                              "poses_used": sorted(used),
+                              "unusable_poses (not used)": [f"{r['pose']}: {r.get('reason')}" for r in pairs if r not in must and not r.get("ok")]}
+    lc = json.loads((APP / "src" / "active_episode" / "lipsync.json").read_text(encoding="utf-8"))["mouthCues"]
+    gates["G5b_lipsync"] = g5b_lipsync(lc)
+    gates["G5c_pose_context"] = g5c_pose(scene0)
+    lipsync_strip(mp4, qc / "qc_lipsync_strip_2s.jpg")
     # G6 format
     fmt_ok = (v.get("width") == 1080 and v.get("height") == 1920 and v.get("pix_fmt") == "yuv420p" and v.get("color_range") == "tv"
               and v.get("color_space") == "bt709" and v.get("color_primaries") == "bt709" and v.get("color_transfer") == "bt709"
@@ -331,6 +350,14 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     lap("G5–G9 (mỏ, định dạng, LUFS, ảnh, số)")
     gates["G2b_phone_text"] = phone_text(mp4, dur, qc)
     lap("G2b chữ cỡ điện thoại")
+    # v3.8 gates: scene changes without see-through frames, end scene not louder than mid-video gaps, one-line follow
+    gates["G12_transitions"] = g12_transitions(mp4, scene, qc)
+    gates["G13_tail_audio"] = g13_tail_audio(mp4, scene)
+    gates["G2d_follow_one_line"] = g2d_follow_strip(mp4, scene)
+    orph, dups = orphan_words(mp4, scene), duplicate_images(scene)
+    gates["W_orphan_words"] = {"pass": not orph, "blocking": False, "captions": orph}
+    gates["W_duplicate_images"] = {"pass": not dups, "blocking": False, "images": dups}
+    lap("G12/G13/G2d chuyển cảnh, đuôi âm, dải follow")
     g10 = g10_visual(mp4, scene, qc)
     lap("G10 hình khớp câu (AI, song song)")
     (qc / "g10_visual.json").write_text(json.dumps(g10, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -348,7 +375,8 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "timing": tim, "warnings": warnings, "gates": gates,
               "sheets": {"contact_1s": sheet_1s, "phone_390": phone_sheet, "contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
                          "closeup": str(qc / "qc_closeup_1x1.jpg"), "coverage": str(qc / "qc_coverage.png"),
-                         "mascot_pairs": str(qc / "qc_mascot_pairs.jpg")}}
+                         "mascot_pairs": str(qc / "qc_mascot_pairs.jpg"), "lipsync_strip": str(qc / "qc_lipsync_strip_2s.jpg"),
+                         "transitions": str(qc / "qc_transitions.jpg")}}
     (qc / "qa_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("=== QA GATES ===")
     for k, g in gates.items():

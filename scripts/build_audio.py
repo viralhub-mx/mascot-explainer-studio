@@ -236,6 +236,14 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     lipsync_out = active_src_dir / "lipsync.json"
     print("[LIPSYNC] Running Rhubarb Lip Sync v1.14.0...")
     subprocess.run([str(rhubarb), "-q", "-r", "phonetic", "-f", "json", "-o", str(lipsync_out), str(wav16)], check=True)
+    # v3.8: the beak sprite is only open/closed, so back-to-back open shapes read as one stuck-open beak:
+    # cut every open stretch to <= 0.24 s with 2-frame closed blips (G5b blocks > 0.28 s)
+    from qa_v38 import chop_open_runs
+    ls = json.loads(lipsync_out.read_text(encoding="utf-8"))
+    n0 = len(ls["mouthCues"])
+    ls["mouthCues"] = chop_open_runs(ls["mouthCues"])
+    ls.setdefault("metadata", {})["openRunsChopped"] = len(ls["mouthCues"]) - n0
+    lipsync_out.write_text(json.dumps(ls, ensure_ascii=False, indent=1), encoding="utf-8")
 
     bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
     bgm_path = ROOT / "remotion-app" / "public" / bgm_rel
