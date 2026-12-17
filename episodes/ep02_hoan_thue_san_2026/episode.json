@@ -1,0 +1,382 @@
+{
+  "id": "ep02_hoan_thue_san_2026",
+  "channelName": "HỌC VIỆN ECOMMERCE",
+  "channelHandle": "@hocvienecom",
+  "channelTagline": "pháp lý & bán hàng thực chiến",
+  "voice": "Hải Đăng",
+  "voiceTempo": 0.97,
+  "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
+  "signTextLines": [
+    "Dưới hay",
+    "trên 1 tỷ?"
+  ],
+  "staticOriginalBeak": false,
+  "segments": [
+    {
+      "id": "seg1_hook",
+      "type": "vs_first",
+      "pose": "warning",
+      "enterAnim": "zoom_slam",
+      "pause": 0.35,
+      "boost_db": 0.6,
+      "phrases": [
+        {
+          "text": "Bạn có thể đang bỏ quên mười lăm triệu tiền thuế ngay trên sàn.",
+          "hl": [
+            "bỏ quên",
+            "mười lăm triệu"
+          ],
+          "pose": "warning"
+        }
+      ],
+      "visual": {
+        "title": "BÁN DƯỚI 1 TỶ",
+        "pill1": "ĐÒI LẠI THUẾ SÀN?",
+        "pill2": "CUỐI NĂM 2026",
+        "accentColor": "accent",
+        "statTarget": 15,
+        "statLabel": "TRIỆU ĐỒNG",
+        "image": "ep02_assets/tax_coins_desk.jpg",
+        "photoBadge": "KIỂM TRA NGAY TRƯỚC HẾT NĂM"
+      }
+    },
+    {
+      "id": "seg2_withhold",
+      "type": "dual_platform",
+      "pose": "sad",
+      "enterAnim": "slide_left",
+      "pause": 0.4,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Cả năm bán lẻ, Shopee và TikTok Shop đều trừ một phẩy năm phần trăm mỗi đơn.",
+          "hl": [
+            "một phẩy năm phần trăm"
+          ],
+          "pose": "sad",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Gồm một phần trăm giá trị gia tăng.",
+          "hl": [
+            "một phần trăm"
+          ],
+          "pose": "sad",
+          "pauseAfter": 0.12
+        },
+        {
+          "text": "Và nửa phần trăm thu nhập cá nhân.",
+          "hl": [
+            "nửa phần trăm"
+          ],
+          "pose": "sad"
+        }
+      ],
+      "visual": {
+        "num": "01",
+        "icon": "%",
+        "title": "Sàn tự trừ 1,5% mỗi đơn",
+        "pill": "KHẤU TRỪ TẠI NGUỒN",
+        "pillColor": "accent",
+        "subtitle": "1% thuế GTGT + 0,5% thuế TNCN trên đơn bán lẻ",
+        "windowTitle": "Sàn có chức năng thanh toán",
+        "leftLogo": "sample_assets/logo_shopee.svg",
+        "leftName": "",
+        "leftDesc": "Tự động trích 1,5% ngay khi đơn giao thành công",
+        "rightLogo": "sample_assets/logo_tiktok.svg",
+        "rightName": "TikTok Shop",
+        "rightDesc": "1% GTGT + 0,5% TNCN, nộp thay về cơ quan thuế",
+        "bottomImage": "sample_assets/profit_calc.jpg",
+        "bottomBadge": "Cứ nổ đơn thành công là sàn tự trích"
+      }
+    },
+    {
+      "id": "seg3_law",
+      "type": "listing_mockup",
+      "pose": "book",
+      "enterAnim": "flip_card",
+      "pause": 0.4,
+      "boost_db": 0.4,
+      "phrases": [
+        {
+          "text": "Nhưng theo Nghị định một bốn một.",
+          "hl": [
+            "Nghị định một bốn một"
+          ],
+          "pose": "book",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Bán từ một tỷ trở xuống được miễn cả hai loại thuế này.",
+          "hl": [
+            "một tỷ",
+            "miễn"
+          ],
+          "pose": "book"
+        }
+      ],
+      "visual": {
+        "num": "02",
+        "icon": "⚖",
+        "title": "NĐ 141/2026/NĐ-CP",
+        "pill": "NGƯỠNG MIỄN THUẾ MỚI",
+        "pillColor": "green",
+        "subtitle": "Áp dụng từ kỳ tính thuế 01/01/2026",
+        "windowTitle": "Cập nhật chính sách thuế 2026",
+        "image": "ep02_assets/law_book_gavel.jpg",
+        "badge": "≤ 1 TỶ / NĂM = MIỄN",
+        "headline": "Hộ & cá nhân kinh doanh bán từ 1 tỷ trở xuống",
+        "searchBar": "Miễn thuế GTGT (1%) & TNCN (0,5%)",
+        "ctaTag": "Tiền sàn đã trừ = Thuế nộp thừa"
+      }
+    },
+    {
+      "id": "seg4_refund",
+      "type": "four_step_flow",
+      "pose": "curious",
+      "enterAnim": "pop_up",
+      "pause": 0.45,
+      "boost_db": 0.5,
+      "phrases": [
+        {
+          "text": "Vậy tiền sàn đã trừ có mất luôn không?",
+          "hl": [
+            "mất luôn không?"
+          ],
+          "pose": "curious",
+          "pauseAfter": 0.25
+        },
+        {
+          "text": "Không hề.",
+          "hl": [
+            "Không hề"
+          ],
+          "pose": "celebrate",
+          "pauseAfter": 0.15
+        },
+        {
+          "text": "Toàn bộ khoản đó là thuế nộp thừa.",
+          "hl": [
+            "thuế nộp thừa"
+          ],
+          "pose": "celebrate",
+          "pauseAfter": 0.15
+        },
+        {
+          "text": "Nếu cả năm bạn bán tám trăm triệu, số tiền xin hoàn là mười hai triệu đồng.",
+          "hl": [
+            "tám trăm triệu",
+            "mười hai triệu"
+          ],
+          "pose": "celebrate"
+        }
+      ],
+      "visual": {
+        "num": "03",
+        "icon": "₫",
+        "title": "Ví dụ: Doanh thu 800 triệu",
+        "pill": "ĐƯỢC XIN HOÀN LẠI",
+        "pillColor": "green",
+        "subtitle": "Không mất trắng — đây là tiền thuế nộp thừa",
+        "steps": [
+          {
+            "symbol": "₫",
+            "label": "800 TRIỆU",
+            "color": "blue"
+          },
+          {
+            "symbol": "×",
+            "label": "1,5% SÀN",
+            "color": "accent"
+          },
+          {
+            "symbol": "=",
+            "label": "12 TRIỆU",
+            "color": "green"
+          },
+          {
+            "symbol": "✓",
+            "label": "HOÀN LẠI",
+            "color": "green"
+          }
+        ],
+        "revealBadgeAtPhrase": 1,
+        "calcCard": {
+          "eyebrow": "BẢNG TÍNH NHANH THUẾ NỘP THỪA",
+          "rows": [
+            {
+              "left": "Tổng doanh thu năm 2026",
+              "right": "800.000.000 đ"
+            },
+            {
+              "left": "Sàn đã tự khấu trừ (1% + 0,5%)",
+              "right": "× 1,5%",
+              "highlight": true
+            }
+          ],
+          "resultLabel": "Số tiền được đề nghị hoàn",
+          "resultValue": "12.000.000 đ"
+        }
+      }
+    },
+    {
+      "id": "seg5_trap",
+      "type": "bar_threshold",
+      "pose": "warning",
+      "enterAnim": "drop_in",
+      "pause": 0.4,
+      "boost_db": 0.5,
+      "phrases": [
+        {
+          "text": "Nhưng khoan.",
+          "hl": [
+            "Nhưng khoan"
+          ],
+          "pose": "warning",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Đừng vội mừng nếu chưa kiểm tra chỗ này.",
+          "hl": [
+            "Đừng vội mừng"
+          ],
+          "pose": "warning",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Thuế cộng dồn doanh thu mọi kênh theo định danh cá nhân.",
+          "hl": [
+            "cộng dồn",
+            "định danh cá nhân"
+          ],
+          "pose": "gavel",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Chia ba sàn, mỗi sàn bốn trăm triệu là một tỷ hai, vượt ngưỡng ngay.",
+          "hl": [
+            "một tỷ hai",
+            "vượt ngưỡng"
+          ],
+          "pose": "shocked"
+        }
+      ],
+      "visual": {
+        "num": "!",
+        "icon": "⚠",
+        "title": "Cái bẫy chia nhỏ 3 sàn",
+        "pill": "CỘNG DỒN MỌI KÊNH",
+        "pillColor": "accent",
+        "subtitle": "Tính tổng theo số định danh cá nhân (không tính lẻ từng sàn)",
+        "chartEyebrow": "VÍ DỤ: MỖI KÊNH BÁN 400 TRIỆU / NĂM",
+        "maxValue": 1.35,
+        "thresholdValue": 1.0,
+        "thresholdLabel": "NGƯỠNG 1 TỶ",
+        "bars": [
+          {
+            "label": "Shopee",
+            "value": 0.4,
+            "display": "400tr",
+            "color": "blue"
+          },
+          {
+            "label": "TikTok",
+            "value": 0.4,
+            "display": "400tr",
+            "color": "blue"
+          },
+          {
+            "label": "Ngoài sàn",
+            "value": 0.4,
+            "display": "400tr",
+            "color": "blue"
+          },
+          {
+            "label": "TỔNG",
+            "value": 1.2,
+            "display": "1,2 TỶ",
+            "color": "#EF4444"
+          }
+        ],
+        "bottomNote": "400 + 400 + 400 = 1,2 TỶ → VƯỢT NGƯỠNG 200 TRIỆU!"
+      }
+    },
+    {
+      "id": "seg6_action",
+      "type": "split_compare",
+      "pose": "book",
+      "enterAnim": "slide_right",
+      "pause": 0.35,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Còn tổng từ một tỷ trở xuống, cuối năm bạn kê khai quyết toán.",
+          "hl": [
+            "kê khai quyết toán"
+          ],
+          "pose": "book",
+          "pauseAfter": 0.15
+        },
+        {
+          "text": "Bạn được chọn hoàn tiền hoặc bù trừ kỳ sau.",
+          "hl": [
+            "hoàn tiền",
+            "bù trừ kỳ sau"
+          ],
+          "pose": "thumbsup"
+        }
+      ],
+      "visual": {
+        "num": "04",
+        "icon": "✓",
+        "title": "2 lựa chọn khi ≤ 1 tỷ",
+        "pill": "QUYẾT TOÁN CUỐI NĂM",
+        "pillColor": "green",
+        "subtitle": "Ghi rõ tổng doanh thu & số thuế sàn đã nộp thay",
+        "leftTitle": "Bù trừ kỳ sau",
+        "leftIcon": "⇄",
+        "leftIconLabel": "CHUYỂN SANG KỲ SAU",
+        "leftPill": "TIỆN & GỌN",
+        "leftDesc": "Cấn trừ thẳng vào thuế kỳ sau nếu phát sinh",
+        "dividerText": "HOẶC",
+        "rightTitle": "Hoàn lại tiền",
+        "rightIcon": "₫",
+        "rightIconLabel": "HOÀN VỀ TÀI KHOẢN",
+        "rightPill": "NHẬN VỀ VÍ",
+        "rightDesc": "Đề nghị cơ quan thuế hoàn trả phần nộp thừa"
+      }
+    },
+    {
+      "id": "seg7_cta",
+      "type": "cta_comment",
+      "pose": "sign",
+      "enterAnim": "pop_up",
+      "pause": 1.0,
+      "boost_db": 0.4,
+      "phrases": [
+        {
+          "text": "Lưu ngay kẻo quên.",
+          "hl": [
+            "Lưu ngay"
+          ],
+          "pose": "sign",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Doanh thu năm nay của bạn dưới hay trên một tỷ?",
+          "hl": [
+            "dưới hay trên một tỷ?"
+          ],
+          "pose": "sign"
+        }
+      ],
+      "visual": {
+        "commentSample": "Dưới 1 tỷ",
+        "promptPill": "LƯU NGAY · GỬI BẠN BÈ BÁN HÀNG",
+        "cardQuestion": "Doanh thu 2026 của bạn dưới hay trên 1 tỷ?",
+        "heartTarget": 2400,
+        "heartNote": "chủ shop đã lưu lại"
+      }
+    }
+  ]
+}

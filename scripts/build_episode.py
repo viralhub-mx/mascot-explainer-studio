@@ -349,11 +349,11 @@ def main():
     th.join()
     T.add("1b ảnh thiếu (song song với giọng)", side["img_sec"])
     T.add("1c kiểm tỉ lệ ô sớm (song song)", side["pre_sec"], f"chờ thêm {_time.time() - t_wait:.1f} s sau giọng")
-    if side["errors"]:
-        print("[STOP] declared image-slot aspect does not fit the layout — fix \"aspect\" in episode.json (voice is cached, "
-              "the rerun skips it):\n  " + "\n  ".join(side["errors"]))
-        T.table()
-        sys.exit(2)
+    if side["errors"]:  # v3.8: a warning (only the 6 run_qa gates block); VH_STRICT_RULES=1 stops as before
+        print("[WARN] declared image-slot aspect does not fit the layout — fix \"aspect\" in episode.json:\n  " + "\n  ".join(side["errors"]))
+        if os.environ.get("VH_STRICT_RULES") == "1":
+            T.table()
+            sys.exit(2)
     # 3
     with T("3 ghép cảnh (compose)"):
         r = subprocess.run([PY, str(ROOT / "scripts" / "compose_scene.py"), str(ep_path)])
@@ -383,10 +383,11 @@ def main():
     cmd = [PY, str(ROOT / "scripts" / "image_check.py"), str(ep_path)] + (["--redraw", str(a.redraw)] if a.redraw else [])
     with T("4 kiểm ảnh trong ô (AI, song song)"):
         rc = subprocess.run(cmd).returncode
-    if rc:
-        print("[STOP] image check failed — see outputs/<id>/qc/image_check.json and qc_image_slots.jpg")
-        T.table()
-        sys.exit(4)
+    if rc:  # v3.8: image check only WARNS (G8 is a warning too); VH_STRICT_RULES=1 stops as before
+        print("[WARN] image check failed — see outputs/<id>/qc/image_check.json and qc_image_slots.jpg")
+        if os.environ.get("VH_STRICT_RULES") == "1":
+            T.table()
+            sys.exit(4)
     # 5
     print("[RENDER] Mascot-Explainer ...")
     t_r = _time.time()

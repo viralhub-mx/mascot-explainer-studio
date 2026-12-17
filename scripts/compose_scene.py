@@ -16,6 +16,7 @@ Usage: python scripts/compose_scene.py episodes/<id>/episode.json
 """
 import argparse
 import json
+import os
 import math
 import re
 import sys
@@ -39,7 +40,7 @@ SFX = {
     "cta": ("sfx/move-spring.wav", 0.34), "item": ("sfx/click-button-soft.wav", 0.30), "vs": ("sfx/boom-hit-soft.wav", 0.42),
     "type": ("sfx/data-tick.wav", 0.30), "send": ("sfx/click-button-firm.wav", 0.40), "heart": ("sfx/sfx_ding.wav", 0.36),
     "money": ("sfx/sfx_money.wav", 0.34), "strike": ("sfx/boom-hit-soft.wav", 0.36), "bars": ("sfx/move-spring.wav", 0.32),
-    "beforeafter": ("sfx/move-spring.wav", 0.32),
+    "beforeafter": ("sfx/move-spring.wav", 0.32), "bar_threshold": ("sfx/move-spring.wav", 0.32), "calc": ("sfx/move-spring.wav", 0.32),
 }
 # v3.8 (from the upstream repo): every cue picks from a POOL of similar sounds, rotating with a seed from the
 # episode id and never playing the same file twice in a row. Each file is loudness-matched to the v3 sound of
@@ -52,7 +53,7 @@ SFX_POOLS = {
     "click": ["sfx/click-button-soft.wav", "sfx/click-button-medium.wav", "sfx/click-clip-soft.wav"],
 }
 SFX_POOL_OF = {"header": "slide", "split": "slide", "steps": "slide", "cta": "slide", "bars": "slide", "beforeafter": "slide",
-               "boxes": "slide", "image": "slide", "stat": "pop", "question": "pop", "bigstat": "impact", "vs": "impact",
+               "bar_threshold": "slide", "calc": "slide", "boxes": "slide", "image": "slide", "stat": "pop", "question": "pop", "bigstat": "impact", "vs": "impact",
                "strike": "impact", "heart": "chime", "money": "chime", "item": "click", "send": "click"}  # type/pills: fixed tick
 ENTER_ANIMS = ["pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in"]
 
@@ -119,8 +120,8 @@ def follow_text(ep: dict) -> str:
 
 
 CARD_TYPES = ("header", "stat", "bigstat", "image", "steps", "split", "question", "boxes", "pills", "vs", "cta",
-              "strike", "bars", "beforeafter")
-BIG_TYPES = ("bigstat", "image", "stat", "bars", "beforeafter", "strike")  # cards that fill the middle of a twist scene
+              "strike", "bars", "beforeafter", "bar_threshold", "calc")
+BIG_TYPES = ("bigstat", "image", "stat", "bars", "beforeafter", "strike", "bar_threshold", "calc")  # cards that fill the middle of a twist scene
 OPS = {"+": lambda a, b: a + b, "−": lambda a, b: a - b, "-": lambda a, b: a - b, "×": lambda a, b: a * b,
        "x": lambda a, b: a * b, "÷": lambda a, b: a / b}
 
@@ -152,27 +153,40 @@ def check_steps(c: dict, w: str) -> None:
     items = c["items"]
     for k, it in enumerate(items):
         if "symbol" in it:
-            raise ComposeError(f"{w}: steps item uses old 'symbol'; declare 'op' ('+','−','×','÷','=','→') and 'value'")
+            rule(f"{w}: steps item uses old 'symbol'; declare 'op' ('+','−','×','÷','=','→') and 'value'")
         if k > 0 and it.get("op") not in ("+", "−", "-", "×", "x", "÷", "=", "→"):
-            raise ComposeError(f"{w}: steps item {k + 1} needs 'op' in + − × ÷ = →")
+            rule(f"{w}: steps item {k + 1} needs 'op' in + − × ÷ = →")
     vals = [num_of(it.get("value")) if it.get("value") is not None else None for it in items]
     if all(v is not None for v in vals):
         acc = vals[0]
         for k in range(1, len(items)):
-            op, v = items[k]["op"], vals[k]
+            op, v = items[k].get("op", "+"), vals[k]
             if op == "=":
                 if abs(acc - v) > max(0.5, abs(v) * 1e-6):
-                    raise ComposeError(f"{w}: steps arithmetic wrong at item {k + 1}: chain gives {acc:g}, card says {v:g}")
+                    rule(f"{w}: steps arithmetic wrong at item {k + 1}: chain gives {acc:g}, card says {v:g}")
             elif op == "→":
                 acc = v
             else:
                 acc = OPS[op](acc, v)
     elif any(v is not None for v in vals):
-        raise ComposeError(f"{w}: steps give 'value' to some items but not all (all or none)")
+        rule(f"{w}: steps give 'value' to some items but not all (all or none)")
 
 
 class ComposeError(Exception):
     pass
+
+
+# v3.8 (Sếp 18/12/2026): only the 6 run_qa gates block; the picture rules below ("luật hình", length) still run but
+# WARN — collected here, printed, written to scene.json "_warnings" and shown by run_qa as W_compose_rules.
+# VH_STRICT_RULES=1 turns them back into hard stops. Data errors (missing anchor/image/aspect, unknown card) still stop.
+RULE_WARNINGS: list[str] = []
+
+
+def rule(msg: str) -> None:
+    if os.environ.get("VH_STRICT_RULES") == "1":
+        raise ComposeError(msg)
+    RULE_WARNINGS.append(msg)
+    print(f"[RULE WARN] {msg}")
 
 
 def find_anchor(anchor: str, words: list[dict], where: str, pron: dict) -> float:
@@ -241,7 +255,7 @@ def compose(ep: dict, timings: dict) -> dict:
     last_end = caps[-1][3]["end"]
     duration = round(last_end + float(PROFILE.get("tail_hold_sec", 2.5)), 3)
     if duration - last_end > tm["tailHoldMaxSec"] + 1e-6:
-        raise ComposeError(f"tail hold {duration - last_end:.2f}s > {tm['tailHoldMaxSec']}s")
+        rule(f"tail hold {duration - last_end:.2f}s > {tm['tailHoldMaxSec']}s")
 
     beats, sfx, shakes, probes = [], [], [], []
     scene_no, enter_seed = -1, hash_seed(ep["id"])
@@ -314,6 +328,27 @@ def compose(ep: dict, timings: dict) -> dict:
                 mx = max(num_of(it["value"]) for it in c["items"])
                 for it in c["items"]:
                     it["frac"] = round(num_of(it["value"]) / mx, 4)  # bar length = exact ratio
+            if c["type"] == "bar_threshold":  # v3.8 upstream card, heights checked like bars
+                vals = []
+                for it in c["items"]:
+                    v = num_of(it.get("value"))
+                    if v is None or v <= 0:
+                        raise ComposeError(f"{w}: bar_threshold item {it.get('label')!r} needs a positive numeric 'value'")
+                    shown = num_of(it.get("display", it["value"]))
+                    if shown is not None and abs(shown - v) > abs(v) * 0.01:
+                        raise ComposeError(f"{w}: bar_threshold item {it.get('label')!r} shows {it.get('display')} but value is {it['value']}")
+                    vals.append(v)
+                th = num_of(c.get("threshold"))
+                if th is None or th <= 0:
+                    raise ComposeError(f"{w}: bar_threshold needs a positive numeric 'threshold'")
+                top = num_of(c.get("max")) or 1.15 * max(vals + [th])
+                for it, v in zip(c["items"], vals):
+                    it["frac"] = round(v / top, 4)
+                c["thresholdFrac"] = round(th / top, 4)
+                if c.get("note"):
+                    c["noteT"] = max(c["t"], at(c.get("noteAt"), max(it["t"] for it in c["items"]) + 0.6, w))
+            if c["type"] == "calc":
+                c["resultT"] = max(c["t"] + 0.4, at(c.get("resultAt"), max([it["t"] for it in c["items"]] + [c["t"]]) + 0.6, w))
             if c["type"] == "strike":
                 c["newT"] = max(c["t"] + 0.5, at(c.get("newAt"), c["t"] + 0.6, w))
             if c["type"] == "beforeafter":
@@ -324,13 +359,13 @@ def compose(ep: dict, timings: dict) -> dict:
             if c["type"] == "split":
                 for side in ("left", "right"):
                     if str(c[side].get("at", "")).startswith("+"):
-                        raise ComposeError(f"{w}.{side}: both sides of a comparison must appear in the sentence that talks "
+                        rule(f"{w}.{side}: both sides of a comparison must appear in the sentence that talks "
                                            f"about them — no '+N:' anchors on split sides (move the split to that sentence)")
                 c["left"]["t"] = max(c["t"], at(c["left"].get("at"), c["t"], w))
                 c["right"]["t"] = max(c["t"], at(c["right"].get("at"), c["t"], w))
                 mark(c["left"]), mark(c["right"])
                 if abs(c["right"]["t"] - c["left"]["t"]) > 0.3:
-                    raise ComposeError(f"{w}: split sides appear {abs(c['right']['t'] - c['left']['t']):.2f}s apart — one side "
+                    rule(f"{w}: split sides appear {abs(c['right']['t'] - c['left']['t']):.2f}s apart — one side "
                                        f"would stand alone; both sides must land within 0.3 s (drop or move the 'at' of a side)")
                 if c.get("vs", True):
                     c["vsT"] = round(max(c["left"]["t"], c["right"]["t"]) + 0.15, 3)
@@ -346,7 +381,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["followT"] = max(c["heartT"] + 0.3, at(c.get("followAt"), c["heartT"] + 1.2, w))
                 c["followText"] = follow_text(ep)
             # cards that are a whole comparison/number block fill the zone too (no half-empty zone under a split)
-            c["grow"] = c.get("grow", 1 if has_image(c) or c["type"] in ("split", "bars", "strike", "beforeafter") else 0)
+            c["grow"] = c.get("grow", 1 if has_image(c) or c["type"] in ("split", "bars", "strike", "beforeafter", "bar_threshold", "calc") else 0)
             known[key] = c
             built.append(c)
         if "cards" in ph:
@@ -354,10 +389,10 @@ def compose(ep: dict, timings: dict) -> dict:
             kept = [c for c in built if c.get("_first_beat", bi) != bi]
             lead = next((c for c in built if c["type"] != "vs"), None)
             if not kept and lead is not None and lead["type"] in ("steps", "pills", "boxes"):
-                raise ComposeError(f"{where}: a new scene must open with a main card (image, bigstat, stat, split, bars, strike, "
+                rule(f"{where}: a new scene must open with a main card (image, bigstat, stat, split, bars, strike, "
                                    f"beforeafter, header, question) — not a row of {lead['type']} that starts greyed out")
             if fresh and not kept and fresh[0].get("at"):
-                raise ComposeError(f"{where}: the first card of a new scene always shows at the sentence start; remove its "
+                rule(f"{where}: the first card of a new scene always shows at the sentence start; remove its "
                                    f"'at' ({fresh[0]['at']!r}) or put an un-anchored card first")
             if fresh and not kept and min(c["t"] for c in fresh) > start + 1e-6:  # only when nothing stays on screen
                 first = fresh[0]
@@ -370,7 +405,7 @@ def compose(ep: dict, timings: dict) -> dict:
                     if first.get("vsT") is not None:
                         first["vsT"] = round(max(first["left"]["t"], first["right"]["t"]) + 0.15, 3)
                 if first["type"] == "split" and abs(first["right"]["t"] - first["left"]["t"]) > 0.3:
-                    raise ComposeError(f"{where}: split sides would appear {abs(first['right']['t'] - first['left']['t']):.2f}s apart")
+                    rule(f"{where}: split sides would appear {abs(first['right']['t'] - first['left']['t']):.2f}s apart")
                 print(f"[COMPOSE] {where}: first card {first['key']} moved {shift:.2f}s earlier to the sentence start")
         for c in built:
             c.setdefault("_first_beat", bi)
@@ -378,7 +413,7 @@ def compose(ep: dict, timings: dict) -> dict:
         if any(c["type"] == "question" for c in stack):
             big = [c for c in stack if (c["type"] in BIG_TYPES or has_image(c)) and c["t"] <= start + 0.25]
             if not big and any(c["type"] == "question" and c["_first_beat"] == bi for c in stack):
-                raise ComposeError(f"{where}: a question/twist scene needs one big card (bigstat, image, stat, bars, "
+                rule(f"{where}: a question/twist scene needs one big card (bigstat, image, stat, bars, "
                                    f"beforeafter, strike) on screen from the start of the sentence")
 
         # VS badge between two cards: appears with the later of its neighbours
@@ -496,13 +531,17 @@ def main():
     except ComposeError as e:
         print(f"[COMPOSE FAIL] {e}")
         sys.exit(2)
+    scene["_warnings"] = RULE_WARNINGS + ([scene["_length_error"]] if "_length_error" in scene else [])
     Path(a.out).write_text(json.dumps(scene, ensure_ascii=False, indent=1), encoding="utf-8")
     n_cards = len({c["key"] for b in scene["beats"] for c in b["cards"]})
     print(f"[COMPOSE] {len(scene['beats'])} beats, {n_cards} cards, {len(scene['probes'])} image slots, "
           f"{scene['durationSec']:.2f}s (last word {scene['lastSpeechEnd']:.2f}s) -> {a.out}")
     if "_length_error" in scene:
-        print(f"[GATE FAIL] {scene['_length_error']}. Kịch bản cần sửa (thêm/bớt ý), không kéo giãn giọng hay khoảng lặng.")
-        sys.exit(3)
+        msg = f"{scene['_length_error']}. Kịch bản cần sửa (thêm/bớt ý), không kéo giãn giọng hay khoảng lặng."
+        if os.environ.get("VH_STRICT_RULES") == "1":
+            print(f"[GATE FAIL] {msg}")
+            sys.exit(3)
+        print(f"[RULE WARN] {msg}")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ For every phrase (= one sentence / beat):
 Outputs:
   remotion-app/public/active_episode/voice.mp3     loudnorm -14.5 LUFS
   remotion-app/src/active_episode/timings.json     segments -> captions -> words[{w,n,start,end}]
-  remotion-app/src/active_episode/lipsync.json     Rhubarb mouth cues
+  remotion-app/src/active_episode/lipsync.json     beak cues from the voice loudness (librosa RMS, v3.8 — Rhubarb dropped)
   remotion-app/src/active_episode/beats.json       BGM downbeats
   outputs/<id>/_work/voice_report.json             WER of every take, chosen take, warnings
 
@@ -52,14 +52,6 @@ def load_profile() -> dict:
 
 def find_ffmpeg() -> str:
     return shutil.which("ffmpeg") or "ffmpeg"
-
-
-def find_rhubarb() -> Path:
-    exe = "rhubarb.exe" if "windows" in platform.system().lower() else "rhubarb"
-    p = ROOT / "tools" / "rhubarb" / exe
-    if not p.exists():
-        raise FileNotFoundError(f"Rhubarb not found at {p}. Run: python scripts/setup_tools.py")
-    return p
 
 
 def get_duration(ffmpeg: str, path: Path) -> float:
@@ -205,8 +197,8 @@ def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_p
 class Voice:
     """Lazy VieNeu + faster-whisper, take cache on disk."""
 
-    def __init__(self, voice: str, tempo: float, cache: Path, fresh: bool, whisper_model: str):
-        self.voice, self.tempo, self.cache, self.fresh = voice, tempo, cache, fresh
+    def __init__(self, voice: str, tempo: float, cache: Path, fresh: bool, whisper_model: str, session: str = ""):
+        self.voice, self.tempo, self.cache, self.fresh, self.session = voice, tempo, cache, fresh, session
         self.whisper_model = whisper_model
         self.ffmpeg = find_ffmpeg()
         self._tts = None
@@ -242,7 +234,10 @@ class Voice:
         return proc
 
     def take(self, tts_text: str, k: int, boost_db: float) -> dict:
-        key = hashlib.sha1(f"{tts_text}|{self.voice}|{k}".encode()).hexdigest()[:12]
+        # v3.8: every take of an episode comes from ONE recording session (voiceSession in episode.json); a new session
+        # (any re-record) re-reads EVERY sentence in the same run — no mixing takes from different days
+        sess = f"|{self.session}" if self.session else ""  # no voiceSession = the takes already on disk (before v3.8)
+        key = hashlib.sha1(f"{tts_text}|{self.voice}|{k}{sess}".encode()).hexdigest()[:12]
         raw = self.cache / f"{key}_raw.wav"
         if self.fresh or not raw.exists():
             self.tts.save(self.tts.infer(tts_text, voice=self.voice), str(raw))
@@ -336,12 +331,72 @@ def whole_mode_phrase(ph: dict, clip: dict, vx: "Voice", pron: dict, ffmpeg: str
     return cands, best, {"keys": [" ".join(k) for k in keys]}
 
 
+def rms_lipsync(ffmpeg: str, out_voice: Path, total_dur: float, timeline: list) -> tuple[list[dict], int, float]:
+    """v3.8 (upstream): beak open/closed per 30 fps frame from the loudness (librosa RMS) of the Vietnamese voice —
+    silence -> closed; speech -> flaps with the voice, never held > 0.20 s (Rhubarb dropped: English-only)."""
+    print("[LIPSYNC] Computing Vietnamese RMS syllable envelope (30fps, max hold 0.20s)...")
+    v_proc = subprocess.run(
+        [ffmpeg, "-v", "error", "-i", str(out_voice), "-ac", "1", "-ar", "22050", "-f", "f32le", "pipe:1"],
+        stdout=subprocess.PIPE, check=True,
+    )
+    vy = np.frombuffer(v_proc.stdout, dtype=np.float32)
+    rms = librosa.feature.rms(y=vy, frame_length=1024, hop_length=735, center=True)[0]
+    n_frames = int(np.ceil(total_dur * 30))
+    if len(rms) < n_frames:
+        rms = np.pad(rms, (0, n_frames - len(rms)))
+    else:
+        rms = rms[:n_frames]
+
+    cap_spans = [(c["start"], c["end"]) for s in timeline for c in s["captions"]]
+    in_cap = np.array([any(a <= (i / 30.0) <= b for a, b in cap_spans) for i in range(n_frames)], dtype=bool)
+    speech_vals = rms[in_cap & (rms > 0.004)]
+    sil_thresh = float(max(0.012, np.percentile(speech_vals, 15))) if len(speech_vals) > 0 else 0.015
+    kernel = np.ones(7, dtype=np.float32) / 7.0
+    local_ma = np.convolve(rms, kernel, mode="same")
+
+    states = []
+    prev = False
+    run_len = 0
+    for i in range(n_frames):
+        speaking_now = bool(in_cap[i] and rms[i] > sil_thresh)
+        if not speaking_now:
+            nxt = False
+        else:
+            raw_open = bool(rms[i] >= local_ma[i] * 0.94)
+            if raw_open == prev:
+                if run_len >= 6:  # hard anti-freeze cap: 6 frames = 0.20s
+                    nxt = not prev
+                else:
+                    nxt = prev
+            else:
+                nxt = raw_open if run_len >= 3 else prev  # anti-jitter min 3 frames (~5-6 flaps/s)
+        if nxt == prev:
+            run_len += 1
+        else:
+            prev = nxt
+            run_len = 1
+        states.append(nxt)
+
+    mouth_cues = []
+    cur_start = 0
+    for i in range(1, n_frames + 1):
+        if i == n_frames or states[i] != states[cur_start]:
+            mouth_cues.append({
+                "start": round(cur_start / 30.0, 3),
+                "end": round(i / 30.0, 3),
+                "value": "D" if states[cur_start] else "X",
+            })
+            cur_start = i
+
+    flaps = max(0, len(mouth_cues) - 1)
+    return mouth_cues, flaps, float(in_cap.sum() / 30.0)
+
+
 def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
                      fresh: bool = False, takes: int | None = None) -> dict:
     prof = load_profile()
     pron = load_pron()
     ffmpeg = find_ffmpeg()
-    rhubarb = find_rhubarb()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
     n_takes = int(takes or prof["takes"])  # first pass: 1 take per sentence (voice_profile "takes")
     retake_wer = float(prof.get("retake_if_wer_over", 0.05))
@@ -352,7 +407,7 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     audio_parts.mkdir(parents=True, exist_ok=True)
     active_src_dir.mkdir(parents=True, exist_ok=True)
     active_pub_dir.mkdir(parents=True, exist_ok=True)
-    vx = Voice(ep.get("voice", "Hải Đăng"), tempo, audio_parts / "takes", fresh, prof["whisper_model"])
+    vx = Voice(ep.get("voice", "Hải Đăng"), tempo, audio_parts / "takes", fresh, prof["whisper_model"], str(ep.get("voiceSession", "")))
 
     parts: list[Path] = []
     timeline, report = [], []
@@ -364,6 +419,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
 
     mode = prof.get("voice_mode", "sentence")
     whole_mode, sentence_mode = mode == "whole", mode == "sentence"
+    if whole_mode and not prof.get("allow_whole_read"):
+        raise SystemExit("voice_mode 'whole' (the whole script in one breath) is forbidden by v3.8 — use 'sentence'")
     all_phr = [(seg["id"], i) for seg in ep["segments"] for i in range(len(seg["phrases"]))]
     clips: dict[tuple[str, int], dict] = {}
     if whole_mode:
@@ -400,9 +457,13 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
                 parts.append(best["wav"])
                 cursor += best["dur"]
                 last = (seg["id"], idx) == all_phr[-1]
-                gap = float(prof.get("question_pause_sec", 0.45)) if text.rstrip().endswith("?") else float(prof.get("sentence_pause_sec", 0.40))
                 if last:
                     gap = float(prof.get("final_pause_sec", 0.3))
+                elif idx + 1 < len(seg["phrases"]):  # v3.8: pauseAfter 0.15–0.25 s between the short sentences of a segment
+                    lo, hi = prof.get("pause_after_range", [0.15, 0.25])
+                    gap = min(hi, max(lo, float(ph.get("pauseAfter", prof.get("sentence_pause_sec", 0.2)))))
+                else:  # end of a segment (idea change): the segment pause
+                    gap = float(seg.get("pause", prof["segment_pause_default"]))
                 gap -= 0.13  # the trimmed clips keep 0.05 s before + 0.08 s after the speech
                 gap_p = audio_parts / f"_gap_{gap:.3f}.wav"
                 make_silence(ffmpeg, gap_p, gap)
@@ -507,20 +568,11 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     (work_dir / "voice_report.json").write_text(json.dumps({"summary": summary, "phrases": report}, ensure_ascii=False, indent=2),
                                                 encoding="utf-8")
 
-    wav16 = audio_parts / "_voice_16k.wav"
-    subprocess.run([ffmpeg, "-y", "-i", str(out_voice), "-ac", "1", "-ar", "16000", str(wav16)],
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    mouth_cues, flaps, speech_sec = rms_lipsync(ffmpeg, out_voice, total_dur, timeline)
     lipsync_out = active_src_dir / "lipsync.json"
-    print("[LIPSYNC] Running Rhubarb Lip Sync v1.14.0...")
-    subprocess.run([str(rhubarb), "-q", "-r", "phonetic", "-f", "json", "-o", str(lipsync_out), str(wav16)], check=True)
-    # v3.8: the beak sprite is only open/closed, so back-to-back open shapes read as one stuck-open beak:
-    # cut every open stretch to <= 0.24 s with 2-frame closed blips (G5b blocks > 0.28 s)
-    from qa_v38 import chop_open_runs
-    ls = json.loads(lipsync_out.read_text(encoding="utf-8"))
-    n0 = len(ls["mouthCues"])
-    ls["mouthCues"] = chop_open_runs(ls["mouthCues"])
-    ls.setdefault("metadata", {})["openRunsChopped"] = len(ls["mouthCues"]) - n0
-    lipsync_out.write_text(json.dumps(ls, ensure_ascii=False, indent=1), encoding="utf-8")
+    lipsync_out.write_text(json.dumps({"metadata": {"method": "librosa RMS (v3.8 upstream), max hold 0.20 s"}, "mouthCues": mouth_cues},
+                                      indent=1), encoding="utf-8")
+    print(f"[LIPSYNC] Done: {flaps} transitions / {speech_sec:.1f}s speech = {flaps/max(speech_sec,1):.2f} flaps/sec (max hold <= 0.20s)")
 
     bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
     bgm_path = ROOT / "remotion-app" / "public" / bgm_rel
@@ -529,6 +581,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     y = np.frombuffer(proc.stdout, dtype=np.float32)
     tempo_bpm, beat_frames = librosa.beat.beat_track(y=y, sr=22050, units="frames")
     bpm = float(tempo_bpm[0]) if hasattr(tempo_bpm, "__len__") else float(tempo_bpm)
+    if bpm < 60.0:
+        print(f"[WARN_BGM_NO_BEAT] BGM '{bgm_rel}' BPM={bpm:.1f} < 60 (no clear rhythm! Pick a Pixabay/Openverse track with 75-120 BPM).")
     beat_times = librosa.frames_to_time(beat_frames, sr=22050)
     downbeats_frame = [int(round(t * 30)) for i, t in enumerate(beat_times) if i % 4 == 0]
     (active_src_dir / "beats.json").write_text(json.dumps({"bpm": round(bpm, 1), "downbeats_frame": downbeats_frame}, indent=2),

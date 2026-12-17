@@ -68,6 +68,15 @@ SMALL_COMPONENT = 0.015
 LUFS_TARGET, LUFS_TOL = -14.5, 1.0
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
 FFPROBE = shutil.which("ffprobe") or "ffprobe"
+# v3.8: the 6 blocking gates (name -> run_qa checks); everything else is a warning
+CORE_GATES = {
+    "1 kỹ thuật phát sóng (1080×1920, yuv420p bt709, 48 kHz, −14,5 LUFS)": ("G6_format", "G7_loudness"),
+    "2 nhép mỏ (≥ 2 nhịp/s, không đơ mở > 0,28 s)": ("G5b_lipsync",),
+    "3 cặp mỏ dáng dùng (khác ≥ 350 px)": ("G5_beak_pairs",),
+    "4 dáng khớp câu (curious chỉ câu hỏi)": ("G5c_pose_context",),
+    "5 không trùng ảnh (mỗi ảnh tối đa 1 lần)": ("G14_duplicate_images",),
+    "6 giọng đúng chữ (2 mô hình Whisper, không chữ cả 2 cùng sai)": ("G4_voice_wer",),
+}
 W, H = 1080, 1920
 
 
@@ -340,9 +349,22 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     used = {b["caption"]["pose"] for b in scene0["beats"]}
     pairs = check_dir(APP / "public" / "mascot", qc / "qc_mascot_pairs.jpg")
     must = [r for r in pairs if r["pose"] in BASE_POSES or r["pose"].split("_", 1)[1] in used]
-    gates["G5_beak_pairs"] = {"pass": all(r.get("ok") for r in must), "failed": [r["pose"] for r in must if not r.get("ok")],
-                              "poses_used": sorted(used),
-                              "unusable_poses (not used)": [f"{r['pose']}: {r.get('reason')}" for r in pairs if r not in must and not r.get("ok")]}
+    # v3.8 gate = the upstream rule: >= 350 px change between the closed and open sprite, and nothing changes outside
+    # the beak (outside_px == 0); the sprite-height rule (>= 350 px tall, else upscaled ~1.6x on screen) only warns
+    def beak_ok(r):
+        mdir = APP / "public" / "mascot"
+        c = next(iter(sorted(mdir.glob(f"mascot_{r['pose']}_closed.png"))), None)
+        if c is None:
+            return False, 0
+        a = np.array(Image.open(c).convert("RGBA"), dtype=np.int16)
+        o = np.array(Image.open(str(c).replace("_closed", "_open")).convert("RGBA"), dtype=np.int16)
+        ch = int((np.abs(a - o).sum(axis=2) > 25).sum()) if a.shape == o.shape else 0
+        return ch >= 350 and not r.get("outside_px"), ch
+    core = {r["pose"]: beak_ok(r) for r in pairs}
+    gates["G5_beak_pairs"] = {"pass": all(core[r["pose"]][0] for r in must),
+                              "failed": [r["pose"] for r in must if not core[r["pose"]][0]],
+                              "changed_px": {p: v[1] for p, v in core.items()}, "poses_used": sorted(used),
+                              "warn_small_sprite": [f"{r['pose']}: {r.get('reason')}" for r in pairs if not r.get("ok")]}
     lc = json.loads((APP / "src" / "active_episode" / "lipsync.json").read_text(encoding="utf-8"))["mouthCues"]
     gates["G5b_lipsync"] = g5b_lipsync(lc)
     gates["G5c_pose_context"] = g5c_pose(scene0)
@@ -391,7 +413,8 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     gates["G2d_follow_one_line"] = g2d_follow_strip(mp4, scene)
     orph, dups = orphan_words(mp4, scene), duplicate_images(scene)
     gates["W_orphan_words"] = {"pass": not orph, "blocking": False, "captions": orph}
-    gates["W_duplicate_images"] = {"pass": not dups, "blocking": False, "images": dups}
+    gates["W_compose_rules"] = {"pass": not scene.get("_warnings"), "rules": scene.get("_warnings", [])}
+    gates["G14_duplicate_images"] = {"pass": not dups, "images": dups}  # v3.8: each image at most once (blocking)
     lap("G12/G13/G2d chuyển cảnh, đuôi âm, dải follow")
     g10 = g10_visual(mp4, scene, qc)
     lap("G10 hình khớp câu (AI, song song)")
@@ -405,6 +428,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     legacy_sheets(mp4, total_frames, qc)
     step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg", warn_runs=bad_runs)
     tim["tờ soát (contact sheets)"] = round(_time.time() - sheets_t0, 1)
+    # v3.8 (Sếp 18/12/2026): exactly 6 PASS/FAIL gates block FINAL (docs/PRODUCTION_RULES.md §10 + the upstream
+    # run_qa FAIL_* checks); every other check still runs but only WARNS (table "kiểm thêm, chỉ cảnh báo" in
+    # docs/QUY_TRINH_CHUAN.md) until Sếp decides to keep or drop it
+    for k, g in gates.items():
+        g["blocking"] = any(k in grp for grp in CORE_GATES.values())
+    gates["core_gates"] = {"pass": True, "blocking": False, "six": {name: all(gates[k]["pass"] for k in ks if k in gates)
+                                                                  for name, ks in CORE_GATES.items()}}
     passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))
     warnings = [k for k, g in gates.items() if not g.get("blocking", True) and not g["pass"]]
     report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "timing": tim, "warnings": warnings, "gates": gates,

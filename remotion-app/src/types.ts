@@ -118,6 +118,9 @@ export interface SplitSide {
   lines?: string[]; // big text lines (F.title) for a side without a picture, e.g. ["6% phí giao dịch", "+ 3.000đ mỗi đơn"]
   pill?: string;
   desc?: string;
+  /** v3.8 (upstream split_compare): icon tile (emoji/1–2 chars) instead of a stock photo for an abstract idea */
+  icon?: string;
+  iconLabel?: string;
   tone?: Tone;
   at?: Anchor;
 }
@@ -126,6 +129,27 @@ export interface SplitCard extends CardBase {
   left: SplitSide;
   right: SplitSide;
   vs?: boolean; // VS badge — appears only when BOTH sides are on screen
+  divider?: string; // text of the badge instead of "VS" (e.g. "SO VỚI")
+}
+/** v3.8 (upstream bar_threshold): vertical bars vs a dashed red threshold line; abstract numbers without a stock photo */
+export interface BarThresholdCard extends CardBase {
+  type: 'bar_threshold';
+  title?: string;
+  threshold: number | string; // same unit as the bar values
+  thresholdLabel: string; // e.g. "NGƯỠNG 1 TỶ"
+  max?: number | string; // top of the chart (default: 1.15 × the largest of bars/threshold)
+  items: Array<{ label: string; value: number | string; display?: string; tone?: Tone; at?: Anchor }>;
+  note?: string;
+  noteAt?: Anchor;
+}
+/** v3.8 (upstream calcCard): a small spreadsheet; rows appear at their anchors, the result at resultAt */
+export interface CalcCard extends CardBase {
+  type: 'calc';
+  title?: string;
+  items: Array<{ label: string; value: string; highlight?: boolean; at?: Anchor }>;
+  resultLabel: string;
+  resultValue: string;
+  resultAt?: Anchor;
 }
 export interface QuestionCard extends CardBase {
   type: 'question';
@@ -158,7 +182,7 @@ export interface CtaCard extends CardBase {
 
 export type CardSpec =
   | HeaderCard | StatCard | BigStatCard | ImageCard | StepsCard | SplitCard
-  | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard | StrikeCard | BarsCard | BeforeAfterCard;
+  | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard | StrikeCard | BarsCard | BeforeAfterCard | BarThresholdCard | CalcCard;
 
 export interface PhraseSpec {
   text: string;
@@ -214,6 +238,9 @@ export type SceneCard = CardSpec & {
   followText?: string;
   newT?: number;
   afterT?: number;
+  resultT?: number;
+  noteT?: number;
+  thresholdFrac?: number;
   // resolved per-item times are written back into items[].t / left.t / right.t
   [k: string]: any;
 };

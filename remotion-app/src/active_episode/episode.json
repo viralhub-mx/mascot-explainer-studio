@@ -1,339 +1,382 @@
 {
-  "schema": 2,
-  "id": "ep02_phi_san_don_re",
-  "channelName": "KIẾN THỨC ECOM",
-  "channelHandle": "",
-  "channelTagline": "kiến thức bán hàng thực chiến",
+  "id": "ep02_hoan_thue_san_2026",
+  "channelName": "HỌC VIỆN ECOMMERCE",
+  "channelHandle": "@hocvienecom",
+  "channelTagline": "pháp lý & bán hàng thực chiến",
   "voice": "Hải Đăng",
-  "voiceTempo": 0.99,
+  "voiceTempo": 0.97,
   "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
-  "signTextLines": ["Đến lượt", "bạn!"],
+  "signTextLines": [
+    "Dưới hay",
+    "trên 1 tỷ?"
+  ],
+  "staticOriginalBeak": false,
   "segments": [
     {
-      "id": "s01_vs_cheap",
-      "pose": "pointing",
+      "id": "seg1_hook",
+      "type": "vs_first",
+      "pose": "warning",
+      "enterAnim": "zoom_slam",
       "pause": 0.35,
+      "boost_db": 0.6,
+      "phrases": [
+        {
+          "text": "Bạn có thể đang bỏ quên mười lăm triệu tiền thuế ngay trên sàn.",
+          "hl": [
+            "bỏ quên",
+            "mười lăm triệu"
+          ],
+          "pose": "warning"
+        }
+      ],
+      "visual": {
+        "title": "BÁN DƯỚI 1 TỶ",
+        "pill1": "ĐÒI LẠI THUẾ SÀN?",
+        "pill2": "CUỐI NĂM 2026",
+        "accentColor": "accent",
+        "statTarget": 15,
+        "statLabel": "TRIỆU ĐỒNG",
+        "image": "ep02_assets/tax_coins_desk.jpg",
+        "photoBadge": "KIỂM TRA NGAY TRƯỚC HẾT NĂM"
+      }
+    },
+    {
+      "id": "seg2_withhold",
+      "type": "dual_platform",
+      "pose": "sad",
+      "enterAnim": "slide_left",
+      "pause": 0.4,
+      "boost_db": 0.3,
+      "phrases": [
+        {
+          "text": "Cả năm bán lẻ, Shopee và TikTok Shop đều trừ một phẩy năm phần trăm mỗi đơn.",
+          "hl": [
+            "một phẩy năm phần trăm"
+          ],
+          "pose": "sad",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Gồm một phần trăm giá trị gia tăng.",
+          "hl": [
+            "một phần trăm"
+          ],
+          "pose": "sad",
+          "pauseAfter": 0.12
+        },
+        {
+          "text": "Và nửa phần trăm thu nhập cá nhân.",
+          "hl": [
+            "nửa phần trăm"
+          ],
+          "pose": "sad"
+        }
+      ],
+      "visual": {
+        "num": "01",
+        "icon": "%",
+        "title": "Sàn tự trừ 1,5% mỗi đơn",
+        "pill": "KHẤU TRỪ TẠI NGUỒN",
+        "pillColor": "accent",
+        "subtitle": "1% thuế GTGT + 0,5% thuế TNCN trên đơn bán lẻ",
+        "windowTitle": "Sàn có chức năng thanh toán",
+        "leftLogo": "sample_assets/logo_shopee.svg",
+        "leftName": "",
+        "leftDesc": "Tự động trích 1,5% ngay khi đơn giao thành công",
+        "rightLogo": "sample_assets/logo_tiktok.svg",
+        "rightName": "TikTok Shop",
+        "rightDesc": "1% GTGT + 0,5% TNCN, nộp thay về cơ quan thuế",
+        "bottomImage": "sample_assets/profit_calc.jpg",
+        "bottomBadge": "Cứ nổ đơn thành công là sàn tự trích"
+      }
+    },
+    {
+      "id": "seg3_law",
+      "type": "listing_mockup",
+      "pose": "book",
+      "enterAnim": "flip_card",
+      "pause": 0.4,
       "boost_db": 0.4,
       "phrases": [
         {
-          "text": "Bán món hai mươi nghìn, sàn trừ của bạn hơn bốn nghìn mỗi đơn.",
-          "hl": ["hai mươi nghìn", "hơn bốn nghìn"],
-          "pose": "pointing",
-          "cards": [
-            {
-              "key": "s01_stat",
-              "type": "stat",
-              "title": "MÓN 20 NGHÌN",
-              "value": "4.200đ",
-              "label": "SÀN TRỪ MỖI ĐƠN",
-              "pills": ["6% + 3.000Đ", "ĐƠN LẺ"],
-              "image": {
-                "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
-                "aspect": "16:10",
-                "meaning": "một món hàng rẻ (khoảng 20 nghìn đồng) bày bán, ví dụ móc khoá/phụ kiện nhỏ",
-                "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo thương hiệu"]
-              },
-              "badge": "MẤT 21% GIÁ BÁN"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s02_vs_pricey",
-      "pose": "shocked",
-      "pause": 0.45,
-      "boost_db": 0.4,
-      "phrases": [
+          "text": "Nhưng theo Nghị định một bốn một.",
+          "hl": [
+            "Nghị định một bốn một"
+          ],
+          "pose": "book",
+          "pauseAfter": 0.16
+        },
         {
-          "text": "Còn món hai trăm nghìn, sàn chỉ lấy chưa tới tám phần trăm.",
-          "hl": ["hai trăm nghìn", "chưa tới tám phần trăm"],
-          "pose": "shocked",
-          "cards": [
-            {
-              "key": "s02_split",
-              "type": "split",
-              "vs": true,
-              "left": {
-                "title": "Món 20 nghìn",
-                "value": "21%",
-                "image": {
-                  "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
-                  "aspect": "6:7",
-                  "meaning": "món hàng rẻ khoảng 20 nghìn đồng",
-                  "forbid": ["người", "bàn tay", "chữ tiếng Anh"]
-                },
-                "pill": "PHÍ 4.200Đ",
-                "tone": "dark"
-              },
-              "right": {
-                "title": "Món 200 nghìn",
-                "value": "7,5%",
-                "at": "hai trăm nghìn",
-                "image": {
-                  "src": "episodes/ep02_phi_san_don_re/s02_mon_dat.jpg",
-                  "aspect": "6:7",
-                  "meaning": "món hàng đắt hơn (khoảng 200 nghìn đồng), ví dụ tai nghe/đồ gia dụng nhỏ",
-                  "forbid": ["người", "bàn tay", "chữ tiếng Anh"]
-                },
-                "pill": "PHÍ 15.000Đ",
-                "tone": "light"
-              }
-            }
-          ]
+          "text": "Bán từ một tỷ trở xuống được miễn cả hai loại thuế này.",
+          "hl": [
+            "một tỷ",
+            "miễn"
+          ],
+          "pose": "book"
         }
-      ]
+      ],
+      "visual": {
+        "num": "02",
+        "icon": "⚖",
+        "title": "NĐ 141/2026/NĐ-CP",
+        "pill": "NGƯỠNG MIỄN THUẾ MỚI",
+        "pillColor": "green",
+        "subtitle": "Áp dụng từ kỳ tính thuế 01/01/2026",
+        "windowTitle": "Cập nhật chính sách thuế 2026",
+        "image": "ep02_assets/law_book_gavel.jpg",
+        "badge": "≤ 1 TỶ / NĂM = MIỄN",
+        "headline": "Hộ & cá nhân kinh doanh bán từ 1 tỷ trở xuống",
+        "searchBar": "Miễn thuế GTGT (1%) & TNCN (0,5%)",
+        "ctaTag": "Tiền sàn đã trừ = Thuế nộp thừa"
+      }
     },
     {
-      "id": "s03_twist",
+      "id": "seg4_refund",
+      "type": "four_step_flow",
       "pose": "curious",
+      "enterAnim": "pop_up",
       "pause": 0.45,
-      "boost_db": 0.3,
+      "boost_db": 0.5,
       "phrases": [
         {
-          "text": "Nhưng sao cùng một biểu phí, món rẻ lại bị cắn sâu gần gấp ba?",
-          "hl": ["gần gấp ba"],
+          "text": "Vậy tiền sàn đã trừ có mất luôn không?",
+          "hl": [
+            "mất luôn không?"
+          ],
           "pose": "curious",
-          "pauseAfter": 0.25,
-          "cards": [
-            {
-              "type": "question",
-              "eyebrow": "CÂU HỎI CHO NGƯỜI BÁN ĐỒ RẺ",
-              "text": "Cùng biểu phí, vì sao món rẻ bị cắn sâu hơn?"
-            },
-            {
-              "type": "boxes",
-              "items": [
-                { "label": "MÓN 20 NGHÌN", "title": "Mất 21% giá bán", "tone": "accent" },
-                { "label": "MÓN 200 NGHÌN", "title": "Mất 7,5% giá bán", "tone": "green", "at": "món rẻ" }
-              ]
-            },
-            { "type": "bigstat", "label": "MÓN RẺ BỊ CẮN SÂU GẦN", "value": "x3", "at": "gần gấp ba" }
-          ]
+          "pauseAfter": 0.25
         },
         {
-          "text": "Thủ phạm là khoản ba nghìn đồng thu cố định trên mỗi đơn.",
-          "hl": ["ba nghìn đồng", "cố định"],
-          "pose": "eureka",
-          "cards": [
-            {
-              "type": "bigstat",
-              "label": "THỦ PHẠM: PHÍ CỐ ĐỊNH",
-              "value": "3.000đ",
-              "sub": "thu trên MỖI ĐƠN thành công"
-            },
-            { "type": "question", "eyebrow": "ĐƠN TO HAY NHỎ", "text": "Sàn đều thu đúng 3.000đ mỗi đơn" },
-            {
-              "type": "pills",
-              "items": [
-                { "text": "ĐƠN 20K → 3.000Đ", "tone": "accent", "at": "cố định" },
-                { "text": "ĐƠN 200K → 3.000Đ", "tone": "green", "at": "mỗi đơn" }
-              ]
-            }
-          ]
+          "text": "Không hề.",
+          "hl": [
+            "Không hề"
+          ],
+          "pose": "celebrate",
+          "pauseAfter": 0.15
+        },
+        {
+          "text": "Toàn bộ khoản đó là thuế nộp thừa.",
+          "hl": [
+            "thuế nộp thừa"
+          ],
+          "pose": "celebrate",
+          "pauseAfter": 0.15
+        },
+        {
+          "text": "Nếu cả năm bạn bán tám trăm triệu, số tiền xin hoàn là mười hai triệu đồng.",
+          "hl": [
+            "tám trăm triệu",
+            "mười hai triệu"
+          ],
+          "pose": "celebrate"
         }
-      ]
+      ],
+      "visual": {
+        "num": "03",
+        "icon": "₫",
+        "title": "Ví dụ: Doanh thu 800 triệu",
+        "pill": "ĐƯỢC XIN HOÀN LẠI",
+        "pillColor": "green",
+        "subtitle": "Không mất trắng — đây là tiền thuế nộp thừa",
+        "steps": [
+          {
+            "symbol": "₫",
+            "label": "800 TRIỆU",
+            "color": "blue"
+          },
+          {
+            "symbol": "×",
+            "label": "1,5% SÀN",
+            "color": "accent"
+          },
+          {
+            "symbol": "=",
+            "label": "12 TRIỆU",
+            "color": "green"
+          },
+          {
+            "symbol": "✓",
+            "label": "HOÀN LẠI",
+            "color": "green"
+          }
+        ],
+        "revealBadgeAtPhrase": 1,
+        "calcCard": {
+          "eyebrow": "BẢNG TÍNH NHANH THUẾ NỘP THỪA",
+          "rows": [
+            {
+              "left": "Tổng doanh thu năm 2026",
+              "right": "800.000.000 đ"
+            },
+            {
+              "left": "Sàn đã tự khấu trừ (1% + 0,5%)",
+              "right": "× 1,5%",
+              "highlight": true
+            }
+          ],
+          "resultLabel": "Số tiền được đề nghị hoàn",
+          "resultValue": "12.000.000 đ"
+        }
+      }
     },
     {
-      "id": "s04_two_platforms",
-      "pose": "pointing",
-      "pause": 0.45,
+      "id": "seg5_trap",
+      "type": "bar_threshold",
+      "pose": "warning",
+      "enterAnim": "drop_in",
+      "pause": 0.4,
+      "boost_db": 0.5,
+      "phrases": [
+        {
+          "text": "Nhưng khoan.",
+          "hl": [
+            "Nhưng khoan"
+          ],
+          "pose": "warning",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Đừng vội mừng nếu chưa kiểm tra chỗ này.",
+          "hl": [
+            "Đừng vội mừng"
+          ],
+          "pose": "warning",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Thuế cộng dồn doanh thu mọi kênh theo định danh cá nhân.",
+          "hl": [
+            "cộng dồn",
+            "định danh cá nhân"
+          ],
+          "pose": "gavel",
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Chia ba sàn, mỗi sàn bốn trăm triệu là một tỷ hai, vượt ngưỡng ngay.",
+          "hl": [
+            "một tỷ hai",
+            "vượt ngưỡng"
+          ],
+          "pose": "shocked"
+        }
+      ],
+      "visual": {
+        "num": "!",
+        "icon": "⚠",
+        "title": "Cái bẫy chia nhỏ 3 sàn",
+        "pill": "CỘNG DỒN MỌI KÊNH",
+        "pillColor": "accent",
+        "subtitle": "Tính tổng theo số định danh cá nhân (không tính lẻ từng sàn)",
+        "chartEyebrow": "VÍ DỤ: MỖI KÊNH BÁN 400 TRIỆU / NĂM",
+        "maxValue": 1.35,
+        "thresholdValue": 1.0,
+        "thresholdLabel": "NGƯỠNG 1 TỶ",
+        "bars": [
+          {
+            "label": "Shopee",
+            "value": 0.4,
+            "display": "400tr",
+            "color": "blue"
+          },
+          {
+            "label": "TikTok",
+            "value": 0.4,
+            "display": "400tr",
+            "color": "blue"
+          },
+          {
+            "label": "Ngoài sàn",
+            "value": 0.4,
+            "display": "400tr",
+            "color": "blue"
+          },
+          {
+            "label": "TỔNG",
+            "value": 1.2,
+            "display": "1,2 TỶ",
+            "color": "#EF4444"
+          }
+        ],
+        "bottomNote": "400 + 400 + 400 = 1,2 TỶ → VƯỢT NGƯỠNG 200 TRIỆU!"
+      }
+    },
+    {
+      "id": "seg6_action",
+      "type": "split_compare",
+      "pose": "book",
+      "enterAnim": "slide_right",
+      "pause": 0.35,
       "boost_db": 0.3,
       "phrases": [
         {
-          "text": "Shopee và TikTok Shop đều thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn thành công.",
-          "hl": ["sáu phần trăm", "ba nghìn đồng"],
-          "pose": "pointing",
-          "cards": [
-            {
-              "type": "split",
-              "vs": false,
-              "grow": 0,
-              "left": { "logo": "sample_assets/logo_shopee.svg", "pill": "6% + 3.000Đ", "desc": "Phí xử lý giao dịch + phí hạ tầng", "tone": "light" },
-              "right": { "title": "TikTok Shop", "logo": "sample_assets/logo_tiktok.svg", "pill": "6% + 3.000Đ", "desc": "Phí giao dịch + phí xử lý đơn", "tone": "light", "at": "TikTok Shop" }
-            },
-            {
-              "key": "s04_img",
-              "type": "image",
-              "image": {
-                "src": "episodes/ep02_phi_san_don_re/s04_bang_phi.jpg",
-                "aspect": "2:1",
-                "meaning": "bảng đối soát/sao kê tiền hàng của người bán trên laptop hoặc điện thoại: các dòng phí BỊ TRỪ (dấu trừ, màu đỏ/cam), tiền thực nhận nhỏ đi",
-                "forbid": ["biểu đồ đi lên", "mũi tên tăng trưởng", "dashboard tăng trưởng", "người", "bàn tay", "chữ tiếng Anh đọc được", "logo thương hiệu"],
-                "draw": "A laptop on a light wooden desk, its screen showing a seller payout statement: a clean table of several rows, every row ending with a red or orange minus sign and a small coin icon being subtracted, the bottom total row highlighted in muted orange and visibly smaller; next to the laptop a small stack of coins with a few coins sliding away. All words and numbers on screen are replaced by blank light-grey bars."
-              },
-              "badge": "CHƯA TÍNH HOA HỒNG NGÀNH HÀNG"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s05_math",
-      "pose": "magnifier",
-      "pause": 0.45,
-      "boost_db": 0.3,
-      "phrases": [
-        {
-          "text": "Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
-          "hl": ["một nghìn hai", "bốn nghìn hai"],
-          "pose": "magnifier",
-          "pauseAfter": 0.22,
-          "cards": [
-            {
-              "key": "s05_steps",
-              "type": "steps",
-              "title": "Soi 1 đơn 20 nghìn",
-              "items": [
-                { "symbol": "1", "label": "GIÁ 20.000Đ", "tone": "blue" },
-                { "symbol": "−", "label": "6% = 1.200Đ", "tone": "accent", "at": "sáu phần trăm" },
-                { "symbol": "+", "label": "PHÍ ĐƠN 3.000Đ", "tone": "accent", "at": "cộng ba nghìn" },
-                { "symbol": "=", "label": "PHÍ 4.200Đ", "tone": "accent", "at": "bốn nghìn hai" }
-              ]
-            },
-            {
-              "key": "s05_img",
-              "type": "image",
-              "image": {
-                "src": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
-                "aspect": "16:9",
-                "meaning": "máy tính bỏ túi và hoá đơn/sổ ghi để tính phí cho một đơn hàng nhỏ",
-                "forbid": ["biểu đồ đi lên", "người", "bàn tay", "chữ tiếng Anh"]
-              },
-              "badge": "4.200Đ PHÍ / 20.000Đ GIÁ BÁN"
-            }
-          ]
+          "text": "Còn tổng từ một tỷ trở xuống, cuối năm bạn kê khai quyết toán.",
+          "hl": [
+            "kê khai quyết toán"
+          ],
+          "pose": "book",
+          "pauseAfter": 0.15
         },
         {
-          "text": "Tức là hai mươi mốt phần trăm giá bán bay mất, chưa tính hoa hồng ngành hàng.",
-          "hl": ["hai mươi mốt phần trăm"],
-          "pose": "shocked",
-          "cards": [
-            { "key": "s05_steps" },
-            {
-              "type": "bigstat",
-              "label": "GIÁ BÁN BAY MẤT",
-              "value": "21%",
-              "sub": "4.200đ / 20.000đ"
-            },
-            {
-              "type": "pills",
-              "items": [{ "text": "+ CHƯA GỒM HOA HỒNG NGÀNH HÀNG", "tone": "dark", "at": "hoa hồng" }]
-            }
-          ]
+          "text": "Bạn được chọn hoàn tiền hoặc bù trừ kỳ sau.",
+          "hl": [
+            "hoàn tiền",
+            "bù trừ kỳ sau"
+          ],
+          "pose": "thumbsup"
         }
-      ]
+      ],
+      "visual": {
+        "num": "04",
+        "icon": "✓",
+        "title": "2 lựa chọn khi ≤ 1 tỷ",
+        "pill": "QUYẾT TOÁN CUỐI NĂM",
+        "pillColor": "green",
+        "subtitle": "Ghi rõ tổng doanh thu & số thuế sàn đã nộp thay",
+        "leftTitle": "Bù trừ kỳ sau",
+        "leftIcon": "⇄",
+        "leftIconLabel": "CHUYỂN SANG KỲ SAU",
+        "leftPill": "TIỆN & GỌN",
+        "leftDesc": "Cấn trừ thẳng vào thuế kỳ sau nếu phát sinh",
+        "dividerText": "HOẶC",
+        "rightTitle": "Hoàn lại tiền",
+        "rightIcon": "₫",
+        "rightIconLabel": "HOÀN VỀ TÀI KHOẢN",
+        "rightPill": "NHẬN VỀ VÍ",
+        "rightDesc": "Đề nghị cơ quan thuế hoàn trả phần nộp thừa"
+      }
     },
     {
-      "id": "s06_combo",
-      "pose": "shocked",
-      "pause": 0.5,
+      "id": "seg7_cta",
+      "type": "cta_comment",
+      "pose": "sign",
+      "enterAnim": "pop_up",
+      "pause": 1.0,
       "boost_db": 0.4,
       "phrases": [
         {
-          "text": "Thực tế, khách mua ba món lẻ là ba đơn, bạn gánh ba lần ba nghìn.",
-          "hl": ["ba đơn", "ba lần ba nghìn"],
-          "pose": "shocked",
-          "pauseAfter": 0.25,
-          "cards": [
-            { "key": "s06_head", "type": "header", "num": "03", "icon": "📦", "title": "Gộp combo, giữ tiền phí" },
-            {
-              "key": "s06_split",
-              "type": "split",
-              "vs": true,
-              "left": {
-                "title": "3 đơn lẻ: tổng phí",
-                "value": "12.600đ",
-                "image": {
-                  "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
-                  "aspect": "7:6",
-                  "meaning": "ba gói hàng nhỏ riêng lẻ, mỗi gói là một đơn",
-                  "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo"]
-                },
-                "pill": "GÁNH 3 LẦN 3.000Đ",
-                "tone": "dark"
-              },
-              "right": {
-                "title": "1 combo 60K: tổng phí",
-                "value": "6.600đ",
-                "at": "+1:combo",
-                "image": {
-                  "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
-                  "aspect": "7:6",
-                  "meaning": "ba món được gộp chung trong một hộp combo duy nhất",
-                  "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo"]
-                },
-                "pill": "CHỈ 1 LẦN 3.000Đ",
-                "tone": "light"
-              }
-            }
-          ]
-        },
-        {
-          "text": "Gộp thành một combo sáu mươi nghìn, phí chỉ còn sáu nghìn sáu.",
-          "hl": ["combo", "sáu nghìn sáu"],
-          "pose": "eureka",
-          "pauseAfter": 0.2
-        },
-        {
-          "text": "Bạn giữ lại sáu nghìn đồng mỗi khách mà không cần tăng giá.",
-          "hl": ["sáu nghìn đồng", "không cần tăng giá"],
-          "pose": "eureka",
-          "cards": [
-            { "key": "s06_head" },
-            {
-              "type": "boxes",
-              "items": [
-                { "label": "3 ĐƠN LẺ", "title": "Phí 12.600đ", "tone": "accent" },
-                { "label": "1 COMBO", "title": "Phí 6.600đ", "tone": "green" }
-              ]
-            },
-            { "type": "bigstat", "label": "GIỮ LẠI MỖI KHÁCH", "value": "6.000đ", "sub": "không cần tăng giá", "at": "sáu nghìn đồng" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s07_cta",
-      "pose": "curious",
-      "pause": 1.4,
-      "boost_db": 0.2,
-      "phrases": [
-        {
-          "text": "Shop bạn đang bán món giá bao nhiêu?",
-          "hl": ["giá bao nhiêu"],
-          "pose": "curious",
-          "pauseAfter": 0.28,
-          "cards": [
-            { "type": "question", "eyebrow": "ĐẾN LƯỢT BẠN", "text": "Shop bạn đang bán món giá bao nhiêu?" },
-            {
-              "type": "boxes",
-              "items": [
-                { "label": "DƯỚI 50 NGHÌN", "title": "Bình luận 1", "tone": "accent" },
-                { "label": "TRÊN 50 NGHÌN", "title": "Bình luận 2", "tone": "green", "at": "giá bao nhiêu" }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Bình luận số một nếu dưới năm mươi nghìn, số hai nếu trên năm mươi nghìn nhé!",
-          "hl": ["số một", "số hai"],
+          "text": "Lưu ngay kẻo quên.",
+          "hl": [
+            "Lưu ngay"
+          ],
           "pose": "sign",
-          "cards": [
-            {
-              "type": "cta",
-              "commentSample": "1 · 2",
-              "promptPill": "bình luận số 1 hoặc 2 bên dưới",
-              "question": "Món bạn đang bán giá dưới hay trên 50 nghìn?",
-              "heartTarget": 1500,
-              "heartNote": "nhóm đông hơn → Cú Học Giả làm bảng tính riêng!",
-              "typeAt": "số một",
-              "heartAt": "số hai",
-              "followAt": "nhé"
-            }
-          ]
+          "pauseAfter": 0.16
+        },
+        {
+          "text": "Doanh thu năm nay của bạn dưới hay trên một tỷ?",
+          "hl": [
+            "dưới hay trên một tỷ?"
+          ],
+          "pose": "sign"
         }
-      ]
+      ],
+      "visual": {
+        "commentSample": "Dưới 1 tỷ",
+        "promptPill": "LƯU NGAY · GỬI BẠN BÈ BÁN HÀNG",
+        "cardQuestion": "Doanh thu 2026 của bạn dưới hay trên 1 tỷ?",
+        "heartTarget": 2400,
+        "heartNote": "chủ shop đã lưu lại"
+      }
     }
   ]
 }

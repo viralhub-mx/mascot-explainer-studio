@@ -328,7 +328,17 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           </div>
         )}
         {s.logo && (
-          <Img src={staticFile(s.logo)} style={{ height: s.image ? 56 : 110, width: 'auto', maxWidth: '100%', objectFit: 'contain', alignSelf: s.image ? 'flex-start' : 'center' }} />
+          // v3.8 (upstream): a logo on a dark side sits in a white rounded box so a dark logo never disappears
+          <div style={{ alignSelf: s.image ? 'flex-start' : 'center', ...(dark ? { background: '#FFFFFF', borderRadius: 14, padding: 8 } : {}) }}>
+            <Img src={staticFile(s.logo)} style={{ height: s.image ? 56 : 110, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
+          </div>
+        )}
+        {s.icon && (
+          // v3.8 (upstream split_compare): icon tile instead of a stock photo for an abstract idea
+          <div style={{ alignSelf: 'stretch', borderRadius: 18, background: dark ? 'rgba(255,255,255,0.06)' : '#F3F6EF', border: `2px solid ${dark ? 'rgba(255,255,255,0.12)' : C.green}`, padding: '22px 12px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+            <div style={{ width: 96, height: 96, borderRadius: 24, background: dark ? C.accent : C.green, color: '#FFF', fontSize: F.icon * 1.2, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{s.icon}</div>
+            {s.iconLabel && <div style={{ fontSize: F.label, fontWeight: 800, color: dark ? '#E4E4E7' : C.green, textAlign: 'center' }}>{s.iconLabel}</div>}
+          </div>
         )}
         {(s.lines as string[] | undefined)?.map((ln, k) => (
           <div key={k} style={{ fontSize: F.title, fontWeight: 900, lineHeight: 1.15, color: k === 0 ? C.accent : dark ? '#FFF' : C.ink }}>
@@ -348,13 +358,13 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   return (
     <div style={{ display: 'flex', gap: 16, position: 'relative', height: '100%' }}>
       {side(c.left, 'left')}
-      {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
+      {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} text={c.divider} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
       {side(c.right, 'right')}
     </div>
   );
 };
 
-const VsBadge: React.FC<{ ctx: Ctx; t: number; style?: React.CSSProperties }> = ({ ctx, t, style }) => {
+const VsBadge: React.FC<{ ctx: Ctx; t: number; text?: string; style?: React.CSSProperties }> = ({ ctx, t, text, style }) => {
   const f = ctx.frame - Math.round(t * ctx.fps);
   if (f < 0) return null; // VS never shows before both sides are on screen (time computed in compose_scene.py)
   const p = spring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 240 } });
@@ -367,7 +377,7 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; style?: React.CSSProperties }> = 
         background: C.card,
         border: `4px solid ${C.dark}`,
         color: C.dark,
-        fontSize: F.vs,
+        fontSize: String(text || 'VS').length > 2 ? F.vs * 0.62 : F.vs,
         fontWeight: 900,
         display: 'flex',
         alignItems: 'center',
@@ -379,7 +389,7 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; style?: React.CSSProperties }> = 
         ...style,
       }}
     >
-      VS
+      {text || 'VS'}
     </div>
   );
 };
@@ -425,6 +435,59 @@ const BarsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
     })}
   </div>
 );
+
+/** v3.8 bar_threshold (upstream): vertical bars against a dashed red threshold line; heights = value / maxValue
+ *  (compose_scene.py computes frac and checks display == value); a bar above the threshold is outlined red */
+const BarThresholdView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const RED = '#EF4444';
+  const th = Number(c.thresholdFrac);
+  return (
+    <div style={{ ...cardStyle, background: C.dark, color: '#FFF', padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {c.title && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 0.8 }}>{c.title}</div>}
+      <div style={{ position: 'relative', flex: 1, minHeight: 200, display: 'flex', alignItems: 'flex-end', justifyContent: 'space-around', gap: 20, paddingBottom: 44 }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: `calc(44px + (100% - 44px - 40px) * ${th})`, borderTop: `3px dashed ${RED}`, zIndex: 4, ...appear(ctx, c.t, 10, 220) }}>
+          <span style={{ position: 'absolute', left: 0, top: -36, background: RED, color: '#FFF', fontSize: F.label * 0.8, fontWeight: 900, padding: '4px 12px', borderRadius: 999, whiteSpace: 'nowrap' }}>{c.thresholdLabel}</span>
+        </div>
+        {(c.items as any[]).map((b, i) => {
+          const f = ctx.frame - Math.round(b.t * ctx.fps);
+          const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 13, stiffness: 150 } }) : 0;
+          const over = Number(b.frac) > th;
+          const col = TONE[(b.tone as Tone) || (over ? 'accent' : 'blue')];
+          return (
+            <div key={i} style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center', position: 'relative', zIndex: 2 }}>
+              <div style={{ fontSize: F.num * 0.7, fontWeight: 900, color: over ? '#FCA5A5' : '#FFF', marginBottom: 8, whiteSpace: 'nowrap', opacity: interpolate(p, [0.4, 1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) }}>{b.display ?? b.value}</div>
+              <div style={{ width: '100%', maxWidth: 150, height: `calc((100% - 40px) * ${Number(b.frac) * Math.min(1, p)})`, minHeight: 6, background: col, borderRadius: '14px 14px 4px 4px', border: over ? '3px solid #FCA5A5' : 'none', boxSizing: 'border-box' }} />
+              <div style={{ position: 'absolute', bottom: -38, fontSize: F.label * 0.85, fontWeight: 800, color: '#D4D4D8', textAlign: 'center', whiteSpace: 'nowrap' }}>{b.label}</div>
+            </div>
+          );
+        })}
+      </div>
+      {c.note && <div style={{ background: 'rgba(239,68,68,0.16)', border: `1.5px solid ${RED}`, borderRadius: 14, padding: '10px 16px', textAlign: 'center', fontSize: F.label, fontWeight: 900, color: '#FCA5A5', ...appear(ctx, c.noteT ?? c.t, 12, 200) }}>{c.note}</div>}
+    </div>
+  );
+};
+
+/** v3.8 calc (upstream calcCard): a small spreadsheet — rows appear at their anchors, the result lands at resultT */
+const CalcView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const shown = ctx.sec >= c.resultT!;
+  return (
+    <div style={{ ...cardStyle, background: C.dark, color: '#FFF', padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+      {c.title && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 1 }}>{c.title}</div>}
+      {(c.items as any[]).map((r, i) => (
+        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, fontSize: F.body, fontWeight: 700, color: '#E4E4E7', borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: 10, ...appear(ctx, r.t, 12, 210) }}>
+          <span>{r.label}</span>
+          <span style={{ fontWeight: 900, color: r.highlight ? C.accent : '#FFF', whiteSpace: 'nowrap' }}>{r.value}</span>
+        </div>
+      ))}
+      <div style={{ marginTop: 6, background: shown ? C.green : 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+        <span style={{ fontSize: F.label, fontWeight: 800, color: '#FFF' }}>{c.resultLabel}</span>
+        <span style={{ fontSize: F.num * 0.8, fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap', ...(shown ? appear(ctx, c.resultT!, 9, 240) : {}) }}>
+          {shown ? <CountValue value={String(c.resultValue)} t={c.resultT!} ctx={ctx} /> : '? ? ?'}
+        </span>
+      </div>
+    </div>
+  );
+};
 
 /** before -> after with an arrow; the after side lands at afterT */
 const BeforeAfterView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
@@ -551,6 +614,10 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       return <BarsView c={c} ctx={ctx} />;
     case 'beforeafter':
       return <BeforeAfterView c={c} ctx={ctx} />;
+    case 'bar_threshold':
+      return <BarThresholdView c={c} ctx={ctx} />;
+    case 'calc':
+      return <CalcView c={c} ctx={ctx} />;
     default:
       return null;
   }

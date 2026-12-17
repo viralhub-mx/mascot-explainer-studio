@@ -225,3 +225,21 @@ G4 trên bản trộn cuối: 0 chữ cả 2 mô hình cùng sai; chỉ 1 mô h�
 Kết quả: `/Users/ViralHub-Universe/tmp/kte-vong6/` (+ `nghe/`: wav các chữ từng lệch ở vòng 4–5, cắt từ bản cuối).
 
 **Còn lại:** "chênh" (câu 3) mlx vẫn nghe "tranh" ở mọi bản trừ 1 bản mà fw lại sai chữ khác — giọng VieNeu đọc "chênh" chưa rõ; "trở lên" câu 13 fw nghe "trả". Độ dài 46,9 s, sát dưới mục tiêu 47–50 s (lặng đã ở trần 0,45 s; muốn dài hơn phải hạ `voiceTempo` hoặc kéo đuôi — chưa làm vì cần Sếp duyệt). G4 chậm thêm ~45 s vì chép 2 mô hình từng câu.
+
+## Đợt v3.8b — kéo repo gốc `467b343` + quy trình gọn 6 cổng (Sếp giao) — 18/12/2026
+
+Không render, không push. Gộp `origin/main` (`5a82b8a` v3.8: 12/12 mỏ thật, nhép mỏ RMS, Be Vietnam Pro offline, `bar_threshold`/`calcCard`; `467b343` setup_tools v3.8 + WINNING_STRUCTURES).
+
+| Chỗ xung đột | Giữ / bỏ |
+|---|---|
+| `remotion-app/public/mascot/*` (24 ảnh) | **Lấy repo gốc** cho cả 24 file (bỏ bộ 6 dáng mình vẽ lại); đo lại khung bảng chữ `sign` → `src/mascot_meta.json` |
+| `remotion-app/src/MascotExplainer.tsx`, `types.ts` | **Giữ khuôn schema 2 của mình** (khuôn repo gốc vẫn chạy theo `type` từng đoạn, không có `scene.json`/neo chữ/`--stills`/G12 — lấy nó là mất 3 điểm phải giữ). Ghép từ repo gốc: thẻ `bar_threshold`, `calc` (calcCard), `split` có `icon`/`iconLabel`/`divider` (split_compare), logo trên vế tối có ô trắng bo góc. Không ghép: `staticOriginalBeak`, link `be-vietnam-pro.css` (khuôn mình đã nạp `.ttf` bằng `delayRender`) |
+| `scripts/build_audio.py` | Giữ chế độ đọc từng câu 3 bản + 2 mô hình; **thay Rhubarb bằng librosa RMS của repo gốc** (`rms_lipsync`); thêm `voiceSession` (1 phiên thu), `pauseAfter` kẹp 0,15–0,25 s, cấm `whole`; cảnh báo nhạc < 60 BPM của repo gốc giữ |
+| `scripts/run_qa.py` | Giữ bộ kiểm của mình; **6 cổng ĐẠT/LOẠI** (`CORE_GATES`), mọi kiểm khác chỉ cảnh báo; G5 chấm theo luật repo gốc (đổi ≥ 350 px, không đổi ngoài mỏ), chiều cao ảnh < 350 px → cảnh báo; trùng ảnh thành cổng chặn `G14_duplicate_images` |
+| `docs/PRODUCTION_RULES.md` | Lấy repo gốc; ghép lại luật 3 bản/câu + 2 mô hình, danh sách 6 cổng, Checker độc lập |
+| `remotion-app/src/active_episode/*`, `public/active_episode/voice.mp3` | Lấy repo gốc (file sinh ra; bản ep02 vòng 6 của mình sao lưu ở `tmp/mx/active_backup_v6/`) |
+| `scripts/compose_scene.py`, `build_episode.py` (không xung đột) | Luật hình C1b, độ dài C2, kiểm ảnh C3, lệch tỷ lệ ô → **cảnh báo** (`VH_STRICT_RULES=1` để dừng như cũ); lỗi dữ liệu vẫn dừng |
+
+4 bộ công cụ tải vào `tools/` bằng `git clone --depth 1` (không chạy phần tải của `setup_tools.py` vì nó tự xoá thư mục tạm): nguồn + commit ở `docs/QUY_TRINH_CHUAN.md` mục 2. `last30days` và `TubeLabHQ` cần khoá/tài khoản chưa cấp.
+
+Kiểm (không render): `py_compile` mọi script, `npx tsc --noEmit` 0 lỗi, `script_lint.py` ep02 chạy (2 nhắc), `compose_scene.py` ep02 trên timings vòng 6: 13 nhịp, 46,89 s, 0 cảnh báo luật hình; nhép mỏ RMS trên `voice.mp3` vòng 6: 306 nhịp / 37,5 s, mở dài nhất 0,20 s (G5b đạt); 12/12 cặp mỏ đạt cổng 3 (353–697 px). **ep02 hiện trượt cổng 5** (`s01_mon_re.jpg`, `s06_combo.jpg` mỗi ảnh 3 cảnh).

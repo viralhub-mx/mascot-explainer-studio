@@ -4,7 +4,21 @@
 
 ---
 
-## PHẦN 1: 10 NHÓM ĐÒN TÂM LÝ MỞ ĐẦU (HOOK 0–3 GIÂY · TỐI ĐA 18 TỪ)
+## PHẦN 0: KHUNG KỂ CHUYỆN & GỢI Ý TƯ DUY *(THAM KHẢO — TÙY BIẾN THEO TỪNG VIDEO, KHÔNG BẮT CHƯỚC MÁY MÓC)*
+
+1. **Tóm tắt 5 dòng `Before → Break → Climb → Turn → Land`** *(thiếu 1 dòng = người xem tụt đúng chỗ đó)*:
+   - **`Before`:** Chọn cảnh kết trước, mở bằng trạng thái **NGƯỢC LẠI** hoàn toàn.
+   - **`Break`:** Phá vỡ trạng thái bình thường trong **0–2 giây đầu** *(cấm để câu ăn tiền trôi sang giây 8–9)*.
+   - **`Climb`:** **Leo thang áp lực** qua từng nhịp — ý sau căng/đau hơn ý trước *(cấm liệt kê 1–2–3–4 đều đều)*.
+   - **`Turn`:** Người xem là **nhân vật chính**; linh vật & kiến thức là **người dẫn đường** xuất hiện đúng lúc gỡ nút.
+   - **`Land`:** Vừa chạm *"trạng thái bình thường mới"* là **CẮT NGAY**, không chào tạm biệt lê thê.
+2. **Bài test `"NHƯNG / BỞI VẬY"`:** Mọi chuyển ý phải nối bằng **"NHƯNG"** (xung đột) hoặc **"BỞI VẬY"** (hậu quả). **0 cảnh nối bằng *"và rồi..."***.
+3. **2 Cổng 1.7 giây đầu & 1 câu nghĩ thật:** Tắt tiếng xem 1.7–2s đầu nên hiểu ngay đang xảy ra chuyện gì; chữ trên màn hình ở `0:00` mở vòng tò mò (**tránh lặp nguyên văn lời thoại**); chỉ chọn **1–2 hiệu ứng tâm lý** kèm đúng **1 câu nghĩ thật trong đầu người xem**.
+4. **Cầu trượt (`Slippery Slide`), ngôn ngữ lớp 5 & `5-second moment`:** Mục đích của câu 1 là kéo người xem nghe câu 2; dùng từ đời thường *nghe phát hiểu ngay* + nhá nhẹ kết quả/cái giá ở 0–5s đầu; tạo **1 khoảnh khắc ~5s** lật ngược góc nhìn; hạn chế tính từ thừa (*"rất, cực kỳ, thực sự..."*), ưu tiên động từ mạnh.
+
+---
+
+## PHẦN 1: 10 NHÓM ĐÒN TÂM LÝ MỞ ĐẦU (HOOK 0–2 GIÂY · TỐI ĐA 18 TỪ)
 
 1. **Đối lập số liệu gây sốc (`VS` — mạnh nhất cho bố cục 2 thẻ):**
    - *"Mở shop mặt phố chôn ngay 200 triệu, còn mở gian hàng online vốn 0 đồng..."*

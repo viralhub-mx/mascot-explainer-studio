@@ -1,46 +1,83 @@
 {
   "sprites": {
     "1_curious": {
-      "w": 789,
-      "h": 1100,
-      "nativeHeight": 887,
-      "scale": 1.24
+      "w": 244,
+      "h": 333,
+      "nativeHeight": 333,
+      "scale": 1.0
     },
     "2_shocked": {
-      "w": 741,
-      "h": 1100,
-      "nativeHeight": 1022,
-      "scale": 1.076
+      "w": 265,
+      "h": 335,
+      "nativeHeight": 335,
+      "scale": 1.0
     },
     "3_pointing": {
-      "w": 872,
-      "h": 1100,
-      "nativeHeight": 883,
-      "scale": 1.246
+      "w": 281,
+      "h": 336,
+      "nativeHeight": 336,
+      "scale": 1.0
     },
     "4_magnifier": {
-      "w": 950,
-      "h": 1100,
-      "nativeHeight": 887,
-      "scale": 1.24
+      "w": 271,
+      "h": 328,
+      "nativeHeight": 328,
+      "scale": 1.0
     },
     "5_eureka": {
-      "w": 978,
-      "h": 1100,
-      "nativeHeight": 887,
-      "scale": 1.24
+      "w": 314,
+      "h": 335,
+      "nativeHeight": 335,
+      "scale": 1.0
     },
     "6_sign": {
-      "w": 842,
-      "h": 1100,
-      "nativeHeight": 887,
-      "scale": 1.24
+      "w": 227,
+      "h": 334,
+      "nativeHeight": 334,
+      "scale": 1.0
+    },
+    "7_warning": {
+      "w": 278,
+      "h": 349,
+      "nativeHeight": 349,
+      "scale": 1.0
+    },
+    "8_gavel": {
+      "w": 296,
+      "h": 349,
+      "nativeHeight": 349,
+      "scale": 1.0
+    },
+    "9_book": {
+      "w": 237,
+      "h": 351,
+      "nativeHeight": 351,
+      "scale": 1.0
+    },
+    "10_thumbsup": {
+      "w": 271,
+      "h": 349,
+      "nativeHeight": 349,
+      "scale": 1.0
+    },
+    "11_sad": {
+      "w": 238,
+      "h": 349,
+      "nativeHeight": 349,
+      "scale": 1.0
+    },
+    "12_celebrate": {
+      "w": 319,
+      "h": 349,
+      "nativeHeight": 349,
+      "scale": 1.0
     }
   },
   "signBoard": {
-    "x": 0.2363,
-    "y": 0.6136,
-    "w": 0.5285,
-    "h": 0.2136
-  }
+    "x": 0.2467,
+    "y": 0.5898,
+    "w": 0.511,
+    "h": 0.1946
+  },
+  "_source": "v3.8 upstream sprites (origin/main 5a82b8a, 24 hand-drawn beak pairs, used as-is); measured 18/12/2026"
 }

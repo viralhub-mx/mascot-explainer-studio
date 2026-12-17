@@ -1,68 +1,109 @@
 #!/usr/bin/env python3
 """
-setup_tools.py — Auto-downloads Rhubarb Lip Sync v1.14.0 into ./tools/rhubarb/
-and verifies FFmpeg & Node.js availability.
+setup_tools.py — One-command environment & research-skill setup for Mascot Explainer Studio v3.8.
+- Verifies FFmpeg, FFprobe, Node.js, npm, and core Python packages (librosa, numpy, Pillow, vieneu).
+- Downloads the 4 lightweight research & scriptwriting skill repos into ./tools/:
+    1. mvanhorn/last30days-skill        (trend & pain-point discovery, last 30 days)
+    2. TubeLabHQ/youtube-research-skills (comment mining & viral breakout analysis)
+    3. blader/humanizer                 (remove AI-sounding prose)
+    4. danielmiessler/fabric            (4 golden distillation patterns only — lightweight!)
+Note: Rhubarb Lip Sync is NO LONGER required in v3.8 (replaced by librosa RMS Vietnamese lip-sync).
 """
-import platform
+import argparse
+import io
 import shutil
-import sys
 import urllib.request
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS_DIR = ROOT / "tools"
-RHUBARB_DIR = TOOLS_DIR / "rhubarb"
+UA = {"User-Agent": "MascotExplainerStudio/3.8"}
+
+SKILL_REPOS = [
+    ("last30days", "mvanhorn/last30days-skill", "main"),
+    ("youtube-research-skills", "TubeLabHQ/youtube-research-skills", "main"),
+    ("humanizer", "blader/humanizer", "main"),
+]
+
+FABRIC_PATTERNS = [
+    "extract_wisdom",
+    "create_micro_summary",
+    "improve_writing",
+    "write_micro_essay",
+]
 
 
-def check_cmd(name: str) -> str | None:
-    return shutil.which(name)
+def download_bytes(url: str) -> bytes:
+    req = urllib.request.Request(url, headers=UA)
+    with urllib.request.urlopen(req, timeout=45) as resp:
+        return resp.read()
 
 
-def install_rhubarb():
-    sys_name = platform.system().lower()
-    if "windows" in sys_name:
-        url = "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Windows.zip"
-        exe_name = "rhubarb.exe"
-    elif "darwin" in sys_name:
-        url = "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-macOS.zip"
-        exe_name = "rhubarb"
-    else:
-        url = "https://github.com/DanielSWolf/rhubarb-lip-sync/releases/download/v1.14.0/Rhubarb-Lip-Sync-1.14.0-Linux.zip"
-        exe_name = "rhubarb"
-
-    exe_path = RHUBARB_DIR / exe_name
-    if exe_path.exists():
-        print(f"[OK] Rhubarb already installed: {exe_path}")
+def install_zip_repo(folder_name: str, repo_slug: str, branch: str = "main") -> None:
+    target = TOOLS_DIR / folder_name
+    if target.exists() and any(target.iterdir()):
+        print(f"  [OK] {folder_name} already installed -> {target}")
         return
-
-    TOOLS_DIR.mkdir(parents=True, exist_ok=True)
-    zip_path = TOOLS_DIR / "rhubarb.zip"
-    print(f"[INFO] Downloading Rhubarb Lip Sync v1.14.0 from {url} ...")
-    urllib.request.urlretrieve(url, zip_path)
-
-    extract_tmp = TOOLS_DIR / "_rhubarb_tmp"
-    if extract_tmp.exists():
-        shutil.rmtree(extract_tmp)
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        zf.extractall(extract_tmp)
-
-    inner = next(p for p in extract_tmp.iterdir() if p.is_dir())
-    if RHUBARB_DIR.exists():
-        shutil.rmtree(RHUBARB_DIR)
-    shutil.move(str(inner), str(RHUBARB_DIR))
-    zip_path.unlink(missing_ok=True)
-    shutil.rmtree(extract_tmp, ignore_errors=True)
-    print(f"[OK] Installed Rhubarb Lip Sync v1.14.0 -> {exe_path}")
+    url = f"https://github.com/{repo_slug}/archive/refs/heads/{branch}.zip"
+    print(f"  [DL] {repo_slug} ...")
+    try:
+        raw = download_bytes(url)
+    except Exception as e:
+        print(f"  [WARN] Could not download {repo_slug} ({e}). Install manually: git clone https://github.com/{repo_slug}.git {target}")
+        return
+    tmp = TOOLS_DIR / f"_{folder_name}_tmp"
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+        zf.extractall(tmp)
+    inner = next((p for p in tmp.iterdir() if p.is_dir()), tmp)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(str(inner), str(target))
+    shutil.rmtree(tmp, ignore_errors=True)
+    print(f"  [OK] Installed {folder_name} -> {target}")
 
 
-def main():
-    print("=== Mascot Explainer Studio — Environment Check ===")
+def install_fabric_patterns() -> None:
+    target = TOOLS_DIR / "fabric-patterns"
+    target.mkdir(parents=True, exist_ok=True)
+    for pat in FABRIC_PATTERNS:
+        out = target / f"{pat}.md"
+        if out.exists():
+            continue
+        url = f"https://raw.githubusercontent.com/danielmiessler/fabric/main/data/patterns/{pat}/system.md"
+        try:
+            out.write_bytes(download_bytes(url))
+        except Exception as e:
+            print(f"  [WARN] Could not fetch fabric pattern '{pat}': {e}")
+    print(f"  [OK] Fabric 4 golden patterns ready -> {target}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Setup Mascot Explainer Studio v3.8 tools")
+    parser.add_argument("--skip-skills", action="store_true", help="Only check system commands, skip downloading skill repos")
+    args = parser.parse_args()
+
+    print("=== Mascot Explainer Studio v3.8 — Environment Check ===")
     for cmd in ("ffmpeg", "ffprobe", "node", "npm"):
-        found = check_cmd(cmd)
-        print(f"  {cmd:8s}: {'OK -> ' + found if found else 'MISSING (please install and add to PATH)'}")
-    install_rhubarb()
-    print("Setup complete!")
+        found = shutil.which(cmd)
+        print(f"  {cmd:8s}: {'OK -> ' + found if found else 'MISSING (install and add to PATH)'}")
+
+    for mod in ("librosa", "numpy", "PIL", "vieneu"):
+        try:
+            __import__(mod)
+            print(f"  py:{mod:6s}: OK")
+        except ImportError:
+            print(f"  py:{mod:6s}: MISSING (pip install {mod if mod != 'PIL' else 'pillow'})")
+
+    if not args.skip_skills:
+        print("\n=== Installing 4 Research & Scriptwriting Skill Packs ===")
+        TOOLS_DIR.mkdir(parents=True, exist_ok=True)
+        for folder, slug, branch in SKILL_REPOS:
+            install_zip_repo(folder, slug, branch)
+        install_fabric_patterns()
+
+    print("\nSetup complete! (Note: Rhubarb is no longer needed — v3.8 uses librosa RMS lip-sync.)")
 
 
 if __name__ == "__main__":
