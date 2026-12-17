@@ -5,3 +5,4 @@ librosa>=0.10.2
 faster-whisper>=1.1.0
 scenedetect>=0.6.4
 vieneu>=0.1.0
+scipy>=1.11

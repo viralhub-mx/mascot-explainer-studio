@@ -1,0 +1,309 @@
+#!/usr/bin/env python3
+"""
+vi_text.py — Vietnamese text helpers shared by the voice pipeline and QA gates.
+
+- normalize_words(): lowercase, strip punctuation, apply brand aliases ("sô pi" -> "shopee").
+- number_variants(): every common way a Vietnamese speaker reads a digit token
+  ("21%" -> "hai mươi mốt phần trăm" / "hai mốt phần trăm", "1.200" -> "một nghìn hai trăm" / "một nghìn hai").
+- wer_vs_script(): word error rate of an ASR transcript against the script, trying all number
+  readings and keeping the best, so "4.200" is not counted as an error for "bốn nghìn hai".
+- apply_pronunciation(): rewrite hard words before TTS (config/pronunciation_vi.json).
+"""
+import itertools
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PRON_PATH = ROOT / "config" / "pronunciation_vi.json"
+
+DIGITS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
+
+
+def nfc(s: str) -> str:
+    return unicodedata.normalize("NFC", s)
+
+
+def load_pron(path: Path = PRON_PATH) -> dict:
+    if not path.exists():
+        return {"tts_rewrite": {}, "asr_alias": {}}
+    d = json.loads(path.read_text(encoding="utf-8"))
+    d.setdefault("tts_rewrite", {})
+    d.setdefault("asr_alias", {})
+    return d
+
+
+def apply_pronunciation(text: str, pron: dict | None = None) -> str:
+    """Whole-word, case-insensitive rewrite of words VieNeu tends to misread (TTS input only)."""
+    pron = pron or load_pron()
+    out = nfc(text)
+    for src, dst in sorted(pron.get("tts_rewrite", {}).items(), key=lambda kv: -len(kv[0])):
+        if src.startswith("_"):
+            continue
+        out = re.sub(rf"(?<!\w){re.escape(nfc(src))}(?!\w)", nfc(dst), out, flags=re.IGNORECASE)
+    return out
+
+
+def _read_0_99(n: int, colloquial: bool) -> list[list[str]]:
+    if n < 10:
+        return [[DIGITS[n]]]
+    t, u = divmod(n, 10)
+    if t == 1:
+        head = ["mười"]
+        tail = {0: [], 1: ["một"], 5: ["lăm"]}.get(u, [DIGITS[u]])
+        return [head + tail]
+    head = [DIGITS[t], "mươi"]
+    if u == 0:
+        return [head]
+    tail = {1: ["mốt"], 4: ["tư"], 5: ["lăm"]}.get(u, [DIGITS[u]])
+    out = [head + tail]
+    if u == 4:
+        out.append(head + ["bốn"])
+    if colloquial:
+        out.append([DIGITS[t]] + tail)  # "hai mốt", "ba lăm"
+    return out
+
+
+def _read_0_999(n: int, colloquial: bool) -> list[list[str]]:
+    if n < 100:
+        return _read_0_99(n, colloquial)
+    h, r = divmod(n, 100)
+    base = [DIGITS[h], "trăm"]
+    if r == 0:
+        return [base]
+    if r < 10:
+        return [base + ["linh", DIGITS[r]], base + ["lẻ", DIGITS[r]]]
+    return [base + v for v in _read_0_99(r, colloquial)]
+
+
+def read_integer(n: int) -> list[list[str]]:
+    """All readings of an integer (up to billions)."""
+    if n == 0:
+        return [["không"]]
+    groups = []
+    for unit in ["", "nghìn", "triệu", "tỷ"]:
+        n, g = divmod(n, 1000)
+        groups.append((g, unit))
+        if n == 0:
+            break
+    groups.reverse()
+    readings = [[]]
+    first = True
+    for i, (g, unit) in enumerate(groups):
+        if g == 0:
+            continue
+        parts = _read_0_999(g, colloquial=True) if first else _read_0_999(g, colloquial=True) + (
+            [["không", "trăm"] + v for v in _read_0_99(g, True)] if g < 100 else [])
+        new = []
+        for r in readings:
+            for p in parts:
+                new.append(r + p + ([unit] if unit else []))
+        readings = new
+        first = False
+    # colloquial shortening: "một nghìn hai trăm" -> "một nghìn hai", "sáu nghìn sáu trăm" -> "sáu nghìn sáu"
+    extra = []
+    for r in readings:
+        if len(r) >= 4 and r[-1] == "trăm" and r[-3] in ("nghìn", "triệu"):
+            extra.append(r[:-1])
+    readings += extra
+    # "nghìn" <-> "ngàn"
+    readings += [[("ngàn" if w == "nghìn" else w) for w in r] for r in readings if "nghìn" in r]
+    uniq = []
+    for r in readings:
+        if r not in uniq:
+            uniq.append(r)
+    return uniq
+
+
+def number_variants(tok: str) -> list[list[str]] | None:
+    """Readings for a digit token such as '21%', '3.000', '7,5%', '20.000đ'. None if not numeric."""
+    t = tok.strip()
+    m = re.fullmatch(r"(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:,(\d+))?\s*(%|đ|đồng|k)?", t, flags=re.IGNORECASE)
+    if not m:
+        return None
+    ip = int(re.sub(r"[.\s]", "", m.group(1)))
+    frac, suf = m.group(2), (m.group(3) or "").lower()
+    out = read_integer(ip)
+    if frac:
+        fr = [DIGITS[int(c)] for c in frac]
+        dec = [r + ["phẩy"] + fr for r in out]
+        if frac == "5":
+            dec += [r + ["rưỡi"] for r in out]
+        out = dec
+    if suf == "%":
+        out = [r + ["phần", "trăm"] for r in out] + ([r + ["rưỡi"] for r in read_integer(ip)] if frac == "5" else [])
+    elif suf in ("đ", "đồng"):
+        out = [r + ["đồng"] for r in out] + out
+    elif suf == "k":
+        out = [r + ["nghìn"] for r in out] + [r + ["ca"] for r in out]
+    return out
+
+
+def tokenize(text: str) -> list[str]:
+    """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole."""
+    t = nfc(text).lower()
+    t = re.sub(r"[“”\"'«»…!?;:()\[\]{}]", " ", t)
+    toks = re.findall(r"\d[\d.,]*\s?%?|\w+", t, flags=re.UNICODE)
+    return [x.strip().rstrip(".,") if not x.strip().endswith("%") else x.strip() for x in toks if x.strip(" .,")]
+
+
+def apply_alias(words: list[str], pron: dict) -> list[str]:
+    s = " " + " ".join(words) + " "
+    for src, dst in sorted(pron.get("asr_alias", {}).items(), key=lambda kv: -len(kv[0])):
+        if src.startswith("_"):
+            continue
+        s = s.replace(" " + nfc(src).lower() + " ", " " + nfc(dst).lower() + " ")
+    return s.split()
+
+
+def edit_distance(a: list[str], b: list[str]) -> int:
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
+        prev = cur
+    return prev[-1]
+
+
+def expand_numbers(words: list[str], max_combos: int = 256) -> list[list[str]]:
+    slots = []
+    for w in words:
+        v = number_variants(w)
+        slots.append(v if v else [[w]])
+    combos = 1
+    for s in slots:
+        combos *= len(s)
+    if combos > max_combos:  # keep the first reading of each number
+        return [[x for s in slots for x in s[0]]]
+    return [[x for part in pick for x in part] for pick in itertools.product(*slots)]
+
+
+def wer_vs_script(script: str, hyp: str, pron: dict | None = None) -> tuple[float, list[str], list[str]]:
+    """Returns (WER, script_words, best_hypothesis_words)."""
+    pron = pron or load_pron()
+    ref = apply_alias([w for x in expand_numbers(tokenize(script))[0:1] for w in x], pron)
+    best = None
+    for hyp_words in expand_numbers(tokenize(hyp)):
+        h = apply_alias(hyp_words, pron)
+        d = edit_distance(ref, h)
+        if best is None or d < best[0]:
+            best = (d, h)
+    d, h = best
+    return (d / max(1, len(ref))), ref, h
+
+
+def norm_display(text: str, pron: dict | None = None) -> list[tuple[str, list[str]]]:
+    """Split a caption into display tokens (as shown on screen) + their normalized spoken words.
+    Digits use their first reading; single-word ASR aliases are applied 1:1 so indices stay stable."""
+    pron = pron or load_pron()
+    single = {nfc(k).lower(): nfc(v).lower() for k, v in pron.get("asr_alias", {}).items()
+              if not k.startswith("_") and " " not in k.strip() and " " not in v.strip()}
+    out = []
+    for tok in nfc(text).split():
+        nw: list[str] = []
+        for t in tokenize(tok):
+            v = number_variants(t)
+            nw += v[0] if v else [t]
+        out.append((tok, [single.get(w, w) for w in nw]))
+    return out
+
+
+def anchor_words(anchor: str, pron: dict | None = None) -> list[str]:
+    return [w for _, ws in norm_display(anchor, pron) for w in ws]
+
+
+def timed_hyp(words: list[tuple[str, float, float]], ref_words: list[str], pron: dict | None = None) -> list[tuple[str, float, float]]:
+    """Expand ASR words (numbers -> spoken words, aliases merged) keeping times."""
+    pron = pron or load_pron()
+    ref_str = " " + " ".join(ref_words) + " "
+    flat: list[tuple[str, float, float]] = []
+    for w, s, e in words:
+        toks = tokenize(w)
+        parts: list[str] = []
+        for t in toks:
+            vs = number_variants(t)
+            if vs:
+                hit = [v for v in vs if (" " + " ".join(v) + " ") in ref_str]
+                parts += max(hit, key=len) if hit else vs[0]
+            else:
+                parts.append(t)
+        if not parts:
+            continue
+        step = (e - s) / len(parts)
+        flat += [(p, s + i * step, s + (i + 1) * step) for i, p in enumerate(parts)]
+    aliases = sorted(((nfc(k).lower().split(), nfc(v).lower().split()) for k, v in pron.get("asr_alias", {}).items()
+                      if not k.startswith("_")), key=lambda kv: -len(kv[0]))
+    out: list[tuple[str, float, float]] = []
+    i = 0
+    while i < len(flat):
+        for src, dst in aliases:
+            n = len(src)
+            if [x[0] for x in flat[i:i + n]] == src:
+                s, e = flat[i][1], flat[i + n - 1][2]
+                step = (e - s) / len(dst)
+                out += [(d, s + j * step, s + (j + 1) * step) for j, d in enumerate(dst)]
+                i += n
+                break
+        else:
+            out.append(flat[i]); i += 1
+    return out
+
+
+def align_caption(text: str, asr_words: list[tuple[str, float, float]], total: float, pron: dict | None = None) -> tuple[list[dict], float]:
+    """Give every display word of the script a start/end from the ASR words of the chosen take.
+    Unmatched words are interpolated between matched neighbours. Returns (words, matched_fraction)."""
+    import difflib
+    pron = pron or load_pron()
+    disp = norm_display(text, pron)
+    ref = [w for _, ws in disp for w in ws]
+    hyp = timed_hyp(asr_words, ref, pron)
+    times: list[tuple[float, float] | None] = [None] * len(ref)
+    sm = difflib.SequenceMatcher(None, ref, [h[0] for h in hyp], autojunk=False)
+    for a, b, n in sm.get_matching_blocks():
+        for k in range(n):
+            times[a + k] = (hyp[b + k][1], hyp[b + k][2])
+    matched = sum(t is not None for t in times)
+    i = 0
+    while i < len(ref):
+        if times[i] is not None:
+            i += 1; continue
+        j = i
+        while j < len(ref) and times[j] is None:
+            j += 1
+        lo = times[i - 1][1] if i > 0 else (hyp[0][1] if hyp else 0.0)
+        hi = times[j][0] if j < len(ref) else max(lo, (hyp[-1][2] if hyp else total))
+        hi = max(hi, lo)
+        step = (hi - lo) / (j - i)
+        for k in range(i, j):
+            times[k] = (lo + (k - i) * step, lo + (k - i + 1) * step)
+        i = j
+    out, k = [], 0
+    for tok, ws in disp:
+        if ws:
+            s, e = times[k][0], times[k + len(ws) - 1][1]
+            k += len(ws)
+        else:
+            s = e = out[-1]["end"] if out else 0.0
+        out.append({"w": tok, "n": ws, "start": round(s, 3), "end": round(e, 3)})
+    return out, (matched / max(1, len(ref)))
+
+
+def cer_vs_script(script: str, hyp: str, pron: dict | None = None) -> float:
+    """Character error rate between the normalized script and the best-matching hypothesis (tie-break for takes)."""
+    _, ref, h = wer_vs_script(script, hyp, pron)
+    a, b = " ".join(ref), " ".join(h)
+    return edit_distance(list(a), list(b)) / max(1, len(a))
+
+
+def count_words(text: str) -> int:
+    return len(re.findall(r"\b\w+\b", text, flags=re.UNICODE))
+
+
+if __name__ == "__main__":
+    for t in ["21%", "1.200", "3.000", "7,5%", "60.000", "15.800", "200.000"]:
+        print(t, [" ".join(v) for v in number_variants(t)][:6])
+    print(wer_vs_script("Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
+                        "Món 20.000, 6% là 1.200, cộng 3.000 thành 4.200"))
+    print(wer_vs_script("Tức là hai mươi mốt phần trăm giá bán bay mất", "tức là 20% ra bán bay mất"))

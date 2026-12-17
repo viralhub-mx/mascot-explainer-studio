@@ -1,0 +1,26 @@
+{
+  "_doc": "tts_rewrite: viết lại chữ TRƯỚC khi đưa VieNeu (phụ đề, mốc chữ và chấm WER vẫn dùng chữ gốc). asr_alias: các cách faster-whisper có thể chép ra -> quy về 1 dạng chung khi chấm WER (áp cho cả kịch bản lẫn bản chép). Mỗi mục mới PHẢI thử bằng: cd scripts && ../.venv/bin/python pron_test.py \"câu gốc\" \"câu viết lại\" --takes 3, rồi ghi kết quả vào _tests. Chỉ giữ cách viết lại nào hạ WER trên cả 3 bản.",
+  "tts_rewrite": {
+    "Thủ phạm là": "Thủ phạm, là"
+  },
+  "asr_alias": {
+    "sốp pi": "shopee", "sóp pi": "shopee", "shop pi": "shopee", "sopi": "shopee", "sốp-pi": "shopee", "shoppe": "shopee", "shopi": "shopee",
+    "tích tóc": "tiktok", "tik tok": "tiktok", "tíc tóc": "tiktok", "tick tock": "tiktok",
+    "com bô": "combo", "côm bô": "combo", "com bo": "combo", "cômbô": "combo",
+    "sốp": "shop", "sóp": "shop", "shốp": "shop",
+    "khoảng": "khoản",
+    "ngàn": "nghìn"
+  },
+  "_tests": {
+    "_how": "VieNeu 3.8.7 giọng Hải Đăng, 3 bản/câu, faster-whisper medium int8, WER theo vi_text.wer_vs_script. Ngày 2026-12-17.",
+    "Shopee và TikTok Shop (gốc)": "WER 3 bản [0.0, 0.25, 0.0] -> GIỮ chữ gốc",
+    "Sốp pi và Tích tóc Sốp (viết lại)": "WER [0.167, 0.167, 0.167], nghe thành 'Soapy', 'TikTok Soap' -> BỎ, viết lại làm tệ hơn",
+    "combo (gốc) vs com bô": "cùng best 0.077 / mean 0.128 -> giữ chữ gốc",
+    "ngành hàng": "bộ phiên âm VieNeu đúng (ŋˈe-2ɲ); 3/3 bản nghe đúng 'ngành hàng'; lỗi 'nành' trước đây là ngẫu nhiên -> dựa vào chọn bản tốt nhất trong 3",
+    "gộp": "bộ phiên âm đúng (ɣˈo6p); lỗi 'gục' ngẫu nhiên -> dựa vào chọn bản",
+    "Thủ phạm là khoản... (gốc)": "đa số bản nghe 'Thu phạm' (thanh hỏi đọc nhẹ), WER [0.231, 0.077, 0.077] / lần khác [0.154 x3]",
+    "Thũ phạm (đổi thanh ngã)": "WER [0.154 x3], vẫn 'Thu phạm' -> BỎ",
+    "Thủ phạm chính là": "nghe 'Thu vạng', WER 0.308 -> BỎ",
+    "Thủ phạm, là (thêm ngắt)": "WER [0.077, 0.077, 0.077], cả 3 bản nghe ĐÚNG 'Thủ phạm'; 0.077 còn lại là 'khoảng' (whisper, gần đồng âm) -> GIỮ + asr_alias khoảng->khoản"
+  }
+}

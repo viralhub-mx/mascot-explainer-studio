@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
-Checks word count (145-185w ~ 45-55s), hook punchiness (<= 18w, no greetings),
-sentence length (<= 22w), retention re-hook density, and Vietnamese AI cliches.
+Checks estimated VIDEO length (45-55 s) from the MEASURED reading speed of the voice in
+config/voice_profile.json (VieNeu "Hải Đăng" ~4.5 words/s + ~0.45 s pause per sentence + end hold),
+hook punchiness (<= 18w, no greetings), sentence length (<= 22w), re-hook density, Vietnamese AI cliches.
+This is only an estimate: build_episode.py / compose_scene.py measure the real length after TTS and stop
+outside 45-55 s.
 """
 import argparse
 import json
 import re
 from pathlib import Path
+
+PROFILE_PATH = Path(__file__).resolve().parent.parent / "config" / "voice_profile.json"
+PROFILE = json.loads(PROFILE_PATH.read_text(encoding="utf-8")) if PROFILE_PATH.exists() else {}
 
 AI_CLICHES_VI = [
     "trong thời đại", "trong bối cảnh", "không chỉ", "mà còn",
@@ -34,12 +40,19 @@ def clean_spoken_text(raw: str) -> str:
     return "\n".join(lines)
 
 
-def lint_script(text: str, target_min: int = 145, target_max: int = 185, wps: float = 3.3) -> dict:
+def lint_script(text: str, wps: float | None = None) -> dict:
+    wps = wps or float(PROFILE.get("words_per_sec", 4.5))
+    pause = float(PROFILE.get("pause_per_sentence_sec", 0.45))
+    tail = float(PROFILE.get("tail_hold_sec", 2.5)) + float(PROFILE.get("lead_sec", 0.18))
+    lo_sec, hi_sec = float(PROFILE.get("target_min_sec", 45)), float(PROFILE.get("target_max_sec", 55))
     cleaned = clean_spoken_text(text)
     words = re.findall(r"\b\w+\b", cleaned, flags=re.UNICODE)
     total_words = len(words)
-    est_sec = round(total_words / wps, 1) if total_words else 0.0
     sentences = [p.strip() for p in re.split(r"(?<=[.!?…])\s+|\n+", cleaned) if len(p.strip()) > 1]
+    est_sec = round(total_words / wps + len(sentences) * pause + tail, 1) if total_words else 0.0
+    # word range that fits 45-55 s with this many sentences (for the message only)
+    target_min = int((lo_sec - len(sentences) * pause - tail) * wps)
+    target_max = int((hi_sec - len(sentences) * pause - tail) * wps)
     sent_lens = [len(re.findall(r"\b\w+\b", s, flags=re.UNICODE)) for s in sentences]
     long_sents = [{"index": i + 1, "words": w, "text": sentences[i]} for i, w in enumerate(sent_lens) if w > 22]
 
@@ -52,12 +65,12 @@ def lint_script(text: str, target_min: int = 145, target_max: int = 185, wps: fl
 
     score = 100
     issues = []
-    if total_words < target_min:
+    if est_sec < lo_sec:
         score -= 12
-        issues.append(f"Qua ngan ({total_words} tu < {target_min} tu, ~{est_sec}s).")
-    elif total_words > target_max:
+        issues.append(f"Qua ngan (~{est_sec}s < {lo_sec:.0f}s; {total_words} tu, can ~{target_min}-{target_max} tu o {wps} tu/s).")
+    elif est_sec > hi_sec:
         score -= 12
-        issues.append(f"Qua dai ({total_words} tu > {target_max} tu, ~{est_sec}s).")
+        issues.append(f"Qua dai (~{est_sec}s > {hi_sec:.0f}s; {total_words} tu, can ~{target_min}-{target_max} tu o {wps} tu/s).")
     if hook_banned_hits:
         score -= 20
         issues.append(f"Mo dau rao don: {hook_banned_hits}")
@@ -80,6 +93,8 @@ def lint_script(text: str, target_min: int = 145, target_max: int = 185, wps: fl
         "verdict": "PASS" if score >= 85 and not hook_banned_hits else "NEEDS_FIX",
         "total_words": total_words,
         "estimated_duration_sec": est_sec,
+        "words_per_sec_used": wps,
+        "word_range_for_45_55s": [target_min, target_max],
         "avg_words_per_sentence": round(sum(sent_lens) / len(sent_lens), 1) if sent_lens else 0.0,
         "hook_words": hook_words,
         "ai_cliche_hits": cliche_hits,

@@ -1,0 +1,17 @@
+{
+  "_doc": "Đo từ giọng VieNeu-TTS 3.8.7 'Hải Đăng', voiceTempo 0.99 (bản dựng ep02 ngày 2026-12-17: 177 từ / 39,15 s tiếng nói = 4,52 từ/s; khoảng lặng trung bình 0,45 s mỗi câu). script_lint.py và build_audio.py đọc file này. Đo lại khi đổi giọng: xem outputs/<id>/_work/voice_report.json -> summary.words_per_sec_speech.",
+  "voice": "Hải Đăng",
+  "words_per_sec": 4.5,
+  "pause_per_sentence_sec": 0.45,
+  "tail_hold_sec": 2.5,
+  "target_min_sec": 45,
+  "target_max_sec": 55,
+  "takes": 3,
+  "extra_takes_if_bad": 3,
+  "take_deviates_wer": 0.0,
+  "phrase_wer_max": 0.20,
+  "mean_wer_max": 0.08,
+  "whisper_model": "medium",
+  "lead_sec": 0.18,
+  "segment_pause_default": 0.45
+}
