@@ -8,16 +8,16 @@ description: Produce broadcast-ready 9:16 Vietnamese mascot explainer videos (Ti
 Use this skill whenever the user asks to create a new short-form vertical explainer video in the **Mascot Explainer (3-Tier Cream Grid + Hand-Drawn Talking Mascot)** format, or to swap in a new mascot.
 
 ## Workflow
-1. Read `AGENTS.md` and `docs/PRODUCTION_RULES.md`.
-2. Ask the user for the **final goal** and **topic** if not yet provided.
-3. **Script Tournament (Khâu 2):** Draft 3 distinct spoken Vietnamese angles (`145–185 words`, ~`45–55s`), lint all 3 with `python scripts/script_lint.py <draft.txt>`, pick the highest-scoring champion (`>= 85/100`, zero AI cliches), and confirm with the user.
-4. **Assets & `episode.json` (Khâu 3):**
-   - Gather/generate 100% literal, 0%-human, 0%-English-text visuals for every scene into `remotion-app/public/episodes/<episode_id>/`.
-   - Map every segment's `pose` strictly to sentence intent (`pointing` for statements, `curious` ONLY for questions, `shocked` for contrasts, `magnifier` for audits, `eureka` for solutions, `sign` for CTA).
-   - Write `episodes/<episode_id>/episode.json` following `episodes/ep01_ecom_4_pillars/episode.json`.
-5. **1-Command Build (Khâu 4):**
-   - Run `python scripts/build_episode.py episodes/<episode_id>/episode.json`.
-6. **Mandatory Visual QA (Khâu 5):**
-   - Inspect BOTH `outputs/<episode_id>/qc_sheet_9grid.jpg` AND `outputs/<episode_id>/qc_closeup_1x1.jpg`.
-   - Verify `ffprobe` shows `yuv420p`, `tv`, and all 3 `bt709` tags (`color_space`, `color_transfer`, `color_primaries`).
-   - Only present the final MP4 + publish pack (title, caption, hashtags, pinned comment) once 0 visual/audio defects remain.
+**The single source of truth is `docs/QUY_TRINH_CHUAN.md`** (Vietnamese). This list only summarizes it; on any conflict that document wins.
+
+1. Read `AGENTS.md` and `docs/QUY_TRINH_CHUAN.md`.
+2. Topic & script (K0–K2) are **provisional** (see `docs/DIEU_PHOI_NHIEU_TAP.md`): `scripts/script_lint.py` estimates length from the
+   measured VieNeu speed in `config/voice_profile.json` (~4.5 words/s, target 45–55 s). The user approves the script before building.
+3. Write `episodes/<episode_id>/episode.json` in **schema 2** (examples: `episodes/ep02_phi_san_don_re/`, `episodes/ep01_ecom_4_pillars/`):
+   one visual beat per sentence; every card/item/VS anchored to a spoken word with `"at"`; image slots declare `aspect`, `meaning`, `forbid`;
+   pose matches sentence intent (`pointing` statements, `curious` ONLY questions, `shocked` contrasts, `magnifier` audits, `eureka` solutions, `sign` CTA).
+4. Draw missing images: `python scripts/gen_image.py episodes/<id>/episode.json --missing` (9router key via env `NR_KEY`, never printed).
+5. Build: `python scripts/build_episode.py episodes/<id>/episode.json [--redraw 2]` — 3 TTS takes/sentence + Whisper pick, compose from word timings,
+   AI check of every image in its slot, render, mix, and automatic gates G1–G8. `-FINAL.mp4` exists **only** if all gates pass.
+6. Do NOT self-grade. Hand FINAL + `outputs/<id>/qc/` to an independent checker using `docs/RUBRIC_CHECKER.md`.
+7. After the checker passes and the user approves: publish pack `outputs/<id>/PUBLISH.md` (title, caption, hashtags, pinned comment).

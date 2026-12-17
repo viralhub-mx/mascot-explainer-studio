@@ -63,13 +63,14 @@ cd ..
 python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json
 ```
 
-Thành phẩm xuất ra tại `outputs/<episode_id>/`:
-- `<episode_id>-FINAL.mp4` — File MP4 chuẩn `1080×1920`, đủ 3 thẻ màu `bt709`, âm thanh `-14.5 LUFS`, nhạc nền đều 20%.
-- `qc_sheet_9grid.jpg` — Lưới 9 khung hình toàn cảnh để duyệt nhanh.
-- `qc_closeup_1x1.jpg` — Ảnh phóng to 1:1 mặt linh vật & bảng chữ để soi lỗi vi mô.
+Thành phẩm xuất ra tại `outputs/<episode_id>/` (quy trình đầy đủ, cổng tự động và ngưỡng: **`docs/QUY_TRINH_CHUAN.md`**):
+- `<episode_id>-FINAL.mp4` — chỉ được tạo khi **qua mọi cổng tự động G1–G8**: `1080×1920`, 3 thẻ màu `bt709`, `-14.5 LUFS`, nhạc nền đều 20%, 45–55 s, vùng thẻ không trống, giọng khớp kịch bản.
+- `qc/qa_report.json` — kết quả từng cổng; `qc/qc_contact_30.jpg` — 30 khung (~1,5 s/khung) cho người chấm độc lập;
+  `qc/qc_image_slots.jpg` — từng ảnh trong ô đúng như khi dựng + kết quả AI kiểm; `qc/qc_sheet_9grid.jpg`, `qc/qc_closeup_1x1.jpg`.
+- Chấm độc lập theo `docs/RUBRIC_CHECKER.md` (người làm không tự chấm).
 
 ---
 
 ## 4. Dành cho AI Agent khác tiếp nhận
 Nếu bạn gửi repo này cho một AI khác, chỉ cần nhắn 1 câu:
-> *"Hãy đọc `AGENTS.md`, `SKILL.md` và `docs/PRODUCTION_RULES.md`, sau đó sản xuất 1 video mới về chủ đề `[CHỦ ĐỀ CỦA BẠN]` theo đúng chuẩn của repo này."*
+> *"Hãy đọc `AGENTS.md` và `docs/QUY_TRINH_CHUAN.md`, sau đó sản xuất 1 video mới về chủ đề `[CHỦ ĐỀ CỦA BẠN]` theo đúng chuẩn của repo này."*
