@@ -1,4 +1,4 @@
-# Điều phối nhiều tập song song — kênh Học viện Ecom
+# Điều phối nhiều tập song song — kênh Kiến thức Ecom
 
 Sếp duyệt 17/12/2026. Phần này là lớp điều phối, nằm TRÊN các bước kỹ thuật trong một tập ([`docs/QUY_TRINH_CHUAN.md`](QUY_TRINH_CHUAN.md)).
 

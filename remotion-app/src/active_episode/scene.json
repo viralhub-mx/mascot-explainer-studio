@@ -1,0 +1,1974 @@
+{
+ "schema": 2,
+ "id": "ep02_phi_san_don_re",
+ "fps": 30,
+ "durationSec": 45.62,
+ "frames": 1369,
+ "lastSpeechEnd": 43.12,
+ "channelName": "KIẾN THỨC ECOM",
+ "channelTagline": "kiến thức bán hàng thực chiến",
+ "signTextLines": [
+  "Đến lượt",
+  "bạn!"
+ ],
+ "beats": [
+  {
+   "id": "b00_s01_vs_cheap_0",
+   "segment": "s01_vs_cheap",
+   "start": 0.0,
+   "caption": {
+    "text": "Bán món hai mươi nghìn, sàn trừ của bạn hơn bốn nghìn mỗi đơn.",
+    "hl": [
+     "hai mươi nghìn",
+     "hơn bốn nghìn"
+    ],
+    "pose": "pointing",
+    "start": 0.18,
+    "end": 3.08,
+    "words": [
+     {
+      "w": "Bán",
+      "start": 0.18,
+      "end": 0.5
+     },
+     {
+      "w": "món",
+      "start": 0.5,
+      "end": 0.64
+     },
+     {
+      "w": "hai",
+      "start": 0.64,
+      "end": 0.76
+     },
+     {
+      "w": "mươi",
+      "start": 0.76,
+      "end": 0.88
+     },
+     {
+      "w": "nghìn,",
+      "start": 0.88,
+      "end": 1.23
+     },
+     {
+      "w": "sàn",
+      "start": 1.23,
+      "end": 1.58
+     },
+     {
+      "w": "trừ",
+      "start": 1.58,
+      "end": 1.78
+     },
+     {
+      "w": "của",
+      "start": 1.78,
+      "end": 1.88
+     },
+     {
+      "w": "bạn",
+      "start": 1.88,
+      "end": 2.02
+     },
+     {
+      "w": "hơn",
+      "start": 2.02,
+      "end": 2.22
+     },
+     {
+      "w": "bốn",
+      "start": 2.22,
+      "end": 2.48
+     },
+     {
+      "w": "nghìn",
+      "start": 2.48,
+      "end": 2.6
+     },
+     {
+      "w": "mỗi",
+      "start": 2.6,
+      "end": 2.74
+     },
+     {
+      "w": "đơn.",
+      "start": 2.74,
+      "end": 2.88
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s01_stat",
+     "type": "stat",
+     "title": "MÓN 20 NGHÌN",
+     "value": "4.200đ",
+     "label": "SÀN TRỪ MỖI ĐƠN",
+     "pills": [
+      "6% + 3.000Đ",
+      "ĐƠN LẺ"
+     ],
+     "image": {
+      "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+      "aspect": "16:10",
+      "meaning": "một món hàng rẻ (khoảng 20 nghìn đồng) bày bán, ví dụ móc khoá/phụ kiện nhỏ",
+      "forbid": [
+       "người",
+       "bàn tay",
+       "chữ tiếng Anh",
+       "logo thương hiệu"
+      ],
+      "w": 1344,
+      "h": 896,
+      "fitResolved": "cover",
+      "bg": "#eadac6"
+     },
+     "badge": "MẤT 21% GIÁ BÁN",
+     "t": 0.0,
+     "grow": 1
+    }
+   ],
+   "end": 3.31
+  },
+  {
+   "id": "b01_s02_vs_pricey_0",
+   "segment": "s02_vs_pricey",
+   "start": 3.31,
+   "caption": {
+    "text": "Còn món hai trăm nghìn, sàn chỉ lấy chưa tới tám phần trăm.",
+    "hl": [
+     "hai trăm nghìn",
+     "chưa tới tám phần trăm"
+    ],
+    "pose": "shocked",
+    "start": 3.43,
+    "end": 6.41,
+    "words": [
+     {
+      "w": "Còn",
+      "start": 3.43,
+      "end": 3.69
+     },
+     {
+      "w": "món",
+      "start": 3.69,
+      "end": 3.89
+     },
+     {
+      "w": "hai",
+      "start": 3.89,
+      "end": 4.03
+     },
+     {
+      "w": "trăm",
+      "start": 4.03,
+      "end": 4.17
+     },
+     {
+      "w": "nghìn,",
+      "start": 4.17,
+      "end": 4.65
+     },
+     {
+      "w": "sàn",
+      "start": 4.65,
+      "end": 5.03
+     },
+     {
+      "w": "chỉ",
+      "start": 5.03,
+      "end": 5.21
+     },
+     {
+      "w": "lấy",
+      "start": 5.21,
+      "end": 5.35
+     },
+     {
+      "w": "chưa",
+      "start": 5.35,
+      "end": 5.53
+     },
+     {
+      "w": "tới",
+      "start": 5.53,
+      "end": 5.73
+     },
+     {
+      "w": "tám",
+      "start": 5.73,
+      "end": 5.91
+     },
+     {
+      "w": "phần",
+      "start": 5.91,
+      "end": 5.91
+     },
+     {
+      "w": "trăm.",
+      "start": 5.91,
+      "end": 5.91
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s02_split",
+     "type": "split",
+     "vs": true,
+     "left": {
+      "title": "Món 20 nghìn",
+      "value": "21%",
+      "image": {
+       "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+       "aspect": "6:7",
+       "meaning": "món hàng rẻ khoảng 20 nghìn đồng",
+       "forbid": [
+        "người",
+        "bàn tay",
+        "chữ tiếng Anh"
+       ],
+       "w": 1344,
+       "h": 896,
+       "fitResolved": "contain",
+       "bg": "#eadac6"
+      },
+      "pill": "PHÍ 4.200Đ",
+      "tone": "dark",
+      "t": 3.31
+     },
+     "right": {
+      "title": "Món 200 nghìn",
+      "value": "7,5%",
+      "at": "hai trăm nghìn",
+      "image": {
+       "src": "episodes/ep02_phi_san_don_re/s02_mon_dat.jpg",
+       "aspect": "6:7",
+       "meaning": "món hàng đắt hơn (khoảng 200 nghìn đồng), ví dụ tai nghe/đồ gia dụng nhỏ",
+       "forbid": [
+        "người",
+        "bàn tay",
+        "chữ tiếng Anh"
+       ],
+       "w": 1344,
+       "h": 896,
+       "fitResolved": "contain",
+       "bg": "#decebe"
+      },
+      "pill": "PHÍ 15.000Đ",
+      "tone": "light",
+      "t": 3.8400000000000003
+     },
+     "t": 3.31,
+     "vsT": 3.99,
+     "grow": 1
+    }
+   ],
+   "end": 6.74
+  },
+  {
+   "id": "b02_s03_twist_0",
+   "segment": "s03_twist",
+   "start": 6.74,
+   "caption": {
+    "text": "Nhưng sao cùng một biểu phí, món rẻ lại bị cắn sâu gần gấp ba?",
+    "hl": [
+     "gần gấp ba"
+    ],
+    "pose": "curious",
+    "start": 6.86,
+    "end": 10.0,
+    "words": [
+     {
+      "w": "Nhưng",
+      "start": 6.86,
+      "end": 7.2
+     },
+     {
+      "w": "sao",
+      "start": 7.2,
+      "end": 7.32
+     },
+     {
+      "w": "cùng",
+      "start": 7.32,
+      "end": 7.44
+     },
+     {
+      "w": "một",
+      "start": 7.44,
+      "end": 7.62
+     },
+     {
+      "w": "biểu",
+      "start": 7.62,
+      "end": 7.8
+     },
+     {
+      "w": "phí,",
+      "start": 7.8,
+      "end": 8.06
+     },
+     {
+      "w": "món",
+      "start": 8.22,
+      "end": 8.28
+     },
+     {
+      "w": "rẻ",
+      "start": 8.28,
+      "end": 8.54
+     },
+     {
+      "w": "lại",
+      "start": 8.54,
+      "end": 8.68
+     },
+     {
+      "w": "bị",
+      "start": 8.68,
+      "end": 8.9
+     },
+     {
+      "w": "cắn",
+      "start": 8.9,
+      "end": 9.06
+     },
+     {
+      "w": "sâu",
+      "start": 9.06,
+      "end": 9.28
+     },
+     {
+      "w": "gần",
+      "start": 9.28,
+      "end": 9.44
+     },
+     {
+      "w": "gấp",
+      "start": 9.44,
+      "end": 9.58
+     },
+     {
+      "w": "ba?",
+      "start": 9.58,
+      "end": 9.78
+     }
+    ]
+   },
+   "cards": [
+    {
+     "type": "question",
+     "eyebrow": "CÂU HỎI CHO NGƯỜI BÁN ĐỒ RẺ",
+     "text": "Cùng biểu phí, vì sao món rẻ bị cắn sâu hơn?",
+     "key": "s03_twist_0_0",
+     "t": 6.74,
+     "grow": 0
+    },
+    {
+     "type": "boxes",
+     "items": [
+      {
+       "label": "MÓN 20 NGHÌN",
+       "title": "Mất 21% giá bán",
+       "tone": "accent",
+       "t": 6.86
+      },
+      {
+       "label": "MÓN 200 NGHÌN",
+       "title": "Mất 7,5% giá bán",
+       "tone": "green",
+       "at": "món rẻ",
+       "t": 8.17
+      }
+     ],
+     "key": "s03_twist_0_1",
+     "t": 6.86,
+     "grow": 0
+    },
+    {
+     "type": "bigstat",
+     "label": "MÓN RẺ BỊ CẮN SÂU GẦN",
+     "value": "x3",
+     "at": "gần gấp ba",
+     "key": "s03_twist_0_2",
+     "t": 9.229999999999999,
+     "grow": 0
+    }
+   ],
+   "end": 10.13
+  },
+  {
+   "id": "b03_s03_twist_1",
+   "segment": "s03_twist",
+   "start": 10.13,
+   "caption": {
+    "text": "Thủ phạm là khoản ba nghìn đồng thu cố định trên mỗi đơn.",
+    "hl": [
+     "ba nghìn đồng",
+     "cố định"
+    ],
+    "pose": "eureka",
+    "start": 10.25,
+    "end": 13.15,
+    "words": [
+     {
+      "w": "Thủ",
+      "start": 10.25,
+      "end": 10.53
+     },
+     {
+      "w": "phạm",
+      "start": 10.53,
+      "end": 11.09
+     },
+     {
+      "w": "là",
+      "start": 11.09,
+      "end": 11.23
+     },
+     {
+      "w": "khoản",
+      "start": 11.23,
+      "end": 11.47
+     },
+     {
+      "w": "ba",
+      "start": 11.47,
+      "end": 11.59
+     },
+     {
+      "w": "nghìn",
+      "start": 11.59,
+      "end": 11.71
+     },
+     {
+      "w": "đồng",
+      "start": 11.71,
+      "end": 11.93
+     },
+     {
+      "w": "thu",
+      "start": 11.93,
+      "end": 12.07
+     },
+     {
+      "w": "cố",
+      "start": 12.07,
+      "end": 12.23
+     },
+     {
+      "w": "định",
+      "start": 12.23,
+      "end": 12.45
+     },
+     {
+      "w": "trên",
+      "start": 12.45,
+      "end": 12.65
+     },
+     {
+      "w": "mỗi",
+      "start": 12.65,
+      "end": 12.77
+     },
+     {
+      "w": "đơn.",
+      "start": 12.77,
+      "end": 12.95
+     }
+    ]
+   },
+   "cards": [
+    {
+     "type": "bigstat",
+     "label": "THỦ PHẠM: PHÍ CỐ ĐỊNH",
+     "value": "3.000đ",
+     "sub": "thu trên MỖI ĐƠN thành công",
+     "key": "s03_twist_1_0",
+     "t": 10.13,
+     "grow": 0
+    },
+    {
+     "type": "question",
+     "eyebrow": "ĐƠN TO HAY NHỎ",
+     "text": "Sàn đều thu đúng 3.000đ mỗi đơn",
+     "key": "s03_twist_1_1",
+     "t": 10.25,
+     "grow": 0
+    },
+    {
+     "type": "pills",
+     "items": [
+      {
+       "text": "ĐƠN 20K → 3.000Đ",
+       "tone": "accent",
+       "at": "cố định",
+       "t": 12.02
+      },
+      {
+       "text": "ĐƠN 200K → 3.000Đ",
+       "tone": "green",
+       "at": "mỗi đơn",
+       "t": 12.6
+      }
+     ],
+     "key": "s03_twist_1_2",
+     "t": 10.37,
+     "grow": 0
+    }
+   ],
+   "end": 13.48
+  },
+  {
+   "id": "b04_s04_two_platforms_0",
+   "segment": "s04_two_platforms",
+   "start": 13.48,
+   "caption": {
+    "text": "Shopee và TikTok Shop đều thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn thành công.",
+    "hl": [
+     "sáu phần trăm",
+     "ba nghìn đồng"
+    ],
+    "pose": "pointing",
+    "start": 13.6,
+    "end": 18.52,
+    "words": [
+     {
+      "w": "Shopee",
+      "start": 13.6,
+      "end": 14.12
+     },
+     {
+      "w": "và",
+      "start": 14.12,
+      "end": 14.24
+     },
+     {
+      "w": "TikTok",
+      "start": 14.24,
+      "end": 14.6
+     },
+     {
+      "w": "Shop",
+      "start": 14.6,
+      "end": 14.9
+     },
+     {
+      "w": "đều",
+      "start": 14.9,
+      "end": 15.14
+     },
+     {
+      "w": "thu",
+      "start": 15.14,
+      "end": 15.34
+     },
+     {
+      "w": "sáu",
+      "start": 15.34,
+      "end": 15.62
+     },
+     {
+      "w": "phần",
+      "start": 15.62,
+      "end": 15.79
+     },
+     {
+      "w": "trăm",
+      "start": 15.79,
+      "end": 15.96
+     },
+     {
+      "w": "phí",
+      "start": 15.96,
+      "end": 16.18
+     },
+     {
+      "w": "giao",
+      "start": 16.18,
+      "end": 16.36
+     },
+     {
+      "w": "dịch,",
+      "start": 16.36,
+      "end": 16.82
+     },
+     {
+      "w": "cộng",
+      "start": 16.98,
+      "end": 17.12
+     },
+     {
+      "w": "ba",
+      "start": 17.12,
+      "end": 17.34
+     },
+     {
+      "w": "nghìn",
+      "start": 17.34,
+      "end": 17.52
+     },
+     {
+      "w": "đồng",
+      "start": 17.52,
+      "end": 17.64
+     },
+     {
+      "w": "mỗi",
+      "start": 17.64,
+      "end": 17.8
+     },
+     {
+      "w": "đơn",
+      "start": 17.8,
+      "end": 17.94
+     },
+     {
+      "w": "thành",
+      "start": 17.94,
+      "end": 18.18
+     },
+     {
+      "w": "công.",
+      "start": 18.18,
+      "end": 18.32
+     }
+    ]
+   },
+   "cards": [
+    {
+     "type": "split",
+     "vs": false,
+     "grow": 0,
+     "left": {
+      "logo": "sample_assets/logo_shopee.svg",
+      "pill": "6% + 3.000Đ",
+      "desc": "Phí xử lý giao dịch + phí hạ tầng",
+      "tone": "light",
+      "t": 13.48
+     },
+     "right": {
+      "title": "TikTok Shop",
+      "logo": "sample_assets/logo_tiktok.svg",
+      "pill": "6% + 3.000Đ",
+      "desc": "Phí giao dịch + phí xử lý đơn",
+      "tone": "light",
+      "at": "TikTok Shop",
+      "t": 14.19
+     },
+     "key": "s04_two_platforms_0_0",
+     "t": 13.48
+    },
+    {
+     "key": "s04_img",
+     "type": "image",
+     "image": {
+      "src": "episodes/ep02_phi_san_don_re/s04_bang_phi.jpg",
+      "aspect": "2:1",
+      "meaning": "bảng đối soát/sao kê tiền hàng của người bán trên laptop hoặc điện thoại: các dòng phí BỊ TRỪ (dấu trừ, màu đỏ/cam), tiền thực nhận nhỏ đi",
+      "forbid": [
+       "biểu đồ đi lên",
+       "mũi tên tăng trưởng",
+       "dashboard tăng trưởng",
+       "người",
+       "bàn tay",
+       "chữ tiếng Anh đọc được",
+       "logo thương hiệu"
+      ],
+      "draw": "A laptop on a light wooden desk, its screen showing a seller payout statement: a clean table of several rows, every row ending with a red or orange minus sign and a small coin icon being subtracted, the bottom total row highlighted in muted orange and visibly smaller; next to the laptop a small stack of coins with a few coins sliding away. All words and numbers on screen are replaced by blank light-grey bars.",
+      "w": 1344,
+      "h": 672,
+      "fitResolved": "cover",
+      "bg": "#e3d3c0"
+     },
+     "badge": "CHƯA TÍNH HOA HỒNG NGÀNH HÀNG",
+     "t": 13.6,
+     "grow": 1
+    }
+   ],
+   "end": 18.85
+  },
+  {
+   "id": "b05_s05_math_0",
+   "segment": "s05_math",
+   "start": 18.85,
+   "caption": {
+    "text": "Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
+    "hl": [
+     "một nghìn hai",
+     "bốn nghìn hai"
+    ],
+    "pose": "magnifier",
+    "start": 18.97,
+    "end": 22.92,
+    "words": [
+     {
+      "w": "Món",
+      "start": 18.97,
+      "end": 19.21
+     },
+     {
+      "w": "hai",
+      "start": 19.21,
+      "end": 19.35
+     },
+     {
+      "w": "mươi",
+      "start": 19.35,
+      "end": 19.49
+     },
+     {
+      "w": "nghìn:",
+      "start": 19.49,
+      "end": 19.95
+     },
+     {
+      "w": "sáu",
+      "start": 19.95,
+      "end": 20.05
+     },
+     {
+      "w": "phần",
+      "start": 20.05,
+      "end": 20.2
+     },
+     {
+      "w": "trăm",
+      "start": 20.2,
+      "end": 20.35
+     },
+     {
+      "w": "là",
+      "start": 20.35,
+      "end": 20.51
+     },
+     {
+      "w": "một",
+      "start": 20.51,
+      "end": 20.63
+     },
+     {
+      "w": "nghìn",
+      "start": 20.63,
+      "end": 20.63
+     },
+     {
+      "w": "hai,",
+      "start": 20.63,
+      "end": 20.84
+     },
+     {
+      "w": "cộng",
+      "start": 21.27,
+      "end": 21.53
+     },
+     {
+      "w": "ba",
+      "start": 21.53,
+      "end": 21.73
+     },
+     {
+      "w": "nghìn,",
+      "start": 21.73,
+      "end": 21.99
+     },
+     {
+      "w": "thành",
+      "start": 21.99,
+      "end": 22.19
+     },
+     {
+      "w": "bốn",
+      "start": 22.19,
+      "end": 22.47
+     },
+     {
+      "w": "nghìn",
+      "start": 22.47,
+      "end": 22.47
+     },
+     {
+      "w": "hai.",
+      "start": 22.47,
+      "end": 22.57
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s05_steps",
+     "type": "steps",
+     "title": "Soi 1 đơn 20 nghìn",
+     "items": [
+      {
+       "symbol": "1",
+       "label": "GIÁ 20.000Đ",
+       "tone": "blue",
+       "t": 18.85
+      },
+      {
+       "symbol": "−",
+       "label": "6% = 1.200Đ",
+       "tone": "accent",
+       "at": "sáu phần trăm",
+       "t": 19.9
+      },
+      {
+       "symbol": "+",
+       "label": "PHÍ ĐƠN 3.000Đ",
+       "tone": "accent",
+       "at": "cộng ba nghìn",
+       "t": 21.22
+      },
+      {
+       "symbol": "=",
+       "label": "PHÍ 4.200Đ",
+       "tone": "accent",
+       "at": "bốn nghìn hai",
+       "t": 22.14
+      }
+     ],
+     "t": 18.85,
+     "grow": 0
+    },
+    {
+     "key": "s05_img",
+     "type": "image",
+     "image": {
+      "src": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
+      "aspect": "16:9",
+      "meaning": "máy tính bỏ túi và hoá đơn/sổ ghi để tính phí cho một đơn hàng nhỏ",
+      "forbid": [
+       "biểu đồ đi lên",
+       "người",
+       "bàn tay",
+       "chữ tiếng Anh"
+      ],
+      "w": 1344,
+      "h": 896,
+      "fitResolved": "cover",
+      "bg": "#eadfd4"
+     },
+     "badge": "4.200Đ PHÍ / 20.000Đ GIÁ BÁN",
+     "t": 18.97,
+     "grow": 1
+    }
+   ],
+   "end": 23.02
+  },
+  {
+   "id": "b06_s05_math_1",
+   "segment": "s05_math",
+   "start": 23.02,
+   "caption": {
+    "text": "Tức là hai mươi mốt phần trăm giá bán bay mất, chưa tính hoa hồng ngành hàng.",
+    "hl": [
+     "hai mươi mốt phần trăm"
+    ],
+    "pose": "shocked",
+    "start": 23.14,
+    "end": 26.77,
+    "words": [
+     {
+      "w": "Tức",
+      "start": 23.14,
+      "end": 23.38
+     },
+     {
+      "w": "là",
+      "start": 23.38,
+      "end": 23.62
+     },
+     {
+      "w": "hai",
+      "start": 23.62,
+      "end": 23.713
+     },
+     {
+      "w": "mươi",
+      "start": 23.713,
+      "end": 23.807
+     },
+     {
+      "w": "mốt",
+      "start": 23.807,
+      "end": 23.9
+     },
+     {
+      "w": "phần",
+      "start": 23.9,
+      "end": 24.11
+     },
+     {
+      "w": "trăm",
+      "start": 24.11,
+      "end": 24.32
+     },
+     {
+      "w": "giá",
+      "start": 24.32,
+      "end": 24.58
+     },
+     {
+      "w": "bán",
+      "start": 24.58,
+      "end": 24.74
+     },
+     {
+      "w": "bay",
+      "start": 24.74,
+      "end": 24.92
+     },
+     {
+      "w": "mất,",
+      "start": 24.92,
+      "end": 25.32
+     },
+     {
+      "w": "chưa",
+      "start": 25.56,
+      "end": 25.66
+     },
+     {
+      "w": "tính",
+      "start": 25.66,
+      "end": 25.86
+     },
+     {
+      "w": "hoa",
+      "start": 25.86,
+      "end": 26.06
+     },
+     {
+      "w": "hồng",
+      "start": 26.06,
+      "end": 26.18
+     },
+     {
+      "w": "ngành",
+      "start": 26.18,
+      "end": 26.38
+     },
+     {
+      "w": "hàng.",
+      "start": 26.38,
+      "end": 26.54
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s05_steps",
+     "type": "steps",
+     "title": "Soi 1 đơn 20 nghìn",
+     "items": [
+      {
+       "symbol": "1",
+       "label": "GIÁ 20.000Đ",
+       "tone": "blue",
+       "t": 18.85
+      },
+      {
+       "symbol": "−",
+       "label": "6% = 1.200Đ",
+       "tone": "accent",
+       "at": "sáu phần trăm",
+       "t": 19.9
+      },
+      {
+       "symbol": "+",
+       "label": "PHÍ ĐƠN 3.000Đ",
+       "tone": "accent",
+       "at": "cộng ba nghìn",
+       "t": 21.22
+      },
+      {
+       "symbol": "=",
+       "label": "PHÍ 4.200Đ",
+       "tone": "accent",
+       "at": "bốn nghìn hai",
+       "t": 22.14
+      }
+     ],
+     "t": 18.85,
+     "grow": 0
+    },
+    {
+     "type": "bigstat",
+     "label": "GIÁ BÁN BAY MẤT",
+     "value": "21%",
+     "sub": "4.200đ / 20.000đ",
+     "key": "s05_math_1_1",
+     "t": 23.02,
+     "grow": 0
+    },
+    {
+     "type": "pills",
+     "items": [
+      {
+       "text": "+ CHƯA GỒM HOA HỒNG NGÀNH HÀNG",
+       "tone": "dark",
+       "at": "hoa hồng",
+       "t": 25.81
+      }
+     ],
+     "key": "s05_math_1_2",
+     "t": 23.14,
+     "grow": 0
+    }
+   ],
+   "end": 27.1
+  },
+  {
+   "id": "b07_s06_combo_0",
+   "segment": "s06_combo",
+   "start": 27.1,
+   "caption": {
+    "text": "Thực tế, khách mua ba món lẻ là ba đơn, bạn gánh ba lần ba nghìn.",
+    "hl": [
+     "ba đơn",
+     "ba lần ba nghìn"
+    ],
+    "pose": "shocked",
+    "start": 27.22,
+    "end": 30.69,
+    "words": [
+     {
+      "w": "Thực",
+      "start": 27.22,
+      "end": 27.46
+     },
+     {
+      "w": "tế,",
+      "start": 27.46,
+      "end": 27.72
+     },
+     {
+      "w": "khách",
+      "start": 27.84,
+      "end": 27.92
+     },
+     {
+      "w": "mua",
+      "start": 27.92,
+      "end": 28.12
+     },
+     {
+      "w": "ba",
+      "start": 28.12,
+      "end": 28.28
+     },
+     {
+      "w": "món",
+      "start": 28.28,
+      "end": 28.44
+     },
+     {
+      "w": "lẻ",
+      "start": 28.44,
+      "end": 28.62
+     },
+     {
+      "w": "là",
+      "start": 28.62,
+      "end": 28.76
+     },
+     {
+      "w": "ba",
+      "start": 28.76,
+      "end": 28.94
+     },
+     {
+      "w": "đơn,",
+      "start": 28.94,
+      "end": 29.28
+     },
+     {
+      "w": "bạn",
+      "start": 29.5,
+      "end": 29.62
+     },
+     {
+      "w": "gánh",
+      "start": 29.62,
+      "end": 29.78
+     },
+     {
+      "w": "ba",
+      "start": 29.78,
+      "end": 29.94
+     },
+     {
+      "w": "lần",
+      "start": 29.94,
+      "end": 30.14
+     },
+     {
+      "w": "ba",
+      "start": 30.14,
+      "end": 30.38
+     },
+     {
+      "w": "nghìn.",
+      "start": 30.38,
+      "end": 30.5
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s06_head",
+     "type": "header",
+     "num": "03",
+     "icon": "📦",
+     "title": "Gộp combo, giữ tiền phí",
+     "t": 27.1,
+     "grow": 0
+    },
+    {
+     "key": "s06_split",
+     "type": "split",
+     "vs": true,
+     "left": {
+      "title": "3 món lẻ = 3 đơn",
+      "value": "9.000đ",
+      "image": {
+       "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
+       "aspect": "7:6",
+       "meaning": "ba gói hàng nhỏ riêng lẻ, mỗi gói là một đơn",
+       "forbid": [
+        "người",
+        "bàn tay",
+        "chữ tiếng Anh",
+        "logo"
+       ],
+       "w": 1344,
+       "h": 756,
+       "fitResolved": "contain",
+       "bg": "#ecddcd"
+      },
+      "pill": "3 LẦN PHÍ ĐƠN",
+      "tone": "dark",
+      "t": 27.22
+     },
+     "right": {
+      "title": "1 combo 60K",
+      "value": "6.600đ",
+      "at": "+1:combo",
+      "image": {
+       "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+       "aspect": "7:6",
+       "meaning": "ba món được gộp chung trong một hộp combo duy nhất",
+       "forbid": [
+        "người",
+        "bàn tay",
+        "chữ tiếng Anh",
+        "logo"
+       ],
+       "w": 1344,
+       "h": 896,
+       "fitResolved": "contain",
+       "bg": "#f0dfcf"
+      },
+      "pill": "TỔNG PHÍ CẢ ĐƠN",
+      "tone": "light",
+      "t": 31.509999999999998
+     },
+     "t": 27.22,
+     "vsT": 31.66,
+     "grow": 1
+    }
+   ],
+   "end": 30.82
+  },
+  {
+   "id": "b08_s06_combo_1",
+   "segment": "s06_combo",
+   "start": 30.82,
+   "caption": {
+    "text": "Gộp thành một combo sáu mươi nghìn, phí chỉ còn sáu nghìn sáu.",
+    "hl": [
+     "combo",
+     "sáu nghìn sáu"
+    ],
+    "pose": "eureka",
+    "start": 30.94,
+    "end": 33.76,
+    "words": [
+     {
+      "w": "Gộp",
+      "start": 30.94,
+      "end": 31.2
+     },
+     {
+      "w": "thành",
+      "start": 31.2,
+      "end": 31.34
+     },
+     {
+      "w": "một",
+      "start": 31.34,
+      "end": 31.56
+     },
+     {
+      "w": "combo",
+      "start": 31.56,
+      "end": 31.82
+     },
+     {
+      "w": "sáu",
+      "start": 31.82,
+      "end": 31.96
+     },
+     {
+      "w": "mươi",
+      "start": 31.96,
+      "end": 32.1
+     },
+     {
+      "w": "nghìn,",
+      "start": 32.1,
+      "end": 32.66
+     },
+     {
+      "w": "phí",
+      "start": 32.66,
+      "end": 32.76
+     },
+     {
+      "w": "chỉ",
+      "start": 32.76,
+      "end": 32.94
+     },
+     {
+      "w": "còn",
+      "start": 32.94,
+      "end": 33.1
+     },
+     {
+      "w": "sáu",
+      "start": 33.1,
+      "end": 33.26
+     },
+     {
+      "w": "nghìn",
+      "start": 33.26,
+      "end": 33.26
+     },
+     {
+      "w": "sáu.",
+      "start": 33.26,
+      "end": 33.37
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s06_head",
+     "type": "header",
+     "num": "03",
+     "icon": "📦",
+     "title": "Gộp combo, giữ tiền phí",
+     "t": 27.1,
+     "grow": 0
+    },
+    {
+     "key": "s06_split",
+     "type": "split",
+     "vs": true,
+     "left": {
+      "title": "3 món lẻ = 3 đơn",
+      "value": "9.000đ",
+      "image": {
+       "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
+       "aspect": "7:6",
+       "meaning": "ba gói hàng nhỏ riêng lẻ, mỗi gói là một đơn",
+       "forbid": [
+        "người",
+        "bàn tay",
+        "chữ tiếng Anh",
+        "logo"
+       ],
+       "w": 1344,
+       "h": 756,
+       "fitResolved": "contain",
+       "bg": "#ecddcd"
+      },
+      "pill": "3 LẦN PHÍ ĐƠN",
+      "tone": "dark",
+      "t": 27.22
+     },
+     "right": {
+      "title": "1 combo 60K",
+      "value": "6.600đ",
+      "at": "+1:combo",
+      "image": {
+       "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+       "aspect": "7:6",
+       "meaning": "ba món được gộp chung trong một hộp combo duy nhất",
+       "forbid": [
+        "người",
+        "bàn tay",
+        "chữ tiếng Anh",
+        "logo"
+       ],
+       "w": 1344,
+       "h": 896,
+       "fitResolved": "contain",
+       "bg": "#f0dfcf"
+      },
+      "pill": "TỔNG PHÍ CẢ ĐƠN",
+      "tone": "light",
+      "t": 31.509999999999998
+     },
+     "t": 27.22,
+     "vsT": 31.66,
+     "grow": 1
+    }
+   ],
+   "end": 33.84
+  },
+  {
+   "id": "b09_s06_combo_2",
+   "segment": "s06_combo",
+   "start": 33.84,
+   "caption": {
+    "text": "Bạn giữ lại sáu nghìn đồng mỗi khách mà không cần tăng giá.",
+    "hl": [
+     "sáu nghìn đồng",
+     "không cần tăng giá"
+    ],
+    "pose": "eureka",
+    "start": 33.96,
+    "end": 36.7,
+    "words": [
+     {
+      "w": "Bạn",
+      "start": 33.96,
+      "end": 34.28
+     },
+     {
+      "w": "giữ",
+      "start": 34.28,
+      "end": 34.52
+     },
+     {
+      "w": "lại",
+      "start": 34.52,
+      "end": 34.68
+     },
+     {
+      "w": "sáu",
+      "start": 34.68,
+      "end": 34.9
+     },
+     {
+      "w": "nghìn",
+      "start": 34.9,
+      "end": 35.06
+     },
+     {
+      "w": "đồng",
+      "start": 35.06,
+      "end": 35.2
+     },
+     {
+      "w": "mỗi",
+      "start": 35.2,
+      "end": 35.36
+     },
+     {
+      "w": "khách",
+      "start": 35.36,
+      "end": 35.6
+     },
+     {
+      "w": "mà",
+      "start": 35.6,
+      "end": 35.82
+     },
+     {
+      "w": "không",
+      "start": 35.82,
+      "end": 35.98
+     },
+     {
+      "w": "cần",
+      "start": 35.98,
+      "end": 36.1
+     },
+     {
+      "w": "tăng",
+      "start": 36.1,
+      "end": 36.26
+     },
+     {
+      "w": "giá.",
+      "start": 36.26,
+      "end": 36.44
+     }
+    ]
+   },
+   "cards": [
+    {
+     "key": "s06_head",
+     "type": "header",
+     "num": "03",
+     "icon": "📦",
+     "title": "Gộp combo, giữ tiền phí",
+     "t": 27.1,
+     "grow": 0
+    },
+    {
+     "type": "boxes",
+     "items": [
+      {
+       "label": "3 ĐƠN LẺ",
+       "title": "Phí 12.600đ",
+       "tone": "accent",
+       "t": 33.84
+      },
+      {
+       "label": "1 COMBO",
+       "title": "Phí 6.600đ",
+       "tone": "green",
+       "t": 33.84
+      }
+     ],
+     "key": "s06_combo_2_1",
+     "t": 33.84,
+     "grow": 0
+    },
+    {
+     "type": "bigstat",
+     "label": "GIỮ LẠI MỖI KHÁCH",
+     "value": "6.000đ",
+     "sub": "không cần tăng giá",
+     "at": "sáu nghìn đồng",
+     "key": "s06_combo_2_2",
+     "t": 34.63,
+     "grow": 0
+    }
+   ],
+   "end": 37.08
+  },
+  {
+   "id": "b10_s07_cta_0",
+   "segment": "s07_cta",
+   "start": 37.08,
+   "caption": {
+    "text": "Shop bạn đang bán món giá bao nhiêu?",
+    "hl": [
+     "giá bao nhiêu"
+    ],
+    "pose": "curious",
+    "start": 37.2,
+    "end": 39.13,
+    "words": [
+     {
+      "w": "Shop",
+      "start": 37.2,
+      "end": 37.56
+     },
+     {
+      "w": "bạn",
+      "start": 37.56,
+      "end": 37.82
+     },
+     {
+      "w": "đang",
+      "start": 37.82,
+      "end": 38.02
+     },
+     {
+      "w": "bán",
+      "start": 38.02,
+      "end": 38.18
+     },
+     {
+      "w": "món",
+      "start": 38.18,
+      "end": 38.34
+     },
+     {
+      "w": "giá",
+      "start": 38.34,
+      "end": 38.58
+     },
+     {
+      "w": "bao",
+      "start": 38.58,
+      "end": 38.78
+     },
+     {
+      "w": "nhiêu?",
+      "start": 38.78,
+      "end": 38.96
+     }
+    ]
+   },
+   "cards": [
+    {
+     "type": "question",
+     "eyebrow": "ĐẾN LƯỢT BẠN",
+     "text": "Shop bạn đang bán món giá bao nhiêu?",
+     "key": "s07_cta_0_0",
+     "t": 37.08,
+     "grow": 0
+    },
+    {
+     "type": "boxes",
+     "items": [
+      {
+       "label": "DƯỚI 50 NGHÌN",
+       "title": "Bình luận 1",
+       "tone": "accent",
+       "t": 37.2
+      },
+      {
+       "label": "TRÊN 50 NGHÌN",
+       "title": "Bình luận 2",
+       "tone": "green",
+       "at": "giá bao nhiêu",
+       "t": 38.290000000000006
+      }
+     ],
+     "key": "s07_cta_0_1",
+     "t": 37.2,
+     "grow": 0
+    }
+   ],
+   "end": 39.29
+  },
+  {
+   "id": "b11_s07_cta_1",
+   "segment": "s07_cta",
+   "start": 39.29,
+   "caption": {
+    "text": "Bình luận số một nếu dưới năm mươi nghìn, số hai nếu trên năm mươi nghìn nhé!",
+    "hl": [
+     "số một",
+     "số hai"
+    ],
+    "pose": "sign",
+    "start": 39.41,
+    "end": 43.12,
+    "words": [
+     {
+      "w": "Bình",
+      "start": 39.41,
+      "end": 39.69
+     },
+     {
+      "w": "luận",
+      "start": 39.69,
+      "end": 39.83
+     },
+     {
+      "w": "số",
+      "start": 39.83,
+      "end": 39.95
+     },
+     {
+      "w": "một",
+      "start": 39.95,
+      "end": 40.27
+     },
+     {
+      "w": "nếu",
+      "start": 40.27,
+      "end": 40.47
+     },
+     {
+      "w": "dưới",
+      "start": 40.47,
+      "end": 40.73
+     },
+     {
+      "w": "năm",
+      "start": 40.73,
+      "end": 40.84
+     },
+     {
+      "w": "mươi",
+      "start": 40.84,
+      "end": 40.95
+     },
+     {
+      "w": "nghìn,",
+      "start": 40.95,
+      "end": 41.67
+     },
+     {
+      "w": "số",
+      "start": 41.67,
+      "end": 41.77
+     },
+     {
+      "w": "hai",
+      "start": 41.77,
+      "end": 42.03
+     },
+     {
+      "w": "nếu",
+      "start": 42.03,
+      "end": 42.23
+     },
+     {
+      "w": "trên",
+      "start": 42.23,
+      "end": 42.35
+     },
+     {
+      "w": "năm",
+      "start": 42.35,
+      "end": 42.49
+     },
+     {
+      "w": "mươi",
+      "start": 42.49,
+      "end": 42.63
+     },
+     {
+      "w": "nghìn",
+      "start": 42.63,
+      "end": 42.79
+     },
+     {
+      "w": "nhé!",
+      "start": 42.79,
+      "end": 42.97
+     }
+    ]
+   },
+   "cards": [
+    {
+     "type": "cta",
+     "commentSample": "1 · 2",
+     "promptPill": "bình luận số 1 hoặc 2 bên dưới",
+     "question": "Món bạn đang bán giá dưới hay trên 50 nghìn?",
+     "heartTarget": 1500,
+     "heartNote": "nhóm đông hơn → Cú Học Giả làm bảng tính riêng!",
+     "typeAt": "số một",
+     "heartAt": "số hai",
+     "followAt": "nhé",
+     "key": "s07_cta_1_0",
+     "t": 39.29,
+     "typeT": 39.78,
+     "sendT": 40.43,
+     "heartT": 41.620000000000005,
+     "followT": 42.74,
+     "grow": 0
+    }
+   ],
+   "end": 45.62
+  }
+ ],
+ "sfx": [
+  {
+   "t": 0.0,
+   "file": "sfx/appear-poof.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 0.7,
+   "file": "sfx/sfx_money.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 3.31,
+   "file": "sfx/move-spring.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 3.84,
+   "file": "sfx/move-zoom-in.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 6.74,
+   "file": "sfx/appear-flip-quick.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 8.17,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 9.23,
+   "file": "sfx/boom-hit-soft.wav",
+   "vol": 0.42
+  },
+  {
+   "t": 9.93,
+   "file": "sfx/sfx_money.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 10.13,
+   "file": "sfx/boom-hit-soft.wav",
+   "vol": 0.42
+  },
+  {
+   "t": 10.37,
+   "file": "sfx/data-tick.wav",
+   "vol": 0.28
+  },
+  {
+   "t": 10.83,
+   "file": "sfx/sfx_money.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 12.02,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 12.6,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 13.48,
+   "file": "sfx/move-spring.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 14.19,
+   "file": "sfx/move-zoom-in.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 18.85,
+   "file": "sfx/move-spring.wav",
+   "vol": 0.32
+  },
+  {
+   "t": 19.9,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 21.22,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 22.14,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 23.02,
+   "file": "sfx/boom-hit-soft.wav",
+   "vol": 0.42
+  },
+  {
+   "t": 23.72,
+   "file": "sfx/sfx_money.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 25.81,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 27.1,
+   "file": "sfx/move-spring.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 31.51,
+   "file": "sfx/move-zoom-in.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 33.84,
+   "file": "sfx/move-bounce.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 34.63,
+   "file": "sfx/boom-hit-soft.wav",
+   "vol": 0.42
+  },
+  {
+   "t": 35.33,
+   "file": "sfx/sfx_money.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 37.08,
+   "file": "sfx/appear-flip-quick.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 38.29,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 39.29,
+   "file": "sfx/move-spring.wav",
+   "vol": 0.34
+  },
+  {
+   "t": 39.78,
+   "file": "sfx/data-tick.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 40.08,
+   "file": "sfx/data-tick.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 40.38,
+   "file": "sfx/data-tick.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 40.68,
+   "file": "sfx/data-tick.wav",
+   "vol": 0.3
+  },
+  {
+   "t": 41.62,
+   "file": "sfx/sfx_ding.wav",
+   "vol": 0.36
+  },
+  {
+   "t": 42.74,
+   "file": "sfx/click-button-soft.wav",
+   "vol": 0.3
+  }
+ ],
+ "shakes": [
+  3.99,
+  9.23,
+  10.13,
+  23.02,
+  31.66,
+  34.63
+ ],
+ "probes": [
+  {
+   "key": "s01_stat",
+   "beat": "b00_s01_vs_cheap_0",
+   "t": 0.9,
+   "slot": "s01_stat",
+   "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+   "aspect": "16:10",
+   "sentence": "Bán món hai mươi nghìn, sàn trừ của bạn hơn bốn nghìn mỗi đơn.",
+   "meaning": "một món hàng rẻ (khoảng 20 nghìn đồng) bày bán, ví dụ móc khoá/phụ kiện nhỏ",
+   "forbid": [
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh",
+    "logo thương hiệu"
+   ]
+  },
+  {
+   "key": "s02_split",
+   "beat": "b01_s02_vs_pricey_0",
+   "t": 4.89,
+   "slot": "s02_split.left",
+   "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+   "aspect": "6:7",
+   "sentence": "Còn món hai trăm nghìn, sàn chỉ lấy chưa tới tám phần trăm.",
+   "meaning": "món hàng rẻ khoảng 20 nghìn đồng",
+   "forbid": [
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh"
+   ]
+  },
+  {
+   "key": "s02_split",
+   "beat": "b01_s02_vs_pricey_0",
+   "t": 4.89,
+   "slot": "s02_split.right",
+   "src": "episodes/ep02_phi_san_don_re/s02_mon_dat.jpg",
+   "aspect": "6:7",
+   "sentence": "Còn món hai trăm nghìn, sàn chỉ lấy chưa tới tám phần trăm.",
+   "meaning": "món hàng đắt hơn (khoảng 200 nghìn đồng), ví dụ tai nghe/đồ gia dụng nhỏ",
+   "forbid": [
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh"
+   ]
+  },
+  {
+   "key": "s04_img",
+   "beat": "b04_s04_two_platforms_0",
+   "t": 14.5,
+   "slot": "s04_img",
+   "src": "episodes/ep02_phi_san_don_re/s04_bang_phi.jpg",
+   "aspect": "2:1",
+   "sentence": "Shopee và TikTok Shop đều thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn thành công.",
+   "meaning": "bảng đối soát/sao kê tiền hàng của người bán trên laptop hoặc điện thoại: các dòng phí BỊ TRỪ (dấu trừ, màu đỏ/cam), tiền thực nhận nhỏ đi",
+   "forbid": [
+    "biểu đồ đi lên",
+    "mũi tên tăng trưởng",
+    "dashboard tăng trưởng",
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh đọc được",
+    "logo thương hiệu"
+   ]
+  },
+  {
+   "key": "s05_img",
+   "beat": "b05_s05_math_0",
+   "t": 19.87,
+   "slot": "s05_img",
+   "src": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
+   "aspect": "16:9",
+   "sentence": "Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
+   "meaning": "máy tính bỏ túi và hoá đơn/sổ ghi để tính phí cho một đơn hàng nhỏ",
+   "forbid": [
+    "biểu đồ đi lên",
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh"
+   ]
+  },
+  {
+   "key": "s06_split",
+   "beat": "b08_s06_combo_1",
+   "t": 32.56,
+   "slot": "s06_split.left",
+   "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
+   "aspect": "7:6",
+   "sentence": "Gộp thành một combo sáu mươi nghìn, phí chỉ còn sáu nghìn sáu.",
+   "meaning": "ba gói hàng nhỏ riêng lẻ, mỗi gói là một đơn",
+   "forbid": [
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh",
+    "logo"
+   ]
+  },
+  {
+   "key": "s06_split",
+   "beat": "b08_s06_combo_1",
+   "t": 32.56,
+   "slot": "s06_split.right",
+   "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+   "aspect": "7:6",
+   "sentence": "Gộp thành một combo sáu mươi nghìn, phí chỉ còn sáu nghìn sáu.",
+   "meaning": "ba món được gộp chung trong một hộp combo duy nhất",
+   "forbid": [
+    "người",
+    "bàn tay",
+    "chữ tiếng Anh",
+    "logo"
+   ]
+  }
+ ]
+}

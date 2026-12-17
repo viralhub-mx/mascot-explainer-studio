@@ -1,8 +1,8 @@
 {
   "schema": 2,
   "id": "ep01_ecom_4_pillars",
-  "channelName": "HỌC VIỆN ECOMMERCE",
-  "channelHandle": "@hocvienecom",
+  "channelName": "KIẾN THỨC ECOM",
+  "channelHandle": "",
   "channelTagline": "kiến thức bán hàng thực chiến",
   "voice": "Hải Đăng",
   "voiceTempo": 0.99,
@@ -109,7 +109,7 @@
           "hl": ["bốn mảnh ghép"],
           "pose": "eureka",
           "cards": [
-            { "type": "bigstat", "label": "THIẾU ĐÚNG", "value": "4", "sub": "mảnh ghép bắt buộc", "at": "bốn mảnh" },
+            { "type": "bigstat", "label": "THIẾU ĐÚNG", "value": "4", "sub": "mảnh ghép bắt buộc" },
             {
               "type": "pills",
               "items": [
@@ -178,7 +178,7 @@
               "type": "image",
               "image": {
                 "src": "sample_assets/profit_calc.jpg",
-                "aspect": "2:1",
+                "aspect": "16:9",
                 "meaning": "tính toán lợi nhuận: máy tính, sổ sách, tiền",
                 "forbid": ["người", "bàn tay", "chữ tiếng Anh đọc được"]
               },
@@ -228,7 +228,7 @@
               "type": "image",
               "image": {
                 "src": "sample_assets/s3_accessory_bright.jpg",
-                "aspect": "2:1",
+                "aspect": "16:9",
                 "meaning": "ảnh sản phẩm chụp thật, sáng, rõ nét như ảnh trên trang bán hàng",
                 "forbid": ["người", "chữ tiếng Anh đọc được"]
               },
@@ -267,7 +267,7 @@
           "pauseAfter": 0.25,
           "cards": [
             { "type": "question", "eyebrow": "NHƯNG KHOAN", "text": "Thiếu mảnh này là đứt dòng tiền" },
-            { "type": "bigstat", "label": "MẢNH GHÉP", "value": "#4", "sub": "giữ sống dòng tiền", "at": "thứ tư" }
+            { "type": "bigstat", "label": "MẢNH GHÉP", "value": "#4", "sub": "giữ sống dòng tiền" }
           ]
         },
         {

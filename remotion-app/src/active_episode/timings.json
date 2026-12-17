@@ -1,195 +1,1617 @@
 {
-  "totalDuration": 48.06,
+  "totalDuration": 44.53,
+  "speechEnd": 44.52,
   "segments": [
     {
-      "id": "s01_vs_offline",
-      "pose": "owl_1_curious.png",
+      "id": "s01_vs_cheap",
+      "pose": "pointing",
       "start": 0.18,
-      "end": 4.4,
+      "end": 3.43,
       "captions": [
         {
-          "text": "Mở shop mặt phố, bạn chôn ngay hai trăm triệu tiền cọc nhà và nhập kho.",
+          "text": "Bán món hai mươi nghìn, sàn trừ của bạn hơn bốn nghìn mỗi đơn.",
           "hl": [
-            "hai trăm triệu",
-            "nhập kho"
+            "hai mươi nghìn",
+            "hơn bốn nghìn"
           ],
+          "pose": "pointing",
           "start": 0.18,
-          "end": 4.05
+          "end": 3.08,
+          "words": [
+            {
+              "w": "Bán",
+              "n": [
+                "bán"
+              ],
+              "start": 0.18,
+              "end": 0.5
+            },
+            {
+              "w": "món",
+              "n": [
+                "món"
+              ],
+              "start": 0.5,
+              "end": 0.64
+            },
+            {
+              "w": "hai",
+              "n": [
+                "hai"
+              ],
+              "start": 0.64,
+              "end": 0.76
+            },
+            {
+              "w": "mươi",
+              "n": [
+                "mươi"
+              ],
+              "start": 0.76,
+              "end": 0.88
+            },
+            {
+              "w": "nghìn,",
+              "n": [
+                "nghìn"
+              ],
+              "start": 0.88,
+              "end": 1.23
+            },
+            {
+              "w": "sàn",
+              "n": [
+                "sàn"
+              ],
+              "start": 1.23,
+              "end": 1.58
+            },
+            {
+              "w": "trừ",
+              "n": [
+                "trừ"
+              ],
+              "start": 1.58,
+              "end": 1.78
+            },
+            {
+              "w": "của",
+              "n": [
+                "của"
+              ],
+              "start": 1.78,
+              "end": 1.88
+            },
+            {
+              "w": "bạn",
+              "n": [
+                "bạn"
+              ],
+              "start": 1.88,
+              "end": 2.02
+            },
+            {
+              "w": "hơn",
+              "n": [
+                "hơn"
+              ],
+              "start": 2.02,
+              "end": 2.22
+            },
+            {
+              "w": "bốn",
+              "n": [
+                "bốn"
+              ],
+              "start": 2.22,
+              "end": 2.48
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 2.48,
+              "end": 2.6
+            },
+            {
+              "w": "mỗi",
+              "n": [
+                "mỗi"
+              ],
+              "start": 2.6,
+              "end": 2.74
+            },
+            {
+              "w": "đơn.",
+              "n": [
+                "đơn"
+              ],
+              "start": 2.74,
+              "end": 2.88
+            }
+          ]
         }
       ]
     },
     {
-      "id": "s02_vs_online",
-      "pose": "owl_2_shocked.png",
-      "start": 4.4,
-      "end": 8.56,
+      "id": "s02_vs_pricey",
+      "pose": "shocked",
+      "start": 3.43,
+      "end": 6.86,
       "captions": [
         {
-          "text": "Còn bán trên sàn online, mở gian hàng tốn không đồng, bán khắp cả nước.",
+          "text": "Còn món hai trăm nghìn, sàn chỉ lấy chưa tới tám phần trăm.",
           "hl": [
-            "không đồng",
-            "khắp cả nước"
+            "hai trăm nghìn",
+            "chưa tới tám phần trăm"
           ],
-          "start": 4.4,
-          "end": 8.11
+          "pose": "shocked",
+          "start": 3.43,
+          "end": 6.41,
+          "words": [
+            {
+              "w": "Còn",
+              "n": [
+                "còn"
+              ],
+              "start": 3.43,
+              "end": 3.69
+            },
+            {
+              "w": "món",
+              "n": [
+                "món"
+              ],
+              "start": 3.69,
+              "end": 3.89
+            },
+            {
+              "w": "hai",
+              "n": [
+                "hai"
+              ],
+              "start": 3.89,
+              "end": 4.03
+            },
+            {
+              "w": "trăm",
+              "n": [
+                "trăm"
+              ],
+              "start": 4.03,
+              "end": 4.17
+            },
+            {
+              "w": "nghìn,",
+              "n": [
+                "nghìn"
+              ],
+              "start": 4.17,
+              "end": 4.65
+            },
+            {
+              "w": "sàn",
+              "n": [
+                "sàn"
+              ],
+              "start": 4.65,
+              "end": 5.03
+            },
+            {
+              "w": "chỉ",
+              "n": [
+                "chỉ"
+              ],
+              "start": 5.03,
+              "end": 5.21
+            },
+            {
+              "w": "lấy",
+              "n": [
+                "lấy"
+              ],
+              "start": 5.21,
+              "end": 5.35
+            },
+            {
+              "w": "chưa",
+              "n": [
+                "chưa"
+              ],
+              "start": 5.35,
+              "end": 5.53
+            },
+            {
+              "w": "tới",
+              "n": [
+                "tới"
+              ],
+              "start": 5.53,
+              "end": 5.73
+            },
+            {
+              "w": "tám",
+              "n": [
+                "tám"
+              ],
+              "start": 5.73,
+              "end": 5.91
+            },
+            {
+              "w": "phần",
+              "n": [
+                "phần"
+              ],
+              "start": 5.91,
+              "end": 5.91
+            },
+            {
+              "w": "trăm.",
+              "n": [
+                "trăm"
+              ],
+              "start": 5.91,
+              "end": 5.91
+            }
+          ]
         }
       ]
     },
     {
       "id": "s03_twist",
-      "pose": "owl_5_eureka.png",
-      "start": 8.56,
-      "end": 13.44,
+      "pose": "curious",
+      "start": 6.86,
+      "end": 13.6,
       "captions": [
         {
-          "text": "Nhưng sao nhiều người mới vẫn lỗ ngay tháng đầu?",
+          "text": "Nhưng sao cùng một biểu phí, món rẻ lại bị cắn sâu gần gấp ba?",
           "hl": [
-            "lỗ ngay tháng đầu"
+            "gần gấp ba"
           ],
-          "start": 8.56,
-          "end": 10.89
+          "pose": "curious",
+          "start": 6.86,
+          "end": 10.0,
+          "words": [
+            {
+              "w": "Nhưng",
+              "n": [
+                "nhưng"
+              ],
+              "start": 6.86,
+              "end": 7.2
+            },
+            {
+              "w": "sao",
+              "n": [
+                "sao"
+              ],
+              "start": 7.2,
+              "end": 7.32
+            },
+            {
+              "w": "cùng",
+              "n": [
+                "cùng"
+              ],
+              "start": 7.32,
+              "end": 7.44
+            },
+            {
+              "w": "một",
+              "n": [
+                "một"
+              ],
+              "start": 7.44,
+              "end": 7.62
+            },
+            {
+              "w": "biểu",
+              "n": [
+                "biểu"
+              ],
+              "start": 7.62,
+              "end": 7.8
+            },
+            {
+              "w": "phí,",
+              "n": [
+                "phí"
+              ],
+              "start": 7.8,
+              "end": 8.06
+            },
+            {
+              "w": "món",
+              "n": [
+                "món"
+              ],
+              "start": 8.22,
+              "end": 8.28
+            },
+            {
+              "w": "rẻ",
+              "n": [
+                "rẻ"
+              ],
+              "start": 8.28,
+              "end": 8.54
+            },
+            {
+              "w": "lại",
+              "n": [
+                "lại"
+              ],
+              "start": 8.54,
+              "end": 8.68
+            },
+            {
+              "w": "bị",
+              "n": [
+                "bị"
+              ],
+              "start": 8.68,
+              "end": 8.9
+            },
+            {
+              "w": "cắn",
+              "n": [
+                "cắn"
+              ],
+              "start": 8.9,
+              "end": 9.06
+            },
+            {
+              "w": "sâu",
+              "n": [
+                "sâu"
+              ],
+              "start": 9.06,
+              "end": 9.28
+            },
+            {
+              "w": "gần",
+              "n": [
+                "gần"
+              ],
+              "start": 9.28,
+              "end": 9.44
+            },
+            {
+              "w": "gấp",
+              "n": [
+                "gấp"
+              ],
+              "start": 9.44,
+              "end": 9.58
+            },
+            {
+              "w": "ba?",
+              "n": [
+                "ba"
+              ],
+              "start": 9.58,
+              "end": 9.78
+            }
+          ]
         },
         {
-          "text": "Bởi vì họ thiếu đúng bốn mảnh ghép này.",
+          "text": "Thủ phạm là khoản ba nghìn đồng thu cố định trên mỗi đơn.",
           "hl": [
-            "bốn mảnh ghép"
+            "ba nghìn đồng",
+            "cố định"
           ],
-          "start": 11.14,
-          "end": 12.99
+          "pose": "eureka",
+          "start": 10.25,
+          "end": 13.15,
+          "words": [
+            {
+              "w": "Thủ",
+              "n": [
+                "thủ"
+              ],
+              "start": 10.25,
+              "end": 10.53
+            },
+            {
+              "w": "phạm",
+              "n": [
+                "phạm"
+              ],
+              "start": 10.53,
+              "end": 11.09
+            },
+            {
+              "w": "là",
+              "n": [
+                "là"
+              ],
+              "start": 11.09,
+              "end": 11.23
+            },
+            {
+              "w": "khoản",
+              "n": [
+                "khoản"
+              ],
+              "start": 11.23,
+              "end": 11.47
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 11.47,
+              "end": 11.59
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 11.59,
+              "end": 11.71
+            },
+            {
+              "w": "đồng",
+              "n": [
+                "đồng"
+              ],
+              "start": 11.71,
+              "end": 11.93
+            },
+            {
+              "w": "thu",
+              "n": [
+                "thu"
+              ],
+              "start": 11.93,
+              "end": 12.07
+            },
+            {
+              "w": "cố",
+              "n": [
+                "cố"
+              ],
+              "start": 12.07,
+              "end": 12.23
+            },
+            {
+              "w": "định",
+              "n": [
+                "định"
+              ],
+              "start": 12.23,
+              "end": 12.45
+            },
+            {
+              "w": "trên",
+              "n": [
+                "trên"
+              ],
+              "start": 12.45,
+              "end": 12.65
+            },
+            {
+              "w": "mỗi",
+              "n": [
+                "mỗi"
+              ],
+              "start": 12.65,
+              "end": 12.77
+            },
+            {
+              "w": "đơn.",
+              "n": [
+                "đơn"
+              ],
+              "start": 12.77,
+              "end": 12.95
+            }
+          ]
         }
       ]
     },
     {
-      "id": "s04_p1_san",
-      "pose": "owl_3_pointing.png",
-      "start": 13.44,
-      "end": 19.84,
+      "id": "s04_two_platforms",
+      "pose": "pointing",
+      "start": 13.6,
+      "end": 18.97,
       "captions": [
         {
-          "text": "Một: chọn đúng sân chơi.",
+          "text": "Shopee và TikTok Shop đều thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn thành công.",
           "hl": [
-            "chọn đúng sân chơi"
+            "sáu phần trăm",
+            "ba nghìn đồng"
           ],
-          "start": 13.44,
-          "end": 14.97
-        },
-        {
-          "text": "Shopee mạnh ở khách tự tìm mua, còn TikTok Shop thắng nhờ video giữ chân người xem.",
-          "hl": [
-            "Shopee",
-            "TikTok Shop"
-          ],
-          "start": 15.19,
-          "end": 19.39
+          "pose": "pointing",
+          "start": 13.6,
+          "end": 18.52,
+          "words": [
+            {
+              "w": "Shopee",
+              "n": [
+                "shopee"
+              ],
+              "start": 13.6,
+              "end": 14.12
+            },
+            {
+              "w": "và",
+              "n": [
+                "và"
+              ],
+              "start": 14.12,
+              "end": 14.24
+            },
+            {
+              "w": "TikTok",
+              "n": [
+                "tiktok"
+              ],
+              "start": 14.24,
+              "end": 14.6
+            },
+            {
+              "w": "Shop",
+              "n": [
+                "shop"
+              ],
+              "start": 14.6,
+              "end": 14.9
+            },
+            {
+              "w": "đều",
+              "n": [
+                "đều"
+              ],
+              "start": 14.9,
+              "end": 15.14
+            },
+            {
+              "w": "thu",
+              "n": [
+                "thu"
+              ],
+              "start": 15.14,
+              "end": 15.34
+            },
+            {
+              "w": "sáu",
+              "n": [
+                "sáu"
+              ],
+              "start": 15.34,
+              "end": 15.62
+            },
+            {
+              "w": "phần",
+              "n": [
+                "phần"
+              ],
+              "start": 15.62,
+              "end": 15.79
+            },
+            {
+              "w": "trăm",
+              "n": [
+                "trăm"
+              ],
+              "start": 15.79,
+              "end": 15.96
+            },
+            {
+              "w": "phí",
+              "n": [
+                "phí"
+              ],
+              "start": 15.96,
+              "end": 16.18
+            },
+            {
+              "w": "giao",
+              "n": [
+                "giao"
+              ],
+              "start": 16.18,
+              "end": 16.36
+            },
+            {
+              "w": "dịch,",
+              "n": [
+                "dịch"
+              ],
+              "start": 16.36,
+              "end": 16.82
+            },
+            {
+              "w": "cộng",
+              "n": [
+                "cộng"
+              ],
+              "start": 16.98,
+              "end": 17.12
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 17.12,
+              "end": 17.34
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 17.34,
+              "end": 17.52
+            },
+            {
+              "w": "đồng",
+              "n": [
+                "đồng"
+              ],
+              "start": 17.52,
+              "end": 17.64
+            },
+            {
+              "w": "mỗi",
+              "n": [
+                "mỗi"
+              ],
+              "start": 17.64,
+              "end": 17.8
+            },
+            {
+              "w": "đơn",
+              "n": [
+                "đơn"
+              ],
+              "start": 17.8,
+              "end": 17.94
+            },
+            {
+              "w": "thành",
+              "n": [
+                "thành"
+              ],
+              "start": 17.94,
+              "end": 18.18
+            },
+            {
+              "w": "công.",
+              "n": [
+                "công"
+              ],
+              "start": 18.18,
+              "end": 18.32
+            }
+          ]
         }
       ]
     },
     {
-      "id": "s05_p2_profit",
-      "pose": "owl_4_magnifier.png",
-      "start": 19.84,
-      "end": 25.99,
+      "id": "s05_math",
+      "pose": "magnifier",
+      "start": 18.97,
+      "end": 27.22,
       "captions": [
         {
-          "text": "Hai: tính biên lợi nhuận thật.",
+          "text": "Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
           "hl": [
-            "lợi nhuận thật"
+            "một nghìn hai",
+            "bốn nghìn hai"
           ],
-          "start": 19.84,
-          "end": 21.61
+          "pose": "magnifier",
+          "start": 18.97,
+          "end": 22.92,
+          "words": [
+            {
+              "w": "Món",
+              "n": [
+                "món"
+              ],
+              "start": 18.97,
+              "end": 19.21
+            },
+            {
+              "w": "hai",
+              "n": [
+                "hai"
+              ],
+              "start": 19.21,
+              "end": 19.35
+            },
+            {
+              "w": "mươi",
+              "n": [
+                "mươi"
+              ],
+              "start": 19.35,
+              "end": 19.49
+            },
+            {
+              "w": "nghìn:",
+              "n": [
+                "nghìn"
+              ],
+              "start": 19.49,
+              "end": 19.95
+            },
+            {
+              "w": "sáu",
+              "n": [
+                "sáu"
+              ],
+              "start": 19.95,
+              "end": 20.05
+            },
+            {
+              "w": "phần",
+              "n": [
+                "phần"
+              ],
+              "start": 20.05,
+              "end": 20.2
+            },
+            {
+              "w": "trăm",
+              "n": [
+                "trăm"
+              ],
+              "start": 20.2,
+              "end": 20.35
+            },
+            {
+              "w": "là",
+              "n": [
+                "là"
+              ],
+              "start": 20.35,
+              "end": 20.51
+            },
+            {
+              "w": "một",
+              "n": [
+                "một"
+              ],
+              "start": 20.51,
+              "end": 20.63
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 20.63,
+              "end": 20.63
+            },
+            {
+              "w": "hai,",
+              "n": [
+                "hai"
+              ],
+              "start": 20.63,
+              "end": 20.84
+            },
+            {
+              "w": "cộng",
+              "n": [
+                "cộng"
+              ],
+              "start": 21.27,
+              "end": 21.53
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 21.53,
+              "end": 21.73
+            },
+            {
+              "w": "nghìn,",
+              "n": [
+                "nghìn"
+              ],
+              "start": 21.73,
+              "end": 21.99
+            },
+            {
+              "w": "thành",
+              "n": [
+                "thành"
+              ],
+              "start": 21.99,
+              "end": 22.19
+            },
+            {
+              "w": "bốn",
+              "n": [
+                "bốn"
+              ],
+              "start": 22.19,
+              "end": 22.47
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 22.47,
+              "end": 22.47
+            },
+            {
+              "w": "hai.",
+              "n": [
+                "hai"
+              ],
+              "start": 22.47,
+              "end": 22.57
+            }
+          ]
         },
         {
-          "text": "Đừng nhìn doanh thu, hãy trừ sạch giá vốn, phí sàn và tiền gói hàng trước.",
+          "text": "Tức là hai mươi mốt phần trăm giá bán bay mất, chưa tính hoa hồng ngành hàng.",
           "hl": [
-            "trừ sạch",
-            "phí sàn"
+            "hai mươi mốt phần trăm"
           ],
-          "start": 21.83,
-          "end": 25.54
+          "pose": "shocked",
+          "start": 23.14,
+          "end": 26.77,
+          "words": [
+            {
+              "w": "Tức",
+              "n": [
+                "tức"
+              ],
+              "start": 23.14,
+              "end": 23.38
+            },
+            {
+              "w": "là",
+              "n": [
+                "là"
+              ],
+              "start": 23.38,
+              "end": 23.62
+            },
+            {
+              "w": "hai",
+              "n": [
+                "hai"
+              ],
+              "start": 23.62,
+              "end": 23.713
+            },
+            {
+              "w": "mươi",
+              "n": [
+                "mươi"
+              ],
+              "start": 23.713,
+              "end": 23.807
+            },
+            {
+              "w": "mốt",
+              "n": [
+                "mốt"
+              ],
+              "start": 23.807,
+              "end": 23.9
+            },
+            {
+              "w": "phần",
+              "n": [
+                "phần"
+              ],
+              "start": 23.9,
+              "end": 24.11
+            },
+            {
+              "w": "trăm",
+              "n": [
+                "trăm"
+              ],
+              "start": 24.11,
+              "end": 24.32
+            },
+            {
+              "w": "giá",
+              "n": [
+                "giá"
+              ],
+              "start": 24.32,
+              "end": 24.58
+            },
+            {
+              "w": "bán",
+              "n": [
+                "bán"
+              ],
+              "start": 24.58,
+              "end": 24.74
+            },
+            {
+              "w": "bay",
+              "n": [
+                "bay"
+              ],
+              "start": 24.74,
+              "end": 24.92
+            },
+            {
+              "w": "mất,",
+              "n": [
+                "mất"
+              ],
+              "start": 24.92,
+              "end": 25.32
+            },
+            {
+              "w": "chưa",
+              "n": [
+                "chưa"
+              ],
+              "start": 25.56,
+              "end": 25.66
+            },
+            {
+              "w": "tính",
+              "n": [
+                "tính"
+              ],
+              "start": 25.66,
+              "end": 25.86
+            },
+            {
+              "w": "hoa",
+              "n": [
+                "hoa"
+              ],
+              "start": 25.86,
+              "end": 26.06
+            },
+            {
+              "w": "hồng",
+              "n": [
+                "hồng"
+              ],
+              "start": 26.06,
+              "end": 26.18
+            },
+            {
+              "w": "ngành",
+              "n": [
+                "ngành"
+              ],
+              "start": 26.18,
+              "end": 26.38
+            },
+            {
+              "w": "hàng.",
+              "n": [
+                "hàng"
+              ],
+              "start": 26.38,
+              "end": 26.54
+            }
+          ]
         }
       ]
     },
     {
-      "id": "s06_p3_listing",
-      "pose": "owl_3_pointing.png",
-      "start": 25.99,
-      "end": 32.06,
+      "id": "s06_combo",
+      "pose": "shocked",
+      "start": 27.22,
+      "end": 37.2,
       "captions": [
         {
-          "text": "Ba: tối ưu trang sản phẩm.",
+          "text": "Thực tế, khách mua ba món lẻ là ba đơn, bạn gánh ba lần ba nghìn.",
           "hl": [
-            "trang sản phẩm"
+            "ba đơn",
+            "ba lần ba nghìn"
           ],
-          "start": 25.99,
-          "end": 27.84
+          "pose": "shocked",
+          "start": 27.22,
+          "end": 30.69,
+          "words": [
+            {
+              "w": "Thực",
+              "n": [
+                "thực"
+              ],
+              "start": 27.22,
+              "end": 27.46
+            },
+            {
+              "w": "tế,",
+              "n": [
+                "tế"
+              ],
+              "start": 27.46,
+              "end": 27.72
+            },
+            {
+              "w": "khách",
+              "n": [
+                "khách"
+              ],
+              "start": 27.84,
+              "end": 27.92
+            },
+            {
+              "w": "mua",
+              "n": [
+                "mua"
+              ],
+              "start": 27.92,
+              "end": 28.12
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 28.12,
+              "end": 28.28
+            },
+            {
+              "w": "món",
+              "n": [
+                "món"
+              ],
+              "start": 28.28,
+              "end": 28.44
+            },
+            {
+              "w": "lẻ",
+              "n": [
+                "lẻ"
+              ],
+              "start": 28.44,
+              "end": 28.62
+            },
+            {
+              "w": "là",
+              "n": [
+                "là"
+              ],
+              "start": 28.62,
+              "end": 28.76
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 28.76,
+              "end": 28.94
+            },
+            {
+              "w": "đơn,",
+              "n": [
+                "đơn"
+              ],
+              "start": 28.94,
+              "end": 29.28
+            },
+            {
+              "w": "bạn",
+              "n": [
+                "bạn"
+              ],
+              "start": 29.5,
+              "end": 29.62
+            },
+            {
+              "w": "gánh",
+              "n": [
+                "gánh"
+              ],
+              "start": 29.62,
+              "end": 29.78
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 29.78,
+              "end": 29.94
+            },
+            {
+              "w": "lần",
+              "n": [
+                "lần"
+              ],
+              "start": 29.94,
+              "end": 30.14
+            },
+            {
+              "w": "ba",
+              "n": [
+                "ba"
+              ],
+              "start": 30.14,
+              "end": 30.38
+            },
+            {
+              "w": "nghìn.",
+              "n": [
+                "nghìn"
+              ],
+              "start": 30.38,
+              "end": 30.5
+            }
+          ]
         },
         {
-          "text": "Ảnh chụp thật rõ nét và tiêu đề đúng từ khóa sẽ kéo khách bấm mua ngay.",
+          "text": "Gộp thành một combo sáu mươi nghìn, phí chỉ còn sáu nghìn sáu.",
           "hl": [
-            "Ảnh chụp thật",
-            "từ khóa"
+            "combo",
+            "sáu nghìn sáu"
           ],
-          "start": 28.06,
-          "end": 31.61
+          "pose": "eureka",
+          "start": 30.94,
+          "end": 33.76,
+          "words": [
+            {
+              "w": "Gộp",
+              "n": [
+                "gộp"
+              ],
+              "start": 30.94,
+              "end": 31.2
+            },
+            {
+              "w": "thành",
+              "n": [
+                "thành"
+              ],
+              "start": 31.2,
+              "end": 31.34
+            },
+            {
+              "w": "một",
+              "n": [
+                "một"
+              ],
+              "start": 31.34,
+              "end": 31.56
+            },
+            {
+              "w": "combo",
+              "n": [
+                "combo"
+              ],
+              "start": 31.56,
+              "end": 31.82
+            },
+            {
+              "w": "sáu",
+              "n": [
+                "sáu"
+              ],
+              "start": 31.82,
+              "end": 31.96
+            },
+            {
+              "w": "mươi",
+              "n": [
+                "mươi"
+              ],
+              "start": 31.96,
+              "end": 32.1
+            },
+            {
+              "w": "nghìn,",
+              "n": [
+                "nghìn"
+              ],
+              "start": 32.1,
+              "end": 32.66
+            },
+            {
+              "w": "phí",
+              "n": [
+                "phí"
+              ],
+              "start": 32.66,
+              "end": 32.76
+            },
+            {
+              "w": "chỉ",
+              "n": [
+                "chỉ"
+              ],
+              "start": 32.76,
+              "end": 32.94
+            },
+            {
+              "w": "còn",
+              "n": [
+                "còn"
+              ],
+              "start": 32.94,
+              "end": 33.1
+            },
+            {
+              "w": "sáu",
+              "n": [
+                "sáu"
+              ],
+              "start": 33.1,
+              "end": 33.26
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 33.26,
+              "end": 33.26
+            },
+            {
+              "w": "sáu.",
+              "n": [
+                "sáu"
+              ],
+              "start": 33.26,
+              "end": 33.37
+            }
+          ]
+        },
+        {
+          "text": "Bạn giữ lại sáu nghìn đồng mỗi khách mà không cần tăng giá.",
+          "hl": [
+            "sáu nghìn đồng",
+            "không cần tăng giá"
+          ],
+          "pose": "eureka",
+          "start": 33.96,
+          "end": 36.7,
+          "words": [
+            {
+              "w": "Bạn",
+              "n": [
+                "bạn"
+              ],
+              "start": 33.96,
+              "end": 34.28
+            },
+            {
+              "w": "giữ",
+              "n": [
+                "giữ"
+              ],
+              "start": 34.28,
+              "end": 34.52
+            },
+            {
+              "w": "lại",
+              "n": [
+                "lại"
+              ],
+              "start": 34.52,
+              "end": 34.68
+            },
+            {
+              "w": "sáu",
+              "n": [
+                "sáu"
+              ],
+              "start": 34.68,
+              "end": 34.9
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 34.9,
+              "end": 35.06
+            },
+            {
+              "w": "đồng",
+              "n": [
+                "đồng"
+              ],
+              "start": 35.06,
+              "end": 35.2
+            },
+            {
+              "w": "mỗi",
+              "n": [
+                "mỗi"
+              ],
+              "start": 35.2,
+              "end": 35.36
+            },
+            {
+              "w": "khách",
+              "n": [
+                "khách"
+              ],
+              "start": 35.36,
+              "end": 35.6
+            },
+            {
+              "w": "mà",
+              "n": [
+                "mà"
+              ],
+              "start": 35.6,
+              "end": 35.82
+            },
+            {
+              "w": "không",
+              "n": [
+                "không"
+              ],
+              "start": 35.82,
+              "end": 35.98
+            },
+            {
+              "w": "cần",
+              "n": [
+                "cần"
+              ],
+              "start": 35.98,
+              "end": 36.1
+            },
+            {
+              "w": "tăng",
+              "n": [
+                "tăng"
+              ],
+              "start": 36.1,
+              "end": 36.26
+            },
+            {
+              "w": "giá.",
+              "n": [
+                "giá"
+              ],
+              "start": 36.26,
+              "end": 36.44
+            }
+          ]
         }
       ]
     },
     {
-      "id": "s07_p4_test",
-      "pose": "owl_2_shocked.png",
-      "start": 32.06,
-      "end": 40.42,
+      "id": "s07_cta",
+      "pose": "curious",
+      "start": 37.2,
+      "end": 44.52,
       "captions": [
         {
-          "text": "Nhưng khoan, mảnh ghép thứ tư mới giữ sống dòng tiền.",
+          "text": "Shop bạn đang bán món giá bao nhiêu?",
           "hl": [
-            "giữ sống dòng tiền"
+            "giá bao nhiêu"
           ],
-          "start": 32.06,
-          "end": 34.88
+          "pose": "curious",
+          "start": 37.2,
+          "end": 39.13,
+          "words": [
+            {
+              "w": "Shop",
+              "n": [
+                "shop"
+              ],
+              "start": 37.2,
+              "end": 37.56
+            },
+            {
+              "w": "bạn",
+              "n": [
+                "bạn"
+              ],
+              "start": 37.56,
+              "end": 37.82
+            },
+            {
+              "w": "đang",
+              "n": [
+                "đang"
+              ],
+              "start": 37.82,
+              "end": 38.02
+            },
+            {
+              "w": "bán",
+              "n": [
+                "bán"
+              ],
+              "start": 38.02,
+              "end": 38.18
+            },
+            {
+              "w": "món",
+              "n": [
+                "món"
+              ],
+              "start": 38.18,
+              "end": 38.34
+            },
+            {
+              "w": "giá",
+              "n": [
+                "giá"
+              ],
+              "start": 38.34,
+              "end": 38.58
+            },
+            {
+              "w": "bao",
+              "n": [
+                "bao"
+              ],
+              "start": 38.58,
+              "end": 38.78
+            },
+            {
+              "w": "nhiêu?",
+              "n": [
+                "nhiêu"
+              ],
+              "start": 38.78,
+              "end": 38.96
+            }
+          ]
         },
         {
-          "text": "Bốn: test bằng lô hàng nhỏ.",
+          "text": "Bình luận số một nếu dưới năm mươi nghìn, số hai nếu trên năm mươi nghìn nhé!",
           "hl": [
-            "lô hàng nhỏ"
+            "số một",
+            "số hai"
           ],
-          "start": 35.13,
-          "end": 36.74
-        },
-        {
-          "text": "Đừng vội ôm kho lớn, bán thử có đơn đều rồi mới nhập thêm.",
-          "hl": [
-            "bán thử",
-            "nhập thêm"
-          ],
-          "start": 36.94,
-          "end": 39.92
-        }
-      ]
-    },
-    {
-      "id": "s08_cta",
-      "pose": "owl_6_sign.png",
-      "start": 40.42,
-      "end": 48.07,
-      "captions": [
-        {
-          "text": "Bạn muốn Cú Học Giả mổ xẻ mảnh ghép số mấy ở tập sau?",
-          "hl": [
-            "Cú Học Giả",
-            "số mấy"
-          ],
-          "start": 40.42,
-          "end": 43.16
-        },
-        {
-          "text": "Bình luận số từ một đến bốn, số nào nhiều tim nhất mình làm trước nhé!",
-          "hl": [
-            "một đến bốn",
-            "nhiều tim nhất"
-          ],
-          "start": 43.44,
-          "end": 46.67
+          "pose": "sign",
+          "start": 39.41,
+          "end": 43.12,
+          "words": [
+            {
+              "w": "Bình",
+              "n": [
+                "bình"
+              ],
+              "start": 39.41,
+              "end": 39.69
+            },
+            {
+              "w": "luận",
+              "n": [
+                "luận"
+              ],
+              "start": 39.69,
+              "end": 39.83
+            },
+            {
+              "w": "số",
+              "n": [
+                "số"
+              ],
+              "start": 39.83,
+              "end": 39.95
+            },
+            {
+              "w": "một",
+              "n": [
+                "một"
+              ],
+              "start": 39.95,
+              "end": 40.27
+            },
+            {
+              "w": "nếu",
+              "n": [
+                "nếu"
+              ],
+              "start": 40.27,
+              "end": 40.47
+            },
+            {
+              "w": "dưới",
+              "n": [
+                "dưới"
+              ],
+              "start": 40.47,
+              "end": 40.73
+            },
+            {
+              "w": "năm",
+              "n": [
+                "năm"
+              ],
+              "start": 40.73,
+              "end": 40.84
+            },
+            {
+              "w": "mươi",
+              "n": [
+                "mươi"
+              ],
+              "start": 40.84,
+              "end": 40.95
+            },
+            {
+              "w": "nghìn,",
+              "n": [
+                "nghìn"
+              ],
+              "start": 40.95,
+              "end": 41.67
+            },
+            {
+              "w": "số",
+              "n": [
+                "số"
+              ],
+              "start": 41.67,
+              "end": 41.77
+            },
+            {
+              "w": "hai",
+              "n": [
+                "hai"
+              ],
+              "start": 41.77,
+              "end": 42.03
+            },
+            {
+              "w": "nếu",
+              "n": [
+                "nếu"
+              ],
+              "start": 42.03,
+              "end": 42.23
+            },
+            {
+              "w": "trên",
+              "n": [
+                "trên"
+              ],
+              "start": 42.23,
+              "end": 42.35
+            },
+            {
+              "w": "năm",
+              "n": [
+                "năm"
+              ],
+              "start": 42.35,
+              "end": 42.49
+            },
+            {
+              "w": "mươi",
+              "n": [
+                "mươi"
+              ],
+              "start": 42.49,
+              "end": 42.63
+            },
+            {
+              "w": "nghìn",
+              "n": [
+                "nghìn"
+              ],
+              "start": 42.63,
+              "end": 42.79
+            },
+            {
+              "w": "nhé!",
+              "n": [
+                "nhé"
+              ],
+              "start": 42.79,
+              "end": 42.97
+            }
+          ]
         }
       ]
     }

@@ -1,7 +1,8 @@
 {
-  "id": "ep01_ecom_4_pillars",
-  "channelName": "HỌC VIỆN ECOMMERCE",
-  "channelHandle": "@hocvienecom",
+  "schema": 2,
+  "id": "ep02_phi_san_don_re",
+  "channelName": "KIẾN THỨC ECOM",
+  "channelHandle": "",
   "channelTagline": "kiến thức bán hàng thực chiến",
   "voice": "Hải Đăng",
   "voiceTempo": 0.99,
@@ -9,249 +10,330 @@
   "signTextLines": ["Đến lượt", "bạn!"],
   "segments": [
     {
-      "id": "s01_vs_offline",
-      "type": "vs_first",
+      "id": "s01_vs_cheap",
       "pose": "pointing",
       "pause": 0.35,
       "boost_db": 0.4,
       "phrases": [
         {
-          "text": "Mở shop mặt phố, bạn chôn ngay hai trăm triệu tiền cọc nhà và nhập kho.",
-          "hl": ["hai trăm triệu", "nhập kho"],
-          "pose": "pointing"
+          "text": "Bán món hai mươi nghìn, sàn trừ của bạn hơn bốn nghìn mỗi đơn.",
+          "hl": ["hai mươi nghìn", "hơn bốn nghìn"],
+          "pose": "pointing",
+          "cards": [
+            {
+              "key": "s01_stat",
+              "type": "stat",
+              "title": "MÓN 20 NGHÌN",
+              "value": "4.200đ",
+              "label": "SÀN TRỪ MỖI ĐƠN",
+              "pills": ["6% + 3.000Đ", "ĐƠN LẺ"],
+              "image": {
+                "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+                "aspect": "16:10",
+                "meaning": "một món hàng rẻ (khoảng 20 nghìn đồng) bày bán, ví dụ móc khoá/phụ kiện nhỏ",
+                "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo thương hiệu"]
+              },
+              "badge": "MẤT 21% GIÁ BÁN"
+            }
+          ]
         }
-      ],
-      "visual": {
-        "title": "SHOP MẶT PHỐ",
-        "pill1": "CỌC NHÀ + KHO",
-        "pill2": "BÁN 1 KHU",
-        "statTarget": 200,
-        "statLabel": "TRIỆU VỐN",
-        "image": "sample_assets/shop_mat_pho.jpg",
-        "photoBadge": "CHÔN VỐN TIỀN NHÀ & NHẬP KHO"
-      }
+      ]
     },
     {
-      "id": "s02_vs_online",
-      "type": "vs_second",
+      "id": "s02_vs_pricey",
       "pose": "shocked",
       "pause": 0.45,
       "boost_db": 0.4,
       "phrases": [
         {
-          "text": "Còn bán trên sàn online, mở gian hàng tốn không đồng, bán khắp cả nước.",
-          "hl": ["không đồng", "khắp cả nước"],
-          "pose": "shocked"
+          "text": "Còn món hai trăm nghìn, sàn chỉ lấy chưa tới tám phần trăm.",
+          "hl": ["hai trăm nghìn", "chưa tới tám phần trăm"],
+          "pose": "shocked",
+          "cards": [
+            {
+              "key": "s02_split",
+              "type": "split",
+              "vs": true,
+              "left": {
+                "title": "Món 20 nghìn",
+                "value": "21%",
+                "image": {
+                  "src": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+                  "aspect": "6:7",
+                  "meaning": "món hàng rẻ khoảng 20 nghìn đồng",
+                  "forbid": ["người", "bàn tay", "chữ tiếng Anh"]
+                },
+                "pill": "PHÍ 4.200Đ",
+                "tone": "dark"
+              },
+              "right": {
+                "title": "Món 200 nghìn",
+                "value": "7,5%",
+                "at": "hai trăm nghìn",
+                "image": {
+                  "src": "episodes/ep02_phi_san_don_re/s02_mon_dat.jpg",
+                  "aspect": "6:7",
+                  "meaning": "món hàng đắt hơn (khoảng 200 nghìn đồng), ví dụ tai nghe/đồ gia dụng nhỏ",
+                  "forbid": ["người", "bàn tay", "chữ tiếng Anh"]
+                },
+                "pill": "PHÍ 15.000Đ",
+                "tone": "light"
+              }
+            }
+          ]
         }
-      ],
-      "visual": {
-        "title": "SÀN ONLINE",
-        "pill1": "MỞ SÀN 0Đ",
-        "pill2": "TOÀN QUỐC",
-        "statText": "0Đ",
-        "statLabel": "MỞ GIAN HÀNG",
-        "image": "sample_assets/san_online_app.jpg",
-        "photoBadge": "63 TỈNH THÀNH · 0Đ MẶT BẰNG"
-      }
+      ]
     },
     {
       "id": "s03_twist",
-      "type": "twist",
       "pose": "curious",
       "pause": 0.45,
       "boost_db": 0.3,
       "phrases": [
         {
-          "text": "Nhưng sao nhiều người mới vẫn lỗ ngay tháng đầu?",
-          "hl": ["lỗ ngay tháng đầu"],
+          "text": "Nhưng sao cùng một biểu phí, món rẻ lại bị cắn sâu gần gấp ba?",
+          "hl": ["gần gấp ba"],
           "pose": "curious",
-          "pauseAfter": 0.25
+          "pauseAfter": 0.25,
+          "cards": [
+            {
+              "type": "question",
+              "eyebrow": "CÂU HỎI CHO NGƯỜI BÁN ĐỒ RẺ",
+              "text": "Cùng biểu phí, vì sao món rẻ bị cắn sâu hơn?"
+            },
+            {
+              "type": "boxes",
+              "items": [
+                { "label": "MÓN 20 NGHÌN", "title": "Mất 21% giá bán", "tone": "accent" },
+                { "label": "MÓN 200 NGHÌN", "title": "Mất 7,5% giá bán", "tone": "green", "at": "món rẻ" }
+              ]
+            },
+            { "type": "bigstat", "label": "MÓN RẺ BỊ CẮN SÂU GẦN", "value": "x3", "at": "gần gấp ba" }
+          ]
         },
         {
-          "text": "Bởi vì họ thiếu đúng bốn mảnh ghép này.",
-          "hl": ["bốn mảnh ghép"],
-          "pose": "eureka"
+          "text": "Thủ phạm là khoản ba nghìn đồng thu cố định trên mỗi đơn.",
+          "hl": ["ba nghìn đồng", "cố định"],
+          "pose": "eureka",
+          "cards": [
+            {
+              "type": "bigstat",
+              "label": "THỦ PHẠM: PHÍ CỐ ĐỊNH",
+              "value": "3.000đ",
+              "sub": "thu trên MỖI ĐƠN thành công"
+            },
+            { "type": "question", "eyebrow": "ĐƠN TO HAY NHỎ", "text": "Sàn đều thu đúng 3.000đ mỗi đơn" },
+            {
+              "type": "pills",
+              "items": [
+                { "text": "ĐƠN 20K → 3.000Đ", "tone": "accent", "at": "cố định" },
+                { "text": "ĐƠN 200K → 3.000Đ", "tone": "green", "at": "mỗi đơn" }
+              ]
+            }
+          ]
         }
-      ],
-      "visual": {
-        "pills": ["KHÔNG ÔM KHO", "TÍNH LÃI THẬT", "RA ĐƠN ĐỀU"],
-        "questionEyebrow": "CÂU HỎI SỐNG CÒN CHO NGƯỜI MỚI",
-        "questionText": "Vì sao mở sàn 0đ mà nhiều người vẫn lỗ ngay tháng đầu?",
-        "leftBoxLabel": "BÍ MẬT CỐT LÕI",
-        "leftBoxTitle": "4 MẢNH GHÉP BẮT BUỘC",
-        "rightBoxLabel": "THIẾU 1 LÀ ĐỨNG ĐƠN",
-        "badges": ["01", "02", "03", "04"]
-      }
+      ]
     },
     {
-      "id": "s04_p1_san",
-      "type": "dual_platform",
+      "id": "s04_two_platforms",
       "pose": "pointing",
       "pause": 0.45,
       "boost_db": 0.3,
       "phrases": [
         {
-          "text": "Một: chọn đúng sân chơi.",
-          "hl": ["chọn đúng sân chơi"],
-          "pauseAfter": 0.22
-        },
-        {
-          "text": "Shopee mạnh ở khách tự tìm mua, còn TikTok Shop thắng nhờ video giữ chân người xem.",
-          "hl": ["Shopee", "TikTok Shop"]
+          "text": "Shopee và TikTok Shop đều thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn thành công.",
+          "hl": ["sáu phần trăm", "ba nghìn đồng"],
+          "pose": "pointing",
+          "cards": [
+            {
+              "type": "split",
+              "vs": false,
+              "grow": 0,
+              "left": { "logo": "sample_assets/logo_shopee.svg", "pill": "6% + 3.000Đ", "desc": "Phí xử lý giao dịch + phí hạ tầng", "tone": "light" },
+              "right": { "title": "TikTok Shop", "logo": "sample_assets/logo_tiktok.svg", "pill": "6% + 3.000Đ", "desc": "Phí giao dịch + phí xử lý đơn", "tone": "light", "at": "TikTok Shop" }
+            },
+            {
+              "key": "s04_img",
+              "type": "image",
+              "image": {
+                "src": "episodes/ep02_phi_san_don_re/s04_bang_phi.jpg",
+                "aspect": "2:1",
+                "meaning": "bảng đối soát/sao kê tiền hàng của người bán trên laptop hoặc điện thoại: các dòng phí BỊ TRỪ (dấu trừ, màu đỏ/cam), tiền thực nhận nhỏ đi",
+                "forbid": ["biểu đồ đi lên", "mũi tên tăng trưởng", "dashboard tăng trưởng", "người", "bàn tay", "chữ tiếng Anh đọc được", "logo thương hiệu"],
+                "draw": "A laptop on a light wooden desk, its screen showing a seller payout statement: a clean table of several rows, every row ending with a red or orange minus sign and a small coin icon being subtracted, the bottom total row highlighted in muted orange and visibly smaller; next to the laptop a small stack of coins with a few coins sliding away. All words and numbers on screen are replaced by blank light-grey bars."
+              },
+              "badge": "CHƯA TÍNH HOA HỒNG NGÀNH HÀNG"
+            }
+          ]
         }
-      ],
-      "visual": {
-        "num": "01",
-        "icon": "🎯",
-        "title": "Chọn đúng sân chơi",
-        "pill": "SHOPEE · TIKTOK SHOP",
-        "pillColor": "accent",
-        "subtitle": "Hiểu rõ hành vi khách hàng trước khi đăng sản phẩm",
-        "windowTitle": "HÀNH VI MUA HÀNG TRÊN 2 SÀN",
-        "leftLogo": "sample_assets/logo_shopee.svg",
-        "leftName": "",
-        "leftDesc": "Khách chủ động gõ tìm đúng món đồ cần mua",
-        "rightLogo": "sample_assets/logo_tiktok.svg",
-        "rightName": "TikTok Shop",
-        "rightDesc": "Thắng nhờ video ngắn kéo khách dừng lại chốt đơn",
-        "bottomImage": "sample_assets/s1_system_laptop.jpg",
-        "bottomBadge": "CHỌN ĐÚNG SÀN = TIẾT KIỆM 50% CÔNG SỨC"
-      }
+      ]
     },
     {
-      "id": "s05_p2_profit",
-      "type": "four_step_flow",
+      "id": "s05_math",
       "pose": "magnifier",
       "pause": 0.45,
       "boost_db": 0.3,
       "phrases": [
         {
-          "text": "Hai: tính biên lợi nhuận thật.",
-          "hl": ["lợi nhuận thật"],
-          "pauseAfter": 0.22
+          "text": "Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
+          "hl": ["một nghìn hai", "bốn nghìn hai"],
+          "pose": "magnifier",
+          "pauseAfter": 0.22,
+          "cards": [
+            {
+              "key": "s05_steps",
+              "type": "steps",
+              "title": "Soi 1 đơn 20 nghìn",
+              "items": [
+                { "symbol": "1", "label": "GIÁ 20.000Đ", "tone": "blue" },
+                { "symbol": "−", "label": "6% = 1.200Đ", "tone": "accent", "at": "sáu phần trăm" },
+                { "symbol": "+", "label": "PHÍ ĐƠN 3.000Đ", "tone": "accent", "at": "cộng ba nghìn" },
+                { "symbol": "=", "label": "PHÍ 4.200Đ", "tone": "accent", "at": "bốn nghìn hai" }
+              ]
+            },
+            {
+              "key": "s05_img",
+              "type": "image",
+              "image": {
+                "src": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
+                "aspect": "16:9",
+                "meaning": "máy tính bỏ túi và hoá đơn/sổ ghi để tính phí cho một đơn hàng nhỏ",
+                "forbid": ["biểu đồ đi lên", "người", "bàn tay", "chữ tiếng Anh"]
+              },
+              "badge": "4.200Đ PHÍ / 20.000Đ GIÁ BÁN"
+            }
+          ]
         },
         {
-          "text": "Đừng nhìn doanh thu, hãy trừ sạch giá vốn, phí sàn và tiền gói hàng trước.",
-          "hl": ["trừ sạch", "phí sàn"]
+          "text": "Tức là hai mươi mốt phần trăm giá bán bay mất, chưa tính hoa hồng ngành hàng.",
+          "hl": ["hai mươi mốt phần trăm"],
+          "pose": "shocked",
+          "cards": [
+            { "key": "s05_steps" },
+            {
+              "type": "bigstat",
+              "label": "GIÁ BÁN BAY MẤT",
+              "value": "21%",
+              "sub": "4.200đ / 20.000đ"
+            },
+            {
+              "type": "pills",
+              "items": [{ "text": "+ CHƯA GỒM HOA HỒNG NGÀNH HÀNG", "tone": "dark", "at": "hoa hồng" }]
+            }
+          ]
         }
-      ],
-      "visual": {
-        "num": "02",
-        "icon": "🧮",
-        "title": "Tính biên lợi nhuận thật",
-        "pill": "CÔNG THỨC LÃI THẬT",
-        "pillColor": "green",
-        "subtitle": "Đừng chỉ nhìn doanh thu — trừ sạch chi phí trước khi bán",
-        "steps": [
-          { "symbol": "1", "label": "GIÁ BÁN", "color": "blue" },
-          { "symbol": "−", "label": "GIÁ VỐN", "color": "accent" },
-          { "symbol": "−", "label": "PHÍ SÀN", "color": "accent" },
-          { "symbol": "=", "label": "LÃI THẬT", "color": "green" }
-        ],
-        "image": "sample_assets/profit_calc.jpg",
-        "photoBadge": "TRỪ SẠCH GIÁ VỐN · PHÍ SÀN · TIỀN GÓI HÀNG"
-      }
+      ]
     },
     {
-      "id": "s06_p3_listing",
-      "type": "listing_mockup",
-      "pose": "pointing",
-      "pause": 0.45,
-      "boost_db": 0.3,
-      "phrases": [
-        {
-          "text": "Ba: tối ưu trang sản phẩm.",
-          "hl": ["trang sản phẩm"],
-          "pauseAfter": 0.22
-        },
-        {
-          "text": "Ảnh chụp thật rõ nét và tiêu đề đúng từ khóa sẽ kéo khách bấm mua ngay.",
-          "hl": ["Ảnh chụp thật", "từ khóa"]
-        }
-      ],
-      "visual": {
-        "num": "03",
-        "icon": "📸",
-        "title": "Tối ưu trang sản phẩm",
-        "pill": "ẢNH THẬT · TỪ KHÓA",
-        "pillColor": "blue",
-        "subtitle": "Gây tin cậy ngay trong 2 giây đầu khi khách nhìn thấy",
-        "windowTitle": "GIAN HÀNG CHUẨN CHUYỂN ĐỔI",
-        "image": "sample_assets/s3_accessory_bright.jpg",
-        "badge": "ẢNH CHỤP THẬT SẮC NÉT",
-        "headline": "Tiêu đề đúng từ khóa khách hay gõ tìm",
-        "searchBar": "🔍 Tai nghe bluetooth chống ồn...",
-        "ctaTag": "★ Kéo khách bấm mua ngay"
-      }
-    },
-    {
-      "id": "s07_p4_test",
-      "type": "split_compare",
+      "id": "s06_combo",
       "pose": "shocked",
       "pause": 0.5,
       "boost_db": 0.4,
       "phrases": [
         {
-          "text": "Nhưng khoan, mảnh ghép thứ tư mới giữ sống dòng tiền.",
-          "hl": ["giữ sống dòng tiền"],
+          "text": "Thực tế, khách mua ba món lẻ là ba đơn, bạn gánh ba lần ba nghìn.",
+          "hl": ["ba đơn", "ba lần ba nghìn"],
           "pose": "shocked",
-          "pauseAfter": 0.25
+          "pauseAfter": 0.25,
+          "cards": [
+            { "key": "s06_head", "type": "header", "num": "03", "icon": "📦", "title": "Gộp combo, giữ tiền phí" },
+            {
+              "key": "s06_split",
+              "type": "split",
+              "vs": true,
+              "left": {
+                "title": "3 món lẻ = 3 đơn",
+                "value": "9.000đ",
+                "image": {
+                  "src": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
+                  "aspect": "7:6",
+                  "meaning": "ba gói hàng nhỏ riêng lẻ, mỗi gói là một đơn",
+                  "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo"]
+                },
+                "pill": "3 LẦN PHÍ ĐƠN",
+                "tone": "dark"
+              },
+              "right": {
+                "title": "1 combo 60K",
+                "value": "6.600đ",
+                "at": "+1:combo",
+                "image": {
+                  "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+                  "aspect": "7:6",
+                  "meaning": "ba món được gộp chung trong một hộp combo duy nhất",
+                  "forbid": ["người", "bàn tay", "chữ tiếng Anh", "logo"]
+                },
+                "pill": "TỔNG PHÍ CẢ ĐƠN",
+                "tone": "light"
+              }
+            }
+          ]
         },
         {
-          "text": "Bốn: test bằng lô hàng nhỏ.",
-          "hl": ["lô hàng nhỏ"],
+          "text": "Gộp thành một combo sáu mươi nghìn, phí chỉ còn sáu nghìn sáu.",
+          "hl": ["combo", "sáu nghìn sáu"],
           "pose": "eureka",
           "pauseAfter": 0.2
         },
         {
-          "text": "Đừng vội ôm kho lớn, bán thử có đơn đều rồi mới nhập thêm.",
-          "hl": ["bán thử", "nhập thêm"],
-          "pose": "eureka"
+          "text": "Bạn giữ lại sáu nghìn đồng mỗi khách mà không cần tăng giá.",
+          "hl": ["sáu nghìn đồng", "không cần tăng giá"],
+          "pose": "eureka",
+          "cards": [
+            { "key": "s06_head" },
+            {
+              "type": "boxes",
+              "items": [
+                { "label": "3 ĐƠN LẺ", "title": "Phí 12.600đ", "tone": "accent" },
+                { "label": "1 COMBO", "title": "Phí 6.600đ", "tone": "green" }
+              ]
+            },
+            { "type": "bigstat", "label": "GIỮ LẠI MỖI KHÁCH", "value": "6.000đ", "sub": "không cần tăng giá", "at": "sáu nghìn đồng" }
+          ]
         }
-      ],
-      "visual": {
-        "num": "04",
-        "icon": "📦",
-        "title": "Test bằng lô hàng nhỏ",
-        "pill": "GIỮ SỐNG DÒNG TIỀN",
-        "pillColor": "accent",
-        "subtitle": "Có đơn đều rồi mới tăng tốc nhập kho lớn",
-        "leftTitle": "Ôm kho lớn",
-        "leftImage": "sample_assets/s1_store_phone.jpg",
-        "leftPill": "RỦI RO CHÔN VỐN",
-        "leftDesc": "Hàng tồn không bán được là đứt dòng tiền",
-        "rightTitle": "Test lô nhỏ",
-        "rightImage": "sample_assets/s3_overstock_boxes.jpg",
-        "rightPill": "AN TOÀN 100%",
-        "rightDesc": "Bán thử có đơn đều rồi mới nhập thêm"
-      }
+      ]
     },
     {
-      "id": "s08_cta",
-      "type": "cta_comment",
+      "id": "s07_cta",
       "pose": "curious",
       "pause": 1.4,
       "boost_db": 0.2,
       "phrases": [
         {
-          "text": "Bạn muốn Cú Học Giả mổ xẻ mảnh ghép số mấy ở tập sau?",
-          "hl": ["Cú Học Giả", "số mấy"],
+          "text": "Shop bạn đang bán món giá bao nhiêu?",
+          "hl": ["giá bao nhiêu"],
           "pose": "curious",
-          "pauseAfter": 0.28
+          "pauseAfter": 0.28,
+          "cards": [
+            { "type": "question", "eyebrow": "ĐẾN LƯỢT BẠN", "text": "Shop bạn đang bán món giá bao nhiêu?" },
+            {
+              "type": "boxes",
+              "items": [
+                { "label": "DƯỚI 50 NGHÌN", "title": "Bình luận 1", "tone": "accent" },
+                { "label": "TRÊN 50 NGHÌN", "title": "Bình luận 2", "tone": "green", "at": "giá bao nhiêu" }
+              ]
+            }
+          ]
         },
         {
-          "text": "Bình luận số từ một đến bốn, số nào nhiều tim nhất mình làm trước nhé!",
-          "hl": ["một đến bốn", "nhiều tim nhất"],
-          "pose": "sign"
+          "text": "Bình luận số một nếu dưới năm mươi nghìn, số hai nếu trên năm mươi nghìn nhé!",
+          "hl": ["số một", "số hai"],
+          "pose": "sign",
+          "cards": [
+            {
+              "type": "cta",
+              "commentSample": "1 · 2",
+              "promptPill": "bình luận số 1 hoặc 2 bên dưới",
+              "question": "Món bạn đang bán giá dưới hay trên 50 nghìn?",
+              "heartTarget": 1500,
+              "heartNote": "nhóm đông hơn → Cú Học Giả làm bảng tính riêng!",
+              "typeAt": "số một",
+              "heartAt": "số hai",
+              "followAt": "nhé"
+            }
+          ]
         }
-      ],
-      "visual": {
-        "commentSample": "1 · 2 · 3 · 4",
-        "promptPill": "bình luận số từ 1 đến 4 bên dưới",
-        "cardQuestion": "Mảnh ghép nào bạn muốn Cú Học Giả mổ xẻ trước?",
-        "heartTarget": 1500,
-        "heartNote": "số được thả tim nhiều nhất → lên sóng Tập 02!"
-      }
+      ]
     }
   ]
 }

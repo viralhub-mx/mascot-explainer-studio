@@ -1,6 +1,6 @@
 # ep02 — Món càng rẻ, phí sàn cắn càng sâu (Sếp đã duyệt kịch bản A, đã dựng 17/12/2026)
 
-Kênh: Học viện Ecom (HỌC VIỆN ECOMMERCE · @hocvienecom). Giọng VieNeu "Hải Đăng", linh vật cú luật sư mặc định.
+Kênh: Kiến thức Ecom (KIẾN THỨC ECOM; handle: TODO(Sếp), bỏ handle cũ — đổi tên 17/12/2026). Giọng VieNeu "Hải Đăng", linh vật cú luật sư mặc định.
 
 ## Khâu 1 — Chủ đề
 - **Nỗi đau:** người mới hay bán đồ rẻ (20–50 nghìn) để dễ ra đơn, rồi thấy tiền về ít hơn dự tính.
@@ -34,7 +34,8 @@ Nằm ở `remotion-app/public/episodes/ep02_phi_san_don_re/` (JPG 1344px ngang)
 |---|---|---|
 | `s01_mon_re.jpg` | s01 VS trái | One single inexpensive small item for sale: a pastel hair claw clip lying next to one tiny kraft-paper mailer pouch with a blank white shipping sticker, on a light wooden table. |
 | `s02_mon_dat.jpg` | s02 VS phải (contain) | One higher-value product for sale: a pair of white wireless over-ear headphones resting on top of their closed premium matte box, on a light oak table, elegant and tidy. |
-| `s04_doi_soat.jpg` | s04 ảnh đáy | A modern laptop on a tidy light wooden desk, its screen showing an abstract clean finance dashboard made only of colored bar charts, line graphs and empty rounded boxes, no readable text or numbers anywhere; a small potted plant and a cup of tea beside it. |
+| ~~`s04_doi_soat.jpg`~~ | (bỏ 17/12) | AI vẽ thành "dashboard tăng trưởng" — trái nghĩa câu "bị trừ phí". File cũ để nguyên, không còn dùng. |
+| `s04_bang_phi.jpg` (2:1) | s04 ảnh dưới | Vẽ lại 17/12 bằng `scripts/gen_image.py` từ `meaning`/`forbid`/`aspect` trong `episode.json` (cấm biểu đồ đi lên, mũi tên tăng trưởng, dashboard tăng trưởng): laptop hiện bảng sao kê, mỗi dòng có dấu trừ cam + đồng xu bị trừ, dòng tổng nhỏ đi, xu trượt khỏi chồng. Prompt đầy đủ: `s04_bang_phi.prompt.txt`. |
 | `s05_may_tinh.jpg` | s05 | A beige desktop calculator with blank keys and a blank display next to a small stack of plain receipts with no printing, a pen and a few Vietnamese coins on a cream desk, top-down three-quarter view. |
 | `s06_ba_goi_le.jpg` | s06 trái | Three separate small kraft-paper parcels spaced apart in a row on a light wooden table, each parcel sealed and each carrying its own blank white shipping label, clearly three individual shipments. |
 | `s06_combo.jpg` | s06 phải | One single neat kraft gift box, lid slightly open, containing three small items packed together side by side: a pastel hair claw clip, a small scrunchie and a tiny hand mirror, with crinkle paper filling, on a light wooden table; one combined package. |
@@ -42,6 +43,8 @@ Nằm ở `remotion-app/public/episodes/ep02_phi_san_don_re/` (JPG 1344px ngang)
 Phần đuôi chung của mọi prompt: _Realistic product photography, soft warm natural daylight, bright airy cream and beige tones that match a #F5F1E8 cream background, shallow depth of field, clean minimal composition, subject fully inside the frame with margin on all sides. Absolutely NO people, NO hands, NO fingers, NO text, NO letters, NO numbers, NO logos, NO brand marks, NO watermark; any label, sticker or tag must be completely blank._
 
 Kích thước yêu cầu `1536x1024`, không ảnh tham chiếu.
+
+Bản dựng schema 2 (17/12): mọi ô ảnh đã qua `scripts/image_check.py` (ghép đúng ô như video, AI thị giác riêng chấm) — 7/7 ô đạt, xem `outputs/ep02_phi_san_don_re/qc/image_check.json`. Ảnh s01/s02 trong ô 2 vế (tỷ lệ ô 6:7) hiển thị kiểu `contain` trên nền cùng tông.
 
 ## TODO(Sếp)
 1. ~~Xác nhận phí Shopee~~ — ĐÃ XÁC NHẬN trên banhang.shopee.vn/edu/article/25329 (truy cập 17/12/2026). Vẫn nên kiểm lại ngay trước ngày dựng nếu sàn đổi phí.

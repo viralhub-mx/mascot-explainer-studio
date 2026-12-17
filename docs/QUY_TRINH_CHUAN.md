@@ -63,13 +63,14 @@ Tờ cho người chấm (không phải cổng): `qc/qc_contact_30.jpg` (30 khun
 Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_ecom_4_pillars/episode.json`. Kiểu dữ liệu: `remotion-app/src/types.ts`.
 
 ```jsonc
-{ "schema": 2, "id": "ep03_x", "channelName": "...", "channelHandle": "...", "channelTagline": "...",
+{ "schema": 2, "id": "ep03_x", "channelName": "KIẾN THỨC ECOM", "channelHandle": "", "channelTagline": "kiến thức bán hàng thực chiến",
   "voice": "Hải Đăng", "voiceTempo": 0.99, "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3", "signTextLines": ["Đến lượt", "bạn!"],
   "segments": [ { "id": "s01_x", "pose": "pointing", "pause": 0.35, "boost_db": 0.4,
       "phrases": [ { "text": "Câu đọc.", "hl": ["chữ tô cam"], "pose": "pointing", "pauseAfter": 0.2,
                      "cards": [ ...thẻ của câu này... ] } ] } ] }
 ```
 
+- **Tên kênh:** "Kiến thức Ecom" (trên video viết `KIẾN THỨC ECOM`; hashtag `#kienthucecom`). Handle: TODO(Sếp) — để trống `channelHandle`, không dùng handle cũ. Chưa gắn logo kênh cho tới khi Sếp chốt.
 - **Mỗi câu (phrase) là một nhịp hình.** `cards` = thay cả chồng thẻ từ câu này; `addCards` = thêm vào chồng đang có; không ghi gì = giữ nguyên chồng của câu trước.
 - **Mốc theo giọng:** `"at": "ba nghìn"` — thẻ/ô/bước hiện đúng lúc giọng đọc tới chữ đó (viết như lời đọc, số bằng chữ). Không có `"at"` → hiện ngay đầu câu (cách nhau 0,12 s). `"+1:combo"` = chữ "combo" ở câu kế tiếp. **Không còn mốc khung hình cố định.**
 - **Mặc định để không trống:** thẻ chính của câu nên hiện **đầu câu**; chỉ đặt `"at"` muộn cho chi tiết phụ (bước 2–4, vế phải so sánh, pill). G1 sẽ bắt nếu vùng thẻ < 35 % quá 0,5 s.
