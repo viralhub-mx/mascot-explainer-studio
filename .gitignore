@@ -8,3 +8,7 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# old images kept on disk by gen_image.py (never committed)
+*.prev[0-9]*.jpg
+*.prev[0-9]*.png
