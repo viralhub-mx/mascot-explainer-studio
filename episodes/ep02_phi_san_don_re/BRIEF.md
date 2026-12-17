@@ -1,4 +1,4 @@
-# ep02 — Món càng rẻ, phí sàn cắn càng sâu (Sếp đã duyệt kịch bản A, chưa dựng)
+# ep02 — Món càng rẻ, phí sàn cắn càng sâu (Sếp đã duyệt kịch bản A, đã dựng 17/12/2026)
 
 Kênh: Học viện Ecom (HỌC VIỆN ECOMMERCE · @hocvienecom). Giọng VieNeu "Hải Đăng", linh vật cú luật sư mặc định.
 
@@ -27,21 +27,25 @@ Kênh: Học viện Ecom (HỌC VIỆN ECOMMERCE · @hocvienecom). Giọng VieNe
 | Hoa hồng/phí cố định theo ngành: thay đổi theo ngành, không đưa số | TikTok Seller Center (8858869405370113, file PDF phí suất từ 3/7/2026) | Cố ý không nêu số |
 | 20.000 × 6% = 1.200 + 3.000 = 4.200đ = 21%; 200.000 × 6% = 12.000 + 3.000 = 15.000đ = 7,5%; 3 đơn lẻ 12.600đ vs combo 60.000đ: 3.600 + 3.000 = 6.600đ → giữ lại 6.000đ | Tự tính từ 2 khoản trên | 21 / 7,5 = 2,8 → "gần gấp ba" |
 
-## Danh sách ảnh cần chuẩn bị
-Đặt vào `remotion-app/public/episodes/ep02_phi_san_don_re/`. Luật: 0% người, 0% watermark, 0% chữ tiếng Anh, tông sáng ấm hợp nền kem `#F5F1E8`.
-| File | Cảnh | Mô tả |
+## Ảnh minh hoạ (đã tạo)
+Nằm ở `remotion-app/public/episodes/ep02_phi_san_don_re/` (JPG 1344px ngang). **Nguồn: AI tạo bằng gpt-image-2.6-sunburst (model `cx/gpt-image-2.6-sunburst`) qua 9router, ngày 17/12/2026**, mỗi ảnh 1 lần tạo, đã mở xem từng ảnh ở độ phân giải gốc: 0 người/tay, 0 watermark, 0 chữ/số/logo (nhãn vận chuyển để trống, màn hình laptop chỉ có biểu đồ, phím máy tính trơn). Không dùng Pexels/Pixabay hay ảnh web.
+
+| File | Cảnh | Prompt (phần riêng) |
 |---|---|---|
-| `s01_mon_re.jpg` | s01 VS trái | 1 món đồ rẻ đơn lẻ (vd. kẹp tóc, dây buộc tóc, ốp lưng) trên mặt bàn sáng, kèm 1 gói hàng nhỏ |
-| `s02_mon_dat.jpg` | s02 VS phải (`objectFit: contain`) | 1 món giá trị cao hơn (vd. tai nghe, giày) đóng hộp gọn, nền sáng |
-| `s04_doi_soat.jpg` | s04 ảnh đáy | Laptop/điện thoại mở bảng đối soát tiền hàng; màn hình không có chữ tiếng Anh đọc được (có thể dùng lại `sample_assets/s1_system_laptop.jpg`) |
-| `s05_may_tinh.jpg` | s05 | Máy tính bỏ túi + hoá đơn/sổ ghi chép (có thể dùng lại `sample_assets/profit_calc.jpg`) |
-| `s06_ba_goi_le.jpg` | s06 trái | 3 gói hàng nhỏ để rời, mỗi gói 1 nhãn vận chuyển (che/không có chữ) |
-| `s06_combo.jpg` | s06 phải | 1 hộp combo chứa 3 món, gói gọn 1 kiện |
-Logo dùng lại `sample_assets/logo_shopee.svg`, `logo_tiktok.svg`. Nếu săn ảnh bằng `scripts/fetch_media.py` thì cần khoá Pexels/Pixabay (chưa có).
+| `s01_mon_re.jpg` | s01 VS trái | One single inexpensive small item for sale: a pastel hair claw clip lying next to one tiny kraft-paper mailer pouch with a blank white shipping sticker, on a light wooden table. |
+| `s02_mon_dat.jpg` | s02 VS phải (contain) | One higher-value product for sale: a pair of white wireless over-ear headphones resting on top of their closed premium matte box, on a light oak table, elegant and tidy. |
+| `s04_doi_soat.jpg` | s04 ảnh đáy | A modern laptop on a tidy light wooden desk, its screen showing an abstract clean finance dashboard made only of colored bar charts, line graphs and empty rounded boxes, no readable text or numbers anywhere; a small potted plant and a cup of tea beside it. |
+| `s05_may_tinh.jpg` | s05 | A beige desktop calculator with blank keys and a blank display next to a small stack of plain receipts with no printing, a pen and a few Vietnamese coins on a cream desk, top-down three-quarter view. |
+| `s06_ba_goi_le.jpg` | s06 trái | Three separate small kraft-paper parcels spaced apart in a row on a light wooden table, each parcel sealed and each carrying its own blank white shipping label, clearly three individual shipments. |
+| `s06_combo.jpg` | s06 phải | One single neat kraft gift box, lid slightly open, containing three small items packed together side by side: a pastel hair claw clip, a small scrunchie and a tiny hand mirror, with crinkle paper filling, on a light wooden table; one combined package. |
+
+Phần đuôi chung của mọi prompt: _Realistic product photography, soft warm natural daylight, bright airy cream and beige tones that match a #F5F1E8 cream background, shallow depth of field, clean minimal composition, subject fully inside the frame with margin on all sides. Absolutely NO people, NO hands, NO fingers, NO text, NO letters, NO numbers, NO logos, NO brand marks, NO watermark; any label, sticker or tag must be completely blank._
+
+Kích thước yêu cầu `1536x1024`, không ảnh tham chiếu.
 
 ## TODO(Sếp)
 1. ~~Xác nhận phí Shopee~~ — ĐÃ XÁC NHẬN trên banhang.shopee.vn/edu/article/25329 (truy cập 17/12/2026). Vẫn nên kiểm lại ngay trước ngày dựng nếu sàn đổi phí.
 2. Chốt cách nói "6% giá bán" (đã làm tròn; Shopee tính trên cả phí ship người mua trả trừ khuyến mãi người bán).
 3. Thẻ CTA tự chạy số tim `0 → 1.500` (số minh hoạ) — Sếp đã duyệt GIỮ.
-4. Từ "combo", "Shopee", "TikTok Shop" là tiếng Anh trong lời đọc — nghe thử VieNeu đọc có ổn không.
-5. Nhãn bước trong `four_step_flow` ("PHÍ ĐƠN 3.000Đ", "6% = 1.200Đ") dài hơn ep01, cần soi QA xem có tràn ô không.
+4. Từ "combo", "Shopee", "TikTok Shop": đã soát bằng faster-whisper (17/12/2026) — VieNeu đọc đúng cả 3 (Shopee nghe như "Sô-pi"). Xem `outputs/ep02_phi_san_don_re/PUBLISH.md` mục soát giọng.
+5. ~~Nhãn bước `four_step_flow` có tràn ô không~~ — đã soi QA: không tràn.
