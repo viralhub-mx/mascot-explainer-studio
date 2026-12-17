@@ -122,3 +122,39 @@ Thời gian vòng 4, phần nội dung (dựng lại sau mỗi lần sửa; giâ
 | 4 (sửa bộ đo, chạy lại) | 6,0 | 0,1 | 0,1 | 21,5 | 5,0 | 16,9 | **49,6** | **FINAL**, mọi cổng chặn đạt |
 
 FINAL vòng 4: `outputs/ep02_phi_san_don_re/ep02_phi_san_don_re-FINAL.mp4` (48,3 s) — bản sao để chấm độc lập: `/Users/ViralHub-Universe/tmp/kte-vong4/` (FINAL, `qc_contact_1s.jpg`, `qc_contact_30.jpg`, `qa_report.json`, `g10_visual.json`, `voice_report.json`).
+
+## Đợt công cụ v3.8 — gộp repo gốc + quy trình v3.8 (Sếp duyệt) — 17/12/2026
+Đợt sửa **công cụ** ngoài vòng video; sau đợt này khuôn dựng đóng băng cho các vòng video.
+
+**Gộp `origin/main`** (ba16634, 80d2a43 — repo gốc còn dựa trên khuôn v1): giữ toàn bộ khuôn v3 (schema 2, token, thẻ strike/bars/beforeafter, phông thật, bộ đệm, song song, timing, cổng C0–G11), lấy từ repo gốc và chuyển vào khuôn v3:
+| Lấy | Cách làm trong khuôn v3 | Ghi chú |
+|---|---|---|
+| 12 dáng cú | đăng ký trong `types.ts`, bản đồ dáng, `mascot_pair_qc.py` | **6 dáng mới chưa dùng được**: ảnh 349 px (dáng gốc 1100 px, hiện 525 px), 5/6 cặp mỏ đóng/mở giống hệt (mỏ không động), `warning` chỉ khác 58 px, nét vẽ khác bộ hiện tại. G5 chặn tập nào dùng |
+| Kho SFX + xoay vòng không lặp liền (seed theo mã tập) | `compose_scene.py` `SFX_POOLS`: chọn theo thời gian **sau khi gộp tiếng gần nhau**, mỗi file chỉnh về đúng mức âm tiếng cũ cùng loại | ep02: 0 lần lặp liền |
+| Chuyển cảnh xoay 6 kiểu, không trùng liền | `beat.enter` từ compose; TSX **chỉ trượt/phóng/lật, độ đục luôn 1** | bỏ phần mờ dần của bản gốc (đó chính là gốc khung mờ) |
+| `--preview`, `--audio-only` | `build_episode.py`; `--audio-only` chỉ chạy khi bản render khớp chữ ký cảnh/giọng/ảnh hiện tại, rồi chạy cổng | `--every-nth-frame` của bản gốc chỉ dùng cho GIF → bỏ |
+| `fetch_logo.py`, `anti_repetition_log.json` | lấy nguyên; log thêm dòng ep02 | |
+| Kiểm nhép mỏ, dáng "?" trên câu khẳng định, dải nhép mỏ 2 s, ffprobe | thành **cổng** G5b, G5c (bản gốc chỉ cảnh báo); ffprobe đã có ở G6 | |
+| `__pycache__/*.pyc` repo gốc commit | gỡ khỏi git (`git rm --cached`, file vẫn trên đĩa), thêm `.gitignore` | |
+
+**Lỗi tìm thấy và chỗ chặn:**
+| # | Lỗi | Ai phát hiện | Gốc | Chặn ở |
+|---|---|---|---|---|
+| 1 | Khung trống rồi khung mờ ~30 % ở mỗi lần đổi cảnh (3,5 / 13,2 / 26,5 / 36,8 s…) | Sếp (vòng 4) | Thẻ hiện bằng mờ dần từ độ đục 0: khung đầu trống, khung 2 mờ | Mẫu: thẻ đục từ khung đầu; **G12** soi 30 khung/giây quanh mọi lần đổi cảnh (bản vòng 4: 11 khung lỗi; bản mới: 0) |
+| 2 | Đuôi CTA to hơn lặng giữa bài (đo: +2,4 dB) | Sếp (vòng 4) | (a) bản nhạc tự to dần (−17 dB đầu bài → −12 dB ở 46–48 s); (b) loudnorm 1 lượt chạy kiểu động; lượt 2 tuyến tính cũng tự lùi về kiểu động vì đỉnh vượt −2 dBTP | Trộn: đường cong mức nhạc chậm (cửa sổ 3 s, làm mượt ~6 s, ±6 dB, không theo giọng → không phải ducking) + giới hạn đỉnh −4 dBFS + loudnorm 2 lượt tuyến tính; **G13** ≤ 2 dB (bản mới −0,2 dB) |
+| 3 | Dải follow vỡ 2 dòng | Sếp (vòng 4) | "+ FOLLOW · KIẾN THỨC ECOM · kiến thức bán hàng thực chiến" dài hơn ô ở 30 px | Compose đo bằng phông thật, quá dài bỏ khẩu hiệu (750 > 718 px); `nowrap`; **G2d** (cao 74 px, 1 dòng) |
+| 4 | Mỏ mở liền > 0,28 s (19 lần, dài nhất 0,49 s) | Cổng mới G5b | Ảnh mỏ chỉ có đóng/mở, các âm mở liền nhau của Rhubarb thành 1 lần mở dài | `build_audio.py` chặt đoạn mở > 0,24 s bằng nhịp đóng 2 khung; **G5b** |
+| 5 | Chữ lẻ dòng cuối | Sếp v3.8 | Ngắt dòng mặc định | `textWrap: balance` cho mọi khối chữ; cảnh báo `W_orphan_words` (ep02: 0) |
+| 6 | Ảnh dùng lại ở nhiều cảnh | Sếp v3.8 | **[riêng tập]** ep02 dùng `s01_mon_re.jpg`, `s06_combo.jpg` ở 3 cảnh | Cảnh báo `W_duplicate_images`; luật bước 3 "mỗi ảnh 1 lần" cho tập mới |
+
+**Kiểm hồi quy ep02** (dữ liệu tập không đổi, giọng từ bộ đệm): mọi cổng chặn đạt (G3 48,3 s, đuôi sau chữ cuối 2,2 s; G7 −14,4 LUFS; G12 0 khung lỗi / 156 khung; G13 −0,2 dB; G2d 74 px; G5b mở dài nhất 0,24 s). Cảnh báo: G1 30,3–31,9 s (như vòng 4), trùng ảnh.
+Kết quả: `/Users/ViralHub-Universe/tmp/kte-v38-hoiquy/` (FINAL, `qc_contact_1s.jpg`, `qa_report.json`, `timing.json`, `qc_transitions.jpg`, `chuyen_canh_truoc_sau.jpg`, `stills_grid.jpg`, `voice_mix.mp3`).
+
+| Lệnh (ep02, giọng có sẵn) | Thời gian |
+|---|---|
+| `--stills` (13 ảnh tĩnh + MP3 + lưới) | 10,8 s (render ảnh 1,9 s, MP3 2,4 s) |
+| `--preview` (nửa cỡ, không cổng) | 26,5 s |
+| `--audio-only` (trộn lại + mọi cổng) | 32,4 s (trộn 6,0 s, cổng 26,3 s) |
+| Dựng đủ (giọng 6,1 · ghép 0,4 · kiểm ảnh 0,1 · render 21,7 · trộn 6,2 · cổng 20,3) | 54,8 s |
+
+**Chờ Sếp quyết:** thu giọng từng câu (hiện tại) hay cả bài 1 lần (v3.8); giữ EQ + loudnorm riêng của giọng không; file nhạc `bgm_pixabay_chill_piano.mp3` có trong kho duyệt không; đường cong làm phẳng nhạc (để đuôi không to hơn) có chấp nhận không; bỏ khẩu hiệu khỏi dải follow (hay rút khẩu hiệu ngắn hơn); vẽ lại 6 dáng mới cùng nét; cài các công cụ v3.8 chưa có (last30days, TubeLabHQ, humanizer, fabric, Nano Banana).

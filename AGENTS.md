@@ -1,5 +1,6 @@
 # AGENTS.md — Sổ Tay Vận Hành Xưởng Video Linh Vật 2D (v3.5)
 
+> Quy trình 6 bước + 3 cổng Boss (v3.8, Sếp duyệt 17/12/2026): `docs/QUY_TRINH_CHUAN.md` mục 1. Trước mỗi tập mới đọc `anti_repetition_log.json` (không lặp hook/chuỗi cảnh/dáng cú); logo thật: `scripts/fetch_logo.py`.
 > Mọi AI Agent khi tiếp nhận repo này **BẮT BUỘC đọc file này + [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) (quy trình chuẩn dựng 1 tập — tài liệu thắng khi có mâu thuẫn) trước khi làm việc**.
 > Chấm độc lập: [`docs/RUBRIC_CHECKER.md`](docs/RUBRIC_CHECKER.md). Điều phối nhiều tập song song (lô, làn, cổng Sếp): [`docs/DIEU_PHOI_NHIEU_TAP.md`](docs/DIEU_PHOI_NHIEU_TAP.md).
 > Tham khảo thêm: `docs/PRODUCTION_RULES.md`, `docs/DECISION_MATRIX.md`.
@@ -20,7 +21,8 @@
 - **Khâu 3–5 — Giọng, ảnh, dựng, cổng tự động, chấm độc lập:** làm theo `docs/QUY_TRINH_CHUAN.md` (mục 1–6):
   - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.
   - Ảnh: `scripts/gen_image.py` (ảnh AI theo ý câu + điều cấm + tỷ lệ ô); 0% người, 0% watermark, 0% chữ tiếng Anh. Linh vật: bộ 6 dáng trong `remotion-app/public/mascot/` (đổi linh vật: `docs/CUSTOM_MASCOT_GUIDE.md`).
-  - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói**: khẳng định → `pointing` *(CẤM `curious` trên câu khẳng định)*; đối lập gây sốc → `shocked`; câu hỏi → `curious`; soi số → `magnifier`; giải pháp → `eureka`; kêu gọi bình luận → `sign`.
-  - Chạy `python scripts/build_episode.py episodes/<episode_id>/episode.json` — giọng 1 bản/câu (câu lệch đọc thêm ≤ 2 bản) + Whisper chọn, ghép cảnh theo giọng, kiểm ảnh trong ô bằng AI riêng, render, trộn nhạc, **cổng tự động G2–G11 chặn FINAL** (G9 số lạ, G10 hình khớp câu, G11 thẻ không hiện trước chữ neo, G2c phông thật; G1 chỉ cảnh báo). Trước khi dựng: **soát kịch bản** bởi người khác (`scripts/script_review.py`, `docs/VIENEU_TU_KHO.md`) — chưa QUA thì không dựng.
+  - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói** (cổng G5c): khẳng định → `pointing` *(CẤM `curious` trên câu khẳng định)*; đối lập gây sốc → `shocked`; câu hỏi → `curious`; soi số → `magnifier`; giải pháp → `eureka`; kêu gọi bình luận → `sign`.
+    6 dáng mới từ repo gốc (`warning` cảnh báo rủi ro, `gavel` chốt luật, `book` trích luật, `thumbsup` khuyên làm, `sad` lỗ vốn, `celebrate` thành công) đã đăng ký nhưng **chưa dùng được** (ảnh 349 px, 5/6 cặp mỏ không động, khác nét) — cổng G5 chặn; chờ vẽ lại.
+  - Chạy `python scripts/build_episode.py episodes/<episode_id>/episode.json` — giọng 1 bản/câu (câu lệch đọc thêm ≤ 2 bản) + Whisper chọn, ghép cảnh theo giọng, kiểm ảnh trong ô bằng AI riêng, render, trộn nhạc, **cổng tự động G2–G13 chặn FINAL** (G9 số lạ, G10 hình khớp câu, G11 thẻ không hiện trước chữ neo, G2c phông thật, G5b mỏ không đơ, G12 chuyển cảnh không khung mờ, G13 đuôi CTA không to hơn lặng giữa bài, G2d dải follow 1 dòng; G1 và W_ chỉ cảnh báo). Trước khi dựng Full HD: `--stills` cho **Cổng Boss 2** (ảnh tĩnh mỗi câu + MP3). Trước khi dựng: **soát kịch bản** bởi người khác (`scripts/script_review.py`, `docs/VIENEU_TU_KHO.md`) — chưa QUA thì không dựng.
   - Maker **không tự chấm**; Checker khác chấm theo `docs/RUBRIC_CHECKER.md` (mở `qc/qc_contact_30.jpg` + xem trọn video).
 - **Khâu 6 — Bàn giao & Gói đăng bài:** Xuất kèm Tiêu đề bìa, Caption, Hashtag và Bình luận ghim.

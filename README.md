@@ -58,15 +58,22 @@ cd ..
 ## 3. Sản xuất video hàng loạt chỉ bằng 1 lệnh
 
 ```bash
-# Bước 1: Sao chép tập mẫu và sửa nội dung/kịch bản trong episode.json
-# Bước 2: Chạy 1 lệnh xuất trọn gói (Giọng đọc -> Rhubarb Lip Sync -> Render -> Nhạc 20% -> Master bt709 -> Ảnh QC)
-python scripts/build_episode.py episodes/ep01_ecom_4_pillars/episode.json
+# Bước 1: Sao chép tập mẫu và sửa nội dung/kịch bản trong episode.json (schema 2, docs/QUY_TRINH_CHUAN.md mục 4)
+# Bước 2 (Cổng Boss 2): ảnh tĩnh giữa mỗi câu + MP3 giọng trộn nhạc + lưới gộp (~11 s khi giọng có sẵn)
+python scripts/build_episode.py episodes/<id>/episode.json --stills
+# (tuỳ chọn) bản NHÁP nửa cỡ để xem nhịp, không kiểm, không FINAL
+python scripts/build_episode.py episodes/<id>/episode.json --preview
+# Bước 3: dựng Full HD + mọi cổng tự động -> FINAL chỉ khi qua hết
+python scripts/build_episode.py episodes/<id>/episode.json
+# Chỉ chỉnh nhạc nền, KHÔNG render lại hình (bản render phải khớp cảnh/giọng/ảnh hiện tại), rồi chạy lại cổng
+python scripts/build_episode.py episodes/<id>/episode.json --audio-only
 ```
 
 Thành phẩm xuất ra tại `outputs/<episode_id>/` (quy trình đầy đủ, cổng tự động và ngưỡng: **`docs/QUY_TRINH_CHUAN.md`**):
-- `<episode_id>-FINAL.mp4` — chỉ được tạo khi **qua mọi cổng tự động chặn G2–G10 (G1 phủ vùng thẻ chỉ cảnh báo)**: `1080×1920`, 3 thẻ màu `bt709`, `-14.5 LUFS`, nhạc nền đều 20%, 45–55 s, vùng thẻ không trống, giọng khớp kịch bản.
+- `<episode_id>-FINAL.mp4` — chỉ được tạo khi **qua mọi cổng tự động chặn G2–G13 (G1 phủ vùng thẻ và các mục W_ chỉ cảnh báo)**: `1080×1920`, 3 thẻ màu `bt709`, `-14.5 LUFS`, nhạc nền đều 20%, 45–55 s, vùng thẻ không trống, giọng khớp kịch bản.
 - `qc/qa_report.json` — kết quả từng cổng; `qc/qc_contact_30.jpg` — 30 khung (~1,5 s/khung) cho người chấm độc lập;
-  `qc/qc_image_slots.jpg` — từng ảnh trong ô đúng như khi dựng + kết quả AI kiểm; `qc/qc_sheet_9grid.jpg`, `qc/qc_closeup_1x1.jpg`.
+  `qc/qc_image_slots.jpg` — từng ảnh trong ô đúng như khi dựng + kết quả AI kiểm; `qc/qc_sheet_9grid.jpg`, `qc/qc_closeup_1x1.jpg`,
+  `qc/qc_lipsync_strip_2s.jpg` — dải 8 khung trong 2 giây xác nhận mỏ đóng–mở; `qc/qc_transitions.jpg` — khung quanh mỗi lần đổi cảnh.
 - Chấm độc lập theo `docs/RUBRIC_CHECKER.md` (người làm không tự chấm).
 
 ---
