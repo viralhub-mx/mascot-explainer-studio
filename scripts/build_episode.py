@@ -8,9 +8,13 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
   6. mix BGM at 20 % (-14 dB under voice, no ducking), loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
-  7. QA gates (run_qa.py): G2-G8 block, G1 coverage warns. All blocking pass -> outputs/<id>/<id>-FINAL.mp4, else BLOCKED.
+  7. QA gates (run_qa.py): G2-G10 block, G1 coverage warns. All blocking pass -> outputs/<id>/<id>-FINAL.mp4, else BLOCKED.
+
+  0. GATE: episodes/<id>/script_review.json says QUA for this exact script (script_review.py; internal samples warn)
+  (7. now also G9 numbers on screen, G10 picture says the sentence, G2b phone-size text — qa_extra.py)
 
 Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-55 s · 4 image check failed · 1 QA gate failed
+            · 6 script not reviewed (no QUA for this script)
 Usage:
   python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2] [--qa-only]
 """
@@ -28,6 +32,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_audio import build_audio_pack  # noqa: E402
 from run_qa import run_qa  # noqa: E402
+from script_review import check as script_review_check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
@@ -79,6 +84,7 @@ def main():
         scene = json.loads((active_src / "scene.json").read_text(encoding="utf-8"))
         if scene["id"] != ep_id or not cand.exists():
             sys.exit("[STOP] --qa-only needs this episode's candidate and scene.json in active_episode")
+        ensure_nr_key()  # G10 asks a vision model
         report = run_qa(cand, out_dir, ep_id)
         if not report["passed"]:
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
@@ -86,6 +92,10 @@ def main():
         shutil.copy2(cand, final_mp4)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
+    ok, msg = script_review_check(ep_path)  # 0. script reviewed by someone else, for THIS script text
+    print(("[SCRIPT-REVIEW] " if ok else "[STOP] script review: ") + msg)
+    if not ok:
+        sys.exit(6)
     if final_mp4.exists():  # never leave an old FINAL next to a new, possibly blocked build
         final_mp4.rename(out_dir / f"{ep_id}-FINAL.prev.mp4")
 

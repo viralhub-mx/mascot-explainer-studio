@@ -8,7 +8,9 @@ Gates
                 (y 285-1045, x 48-1032) covered by real content (parts < 1.5 % of the zone — a lone VS, one pill — do not
                 count). Warn when below 35 % for > 0.5 s; the stretches are listed in qa_report.json and marked in red
                 on qc_contact_30.jpg for the checker.
-  G2 fonts      MascotExplainer.tsx has no literal fontSize numbers; tokens body >= 28 px, label/pill >= 24 px.
+  G2 fonts      MascotExplainer.tsx has no literal fontSize numbers; tokens body >= 34 px, label/pill/step >= 30 px.
+  G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
+                a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
   G3 length     45 s <= video <= 55 s.
   G4 voice      final audio re-transcribed by faster-whisper (one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
@@ -16,7 +18,11 @@ Gates
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
   G7 loudness   integrated loudness -14.5 LUFS +- 1.0.
   G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
-Sheets for the human/AI grader (not gates): qc_contact_30.jpg (30 frames, one every duration/30 ~= 1.5 s),
+  G9 numbers    (qa_extra.py) every number drawn on screen (cards, pills, steps, bars, CTA, captions) is in
+                episode.json "validNumbers". Unknown number = fail (where + text listed).
+  G10 visual    (qa_extra.py) per sentence 2 frames (40 % / 80 %) + the sentence -> vision model: does the picture
+                say the sentence's idea? Fail lists the sentence and second. Detail: qc/g10_visual.json.
+Sheets for the human/AI grader (not gates): qc_contact_1s.jpg (one frame per second), qc_phone_390.jpg, qc_contact_30.jpg (30 frames, one every duration/30 ~= 1.5 s),
 qc_sheet_9grid.jpg, qc_closeup_1x1.jpg, qc_coverage.png, qc_mascot_pairs.jpg. Report: qc/qa_report.json.
 
 Usage: python scripts/run_qa.py outputs/<id>/<file>.mp4 --episode episodes/<id>/episode.json [--skip-wer]
@@ -147,7 +153,7 @@ def font_gate() -> tuple[bool, str]:
     problems = []
     if literals:
         problems.append(f"literal fontSize in TSX: {literals[:5]}")
-    if mn["body"] < 28 or mn["label"] < 24:
+    if mn["body"] < 34 or mn["label"] < 30:  # floors set by Sếp 17/12: body 34 px, label/pill/step 30 px
         problems.append(f"min tokens lowered: {mn}")
     for k, v in f.items():
         if k == "family":
@@ -294,23 +300,36 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         gates["G8_images"] = {"pass": not (missing or failed or stale), "slots": len(want), "missing": missing, "failed": failed,
                               "redrawn_after_check": stale}
 
+    # G9 numbers on screen / G2b phone text / G10 picture says the sentence (qa_extra.py)
+    from qa_extra import contact_1s, g9_numbers, g10_visual, phone_text
+    ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
+    ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
+    gates["G9_numbers"] = g9_numbers(scene, ep.get("validNumbers", []))
+    gates["G2b_phone_text"] = phone_text(mp4, dur, qc)
+    g10 = g10_visual(mp4, scene, qc)
+    (qc / "g10_visual.json").write_text(json.dumps(g10, ensure_ascii=False, indent=2), encoding="utf-8")
+    gates["G10_visual_matches"] = {k: v for k, v in g10.items() if k != "rows"}
+    sheet_1s = contact_1s(mp4, dur, qc / "qc_contact_1s.jpg")
+    phone_sheet = contact_1s(mp4, dur, qc / "qc_phone_390.jpg", cols=5, w=390, step=5.0)
+
     total_frames = int(round(dur * fps))
     legacy_sheets(mp4, total_frames, qc)
     step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg", warn_runs=bad_runs)
     passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))
     warnings = [k for k, g in gates.items() if not g.get("blocking", True) and not g["pass"]]
     report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "warnings": warnings, "gates": gates,
-              "sheets": {"contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
+              "sheets": {"contact_1s": sheet_1s, "phone_390": phone_sheet, "contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
                          "closeup": str(qc / "qc_closeup_1x1.jpg"), "coverage": str(qc / "qc_coverage.png"),
                          "mascot_pairs": str(qc / "qc_mascot_pairs.jpg")}}
     (qc / "qa_report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     print("=== QA GATES ===")
     for k, g in gates.items():
-        brief = {kk: vv for kk, vv in g.items() if kk not in ("pass", "phrases", "all_low_runs")}
+        brief = {kk: vv for kk, vv in g.items() if kk not in ("pass", "phrases", "all_low_runs", "smallest_lines", "token_px_at_phone", "numbers_on_screen")}
         tag = "PASS" if g["pass"] else ("WARN" if not g.get("blocking", True) else "FAIL")
         print(f"  [{tag}] {k}: {json.dumps(brief, ensure_ascii=False)[:300]}")
     print(f"[QA] {'ALL BLOCKING GATES PASS' if passed else 'BLOCKED'}{' · warnings: ' + ', '.join(warnings) if warnings else ''} -> {qc / 'qa_report.json'}")
     print(f"[QA] contact sheet (30 frames, every {step}s): {qc / 'qc_contact_30.jpg'}")
+    print(f"[QA] contact sheet (1 frame / second): {sheet_1s} · phone size 390 px: {phone_sheet}")
     return report
 
 

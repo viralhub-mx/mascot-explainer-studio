@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""
+qa_extra.py — the gates added on 17/12 (used by run_qa.py; each part can also run alone).
+
+G9  numbers_on_screen : every number the video draws (cards, pills, steps, bars, CTA, captions, channel line)
+                        must be in episode.json "validNumbers". Read from the render data (scene.json) — what
+                        Remotion draws is exactly this data, so no OCR is needed. Counters: only the final value is
+                        drawn except a <= 0.3 s run-up from >= 80% on big money values (see design_tokens timing).
+G10 visual_matches    : for every sentence, 2 frames (40% and 80% of the sentence) + the sentence go to a vision
+                        model that never saw the maker's reasoning: "does the picture say what the sentence says?"
+                        Fail -> the sentence and the second are reported.
+G2b phone_text        : (a) every text token x 390/1080 must be >= 10 px (exact); (b) every second the frame's text
+                        lines are measured (at full resolution, converted to the 390 px phone width) and a line
+                        whose font em measures < 8 px blocks (measurement reads low on lower-case, see code).
+                        A 390 px phone-size sheet is saved for the eye: qc_phone_390.jpg
+Contact sheet 1 s     : qc_contact_1s.jpg — one frame per second, with the second printed under each frame.
+
+Key: env NR_KEY (never printed).
+Usage: python scripts/qa_extra.py <candidate.mp4> --episode episodes/<id>/episode.json [--only g9|g10|phone|sheet]
+"""
+import argparse
+import base64
+import io
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "remotion-app"
+TOK = json.loads((APP / "src" / "design_tokens.json").read_text(encoding="utf-8"))
+FFMPEG = "ffmpeg"
+CHAT_URL = "http://127.0.0.1:20128/v1/chat/completions"
+VISION_MODEL = os.environ.get("VISION_MODEL", "cx/gpt-6.2-sol")
+NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
+# fields that are never drawn as text
+NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meaning", "forbid", "draw", "tone", "pillTone",
+             "w", "h", "bg", "t", "grow", "vsT", "typeT", "sendT", "heartT", "followT", "newT", "afterT", "frac",
+             "typeAt", "heartAt", "followAt", "newAt", "afterAt", "op", "logo", "follow", "vs", "value_num"}
+
+
+def font(size: int):
+    for p in ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf"):
+        if Path(p).exists():
+            return ImageFont.truetype(p, size)
+    return ImageFont.load_default()
+
+
+def grab(mp4: Path, t: float, width: int | None = None) -> Image.Image:
+    vf = ["-vf", f"scale={width}:-2:flags=area"] if width else []
+    raw = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{t:.3f}", "-i", str(mp4), "-frames:v", "1", *vf, "-f", "image2pipe",
+                          "-vcodec", "png", "-"], stdout=subprocess.PIPE, check=True).stdout
+    return Image.open(io.BytesIO(raw)).convert("RGB")
+
+
+# ---------------- G9 ----------------
+def norm_num(s: str) -> str:
+    s = s.strip(".,")
+    if re.fullmatch(r"\d{1,3}(\.\d{3})+", s):  # 12.600 -> 12600
+        s = s.replace(".", "")
+    return s
+
+
+def drawn_strings(obj, path=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in NOT_DRAWN:
+                continue
+            yield from drawn_strings(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from drawn_strings(v, f"{path}[{i}]")
+    elif isinstance(obj, (str, int, float)) and not isinstance(obj, bool):
+        yield path, str(obj)
+
+
+def g9_numbers(scene: dict, valid: list) -> dict:
+    allowed = {norm_num(m) for v in valid for m in NUM_RE.findall(str(v))}
+    seen, bad = {}, []
+    sources = [("channel", scene.get("channelName", "")), ("channel", scene.get("channelTagline", "")),
+               ("sign", " ".join(scene.get("signTextLines", [])))]
+    for b in scene["beats"]:
+        sources.append((f"{b['id']}.caption@{b['caption']['start']:.1f}s", b["caption"]["text"]))
+        for c in b["cards"]:
+            for path, s in drawn_strings(c):
+                if path == ".heartTarget":
+                    s = f"{int(float(s)):,}".replace(",", ".")  # drawn as vi-VN "1.500"
+                sources.append((f"{b['id']}.{c['key']}{path}@{c['t']:.1f}s", s))
+    for where, s in sources:
+        for m in NUM_RE.findall(s):
+            n = norm_num(m)
+            seen.setdefault(n, where)
+            if n not in allowed:
+                bad.append({"number": m, "where": where, "text": s})
+    uniq = {(x["number"], x["where"]): x for x in bad}
+    return {"pass": bool(valid) and not uniq, "valid_declared": [str(v) for v in valid],
+            "numbers_on_screen": sorted(seen), "unknown": list(uniq.values())[:40],
+            **({} if valid else {"detail": "episode.json has no 'validNumbers' list"})}
+
+
+# ---------------- G10 ----------------
+G10_Q = """Bạn là người kiểm duyệt độc lập cho video giải thích dạng dọc (Facebook Reels, tiếng Việt).
+Hai ảnh là 2 khung hình chụp GIỮA lúc giọng đọc câu sau (ảnh 1 ở ~40% câu, ảnh 2 ở ~80% câu):
+"{sentence}"
+Câu trước: "{prev}"
+
+Phần hình gồm các thẻ/ô ở nửa trên khung (bỏ qua dòng phụ đề chạy chữ và linh vật cú ở dưới).
+Hỏi: phần hình (thẻ, số, ảnh) có NÓI ĐÚNG Ý của câu đang đọc không? Sai nghĩa là: hình nói một ý khác/ngược với câu
+(ví dụ câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hình còn là ý của câu trước không liên quan,
+số trên hình khác số trong câu, hoặc vùng thẻ gần như trống / chỉ còn thẻ mờ.
+Hình chỉ minh hoạ một phần ý của câu vẫn là ĐÚNG nếu không nói điều khác.
+Trả lời CHỈ bằng JSON:
+{{"khop": true/false, "thay_gi": "1 câu: trên hình đang nói gì", "ly_do": "nếu không khớp: chỗ nào lệch"}}"""
+
+
+def b64(img: Image.Image, max_side=900) -> str:
+    im = img.copy()
+    im.thumbnail((max_side, max_side))
+    buf = io.BytesIO()
+    im.save(buf, "JPEG", quality=85)
+    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
+def ask(content: list) -> dict:
+    key = os.environ.get("NR_KEY")
+    if not key:
+        return {"error": "NR_KEY is not set"}
+    body = {"model": VISION_MODEL, "temperature": 0, "messages": [{"role": "user", "content": content}]}
+    req = urllib.request.Request(CHAT_URL, data=json.dumps(body).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as r:
+            txt = json.load(r)["choices"][0]["message"]["content"]
+    except Exception as e:  # network / model error -> the gate fails, never passes silently
+        return {"error": f"vision call failed: {type(e).__name__}"}
+    m = re.search(r"\{.*\}", txt, re.S)
+    try:
+        return json.loads(m.group(0)) if m else {"error": f"no JSON: {txt[:160]}"}
+    except json.JSONDecodeError:
+        return {"error": f"bad JSON: {m.group(0)[:160]}"}
+
+
+def g10_visual(mp4: Path, scene: dict, qc: Path) -> dict:
+    rows = []
+    out = qc / "g10"
+    out.mkdir(parents=True, exist_ok=True)
+    prev = ""
+    for b in scene["beats"]:
+        cap = b["caption"]
+        d = cap["end"] - cap["start"]
+        ts = [round(cap["start"] + d * 0.4, 2), round(cap["start"] + d * 0.8, 2)]
+        imgs = [grab(mp4, t) for t in ts]
+        for t, im in zip(ts, imgs):
+            im.resize((360, 640)).save(out / f"{b['id']}_{t:.2f}.jpg", quality=80)
+        v = ask([{"type": "text", "text": G10_Q.format(sentence=cap["text"], prev=prev or "(không có)")},
+                 *[{"type": "image_url", "image_url": {"url": b64(im)}} for im in imgs]])
+        ok = v.get("khop") is True
+        rows.append({"beat": b["id"], "sentence": cap["text"], "seconds": ts, "pass": ok, **v})
+        print(f"  [G10 {'PASS' if ok else 'FAIL'}] {ts[0]:5.1f}s {cap['text'][:60]}" + ("" if ok else f" -> {v.get('ly_do') or v.get('error')}"))
+        prev = cap["text"]
+    failed = [{"second": r["seconds"][0], "sentence": r["sentence"], "why": r.get("ly_do") or r.get("error")} for r in rows if not r["pass"]]
+    return {"pass": not failed, "model": VISION_MODEL, "sentences": len(rows), "failed": failed, "rows": rows}
+
+
+# ---------------- G2b phone text ----------------
+def text_lines(gray: np.ndarray, k: float):
+    """Text lines in a FULL-resolution frame, sizes converted to the phone scale k (=390/1080).
+    Measuring at full resolution then scaling is exact; counting pixels of a 390 px image is +-1 px (~15%).
+    Returns [(y_full, x0, x1, em_phone_px, n_parts)]. em ~ median glyph/word height / 0.72 (cap height)."""
+    from scipy import ndimage
+    # background = median over ~120 px (computed at 1/4 scale): wide enough that even 170 px counters stay "ink"
+    small = ndimage.median_filter(gray[::4, ::4], size=31)
+    bg = np.repeat(np.repeat(small, 4, 0), 4, 1)[: gray.shape[0], : gray.shape[1]]
+    ink = np.abs(gray.astype(int) - bg.astype(int)) > 60
+    lab, _ = ndimage.label(ink, structure=np.ones((3, 3)))
+    parts = []
+    for sl in ndimage.find_objects(lab):
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if 12 <= h <= 90 and w <= 25 * h:
+            parts.append((sl[0].start, sl[0].stop, sl[1].start, sl[1].stop))
+    parts.sort(key=lambda g: g[2])
+    lines = []
+    for g in parts:
+        cy, h = (g[0] + g[1]) / 2, g[1] - g[0]
+        for L in lines:
+            if abs(L["cy"] - cy) <= 0.3 * L["h"] and 0.6 <= h / L["h"] <= 1.6 and g[2] - L["x1"] <= 1.5 * L["h"]:
+                L["g"].append(g)
+                L["x1"] = max(L["x1"], g[3])
+                L["h"] = float(np.median([x[1] - x[0] for x in L["g"]]))
+                L["cy"] = float(np.median([(x[0] + x[1]) / 2 for x in L["g"]]))
+                break
+        else:
+            lines.append({"cy": cy, "h": float(h), "x0": g[2], "x1": g[3], "g": [g]})
+    res = []
+    for L in lines:
+        hs = np.array([x[1] - x[0] for x in L["g"]])
+        if len(hs) < 4 or L["x1"] - L["x0"] < 4 * L["h"]:
+            continue
+        # caps: ~0.72 em tall; lower-case words: the tallest (ascender / Vietnamese mark) ~0.98 em
+        em_full = max(float(np.percentile(hs, 60)) / 0.72, float(np.percentile(hs, 90)) / 0.98)
+        res.append((round(L["cy"], 1), L["x0"], L["x1"], round(em_full * k, 1), len(hs)))
+    return res
+
+
+def phone_text(mp4: Path, dur: float, qc: Path) -> dict:
+    W = TOK.get("phone", {}).get("widthPx", 390)
+    need = TOK.get("phone", {}).get("minTextPx", 10)
+    zone_top, zone_bot = TOK["zone"]["top"], TOK["subtitle"]["top"] + TOK["subtitle"]["height"]
+    k = W / 1080
+    # token floor first (deterministic): every text token, shrunk to the phone width
+    small = {n: round(v * k, 1) for n, v in TOK["font"].items() if n != "family" and v * k < need}
+    worst = []
+    for t in np.arange(0.5, dur - 0.2, 1.0):
+        g = np.asarray(grab(mp4, float(t)).convert("L"))
+        for (cy, x0, x1, em, ng) in text_lines(g[zone_top:zone_bot], k):
+            worst.append({"t": round(float(t), 1), "y": round(cy + zone_top), "x": [int(x0), int(x1)], "em_phone_px": em, "parts": ng})
+    worst.sort(key=lambda r: r["em_phone_px"])
+    # measured em is exact for capitals (+-0.3 px) but reads ~25% low on short lower-case lines with few tall
+    # letters ("món cần mua"), so the pixel check blocks below 80% of the floor; the token floor above is exact.
+    too_small = [r for r in worst if r["em_phone_px"] < need * 0.8]
+    return {"pass": not small and not too_small, "phone_width": W, "min_text_px": need,
+            "token_px_at_phone": {n: round(v * k, 1) for n, v in TOK["font"].items() if n != "family"},
+            "tokens_below_floor": small, "measured_lines": len(worst), "smallest_lines": worst[:8],
+            "too_small_lines": too_small[:10]}
+
+
+# ---------------- 1 s contact sheet ----------------
+def contact_1s(mp4: Path, dur: float, out: Path, cols=10, w=216, step=1.0) -> str:
+    ts = [float(t) for t in np.arange(0.5, dur, step)]
+    h = int(w * 16 / 9)
+    rows = (len(ts) + cols - 1) // cols
+    sheet = Image.new("RGB", (cols * w, rows * (h + 26)), "white")
+    d = ImageDraw.Draw(sheet)
+    f = font(18)
+    for i, t in enumerate(ts):
+        im = grab(mp4, t, w)
+        x, y = (i % cols) * w, (i // cols) * (h + 26)
+        sheet.paste(im.resize((w, h)), (x, y))
+        d.text((x + 6, y + h + 3), f"{t:.1f}s", fill="black", font=f)
+    sheet.save(out, quality=88)
+    return str(out)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("mp4")
+    ap.add_argument("--episode", required=True)
+    ap.add_argument("--only", choices=["g9", "g10", "phone", "sheet"])
+    a = ap.parse_args()
+    ep = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))
+    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    qc = ROOT / "outputs" / ep["id"] / "qc"
+    qc.mkdir(parents=True, exist_ok=True)
+    mp4 = Path(a.mp4)
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp4)],
+                               capture_output=True, text=True).stdout)
+    if a.only in (None, "g9"):
+        print(json.dumps(g9_numbers(scene, ep.get("validNumbers", [])), ensure_ascii=False, indent=1)[:3000])
+    if a.only in (None, "phone"):
+        print(json.dumps(phone_text(mp4, dur, qc), ensure_ascii=False, indent=1)[:3000])
+    if a.only in (None, "sheet"):
+        print(contact_1s(mp4, dur, qc / "qc_contact_1s.jpg"))
+        print(contact_1s(mp4, dur, qc / "qc_phone_390.jpg", cols=5, w=390, step=5.0))
+    if a.only in (None, "g10"):
+        r = g10_visual(mp4, scene, qc)
+        print(json.dumps({k: v for k, v in r.items() if k != "rows"}, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()
