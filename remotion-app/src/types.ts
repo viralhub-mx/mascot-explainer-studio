@@ -2,7 +2,22 @@
 // episode.json (what the author writes)  --scripts/compose_scene.py-->  scene.json (what Remotion renders).
 // See docs/QUY_TRINH_CHUAN.md §4 for the authoring guide.
 
-export type OwlPose = 'curious' | 'shocked' | 'pointing' | 'magnifier' | 'eureka' | 'sign';
+export type OwlPose =
+  | 'curious'
+  | 'shocked'
+  | 'pointing'
+  | 'magnifier'
+  | 'eureka'
+  | 'sign'
+  // v3.8 from the upstream repo (only usable once their beak pairs pass G5)
+  | 'warning'
+  | 'gavel'
+  | 'book'
+  | 'thumbsup'
+  | 'sad'
+  | 'celebrate';
+/** scene entrance, transform only (v3.8) */
+export type EnterAnim = 'pop_up' | 'slide_left' | 'slide_right' | 'zoom_slam' | 'flip_card' | 'drop_in';
 export type RhubarbCue = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
 export type Tone = 'accent' | 'blue' | 'green' | 'dark' | 'light';
 
@@ -195,6 +210,8 @@ export type SceneCard = CardSpec & {
   sendT?: number;
   heartT?: number;
   followT?: number;
+  /** follow strip text, measured to fit one line (compose_scene.py) */
+  followText?: string;
   newT?: number;
   afterT?: number;
   // resolved per-item times are written back into items[].t / left.t / right.t
@@ -212,6 +229,8 @@ export interface SceneBeat {
   end: number;
   caption: { text: string; hl: string[]; pose: OwlPose; start: number; end: number; words: SceneWord[] };
   cards: SceneCard[];
+  /** set on the first beat of a new scene (compose_scene.py) */
+  enter?: { anim: EnterAnim; t: number };
 }
 export interface Scene {
   schema: 2;

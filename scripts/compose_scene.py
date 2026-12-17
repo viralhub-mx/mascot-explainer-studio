@@ -41,6 +41,83 @@ SFX = {
     "money": ("sfx/sfx_money.wav", 0.34), "strike": ("sfx/boom-hit-soft.wav", 0.36), "bars": ("sfx/move-spring.wav", 0.32),
     "beforeafter": ("sfx/move-spring.wav", 0.32),
 }
+# v3.8 (from the upstream repo): every cue picks from a POOL of similar sounds, rotating with a seed from the
+# episode id and never playing the same file twice in a row. Each file is loudness-matched to the v3 sound of
+# that cue (SFX above) so a louder new file cannot stick out.
+SFX_POOLS = {
+    "pop": ["sfx/appear-poof.wav", "sfx/appear-burst.wav", "sfx/appear-materialise.wav", "sfx/click-clip-soft.wav"],
+    "slide": ["sfx/move-spring.wav", "sfx/appear-flip-quick.wav", "sfx/move-zoom-in.wav", "sfx/move-bounce.wav"],
+    "impact": ["sfx/boom-hit-soft.wav", "sfx/boom-drop-soft.wav", "sfx/boom-hit-medium.wav"],
+    "chime": ["sfx/sfx_ding.wav", "sfx/sfx_money.wav", "sfx/appear-dissolve.wav"],
+    "click": ["sfx/click-button-soft.wav", "sfx/click-button-medium.wav", "sfx/click-clip-soft.wav"],
+}
+SFX_POOL_OF = {"header": "slide", "split": "slide", "steps": "slide", "cta": "slide", "bars": "slide", "beforeafter": "slide",
+               "boxes": "slide", "image": "slide", "stat": "pop", "question": "pop", "bigstat": "impact", "vs": "impact",
+               "strike": "impact", "heart": "chime", "money": "chime", "item": "click", "send": "click"}  # type/pills: fixed tick
+ENTER_ANIMS = ["pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in"]
+
+
+def hash_seed(s: str) -> int:
+    """same as the upstream TSX hashSeed: (acc * 31 + charCode) >>> 0, start 7"""
+    acc = 7
+    for ch in s:
+        acc = (acc * 31 + ord(ch)) & 0xFFFFFFFF
+    return acc
+
+
+_LEVEL: dict[str, float] = {}
+
+
+def sfx_level_db(rel: str) -> float:
+    """RMS (dB) of the audible part of a sound file (samples above -50 dBFS)."""
+    if rel not in _LEVEL:
+        import subprocess
+        import numpy as np
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(APP / "public" / rel), "-ac", "1", "-ar", "24000", "-f", "f32le",
+                              "pipe:1"], stdout=subprocess.PIPE, check=True).stdout
+        a = np.frombuffer(raw, np.float32)
+        a = a[np.abs(a) > 10 ** (-50 / 20)]
+        _LEVEL[rel] = float(10 * np.log10(np.mean(a ** 2) + 1e-12)) if a.size else -60.0
+    return _LEVEL[rel]
+
+
+class SfxPicker:
+    def __init__(self, ep_id: str):
+        self.cursor, self.last = hash_seed(ep_id or "ep01"), ""
+
+    def __call__(self, kind: str) -> tuple[str, float]:
+        base_file, vol = SFX[kind]
+        pool = SFX_POOLS.get(SFX_POOL_OF.get(kind, ""), [])
+        if not pool:
+            return base_file, vol
+        for k in range(len(pool)):
+            cand = pool[(self.cursor + k) % len(pool)]
+            if cand != self.last or len(pool) == 1:
+                self.cursor += k + 1
+                break
+        self.last = cand
+        gain = 10 ** ((sfx_level_db(base_file) - sfx_level_db(cand)) / 20)
+        return cand, round(min(1.0, vol * gain), 3)
+
+
+def follow_text(ep: dict) -> str:
+    """Follow strip = '+ FOLLOW' + channel [+ ' · ' + tagline] on ONE line: measured with the real font at the
+    label size; the tagline is dropped when it would not fit (v3.8: the strip wrapped to 2 lines in round 4)."""
+    from PIL import ImageFont
+    fdir = APP / "public" / "fonts"
+    lab = TOKENS["font"]["label"]
+    f_black = ImageFont.truetype(str(fdir / "BeVietnamPro-Black.ttf"), lab)
+    f_xb = ImageFont.truetype(str(fdir / "BeVietnamPro-ExtraBold.ttf"), lab)
+    z = TOKENS["zone"]
+    avail = (1080 - z["left"] - z["right"]) - 2 * 26 - 2 * 3 - 14 - 24  # padding, border, gap, safety
+    room = avail - f_black.getlength("+ FOLLOW")
+    full = f"{ep['channelName']} · {ep['channelTagline']}" if ep.get("channelTagline") else ep["channelName"]
+    if f_xb.getlength(full) <= room:
+        return full
+    print(f"[COMPOSE] follow strip: tagline dropped to keep one line ({f_xb.getlength(full):.0f} px > {room:.0f} px)")
+    return ep["channelName"]
+
+
 CARD_TYPES = ("header", "stat", "bigstat", "image", "steps", "split", "question", "boxes", "pills", "vs", "cta",
               "strike", "bars", "beforeafter")
 BIG_TYPES = ("bigstat", "image", "stat", "bars", "beforeafter", "strike")  # cards that fill the middle of a twist scene
@@ -167,6 +244,8 @@ def compose(ep: dict, timings: dict) -> dict:
         raise ComposeError(f"tail hold {duration - last_end:.2f}s > {tm['tailHoldMaxSec']}s")
 
     beats, sfx, shakes, probes = [], [], [], []
+    scene_no, enter_seed = -1, hash_seed(ep["id"])
+    pick = SfxPicker(ep["id"])
     stack: list[dict] = []
     known: dict[str, dict] = {}
     prev_start = 0.0
@@ -265,6 +344,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["sendT"] = round(c["typeT"] + 0.06 * len(c["commentSample"]) + 0.35, 3)
                 c["heartT"] = max(c["sendT"] + 0.3, at(c.get("heartAt"), c["sendT"] + 0.5, w))
                 c["followT"] = max(c["heartT"] + 0.3, at(c.get("followAt"), c["heartT"] + 1.2, w))
+                c["followText"] = follow_text(ep)
             # cards that are a whole comparison/number block fill the zone too (no half-empty zone under a split)
             c["grow"] = c.get("grow", 1 if has_image(c) or c["type"] in ("split", "bars", "strike", "beforeafter") else 0)
             known[key] = c
@@ -314,6 +394,12 @@ def compose(ep: dict, timings: dict) -> dict:
                       "caption": {k: cap[k] for k in ("text", "hl", "pose", "start", "end")} | {
                           "words": [{"w": x["w"], "start": x["start"], "end": x["end"]} for x in words]},
                       "cards": [dict(c) for c in stack]})
+        # a new scene (fresh cards, none kept) enters with a transform-only stage transition; consecutive scenes
+        # get consecutive indices into ENTER_ANIMS, so two adjacent scenes never share one
+        if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack):
+            scene_no += 1
+            beats[-1]["enter"] = {"anim": ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)],
+                                  "t": round(min(c["t"] for c in stack), 3)}
 
     for k, b in enumerate(beats):
         b["end"] = beats[k + 1]["start"] if k + 1 < len(beats) else duration
@@ -326,31 +412,31 @@ def compose(ep: dict, timings: dict) -> dict:
                 continue
             seen.add(c["key"])
             if c["type"] != "vs":
-                sfx.append((c["t"], *SFX[c["type"]]))
+                sfx.append((c["t"], c["type"]))
             else:
-                sfx.append((c["t"], *SFX["vs"]))
+                sfx.append((c["t"], "vs"))
                 shakes.append(c["t"])
             if c["type"] == "bigstat":
                 shakes.append(c["t"])
             for it in c.get("items", []):
                 if it["t"] > c["t"] + 0.05:
-                    sfx.append((it["t"], *SFX["item"]))
+                    sfx.append((it["t"], "item"))
             if c["type"] == "split":
-                sfx.append((c["right"]["t"], *SFX["image"]))
+                sfx.append((c["right"]["t"], "image"))
                 if c.get("vsT"):
-                    sfx.append((c["vsT"], *SFX["vs"]))
+                    sfx.append((c["vsT"], "vs"))
                     shakes.append(c["vsT"])
             if c["type"] == "cta":
                 for j in range(4):
-                    sfx.append((c["typeT"] + 0.3 * j, *SFX["type"]))
-                sfx += [(c["sendT"], *SFX["send"]), (c["heartT"], *SFX["heart"]), (c["followT"], *SFX["item"])]
+                    sfx.append((c["typeT"] + 0.3 * j, "type"))
+                sfx += [(c["sendT"], "send"), (c["heartT"], "heart"), (c["followT"], "item")]
             if c["type"] == "strike":
-                sfx.append((c["newT"], *SFX["vs"]))
+                sfx.append((c["newT"], "vs"))
                 shakes.append(c["newT"])
             if c["type"] == "beforeafter":
-                sfx.append((c["afterT"], *SFX["item"]))
+                sfx.append((c["afterT"], "item"))
             if c["type"] in ("stat", "bigstat"):
-                sfx.append((c["t"] + tm["countUpSec"], *SFX["money"]))
+                sfx.append((c["t"] + tm["countUpSec"], "money"))
             slots = []
             if c.get("image"):
                 slots.append((c["key"], c["image"], c["t"]))
@@ -374,10 +460,11 @@ def compose(ep: dict, timings: dict) -> dict:
                 probes.append({"key": c["key"], "beat": b_probe["id"], "t": round(t_probe, 3), "slot": slot, "src": img["src"],
                                "aspect": img["aspect"], "sentence": b_probe["caption"]["text"], "meaning": img.get("meaning"),
                                "forbid": img.get("forbid", [])})
-    sfx.sort()
+    sfx.sort(key=lambda x: x[0])  # stable: a card's own cue wins over a later-added cue at the same time
     dedup, last = [], -9.0
-    for t, f, v in sfx:
+    for t, kind in sfx:  # file picked in time order AFTER merging close cues -> never the same file twice in a row
         if t - last >= 0.18 and t < duration:
+            f, v = pick(kind)
             dedup.append({"t": round(t, 3), "file": f, "vol": v})
             last = t
     for b in beats:

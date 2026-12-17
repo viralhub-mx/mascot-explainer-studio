@@ -9,7 +9,7 @@ import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
 import mascotMeta from './mascot_meta.json';
 import TOK from './design_tokens.json';
-import { OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
+import { EnterAnim, OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
 
 export const SCENE = sceneRaw as unknown as Scene;
 
@@ -56,6 +56,13 @@ const POSE_FILE_MAP: Record<OwlPose, string> = {
   magnifier: 'mascot_4_magnifier',
   eureka: 'mascot_5_eureka',
   sign: 'mascot_6_sign',
+  // v3.8 (upstream repo): registered, but G5 blocks an episode that uses a pose whose beak pair fails QC
+  warning: 'mascot_7_warning',
+  gavel: 'mascot_8_gavel',
+  book: 'mascot_9_book',
+  thumbsup: 'mascot_10_thumbsup',
+  sad: 'mascot_11_sad',
+  celebrate: 'mascot_12_celebrate',
 };
 
 const cardStyle: React.CSSProperties = {
@@ -72,8 +79,10 @@ const appear = (ctx: Ctx, t: number, damping = 13, stiffness = 200): React.CSSPr
   const f = ctx.frame - Math.round(t * ctx.fps);
   if (f < 0) return { opacity: 0, visibility: 'hidden' };
   const p = spring({ frame: f, fps: ctx.fps, config: { damping, stiffness } });
+  // v3.8: NO opacity ramp — a card is fully opaque from its first frame (round 4 showed an empty frame then a
+  // ~30 % ghost frame at every scene change). Entrances move/scale only; G12 checks the frames.
   return {
-    opacity: interpolate(p, [0, 0.4, 1], [0, 1, 1]),
+    opacity: 1,
     transform: `translateY(${interpolate(p, [0, 1], [26, 0])}px) scale(${interpolate(p, [0, 1], [0.92, 1])})`,
   };
 };
@@ -366,7 +375,7 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; style?: React.CSSProperties }> = 
         zIndex: 10,
         boxShadow: '0 8px 18px rgba(0,0,0,0.16)',
         transform: `scale(${interpolate(p, [0, 1], [2.2, 1])}) rotate(${interpolate(p, [0, 1], [-25, 0])}deg)`,
-        opacity: interpolate(p, [0, 0.3], [0, 1], { extrapolateRight: 'clamp' }),
+        opacity: 1,
         ...style,
       }}
     >
@@ -505,10 +514,9 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       </div>
       {c.follow !== false && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, padding: '16px 26px', borderRadius: 999, background: '#FFF', border: `3px solid ${C.accent}`, ...appear(ctx, c.followT!, 12, 220) }}>
-          <span style={{ fontSize: F.label, fontWeight: 900, color: C.accent }}>+ FOLLOW</span>
-          <span style={{ fontSize: F.label, fontWeight: 800, color: C.ink }}>
-            {SCENE.channelName} · {SCENE.channelTagline}
-          </span>
+          <span style={{ fontSize: F.label, fontWeight: 900, color: C.accent, whiteSpace: 'nowrap' }}>+ FOLLOW</span>
+          {/* one line: compose_scene.py measures the text with the real font and drops the tagline if it would not fit */}
+          <span style={{ fontSize: F.label, fontWeight: 800, color: C.ink, whiteSpace: 'nowrap' }}>{c.followText ?? SCENE.channelName}</span>
         </div>
       )}
     </div>
@@ -551,10 +559,36 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 /** Card zone 285 -> 1045 px. Stack always fills the zone: image-bearing cards take the free height
  *  (flex-grow); a stack without images spreads the free height over all cards. Layout is fixed for the
  *  whole beat (cards that have not appeared yet keep their place, hidden) so nothing jumps. */
+/** Scene entrance (v3.8, from the upstream repo's useStageTransition): 6 kinds rotate per scene, seeded by the
+ *  episode id, never the same twice in a row (picked in compose_scene.py -> beat.enter). TRANSFORM ONLY — opacity
+ *  stays 1, so there is never a see-through frame where an old and a new scene overlap. */
+const stageTransform = (ctx: Ctx, enter?: { anim: EnterAnim; t: number }): string | undefined => {
+  if (!enter) return undefined;
+  const f = ctx.frame - Math.round(enter.t * ctx.fps);
+  if (f < 0) return undefined;
+  const p = spring({ frame: f, fps: ctx.fps, config: enter.anim === 'zoom_slam' ? { damping: 11, stiffness: 250 } : { damping: 14, stiffness: 190 } });
+  if (p > 0.999) return undefined;
+  const k = (a: number, b: number) => interpolate(p, [0, 1], [a, b]);
+  switch (enter.anim) {
+    case 'slide_left':
+      return `translateX(${k(90, 0)}px)`;
+    case 'slide_right':
+      return `translateX(${k(-90, 0)}px)`;
+    case 'zoom_slam':
+      return `scale(${k(1.1, 1)})`;
+    case 'flip_card':
+      return `perspective(1200px) rotateX(${k(16, 0)}deg) scale(${k(0.96, 1)})`;
+    case 'drop_in':
+      return `translateY(${k(-60, 0)}px)`;
+    default:
+      return `translateY(${k(34, 0)}px) scale(${k(0.95, 1)})`;
+  }
+};
+
 const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
   const anyGrow = beat.cards.some((c) => c.type !== 'vs' && c.grow > 0);
   return (
-    <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap }}>
+    <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap, transform: stageTransform(ctx, beat.enter) }}>
       {beat.cards.map((c) => {
         if (c.type === 'vs') {
           return (
@@ -607,7 +641,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
   const cap = beat.caption;
 
   const capLocal = Math.max(0, Math.round((sec - cap.start) * fps));
-  const capOpacity = sec < cap.start - 0.15 ? 0 : interpolate(capLocal, [0, 4], [0, 1], { extrapolateRight: 'clamp' });
+  const capOpacity = sec < cap.start - 0.15 ? 0 : 1; // v3.8: no fade frames
   const capY = interpolate(capLocal, [0, 5], [10, 0], { extrapolateRight: 'clamp' });
 
   const activePose = (cap.pose || 'pointing') as OwlPose;
@@ -650,6 +684,8 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
         fontFamily: F.family,
         color: C.ink,
         overflow: 'hidden',
+        // v3.8: balanced line breaks for EVERY text block (inherited) — no single word alone on the last line
+        textWrap: 'balance',
         transform: `translate(${shakeX}px, ${shakeY}px)`,
       }}
     >
@@ -698,4 +734,12 @@ export const SlotProbe: React.FC = () => {
   const p = SCENE.probes[Math.floor(f / 2)];
   if (!p) return <AbsoluteFill style={{ background: '#000' }} />;
   return <MascotExplainer frameOverride={Math.round(p.t * SCENE.fps)} debugSlot={f % 2 === 1 ? p.slot : undefined} silent />;
+};
+
+/** Review stills (Cổng Boss 2): frame i = the middle of sentence i, silent. */
+export const ReviewStills: React.FC = () => {
+  const f = useCurrentFrame();
+  const b = SCENE.beats[Math.min(f, SCENE.beats.length - 1)];
+  const mid = (b.caption.start + b.caption.end) / 2;
+  return <MascotExplainer frameOverride={Math.round(mid * SCENE.fps)} silent />;
 };
