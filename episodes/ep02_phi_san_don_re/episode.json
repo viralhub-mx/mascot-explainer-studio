@@ -3,7 +3,7 @@
   "id": "ep02_phi_san_don_re",
   "channelName": "KIẾN THỨC ECOM",
   "channelHandle": "",
-  "channelTagline": "kiến thức bán hàng thực chiến",
+  "channelTagline": "Bán hàng thực chiến",
   "voice": "Hải Đăng",
   "voiceTempo": 0.99,
   "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
@@ -124,6 +124,9 @@
               "value": "?",
               "sub": "6% + 3.000đ mỗi đơn, mà tỷ lệ phí chênh gần gấp đôi"
             }
+          ],
+          "keywords": [
+            "gấp đôi"
           ]
         }
       ]
@@ -194,8 +197,8 @@
                   "6% phí xử lý giao dịch",
                   "+ 3.000đ mỗi đơn"
                 ],
-                "desc": "phí hạ tầng",
-                "tone": "light"
+                "tone": "light",
+                "pill": "PHÍ HẠ TẦNG"
               },
               "right": {
                 "logo": "sample_assets/logo_tiktok.svg",
@@ -203,9 +206,19 @@
                   "6% phí giao dịch",
                   "+ 3.000đ mỗi đơn"
                 ],
-                "desc": "đơn giao thành công",
-                "tone": "light"
+                "tone": "light",
+                "pill": "ĐƠN GIAO THÀNH CÔNG"
               }
+            },
+            {
+              "type": "boxes",
+              "items": [
+                {
+                  "label": "CẢ HAI SÀN ĐỀU THU",
+                  "title": "6% giá bán + 3.000đ mỗi đơn",
+                  "tone": "accent"
+                }
+              ]
             }
           ]
         }
@@ -303,6 +316,9 @@
                 }
               ]
             }
+          ],
+          "keywords": [
+            "giá bán"
           ]
         }
       ]
@@ -335,7 +351,8 @@
                   "logo"
                 ]
               },
-              "badge": "1 ĐƠN · 3 MÓN"
+              "badge": "1 ĐƠN · 3 MÓN",
+              "key": "s07_img"
             },
             {
               "key": "s07_steps",
@@ -371,6 +388,9 @@
                 }
               ]
             }
+          ],
+          "keywords": [
+            "Combo ba món"
           ]
         },
         {
@@ -385,11 +405,29 @@
               "key": "s07_steps"
             },
             {
-              "type": "bigstat",
-              "label": "PHÍ / GIÁ TRỊ ĐƠN",
-              "value": "11%",
-              "sub": "6.600đ / 60.000đ",
-              "at": "mười một phần trăm"
+              "type": "beforeafter",
+              "before": {
+                "tag": "ĐƠN COMBO",
+                "value": "60.000đ",
+                "label": "giá trị 1 đơn",
+                "image": {
+                  "src": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+                  "aspect": "161:100",
+                  "meaning": "ba món nhỏ đóng chung trong một hộp combo duy nhất (một đơn)",
+                  "forbid": [
+                    "người",
+                    "bàn tay",
+                    "chữ tiếng Anh",
+                    "logo"
+                  ]
+                }
+              },
+              "after": {
+                "tag": "PHÍ / GIÁ TRỊ ĐƠN",
+                "value": "11%",
+                "label": "6.600đ / 60.000đ"
+              },
+              "afterAt": "mười một phần trăm"
             }
           ]
         }
@@ -462,7 +500,7 @@
               "image": {
                 "src": "episodes/ep02_phi_san_don_re/s08_chia_phi.jpg",
                 "aspect": "273:100",
-                "meaning": "một khoản phí (ba đồng xu) được chia đều cho ba món hàng nằm chung trong một hộp combo: mỗi món một đồng xu",
+                "meaning": "một khoản phí (ba đồng xu) chia đều cho đúng ba món của hộp combo ở cảnh trước (kẹp càng cua hồng vân đá, chun buộc tóc vải kem hoa nhí, gương cầm tay hồng viền lượn sóng) nằm chung trong một hộp: mỗi món một đồng xu",
                 "forbid": [
                   "người",
                   "bàn tay",
@@ -470,7 +508,7 @@
                   "chữ hoặc số đọc được",
                   "logo"
                 ],
-                "draw": "Ảnh chụp sản phẩm trên nền giấy kem ấm (#F5F1E8): một hộp carton mở nắp chứa ba món phụ kiện nhỏ (kẹp tóc, dây buộc tóc, móc khoá trơn); trước hộp có đúng ba đồng xu vàng, mỗi đồng xu đặt ngay trước một món, thẳng hàng, khoảng cách đều. Ánh sáng mềm, sạch, không chữ, không số, không logo."
+                "draw": "Ảnh chụp sản phẩm, cùng bộ với ảnh hộp combo trước: mặt bàn gỗ sáng màu, nắng mềm buổi sáng, tông kem-hồng nhạt. Một hộp giấy kraft nâu mở nắp (nắp đặt nghiêng phía sau), lót giấy rơm kraft sợi xoăn, bên trong xếp hàng ngang đúng ba món: trái là kẹp tóc càng cua nhựa hồng vân đá cẩm thạch, giữa là chun buộc tóc vải màu kem in hoa nhí hồng, phải là gương cầm tay nhỏ viền nhựa hồng lượn sóng. Ngay trước hộp, trên mặt bàn, có đúng ba đồng xu vàng trơn thẳng hàng, mỗi đồng xu nằm ngay trước một món. Không chữ, không số, không logo, không người, không tay."
               }
             },
             {
@@ -577,6 +615,9 @@
               "heartAt": "số hai",
               "followAt": "nhé"
             }
+          ],
+          "keywords": [
+            "trở lên"
           ]
         }
       ]
