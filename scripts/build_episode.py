@@ -101,6 +101,9 @@ def main():
             f"[1:a]lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5,volume={bgm_vol}[bgm];"
             f"[0:a][bgm]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14.5:TP=-2.0:LRA=7[aout]",
             "-map", "0:v:0", "-map", "[aout]",
+            # Remotion tags its raw render as sRGB (iec61966-2-1); without setparams the MP4 'colr'
+            # atom keeps that transfer even though the H.264 VUI says bt709.
+            "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
             "-c:v", "libx264", "-pix_fmt", "yuv420p",
             "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
             "-crf", "18", "-preset", "fast",
