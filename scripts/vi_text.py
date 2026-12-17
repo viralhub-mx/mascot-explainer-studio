@@ -316,3 +316,22 @@ if __name__ == "__main__":
     print(wer_vs_script("Món hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
                         "Món 20.000, 6% là 1.200, cộng 3.000 thành 4.200"))
     print(wer_vs_script("Tức là hai mươi mốt phần trăm giá bán bay mất", "tức là 20% ra bán bay mất"))
+
+
+def wrong_words(script: str, hyp: str, pron: dict | None = None) -> dict[int, str]:
+    """Script words (normalized, numbers spoken) NOT heard in hyp -> {index in the script word list: word}.
+    Vòng 6: a word that BOTH ASR models get wrong at the same index is a real misread (G4 blocks it)."""
+    import difflib
+    _, ref, h = wer_vs_script(script, hyp, pron)
+    ok = set()
+    for a, _, n in difflib.SequenceMatcher(None, ref, h, autojunk=False).get_matching_blocks():
+        ok.update(range(a, a + n))
+    return {i: w for i, w in enumerate(ref) if i not in ok}
+
+
+def both_wrong(script: str, hyp_a: str, hyp_b: str, pron: dict | None = None, accept: dict | None = None) -> list[str]:
+    """words both models mis-hear (same script position); accept = {script word: [heard forms tolerated]} is applied
+    by the caller through asr_alias, here only whole-word ignores ({"word": "*"})."""
+    wa, wb = wrong_words(script, hyp_a, pron), wrong_words(script, hyp_b, pron)
+    ign = {k for k, v in (accept or {}).items() if v == "*"}
+    return [wa[i] for i in sorted(set(wa) & set(wb)) if wa[i] not in ign]

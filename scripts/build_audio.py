@@ -4,8 +4,10 @@ build_audio.py — Voice pack for one episode (schema v2).
 
 For every phrase (= one sentence / beat):
   1. text -> pronunciation dictionary (config/pronunciation_vi.json, TTS input only)
-  2. VieNeu-TTS makes 1 take per sentence (voice_profile "takes"); only a sentence whose WER > "retake_if_wer_over"
-     gets up to "extra_takes_if_bad" more takes; each tempo/EQ processed; ASR = scripts/asr.py (mlx-whisper, cached)
+  2. voice_mode "sentence" (default, vòng 6): VieNeu-TTS reads each sentence on its own, all at ONE tempo, 3 takes;
+     a take is clean when BOTH ASR models (mlx turbo + faster-whisper medium) hear every word; none clean -> up to
+     "extra_takes_if_bad" more; takes are trimmed to speech and joined with a fixed pause (sentence_pause_sec).
+     ("whole" = one-pass read cut per sentence, vòng 5, not the default.)
   3. faster-whisper (medium, int8) transcribes every take with word timestamps
   4. the take whose transcript is closest to the script (WER, numbers/aliases normalized) wins
   5. script words get start/end times from the chosen take (anchors for the visuals)
@@ -33,8 +35,8 @@ import librosa
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vi_text import (align_caption, apply_alias, apply_pronunciation, cer_vs_script, expand_numbers, load_pron,  # noqa: E402
-                     norm_display, timed_hyp, tokenize, wer_vs_script)
+from vi_text import (align_caption, apply_alias, apply_pronunciation, both_wrong, cer_vs_script, expand_numbers,  # noqa: E402
+                     load_pron, norm_display, timed_hyp, tokenize, wer_vs_script, wrong_words)
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE = ROOT / "config" / "voice_profile.json"
@@ -135,7 +137,69 @@ def two_model_check(ffmpeg: str, wav: Path, text: str, keys: list[list[str]], pr
     ma, mb = missing_keys(text, a["text"], keys, pron), missing_keys(text, b["text"], keys, pron)
     return {"hyp": a["text"], "words": a["words"], "hyp2": b["text"], "wer": round(wer_vs_script(text, a["text"], pron)[0], 3),
             "wer2": round(wer_vs_script(text, b["text"], pron)[0], 3), "cer": round(cer_vs_script(text, a["text"], pron), 3),
-            "miss": ma, "miss2": mb}
+            "miss": ma, "miss2": mb, "wrong": list(wrong_words(text, a["text"], pron).values()),
+            "wrong2": list(wrong_words(text, b["text"], pron).values()), "both": both_wrong(text, a["text"], b["text"], pron)}
+
+
+DEFAULT_KEYS = ["gấp", "chênh", "cộng", "món", "giá bán", "trở lên", "shopee", "tiktok"]
+
+
+def sentence_keys(text: str, ph: dict, pron: dict) -> list[list[str]]:
+    """declared keywords + the default key words that occur in the sentence + every number"""
+    ref = " " + " ".join(norm_tokens(text, pron)) + " "
+    extra = [k for k in DEFAULT_KEYS if " " + " ".join(norm_tokens(k, pron)) + " " in ref]
+    seen, out = set(), []
+    for k in key_phrases(text, list(ph.get("keywords", [])) + extra, pron):
+        if tuple(k) not in seen:
+            seen.add(tuple(k)); out.append(k)
+    return out
+
+
+def speech_bounds(ffmpeg: str, wav: Path, rel_db: float = -38.0) -> tuple[float, float, float]:
+    """(first, last) 10 ms frame above peak-38 dB, total length — measures the take's own lead/tail silence"""
+    pcm = pcm16k(ffmpeg, wav)
+    n = len(pcm) // 160
+    if n == 0:
+        return 0.0, 0.0, 0.0
+    r = np.sqrt(np.mean(pcm[:n * 160].reshape(n, 160) ** 2, axis=1) + 1e-12)
+    db = 20 * np.log10(r / r.max())
+    on = np.where(db > rel_db)[0]
+    return float(on[0] * 0.01), float((on[-1] + 1) * 0.01), len(pcm) / 16000
+
+
+def trim_take(ffmpeg: str, wav: Path, out: Path, pre: float = 0.05, post: float = 0.08) -> Path:
+    """cut the take to its speech + small margins (a plain cut at measured edges, NOT silenceremove), so the pause
+    between sentences is exactly the silence we insert"""
+    s0, s1, tot = speech_bounds(ffmpeg, wav)
+    a, b = max(0.0, s0 - pre), min(tot, s1 + post)
+    if not out.exists():
+        subprocess.run([ffmpeg, "-y", "-i", str(wav), "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-af",
+                        f"afade=t=in:st=0:d=0.01,afade=t=out:st={max(0.0, b - a - 0.02):.3f}:d=0.02", "-ar", "48000", "-ac", "2",
+                        str(out)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
+    return out
+
+
+def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_parts: Path, prof: dict, boost_db: float):
+    """Vòng 6 (Sếp): every sentence read on its own, ALL at the same tempo; 3 takes; a take is clean when BOTH models
+    (mlx large-v3-turbo + faster-whisper medium) hear every word; no clean take -> up to 3 more; still none -> the take
+    with the fewest words both models mis-hear, flagged (the script is never changed)."""
+    text = ph["text"]
+    keys = sentence_keys(text, ph, pron)
+    tts_text = apply_pronunciation(text, pron)
+    first, extra = int(prof.get("takes", 3)), int(prof.get("extra_takes_if_bad", 3))
+    clean = lambda c: not c["wrong"] and not c["wrong2"]
+    rank = lambda c: (len(c["both"]), len(c["miss"]) + len(c["miss2"]), len(c["wrong"]) + len(c["wrong2"]), c["wer"] + c["wer2"], c["cer"])
+    cands = []
+    k = 0
+    while k < first + extra:
+        t = vx.take(tts_text, k, boost_db)
+        clip = trim_take(ffmpeg, t["wav"], audio_parts / f"trim_{Path(t['wav']).stem}.wav")
+        cands.append({"take": k, "wav": clip, "dur": get_duration(ffmpeg, clip), **two_model_check(ffmpeg, clip, text, keys, pron)})
+        k += 1
+        if k >= first and any(clean(c) for c in cands):
+            break
+    best = min(cands, key=rank)
+    return cands, best, {"keys": [" ".join(x) for x in keys], "clean": clean(best)}
 
 
 class Voice:
@@ -298,7 +362,9 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     make_silence(ffmpeg, lead_p, lead)
     parts.append(lead_p)
 
-    whole_mode = prof.get("voice_mode", "whole") == "whole"
+    mode = prof.get("voice_mode", "sentence")
+    whole_mode, sentence_mode = mode == "whole", mode == "sentence"
+    all_phr = [(seg["id"], i) for seg in ep["segments"] for i in range(len(seg["phrases"]))]
     clips: dict[tuple[str, int], dict] = {}
     if whole_mode:
         clips = split_whole(ep, vx, pron, audio_parts, ffmpeg)
@@ -310,6 +376,39 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
             text = ph["text"]
             tts_text = apply_pronunciation(text, pron)
             cands = []
+            if sentence_mode:
+                cands, best, info = sentence_mode_phrase(ph, vx, pron, ffmpeg, audio_parts, prof, boost_db)
+                words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
+                deviate = not info["clean"]
+                flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else ("ONE_MODEL_WRONG" if deviate else "")
+                print(f"  [{seg['id']}#{idx}] takes={[(c['take'], c['wrong'], c['wrong2']) for c in cands]} -> take {best['take']} {flag}"
+                      f"\n      script: {text}\n      mlx   : {best['hyp']}\n      fw    : {best['hyp2']}")
+                report.append({
+                    "segment": seg["id"], "phrase": idx, "text": text, "tts_text": tts_text, "keys": info["keys"],
+                    "takes": [{"take": c["take"], "wer": c["wer"], "wer2": c["wer2"], "cer": c["cer"], "hyp": c["hyp"], "hyp2": c["hyp2"],
+                               "wrong_mlx": c["wrong"], "wrong_fw": c["wrong2"], "both_wrong": c["both"],
+                               "missing_keys_mlx": c["miss"], "missing_keys_fw": c["miss2"], "dur": round(c["dur"], 3)} for c in cands],
+                    "chosen": best["take"], "chosen_index": cands.index(best), "wer": best["wer"], "wer_fw": best["wer2"],
+                    "heard": best["hyp"], "heard_fw": best["hyp2"], "both_wrong": best["both"], "word_match": round(matched, 3),
+                    "all_takes_deviate": bool(best["both"]), "one_model_wrong": deviate and not best["both"],
+                })
+                captions.append({
+                    "text": text, "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose", "pointing")),
+                    "start": round(cursor + max(0.0, words[0]["start"] - 0.03), 3), "end": round(cursor + words[-1]["end"], 3),
+                    "words": [{**w, "start": round(cursor + w["start"], 3), "end": round(cursor + w["end"], 3)} for w in words],
+                })
+                parts.append(best["wav"])
+                cursor += best["dur"]
+                last = (seg["id"], idx) == all_phr[-1]
+                gap = float(prof.get("question_pause_sec", 0.45)) if text.rstrip().endswith("?") else float(prof.get("sentence_pause_sec", 0.40))
+                if last:
+                    gap = float(prof.get("final_pause_sec", 0.3))
+                gap -= 0.13  # the trimmed clips keep 0.05 s before + 0.08 s after the speech
+                gap_p = audio_parts / f"_gap_{gap:.3f}.wav"
+                make_silence(ffmpeg, gap_p, gap)
+                parts.append(gap_p)
+                cursor += gap
+                continue
             if whole_mode:
                 cands, best, info = whole_mode_phrase(ph, clips[(seg["id"], idx)], vx, pron, ffmpeg, audio_parts, prof)
                 words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
@@ -374,7 +473,7 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
                 parts.append(gap_p)
                 cursor += gap
 
-        if not whole_mode:  # one-pass read: the pauses are the reader's own
+        if not whole_mode and not sentence_mode:  # whole: the reader's own pauses; sentence: fixed pause per sentence
             pause_sec = float(seg.get("pause", prof["segment_pause_default"]))
             pause_p = audio_parts / f"{seg['id']}_pause.wav"
             make_silence(ffmpeg, pause_p, pause_sec)

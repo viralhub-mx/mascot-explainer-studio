@@ -14,7 +14,8 @@ Gates
   G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
                 a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
   G3 length     45 s <= video <= 55 s, and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
-  G4 voice      final audio re-transcribed (scripts/asr.py: mlx-whisper on the Apple GPU, cached; one pass, words split by sentence time): WER <= phrase_wer_max (0.20) each,
+  G4 voice      vòng 6: each sentence cut from the final mix, transcribed by mlx turbo AND faster-whisper medium: BLOCKS on any word both mis-hear;
+                pause between sentences on voice.mp3 >= min_pause_gate_sec (0.30); plus WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
   G5 beak pairs the 6 base poses + every pose the episode uses: closed/open sprites differ only at the beak, sprite
                 >= 350 px tall (scripts/mascot_pair_qc.py; 12 poses registered, failing ones listed as unusable).
@@ -184,26 +185,55 @@ def loudness(mp4: Path) -> float:
 
 
 def wer_gate(mp4: Path, timings: dict):
-    import asr  # mlx-whisper / faster-whisper per voice_profile, cached by audio content
-    from vi_text import load_pron, wer_vs_script
+    """Vòng 6: every sentence is cut from the FINAL mix (window = middle of the pause before -> middle of the pause after)
+    and transcribed by BOTH models (mlx large-v3-turbo + faster-whisper medium, like the checker's per-sentence pass).
+    A script word that both models mis-hear at the same position blocks (g4_accept in voice_profile = ignored words)."""
+    import asr  # cached by audio content + model
+    from vi_text import both_wrong, load_pron, wer_vs_script, wrong_words
     pron = load_pron()
+    accept = PROFILE.get("g4_accept", {})
     raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          stdout=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(raw, np.float32)
-    # one pass over the WHOLE final mix (full context, nothing clipped), words assigned to sentences by time
-    tw = asr.transcribe(audio)["words"]
-    words = [(w, (s0 + s1) / 2) for w, s0, s1 in tw]
-    wer_gate.last_word_end = max((s1 for _, _, s1 in tw), default=0.0)
     caps = [c for seg in timings["segments"] for c in seg["captions"]]
-    rows = []
+    rows, last_end = [], 0.0
     for k, c in enumerate(caps):
-        lo = c["start"] - 0.2 if k == 0 else (caps[k - 1]["end"] + c["start"]) / 2
-        hi = caps[k + 1]["start"] - 0.05 if k + 1 < len(caps) else c["end"] + 1.0
-        hi = min(hi, (c["end"] + caps[k + 1]["start"]) / 2) if k + 1 < len(caps) else hi
-        hyp = " ".join(w for w, m in words if lo <= m < hi)
-        w = wer_vs_script(c["text"], hyp, pron)[0]
-        rows.append({"text": c["text"], "heard": hyp, "wer": round(w, 3)})
+        lo = max(0.0, c["start"] - 0.3) if k == 0 else (caps[k - 1]["end"] + c["start"]) / 2
+        hi = c["end"] + 0.6 if k + 1 == len(caps) else (c["end"] + caps[k + 1]["start"]) / 2
+        clip = audio[int(lo * 16000):int(hi * 16000)]
+        a, b = asr.transcribe(clip), asr.transcribe(clip, *asr.SECOND)
+        if a["words"]:
+            last_end = max(last_end, lo + a["words"][-1][2])
+        bw = both_wrong(c["text"], a["text"], b["text"], pron, accept)
+        rows.append({"text": c["text"], "heard": a["text"], "heard_fw": b["text"], "wer": round(wer_vs_script(c["text"], a["text"], pron)[0], 3),
+                     "wer_fw": round(wer_vs_script(c["text"], b["text"], pron)[0], 3),
+                     "wrong_mlx": list(wrong_words(c["text"], a["text"], pron).values()),
+                     "wrong_fw": list(wrong_words(c["text"], b["text"], pron).values()), "both_wrong": bw})
+    wer_gate.last_word_end = last_end
     return rows
+
+
+def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0) -> dict:
+    """silence between two sentences, measured on the clean voice track (voice.mp3): longest run of 10 ms frames
+    below peak-38 dB around the caption boundary; every boundary must be >= min_pause"""
+    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(APP / "public" / "active_episode" / "voice.mp3"), "-ac", "1", "-ar", "16000",
+                          "-f", "f32le", "-"], stdout=subprocess.PIPE, check=True).stdout
+    pcm = np.frombuffer(raw, np.float32)
+    n = len(pcm) // 160
+    r = np.sqrt(np.mean(pcm[:n * 160].reshape(n, 160) ** 2, axis=1) + 1e-12)
+    quiet = 20 * np.log10(r / r.max()) < rel_db
+    caps = [c for seg in timings["segments"] for c in seg["captions"]]
+    out = []
+    for k in range(len(caps) - 1):
+        i0, i1 = int((caps[k]["end"] - 0.25) * 100), int((caps[k + 1]["start"] + 0.25) * 100)
+        best = run = 0
+        for q in quiet[max(0, i0):min(n, i1)]:
+            run = run + 1 if q else 0
+            best = max(best, run)
+        out.append({"after": caps[k]["text"][:40], "t": round(caps[k]["end"], 2), "pause": round(best * 0.01, 2)})
+    short = [o for o in out if o["pause"] < min_pause]
+    return {"pass": not short, "min_pause": min_pause, "shortest": min(out, key=lambda o: o["pause"]) if out else None,
+            "too_short": short, "pauses": [o["pause"] for o in out]}
 
 
 def contact_sheet(mp4: Path, dur: float, fps: float, out: Path, n=30, cols=6, warn_runs=()):
@@ -285,7 +315,12 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         rows = wer_gate(mp4, timings)
         mean = float(np.mean([r["wer"] for r in rows]))
         worst = max(rows, key=lambda r: r["wer"])
-        gates["G4_voice_wer"] = {"pass": worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
+        bad = [{"text": r["text"], "both_wrong": r["both_wrong"], "mlx": r["heard"], "fw": r["heard_fw"]} for r in rows if r["both_wrong"]]
+        pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)))
+        gates["G4_voice_wer"] = {"pass": not bad and pz["pass"] and worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
+                                 "both_models_wrong": bad, "pauses": pz,
+                                 "one_model_wrong": [{"text": r["text"][:40], "mlx": r["wrong_mlx"], "fw": r["wrong_fw"]}
+                                                     for r in rows if (r["wrong_mlx"] or r["wrong_fw"]) and not r["both_wrong"]],
                                  "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"],
                                  "mean": round(mean, 3), "worst": worst, "phrases": rows}
         # end scene measured from the LAST WORD HEARD in the final mix (not from the caption end, which includes the
