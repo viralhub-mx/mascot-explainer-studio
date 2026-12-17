@@ -188,3 +188,40 @@ Các câu khác: 1 bản (câu 1, 4–6, 9–10), câu 2 và 12: 2 bản, câu 1
 Kết quả: `/Users/ViralHub-Universe/tmp/kte-vong5/`.
 
 **Chưa sửa được:** (1) câu 3 "gấp đôi" — faster-whisper nghe "cấp đôi" cả 3 bản (mlx nghe đúng ở bản chọn), "chênh" cả 2 mô hình nghe "tranh"; theo luật không đổi chữ. (2) Thẻ Shopee/TikTok: cột `split` giãn theo chiều cao vùng thẻ nên vẫn còn khoảng trắng dưới pill — chỉ sửa được bằng mẫu (để nguyên). (3) Ô "sau" của beforeafter trống 28,2–30,6 s cho tới chữ "mười một phần trăm" (mẫu giữ chỗ). (4) Câu 13: vùng CTA trái tim trống tới "số hai" (mẫu, ngoài spec). (5) Video 45,18 s sát ngưỡng 45 s.
+
+**Bài học vòng 5 (chấm độc lập 82/100, CHƯA ĐẠT):** đọc cả bài 1 lượt với VieNeu **kém hơn** đọc từng câu — VieNeu đọc dồn (4,25 từ/s), 6/12 chỗ chuyển câu không có lặng > 0,12 s (sau câu hỏi chỉ 0,26 s), sinh 5 chữ cả 2 mô hình cùng nghe lệch (chênh→tranh, Cộng→cốc, Cộng→tổng, lên→liền, nhé→nha). G4 không chặn vì chấm theo WER câu (≤ 0,20) — 1 chữ sai trong câu 10 chữ chỉ là 0,10. Bỏ chế độ `whole` làm mặc định.
+
+## Vòng 6 — giọng đọc từng câu + G4 chặn theo chữ (Sếp duyệt) — 17/12/2026
+
+Mẫu đóng băng; chỉ đổi giọng + cổng G4 (`scripts/build_audio.py`, `scripts/run_qa.py`, `scripts/vi_text.py`, `config/voice_profile.json`).
+
+| # | Lỗi (vòng 5) | Sửa |
+|---|---|---|
+| 1 | Đọc cả bài 1 lượt: dồn nhịp, 5 chữ lệch | `voice_mode: "sentence"` mặc định: từng câu, **cùng 1 tốc độ** (0,99), 3 bản/câu; bản sạch = cả mlx large-v3-turbo lẫn faster-whisper medium nghe đúng mọi chữ; chưa sạch → đọc thêm ≤ 3 bản; vẫn lệch → bản ít chữ "cả 2 cùng sai" nhất, báo, không đổi chữ |
+| 2 | Gần như không lặng giữa câu | Mỗi bản cắt mép theo đo năng lượng (−38 dB so với đỉnh, chừa 0,05 s trước / 0,08 s sau; không `silenceremove`), chèn lặng để mỗi chỗ chuyển câu đúng **0,45 s** (sau câu hỏi 0,45 s) |
+| 3 | G4 chấm theo WER câu, lọt lỗi 1 chữ | G4 cắt **từng câu** từ bản trộn cuối, chép bằng **2 mô hình**; **chặn** khi có chữ cả 2 cùng nghe sai cùng vị trí (`vi_text.both_wrong`, bỏ qua `g4_accept`); thêm đo lặng giữa câu trên `voice.mp3` ≥ 0,30 s; chữ khoá mặc định (số, gấp, chênh, cộng, món, giá bán, trở lên, Shopee, TikTok) ghi riêng trong báo cáo |
+
+**Từng câu (bản chọn — mlx / faster-whisper):**
+
+| Câu | Số bản | Bản chọn | Chữ khoá nghe được | Ghi chú |
+|---|---|---|---|---|
+| 1 | 3 | 0 | 20 nghìn, 21% — cả 2 đúng | sạch |
+| 2 | 3 | 0 | ba món, 11% — cả 2 đúng | sạch (bản trộn: fw ghi "10-1%" nhưng vẫn khớp) |
+| 3 | 6 | 3 | mlx "**tranh** gần gấp đôi" / fw "chênh gần gấp đôi" | 6 bản không bản nào sạch cả 2; "chênh" chỉ mlx sai, "gấp" cả 2 đúng |
+| 4 | 3 | 0 | 3.000 — đúng | sạch |
+| 5 | 3 | 0 | Shopee, TikTok, cộng, 6%, 3.000 — đúng | sạch |
+| 6 | 6 | 0 | mlx đúng hết ("cộng 3.000"); fw "Đơn 20.600 là…" (gộp "hai mươi nghìn sáu phần trăm") | chỉ 1 mô hình lệch |
+| 7 | 3 | 2 | "21% giá bán" — cả 2 đúng | sạch |
+| 8 | 3 | 1 | "Combo 3 món giá 60.000, 6% là 3.600" — cả 2 đúng | sạch |
+| 9 | 3 | 0 | "Cộng 3.000 … 6.600 … 11%" — cả 2 đúng | sạch |
+| 10 | 3 | 2 | "**lên** gấp 3 … 3.000" — cả 2 đúng | sạch |
+| 11 | 3 | 2 | "3 món trong 1 đơn … 1.000" — cả 2 đúng | sạch |
+| 12 | 3 | 0 | đúng | sạch |
+| 13 | 6 | 0 | mlx "trở lên nhé" / fw "**trả** lên" (bản trộn: "trả lên nhé") | chỉ fw lệch; 5 bản khác có "nhé" bị cả 2 nghe sai |
+
+G4 trên bản trộn cuối: 0 chữ cả 2 mô hình cùng sai; chỉ 1 mô hình lệch ở câu 3 (mlx "tranh"), 6 (fw), 9 (mlx "phi"), 13 (fw "trả"). WER trung bình 0,013. Lặng giữa câu 0,44–0,49 s (ngắn nhất 0,44 s sau "Món bạn đang bán giá bao nhiêu?").
+
+**Thời gian thật:** chạy thử giọng mới (45 bản mới + chép 2 mô hình, nạp faster-whisper) 334,6 s · `--stills` 20,1 s · Full HD 172,2 s (giọng 14,7 · render 20,9 · trộn 6,1 · cổng 130,0, trong đó G4 2 mô hình 72,8 s, G10 38,2 s). Độ dài 46,91 s (đuôi 2,01 s).
+Kết quả: `/Users/ViralHub-Universe/tmp/kte-vong6/` (+ `nghe/`: wav các chữ từng lệch ở vòng 4–5, cắt từ bản cuối).
+
+**Còn lại:** "chênh" (câu 3) mlx vẫn nghe "tranh" ở mọi bản trừ 1 bản mà fw lại sai chữ khác — giọng VieNeu đọc "chênh" chưa rõ; "trở lên" câu 13 fw nghe "trả". Độ dài 46,9 s, sát dưới mục tiêu 47–50 s (lặng đã ở trần 0,45 s; muốn dài hơn phải hạ `voiceTempo` hoặc kéo đuôi — chưa làm vì cần Sếp duyệt). G4 chậm thêm ~45 s vì chép 2 mô hình từng câu.
