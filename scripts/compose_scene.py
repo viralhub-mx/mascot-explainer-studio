@@ -254,7 +254,8 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["sendT"] = round(c["typeT"] + 0.06 * len(c["commentSample"]) + 0.35, 3)
                 c["heartT"] = max(c["sendT"] + 0.3, at(c.get("heartAt"), c["sendT"] + 0.5, w))
                 c["followT"] = max(c["heartT"] + 0.3, at(c.get("followAt"), c["heartT"] + 1.2, w))
-            c["grow"] = c.get("grow", 1 if has_image(c) else 0)
+            # cards that are a whole comparison/number block fill the zone too (no half-empty zone under a split)
+            c["grow"] = c.get("grow", 1 if has_image(c) or c["type"] in ("split", "bars", "strike", "beforeafter") else 0)
             known[key] = c
             built.append(c)
         if "cards" in ph:

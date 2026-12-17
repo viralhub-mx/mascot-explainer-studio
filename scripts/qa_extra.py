@@ -184,6 +184,10 @@ def text_lines(gray: np.ndarray, k: float):
         h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
         if 12 <= h <= 90 and w <= 25 * h:
             parts.append((sl[0].start, sl[0].stop, sl[1].start, sl[1].stop))
+    # holes inside a filled shape (the counters of "0" in white text on an orange pill) are not text: drop any part
+    # lying wholly inside another, bigger part
+    inside = lambda a, b: a != b and b[0] <= a[0] and a[1] <= b[1] and b[2] <= a[2] and a[3] <= b[3]
+    parts = [g for g in parts if not any(inside(g, o) for o in parts if (o[1] - o[0]) * (o[3] - o[2]) > (g[1] - g[0]) * (g[3] - g[2]))]
     parts.sort(key=lambda g: g[2])
     lines = []
     for g in parts:

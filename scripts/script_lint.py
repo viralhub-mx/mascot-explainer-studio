@@ -26,6 +26,8 @@ def hard_word_hits(text: str) -> list[dict]:
     for i, line in enumerate(text.splitlines(), 1):
         for hw in HARD_WORDS:
             for m in re.finditer(r"(?<!\w)" + re.escape(hw["word"]) + r"(?!\w)", line, flags=re.IGNORECASE | re.UNICODE):
+                if any(ex.lower() in line.lower()[max(0, m.start() - len(ex)):m.end() + len(ex)] for ex in hw.get("except", [])):
+                    continue
                 hits.append({"line": i, "word": m.group(0), "heard_as": hw["heard"], "use_instead": hw["use"],
                              "context": line.strip()[:90]})
     return hits

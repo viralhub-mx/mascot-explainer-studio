@@ -1,5 +1,5 @@
 {
-  "_doc": "Nguồn duy nhất cho cỡ chữ, màu, vùng bố cục. MascotExplainer.tsx, compose_scene.py và run_qa.py cùng đọc file này. Cấm viết số fontSize trực tiếp trong TSX (run_qa kiểm). Chữ thân >= min.body (34), nhãn/pill/ô bước >= min.label (30). Số: chỉ tiền lớn mới đếm (countUpSec <= 0.3 s, bắt đầu từ countFromFrac >= 0.8 giá trị thật); số nhỏ <= 20, %, x3, #4 hiện ngay giá trị cuối + nảy. phone: khung thu về 390px ngang, chữ phải cao >= minTextPx.",
+  "_doc": "Nguồn duy nhất cho cỡ chữ, màu, vùng bố cục. MascotExplainer.tsx, compose_scene.py và run_qa.py cùng đọc file này. Cấm viết số fontSize trực tiếp trong TSX (run_qa kiểm). Chữ thân >= min.body (34), nhãn/pill/ô bước >= min.label (30). Số: KHÔNG đếm (countUpSec 0 từ vòng 3 — khung chụp vẫn bắt được số đang chạy); nếu bật lại thì chỉ tiền lớn, <= 0.3 s, từ countFromFrac >= 0.8; số nhỏ <= 20, %, x3, #4 hiện ngay giá trị cuối + nảy. phone: khung thu về 390px ngang, chữ phải cao >= minTextPx.",
   "font": {
     "family": "\"Be Vietnam Pro\", \"Segoe UI\", system-ui, sans-serif",
     "caption": 46,
@@ -50,7 +50,7 @@
   "timing": {
     "beatLeadSec": 0.12,
     "staggerSec": 0.12,
-    "countUpSec": 0.3,
+    "countUpSec": 0,
     "tailHoldMaxSec": 3.0,
     "countFromFrac": 0.85
   },

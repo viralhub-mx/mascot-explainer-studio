@@ -18,7 +18,7 @@ const DOWNBEATS = ((beatsRaw as any).downbeats_frame || []) as number[];
 const F = TOK.font;
 const C = TOK.color;
 const Z = TOK.zone;
-const COUNT_SEC = Math.min(0.3, TOK.timing.countUpSec);
+const COUNT_SEC = Math.max(0, Math.min(0.3, TOK.timing.countUpSec));
 const COUNT_FROM = Math.max(0.8, (TOK.timing as any).countFromFrac ?? 0.85);
 
 const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: C.card };
@@ -69,8 +69,10 @@ const formatNum = (n: number, decimals: number, grouped: boolean) => {
 };
 /** Only big money counts up ("200 triệu", "12.600đ"): short (<= 0.3 s) and from >= 80% of the true value.
  *  Small integers (<= 20), percentages, multipliers (x3) and ranks (#4) never count: the final value pops in. */
+// v3 vòng 3: a 1 s frame grab still caught "19.997đ" mid-count, so NOTHING counts any more (countUpSec 0):
+// every value pops in at its final value. Set timing.countUpSec > 0 to re-enable counting for big money.
 const countsUp = (pv: NonNullable<ReturnType<typeof parseValue>>) =>
-  pv.num > 20 && !/^\s*%/.test(pv.suffix) && !/[x×#]\s*$/i.test(pv.prefix) && !/^\s*[x×]/i.test(pv.suffix);
+  COUNT_SEC > 0 && pv.num > 20 && !/^\s*%/.test(pv.suffix) && !/[x×#]\s*$/i.test(pv.prefix) && !/^\s*[x×]/i.test(pv.suffix);
 const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, ctx }) => {
   const pv = parseValue(value);
   const f = ctx.frame - Math.round(t * ctx.fps);
@@ -249,7 +251,7 @@ const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
             <div style={{ width: 54, height: 54, borderRadius: 99, background: col, color: '#FFF', fontSize: F.heading, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {i === 0 ? i + 1 : OP_GLYPH[st.op] ?? st.op}
             </div>
-            {st.value !== undefined && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.accent, lineHeight: 1, whiteSpace: 'nowrap' }}>{st.display ?? st.value}</div>}
+            {st.value !== undefined && <div style={{ fontSize: F.label, fontWeight: 900, color: C.accent, lineHeight: 1, whiteSpace: 'nowrap' }}>{st.display ?? st.value}</div>}
             <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{st.label}</div>
           </div>
         );
@@ -435,9 +437,8 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const cursorOn = Math.floor(frame / 10) % 2 === 0;
   const sendScale = interpolate(sec, [c.sendT!, c.sendT! + 0.12, c.sendT! + 0.25], [1, 0.86, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const target = Number(c.heartTarget || 1500);
-  const k = interpolate(sec, [c.heartT!, c.heartT! + 1.2], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  // after reaching the target the counter keeps ticking up slowly so the end card never freezes
-  const hearts = Math.round(target * (1 - Math.pow(1 - k, 3)) + Math.max(0, sec - c.heartT! - 1.2) * 7);
+  // the heart count is a number on screen: it shows the declared value only (G9), the heart keeps beating instead
+  const hearts = target;
   const beat = sec >= c.heartT! ? 1 + Math.abs(Math.sin((sec - c.heartT!) * 10.5)) * 0.22 : 1;
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'stretch', justifyContent: 'space-between' }}>

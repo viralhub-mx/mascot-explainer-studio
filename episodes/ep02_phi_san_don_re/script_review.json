@@ -1,0 +1,158 @@
+{
+  "script_sha": "caf3f14f6160",
+  "writer": "worker viết kịch bản ep02 v2.1 (commit 1afaa95)",
+  "reviewer": "orca_session 9161ec92 — maker dựng video, KHÔNG viết kịch bản này",
+  "date": "2026-12-17",
+  "verdict": "QUA",
+  "sentences": [
+    {
+      "n": 1,
+      "text": "Bán lẻ món hai mươi nghìn, bạn mất hai mươi mốt phần trăm cho phí.",
+      "ok": true,
+      "sources": [
+        "BRIEF: 6% × 20.000 = 1.200 + 3.000 = 4.200 = 21% giá bán (Shopee 25329, TikTok 753295858337537 / 2968734088120080)"
+      ],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 2,
+      "text": "Bán combo ba món, phí chỉ còn khoảng mười một phần trăm.",
+      "ok": true,
+      "sources": [
+        "6% × 60.000 = 3.600 + 3.000 = 6.600 = 11% (BRIEF, bảng phép tính)"
+      ],
+      "issues": [],
+      "notes": [
+        "'khoảng' hợp lý vì Shopee tính 6% trên cơ sở rộng hơn giá bán"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "Tại sao cùng một biểu phí mà chênh gần gấp đôi?",
+      "ok": true,
+      "sources": [
+        "21/11 = 1,91 → 'gần gấp đôi' (BRIEF)"
+      ],
+      "issues": [],
+      "notes": [
+        "'Tại sao' đọc đúng ('sao' đứng một mình mới lỗi)"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "Lý do nằm ở ba nghìn đồng thu cố định trên mỗi đơn.",
+      "ok": true,
+      "sources": [
+        "phí hạ tầng Shopee 3.000đ/đơn; TikTok phí xử lý 3.000đ/đơn giao thành công (BRIEF)"
+      ],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 5,
+      "text": "Shopee và TikTok Shop cùng thu sáu phần trăm phí giao dịch, cộng ba nghìn đồng mỗi đơn.",
+      "ok": true,
+      "sources": [
+        "Shopee 25329 (6% + 3.000đ/đơn); TikTok Seller Center (6% từ 09/05/2026; 3.000đ/đơn giao thành công từ 27/10/2025)"
+      ],
+      "issues": [],
+      "notes": [
+        "TikTok thu 3.000đ trên đơn giao thành công — lời đọc 'mỗi đơn' chấp nhận được, thẻ TikTok ghi rõ 'giao thành công'"
+      ]
+    },
+    {
+      "n": 6,
+      "text": "Đơn hai mươi nghìn: sáu phần trăm là một nghìn hai, cộng ba nghìn, thành bốn nghìn hai.",
+      "ok": true,
+      "sources": [
+        "20.000 × 6% = 1.200; 1.200 + 3.000 = 4.200 — đúng"
+      ],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 7,
+      "text": "Tức là hai mươi mốt phần trăm giá bán bay mất, chưa tính hoa hồng ngành hàng.",
+      "ok": true,
+      "sources": [
+        "4.200/20.000 = 21%; hoa hồng ngành hàng thay đổi theo ngành nên không đưa số (BRIEF)"
+      ],
+      "issues": [],
+      "notes": [
+        "có từ 'ngành' (danh sách VieNeu): đã thử pron_test 3 bản 17/12 16:33 — Whisper nghe đúng 'ngành' cả 3 bản (WER 0,059 / 0 / 0) → giữ"
+      ]
+    },
+    {
+      "n": 8,
+      "text": "Combo ba món giá sáu mươi nghìn: sáu phần trăm là ba nghìn sáu.",
+      "ok": true,
+      "sources": [
+        "60.000 × 6% = 3.600 — đúng"
+      ],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 9,
+      "text": "Cộng ba nghìn cố định, tổng phí sáu nghìn sáu, khoảng mười một phần trăm.",
+      "ok": true,
+      "sources": [
+        "3.600 + 3.000 = 6.600; 6.600/60.000 = 11% — đúng"
+      ],
+      "issues": [],
+      "notes": [
+        "21%/11% nhắc lại ở câu 7, 9 là bước chứng minh số của câu 1, 2 — không tính lặp ý"
+      ]
+    },
+    {
+      "n": 10,
+      "text": "Giá trị đơn lên gấp ba, phí cố định vẫn ba nghìn.",
+      "ok": true,
+      "sources": [
+        "60.000/20.000 = 3; phí cố định 3.000đ/đơn không đổi theo giá trị đơn (BRIEF)"
+      ],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 11,
+      "text": "Ba món chung một đơn, mỗi món chỉ gánh một nghìn.",
+      "ok": true,
+      "sources": [
+        "3.000/3 = 1.000; nhiều món cùng shop trong 1 lần thanh toán = 1 đơn (cách tạo đơn chung của Shopee/TikTok Shop; kịch bản nói 'combo' = 1 đơn nên đúng)"
+      ],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 12,
+      "text": "Món bạn đang bán giá bao nhiêu?",
+      "ok": true,
+      "sources": [],
+      "issues": [],
+      "notes": []
+    },
+    {
+      "n": 13,
+      "text": "Bình luận số một nếu dưới năm mươi nghìn, số hai nếu từ năm mươi nghìn trở lên nhé!",
+      "ok": true,
+      "sources": [],
+      "issues": [],
+      "notes": [
+        "CTA không hứa làm gì — chỉ hỏi mốc giá; 'dưới 50 nghìn / từ 50 nghìn trở lên' không bỏ sót"
+      ]
+    }
+  ],
+  "cta_promise_ok": true,
+  "repeated_ideas": [],
+  "vieneu_hard_words": [
+    {
+      "word": "ngành",
+      "sentence": 7,
+      "evidence": "pron_test --takes 3: nghe đúng 3/3"
+    }
+  ],
+  "lint": "script_lint 90/100 (ít nhịp giữ chân 2 < 4) — Sếp đã duyệt nguyên văn v2.1",
+  "note": "Soát theo docs/QUY_TRINH_CHUAN.md mục 1b. Người soát là maker dựng (khác người viết); nếu Sếp muốn người soát thứ ba thì soát lại trên đúng script_sha này."
+}

@@ -10,11 +10,13 @@ Bằng chứng: Whisper chép lại audio cuối (G4) + người chấm nghe (`/
 | gộp | gục, góp | "chung một đơn", "gom lại", "ghép" | ep02 @30,8 — đầu câu không sửa được bằng dấu phẩy hay từ điển phát âm |
 | sàn | sản, san | "nền tảng", "chợ online"; tên riêng Shopee / TikTok Shop | ep01 @4,3 "sàn online", @24,5 "phí sàn" |
 | mổ xẻ | màu xe | "soi kỹ", "phân tích" | ep01 @42,5 |
-| sao | sau | "vì đâu", "lý do gì" | ep01 "Nhưng sao…", ep02 |
+| sao (đứng một mình; "tại sao" đọc đúng) | sau | "tại sao", "vì đâu", "lý do gì" | ep01 "Nhưng sao…", ep02 bản 1 |
 | đều | điệu | "ổn định", "liên tục" | ep01 @39,8 "có đơn đều" |
 | thủ phạm | (cần ngắt "Thủ phạm, là") | "lý do", "nguyên nhân" | ep02 bản 1 |
 | ngành | ngàn, nghành | "lĩnh vực", "nhóm hàng" | ep02 bản 1 |
 | chôn | trôn | "bỏ ra", "giam (vốn)" | ep01 @2 |
+| chung | xung | "cùng trong", "trong một" | ep02 vòng 3, câu 11 "Ba món chung một đơn" (3/3 bản) |
+| cùng một | có một | "cùng là một", "giống nhau" | ep02 vòng 3, câu 3 "cùng một biểu phí" (mọi bản) |
 
 ## Cách dùng
 - Người viết: chạy `script_lint.py` — có `[CANH BAO]` thì đổi từ, trừ khi đã thử bằng
