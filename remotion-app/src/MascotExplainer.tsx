@@ -1,48 +1,26 @@
-import React, { useMemo } from 'react';
-import {
-  AbsoluteFill,
-  Audio,
-  Img,
-  Sequence,
-  interpolate,
-  spring,
-  staticFile,
-  useCurrentFrame,
-  useVideoConfig,
-} from 'remotion';
-import episodeRaw from './active_episode/episode.json';
-import timingsRaw from './active_episode/timings.json';
+// Mascot Explainer — schema v2 renderer.
+// Renders ONLY from active_episode/scene.json (built by scripts/compose_scene.py from episode.json + voice word timings).
+// No hard-coded frame marks: every card / item / VS / counter starts at a time that came from the voice.
+// Every font size / colour / zone comes from design_tokens.json (run_qa.py rejects literal fontSize numbers here).
+import React from 'react';
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import sceneRaw from './active_episode/scene.json';
 import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
 import mascotMeta from './mascot_meta.json';
-import { EpisodeConfig, OwlPose, RhubarbCue } from './types';
+import TOK from './design_tokens.json';
+import { OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
 
-// Rendered mascot sprite height (sprites are ~1100px tall, downscaled for a crisp result)
-const MASCOT_H = 525;
-
-const BG = '#F5F1E8';
-const INK = '#1F1F1F';
-const INK_SUB = '#5A5854';
-const ACCENT = '#CC6B49';
-const BLUE = '#5E89B4';
-const GREEN = '#6D8C54';
-const CARD = '#FFFFFF';
-const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
-
-const EP = episodeRaw as unknown as EpisodeConfig;
-const TIMINGS = timingsRaw as {
-  totalDuration: number;
-  segments: Array<{
-    id: string;
-    pose: OwlPose;
-    start: number;
-    end: number;
-    captions: Array<{ text: string; hl: string[]; pose?: OwlPose; start: number; end: number }>;
-  }>;
-};
+export const SCENE = sceneRaw as unknown as Scene;
 const MOUTH_CUES = ((lipsyncRaw as any).mouthCues || []) as Array<{ start: number; end: number; value: RhubarbCue }>;
 const DOWNBEATS = ((beatsRaw as any).downbeats_frame || []) as number[];
 
+const F = TOK.font;
+const C = TOK.color;
+const Z = TOK.zone;
+const COUNT_SEC = TOK.timing.countUpSec;
+
+const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: C.card };
 const POSE_FILE_MAP: Record<OwlPose, string> = {
   curious: 'mascot_1_curious',
   shocked: 'mascot_2_shocked',
@@ -52,49 +30,69 @@ const POSE_FILE_MAP: Record<OwlPose, string> = {
   sign: 'mascot_6_sign',
 };
 
-const COLOR_MAP: Record<string, string> = {
-  accent: ACCENT,
-  blue: BLUE,
-  green: GREEN,
-  dark: '#18181B',
-};
-
 const cardStyle: React.CSSProperties = {
-  background: CARD,
+  background: C.card,
   borderRadius: 28,
   boxShadow: '0 14px 36px rgba(31, 31, 31, 0.09), 0 2px 6px rgba(31, 31, 31, 0.04)',
   border: '1.5px solid rgba(31, 31, 31, 0.07)',
 };
 
-const usePop = (frame: number, fps: number, delayFrames: number, damping = 13, stiffness = 200) => {
-  const f = Math.max(0, frame - delayFrames);
-  const p = spring({ frame: f, fps, config: { damping, stiffness } });
-  const visible = frame >= delayFrames;
+// ---------- helpers ----------
+type Ctx = { frame: number; fps: number; sec: number; debugSlot?: string };
+
+const appear = (ctx: Ctx, t: number, damping = 13, stiffness = 200): React.CSSProperties => {
+  const f = ctx.frame - Math.round(t * ctx.fps);
+  if (f < 0) return { opacity: 0, visibility: 'hidden' };
+  const p = spring({ frame: f, fps: ctx.fps, config: { damping, stiffness } });
   return {
-    opacity: visible ? interpolate(p, [0, 0.4, 1], [0, 1, 1]) : 0,
+    opacity: interpolate(p, [0, 0.4, 1], [0, 1, 1]),
     transform: `translateY(${interpolate(p, [0, 1], [26, 0])}px) scale(${interpolate(p, [0, 1], [0.92, 1])})`,
   };
 };
 
-const Pill: React.FC<{
-  text: string;
-  bg?: string;
-  color?: string;
-  outline?: boolean;
-  size?: number;
-  style?: React.CSSProperties;
-}> = ({ text, bg = ACCENT, color = '#FFFFFF', outline = false, size = 20, style }) => (
+/** "21%" -> {prefix:'', num:21, suffix:'%'}; "3.000đ" -> 3000 + 'đ'; "7,5%" -> 7.5 (1 decimal) */
+const parseValue = (v: string) => {
+  const m = v.match(/^(.*?)(\d[\d.,]*)(.*)$/);
+  if (!m) return null;
+  const raw = m[2];
+  const grouped = /^\d{1,3}(\.\d{3})+$/.test(raw);
+  const decPart = raw.includes(',') ? raw.split(',')[1] : '';
+  const num = Number((grouped ? raw.replace(/\./g, '') : raw).replace(',', '.'));
+  return { prefix: m[1], num, suffix: m[3], decimals: decPart.length, grouped };
+};
+const formatNum = (n: number, decimals: number, grouped: boolean) => {
+  const s = n.toFixed(decimals);
+  const [i, d] = s.split('.');
+  const ii = grouped ? i.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : i;
+  return d ? `${ii},${d}` : ii;
+};
+const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, ctx }) => {
+  const pv = parseValue(value);
+  if (!pv) return <>{value}</>;
+  const k = interpolate(ctx.sec, [t, t + COUNT_SEC], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const eased = 1 - Math.pow(1 - k, 3);
+  // whole value in ONE block: prefix + number + suffix share the same size and baseline
+  return (
+    <span style={{ whiteSpace: 'nowrap' }}>
+      {pv.prefix}
+      {formatNum(pv.num * eased, pv.decimals, pv.grouped)}
+      {pv.suffix}
+    </span>
+  );
+};
+
+const Pill: React.FC<{ text: string; tone?: Tone; outline?: boolean; style?: React.CSSProperties }> = ({ text, tone = 'accent', outline, style }) => (
   <span
     style={{
       display: 'inline-block',
-      padding: '8px 18px',
+      padding: '9px 20px',
       borderRadius: 999,
-      background: outline ? '#FFFFFF' : bg,
-      color: outline ? INK : color,
-      border: outline ? '2px solid #262626' : 'none',
-      fontSize: size,
+      background: outline ? C.card : TONE[tone],
+      color: outline ? C.ink : tone === 'light' ? C.ink : '#FFFFFF',
+      border: outline ? `2.5px solid ${C.ink}` : 'none',
+      fontSize: F.pill,
       fontWeight: 800,
-      letterSpacing: 0.3,
+      letterSpacing: 0.2,
       lineHeight: 1.2,
       whiteSpace: 'nowrap',
       ...style,
@@ -104,44 +102,356 @@ const Pill: React.FC<{
   </span>
 );
 
-const NumberHeaderCard: React.FC<{
-  num: string;
-  icon: string;
-  title: string;
-  pillText: string;
-  pillBg: string;
-  subtitle: string;
-  frame: number;
-  fps: number;
-}> = ({ num, icon, title, pillText, pillBg, subtitle, frame, fps }) => {
-  const headerPop = usePop(frame, fps, 0, 14, 190);
-  const pillPop = usePop(frame, fps, 6, 11, 230);
+/** Image slot: fills its box; cover when the picture matches the slot aspect, else contain on the picture's own edge tone. */
+const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: string; radius?: number; style?: React.CSSProperties }> = ({
+  img,
+  slotId,
+  ctx,
+  badge,
+  radius = 16,
+  style,
+}) => {
+  const debug = ctx.debugSlot === slotId;
   return (
-    <div style={{ ...cardStyle, padding: '24px 30px', width: '100%', ...headerPop }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-        <div style={{ fontSize: 64, fontWeight: 900, color: ACCENT, lineHeight: 1, letterSpacing: -2 }}>{num}</div>
-        <div
-          style={{
-            width: 64,
-            height: 64,
-            borderRadius: 18,
-            background: '#FAF7F2',
-            border: '2.5px solid #262626',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 32,
-            flexShrink: 0,
-          }}
-        >
-          {icon}
+    <div style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: radius, overflow: 'hidden', background: debug ? '#FF00FF' : img.bg, ...style }}>
+      {!debug && (
+        <Img
+          src={staticFile(img.src)}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: img.fitResolved, objectPosition: 'center' }}
+        />
+      )}
+      {badge && !debug && (
+        <div style={{ position: 'absolute', bottom: 14, left: 14, right: 14 }}>
+          <Pill text={badge} tone="accent" />
         </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 34, fontWeight: 900, color: INK, lineHeight: 1.15, marginBottom: 8 }}>{title}</div>
-          <Pill text={pillText} bg={pillBg} size={18} style={pillPop} />
+      )}
+    </div>
+  );
+};
+
+// ---------- cards ----------
+const HeaderCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ ...cardStyle, padding: '24px 30px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+      {c.num && <div style={{ fontSize: F.num, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -2 }}>{c.num}</div>}
+      {c.icon && (
+        <div style={{ width: 72, height: 72, borderRadius: 18, background: '#FAF7F2', border: `2.5px solid ${C.ink}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon, flexShrink: 0 }}>
+          {c.icon}
+        </div>
+      )}
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: F.title, fontWeight: 900, color: C.ink, lineHeight: 1.15, marginBottom: c.pill ? 10 : 0 }}>{c.title}</div>
+        {c.pill && <Pill text={c.pill} tone={c.pillTone || 'accent'} style={appear(ctx, c.t + 0.15, 11, 230)} />}
+      </div>
+    </div>
+    {c.subtitle && <div style={{ marginTop: 12, fontSize: F.body, fontWeight: 600, color: C.inkSub, lineHeight: 1.3 }}>{c.subtitle}</div>}
+  </div>
+);
+
+const StatCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const dark = c.tone === 'dark';
+  const fg = dark ? '#FFFFFF' : C.ink;
+  return (
+    <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 26px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
+        <div style={{ fontSize: F.stat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -3 }}>
+          <CountValue value={c.value} t={c.t} ctx={ctx} />
+        </div>
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: fg, lineHeight: 1.1 }}>{c.title}</div>}
+          {c.label && <div style={{ fontSize: F.label, fontWeight: 800, color: dark ? '#D4D4D8' : C.inkSub, lineHeight: 1.2 }}>{c.label}</div>}
+          {c.pills && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              {(c.pills as string[]).map((p, i) => (
+                <Pill key={i} text={p} tone={i === 0 ? 'accent' : 'light'} outline={i > 0} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
-      <div style={{ marginTop: 12, fontSize: 24, fontWeight: 600, color: INK_SUB, lineHeight: 1.35 }}>{subtitle}</div>
+      {c.image && <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} />}
+    </div>
+  );
+};
+
+const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const f = ctx.frame - Math.round(c.t * ctx.fps);
+  const punch = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 9, stiffness: 160 } }) : 0;
+  return (
+    <div
+      style={{
+        ...cardStyle,
+        background: C.accentTint,
+        border: `4px solid ${C.accent}`,
+        padding: '22px 28px',
+        height: '100%',
+        boxSizing: 'border-box',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        textAlign: 'center',
+        gap: 8,
+      }}
+    >
+      {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, letterSpacing: 0.5 }}>{c.label}</div>}
+      <div style={{ fontSize: F.bigstat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -5, transform: `scale(${interpolate(punch, [0, 1], [1.25, 1])})` }}>
+        <CountValue value={c.value} t={c.t} ctx={ctx} />
+      </div>
+      {c.sub && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3 }}>{c.sub}</div>}
+    </div>
+  );
+};
+
+const ImageCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ ...cardStyle, background: C.dark, padding: 12, borderRadius: 24, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
+    <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} />
+  </div>
+);
+
+const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center' }}>
+    {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, paddingLeft: 6 }}>{c.title}</div>}
+    <div style={{ display: 'flex', alignItems: 'stretch', gap: 10, flex: 1 }}>
+      {(c.items as any[]).map((st, i) => {
+        const lit = ctx.sec >= st.t;
+        const col = TONE[(st.tone as Tone) || 'accent'];
+        const pop = lit ? spring({ frame: ctx.frame - Math.round(st.t * ctx.fps), fps: ctx.fps, config: { damping: 11, stiffness: 220 } }) : 0;
+        return (
+          <div
+            key={i}
+            style={{
+              ...cardStyle,
+              flex: 1,
+              padding: '16px 8px',
+              textAlign: 'center',
+              border: `3px solid ${lit ? col : 'rgba(31,31,31,0.14)'}`,
+              opacity: lit ? 1 : 0.35,
+              transform: `scale(${lit ? interpolate(pop, [0, 1], [0.9, 1]) : 0.96})`,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: 10,
+            }}
+          >
+            <div style={{ width: 54, height: 54, borderRadius: 99, background: col, color: '#FFF', fontSize: F.heading, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              {st.symbol}
+            </div>
+            <div style={{ fontSize: F.body, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{st.label}</div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
+const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const side = (s: any, which: 'left' | 'right') => {
+    const dark = (s.tone || (which === 'left' ? 'dark' : 'light')) === 'dark';
+    return (
+      <div
+        style={{
+          ...(dark ? {} : cardStyle),
+          flex: 1,
+          minWidth: 0,
+          background: dark ? C.dark : C.card,
+          color: dark ? '#FFF' : C.ink,
+          borderRadius: 26,
+          padding: 20,
+          border: dark ? 'none' : `3px solid ${C.green}`,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          boxSizing: 'border-box',
+          ...appear(ctx, s.t, 13, 190),
+        }}
+      >
+        {s.title && <div style={{ fontSize: F.heading, fontWeight: 900, lineHeight: 1.1 }}>{s.title}</div>}
+        {s.value && (
+          <div style={{ fontSize: F.stat * 0.75, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -2 }}>
+            <CountValue value={s.value} t={s.t} ctx={ctx} />
+          </div>
+        )}
+        {s.logo && <Img src={staticFile(s.logo)} style={{ height: 56, width: 'auto', objectFit: 'contain', alignSelf: 'flex-start' }} />}
+        {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${which}`} ctx={ctx} radius={14} />}
+        {s.pill && (
+          <div>
+            <Pill text={s.pill} tone={dark ? 'accent' : 'green'} />
+          </div>
+        )}
+        {s.desc && <div style={{ fontSize: F.body, color: dark ? '#E4E4E7' : C.inkSub, fontWeight: 700, lineHeight: 1.25 }}>{s.desc}</div>}
+      </div>
+    );
+  };
+  return (
+    <div style={{ display: 'flex', gap: 16, position: 'relative', height: '100%' }}>
+      {side(c.left, 'left')}
+      {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
+      {side(c.right, 'right')}
+    </div>
+  );
+};
+
+const VsBadge: React.FC<{ ctx: Ctx; t: number; style?: React.CSSProperties }> = ({ ctx, t, style }) => {
+  const f = ctx.frame - Math.round(t * ctx.fps);
+  if (f < 0) return null; // VS never shows before both sides are on screen (time computed in compose_scene.py)
+  const p = spring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 240 } });
+  return (
+    <div
+      style={{
+        width: 84,
+        height: 84,
+        borderRadius: 99,
+        background: C.card,
+        border: `4px solid ${C.dark}`,
+        color: C.dark,
+        fontSize: F.vs,
+        fontWeight: 900,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: 10,
+        boxShadow: '0 8px 18px rgba(0,0,0,0.16)',
+        transform: `scale(${interpolate(p, [0, 1], [2.2, 1])}) rotate(${interpolate(p, [0, 1], [-25, 0])}deg)`,
+        opacity: interpolate(p, [0, 0.3], [0, 1], { extrapolateRight: 'clamp' }),
+        ...style,
+      }}
+    >
+      VS
+    </div>
+  );
+};
+
+const QuestionView: React.FC<{ c: SceneCard }> = ({ c }) => (
+  <div style={{ background: C.dark, borderRadius: 28, padding: '26px 30px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+    {c.eyebrow && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 1 }}>{c.eyebrow}</div>}
+    <div style={{ fontSize: F.title, fontWeight: 900, color: '#FFFFFF', lineHeight: 1.2 }}>{c.text}</div>
+  </div>
+);
+
+const BoxesView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ display: 'flex', gap: 14, height: '100%' }}>
+    {(c.items as any[]).map((b, i) => {
+      const col = TONE[(b.tone as Tone) || (i === 0 ? 'accent' : 'green')];
+      return (
+        <div key={i} style={{ ...cardStyle, flex: 1, padding: '20px 22px', border: `3px solid ${col}`, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, ...appear(ctx, b.t, 12, 210) }}>
+          <div style={{ fontSize: F.label, fontWeight: 800, color: col, letterSpacing: 0.5 }}>{b.label}</div>
+          <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{b.title}</div>
+        </div>
+      );
+    })}
+  </div>
+);
+
+const PillsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
+    {(c.items as any[]).map((p, i) => (
+      <Pill key={i} text={p.text} tone={(p.tone as Tone) || 'accent'} outline={p.tone === 'light'} style={appear(ctx, p.t, 11, 230)} />
+    ))}
+  </div>
+);
+
+const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const { sec, frame } = ctx;
+  const full = String(c.commentSample);
+  const typed = Math.round(interpolate(sec, [c.typeT!, c.sendT! - 0.35], [0, full.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
+  const cursorOn = Math.floor(frame / 10) % 2 === 0;
+  const sendScale = interpolate(sec, [c.sendT!, c.sendT! + 0.12, c.sendT! + 0.25], [1, 0.86, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const target = Number(c.heartTarget || 1500);
+  const k = interpolate(sec, [c.heartT!, c.heartT! + 1.2], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  // after reaching the target the counter keeps ticking up slowly so the end card never freezes
+  const hearts = Math.round(target * (1 - Math.pow(1 - k, 3)) + Math.max(0, sec - c.heartT! - 1.2) * 7);
+  const beat = sec >= c.heartT! ? 1 + Math.abs(Math.sin((sec - c.heartT!) * 10.5)) * 0.22 : 1;
+  return (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'stretch', justifyContent: 'space-between' }}>
+      <div style={{ ...cardStyle, padding: '22px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
+        <div style={{ width: 76, height: 76, borderRadius: 99, background: C.accent, color: '#FFF', fontSize: F.label, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          BẠN
+        </div>
+        <div style={{ flex: 1, height: 80, borderRadius: 16, border: `2.5px solid ${C.ink}`, background: '#FAF7F2', display: 'flex', alignItems: 'center', paddingLeft: 24, fontSize: F.heading, fontWeight: 900, color: C.ink }}>
+          <span>{full.slice(0, typed)}</span>
+          {cursorOn && <span style={{ color: C.accent, fontWeight: 400, marginLeft: 4 }}>|</span>}
+        </div>
+        <div style={{ padding: '20px 28px', borderRadius: 16, background: C.accent, color: '#FFF', fontSize: F.label, fontWeight: 900, transform: `scale(${sendScale})` }}>GỬI</div>
+      </div>
+      {c.promptPill && (
+        <div style={{ textAlign: 'center' }}>
+          <Pill text={c.promptPill} outline style={appear(ctx, c.t + 0.2, 11, 220)} />
+        </div>
+      )}
+      <div style={{ ...cardStyle, flex: 1, padding: '26px 30px', textAlign: 'center', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 16 }}>
+        <div style={{ fontSize: F.title, fontWeight: 900, color: C.ink, lineHeight: 1.25 }}>{c.question}</div>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, ...appear(ctx, c.heartT!, 12, 220) }}>
+          <span style={{ fontSize: F.stat * 0.6, color: C.accent, display: 'inline-block', transform: `scale(${beat})` }}>♥</span>
+          <span style={{ fontSize: F.stat * 0.6, fontWeight: 900, color: C.accent, minWidth: 190, textAlign: 'left' }}>{hearts.toLocaleString('vi-VN')}</span>
+        </div>
+        {c.heartNote && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3, ...appear(ctx, c.heartT! + 0.2) }}>{c.heartNote}</div>}
+      </div>
+      {c.follow !== false && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, padding: '16px 26px', borderRadius: 999, background: '#FFF', border: `3px solid ${C.accent}`, ...appear(ctx, c.followT!, 12, 220) }}>
+          <span style={{ fontSize: F.label, fontWeight: 900, color: C.accent }}>+ FOLLOW</span>
+          <span style={{ fontSize: F.label, fontWeight: 800, color: C.ink }}>
+            {SCENE.channelName} · {SCENE.channelTagline}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  switch (c.type) {
+    case 'header':
+      return <HeaderCardView c={c} ctx={ctx} />;
+    case 'stat':
+      return <StatCardView c={c} ctx={ctx} />;
+    case 'bigstat':
+      return <BigStatView c={c} ctx={ctx} />;
+    case 'image':
+      return <ImageCardView c={c} ctx={ctx} />;
+    case 'steps':
+      return <StepsView c={c} ctx={ctx} />;
+    case 'split':
+      return <SplitView c={c} ctx={ctx} />;
+    case 'question':
+      return <QuestionView c={c} />;
+    case 'boxes':
+      return <BoxesView c={c} ctx={ctx} />;
+    case 'pills':
+      return <PillsView c={c} ctx={ctx} />;
+    case 'cta':
+      return <CtaView c={c} ctx={ctx} />;
+    default:
+      return null;
+  }
+};
+
+/** Card zone 285 -> 1045 px. Stack always fills the zone: image-bearing cards take the free height
+ *  (flex-grow); a stack without images spreads the free height over all cards. Layout is fixed for the
+ *  whole beat (cards that have not appeared yet keep their place, hidden) so nothing jumps. */
+const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
+  const anyGrow = beat.cards.some((c) => c.type !== 'vs' && c.grow > 0);
+  return (
+    <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap }}>
+      {beat.cards.map((c) => {
+        if (c.type === 'vs') {
+          return (
+            <div key={c.key} style={{ height: 0, margin: `${-Z.gap / 2}px 0`, position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'center' }}>
+              <VsBadge ctx={ctx} t={c.t} style={{ position: 'absolute', top: -42 }} />
+            </div>
+          );
+        }
+        const flex = anyGrow ? (c.grow > 0 ? `${c.grow} 1 0px` : '0 0 auto') : '1 1 auto';
+        const isContainer = ['steps', 'split', 'boxes', 'pills'].includes(c.type);
+        return (
+          <div key={c.key} data-card={c.key} style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', ...(isContainer ? {} : appear(ctx, c.t, 14, 190)) }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
+              <CardView c={c} ctx={ctx} />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -150,505 +460,121 @@ const renderHighlightedCaption = (text: string, highlights: string[]) => {
   if (!highlights || highlights.length === 0) return text;
   const escaped = highlights.map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
-  return text.split(regex).map((part, i) => {
-    const isHit = highlights.some((h) => h.toLowerCase() === part.toLowerCase());
-    return isHit ? (
-      <span key={i} style={{ color: ACCENT }}>
+  return text.split(regex).map((part, i) =>
+    highlights.some((h) => h.toLowerCase() === part.toLowerCase()) ? (
+      <span key={i} style={{ color: C.accent }}>
         {part}
       </span>
     ) : (
       <span key={i}>{part}</span>
-    );
-  });
+    ),
+  );
 };
 
-export const MascotExplainer: React.FC = () => {
-  const frame = useCurrentFrame();
+export const beatAt = (sec: number): SceneBeat => {
+  const b = SCENE.beats.find((x) => sec >= x.start && sec < x.end);
+  return b || (sec < SCENE.beats[0].start ? SCENE.beats[0] : SCENE.beats[SCENE.beats.length - 1]);
+};
+
+export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: string; silent?: boolean }> = ({ frameOverride, debugSlot, silent }) => {
+  const realFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const frame = frameOverride ?? realFrame;
   const sec = frame / fps;
+  const ctx: Ctx = { frame, fps, sec, debugSlot };
+  const beat = beatAt(sec);
+  const cap = beat.caption;
 
-  // Auto-generate studio SFX cues from segment timings & types
-  const sfxCues = useMemo(() => {
-    const cues: Array<{ sec: number; file: string; vol: number }> = [];
-    TIMINGS.segments.forEach((seg, idx) => {
-      const cfg = EP.segments[idx];
-      if (!cfg) return;
-      const t = seg.start;
-      if (cfg.type === 'vs_first') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.36 });
-        cues.push({ sec: t + 0.7, file: 'sfx/appear-poof.wav', vol: 0.28 });
-        cues.push({ sec: t + 1.2, file: 'sfx/move-zoom-in.wav', vol: 0.32 });
-      } else if (cfg.type === 'vs_second') {
-        cues.push({ sec: t, file: 'sfx/boom-hit-soft.wav', vol: 0.42 });
-        cues.push({ sec: t + 0.25, file: 'sfx/move-spring.wav', vol: 0.36 });
-        cues.push({ sec: t + 1.4, file: 'sfx/appear-flip-quick.wav', vol: 0.3 });
-      } else if (cfg.type === 'twist') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.34 });
-        cues.push({ sec: t + 0.45, file: 'sfx/appear-poof.wav', vol: 0.28 });
-        cues.push({ sec: t + 1.0, file: 'sfx/sfx_ding.wav', vol: 0.35 });
-      } else if (cfg.type === 'four_step_flow') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.35 });
-        cues.push({ sec: t + 1.2, file: 'sfx/click-button-soft.wav', vol: 0.32 });
-        cues.push({ sec: t + 2.1, file: 'sfx/click-button-soft.wav', vol: 0.32 });
-        cues.push({ sec: t + 3.0, file: 'sfx/click-button-soft.wav', vol: 0.32 });
-        cues.push({ sec: t + 3.8, file: 'sfx/sfx_money.wav', vol: 0.35 });
-      } else if (cfg.type === 'cta_comment') {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.34 });
-        cues.push({ sec: t + 0.55, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 0.9, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 1.25, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 1.6, file: 'sfx/data-tick.wav', vol: 0.32 });
-        cues.push({ sec: t + 2.35, file: 'sfx/click-button-firm.wav', vol: 0.42 });
-        cues.push({ sec: t + 4.2, file: 'sfx/sfx_ding.wav', vol: 0.38 });
-      } else if (cfg.type === 'split_compare') {
-        cues.push({ sec: t, file: 'sfx/boom-hit-soft.wav', vol: 0.38 });
-        cues.push({ sec: t + 2.8, file: 'sfx/move-bounce.wav', vol: 0.34 });
-        cues.push({ sec: t + 4.0, file: 'sfx/sfx_ding.wav', vol: 0.36 });
-      } else {
-        cues.push({ sec: t, file: 'sfx/move-spring.wav', vol: 0.35 });
-        cues.push({ sec: t + 1.3, file: 'sfx/move-bounce.wav', vol: 0.32 });
-      }
-    });
-    return cues;
-  }, []);
+  const capLocal = Math.max(0, Math.round((sec - cap.start) * fps));
+  const capOpacity = sec < cap.start - 0.15 ? 0 : interpolate(capLocal, [0, 4], [0, 1], { extrapolateRight: 'clamp' });
+  const capY = interpolate(capLocal, [0, 5], [10, 0], { extrapolateRight: 'clamp' });
 
-  let activeIdx = TIMINGS.segments.findIndex((s) => sec >= s.start && sec < s.end);
-  if (activeIdx === -1) activeIdx = sec < TIMINGS.segments[0].start ? 0 : TIMINGS.segments.length - 1;
-  const activeTimeSeg = TIMINGS.segments[activeIdx];
-  const activeCfg = EP.segments[activeIdx];
-  const segLocalFrame = Math.max(0, Math.round((sec - activeTimeSeg.start) * fps));
-
-  const activeCaption =
-    activeTimeSeg.captions.find((c) => sec >= c.start - 0.04 && sec <= c.end + 0.3) ||
-    activeTimeSeg.captions[activeTimeSeg.captions.length - 1];
-  const capLocalFrame = activeCaption ? Math.max(0, Math.round((sec - activeCaption.start) * fps)) : 10;
-  const capOpacity = interpolate(capLocalFrame, [0, 4], [0, 1], { extrapolateRight: 'clamp' });
-  const capY = interpolate(capLocalFrame, [0, 5], [10, 0], { extrapolateRight: 'clamp' });
-
-  // Context-matched mascot pose (phrase-level override supported!)
-  const activePose: OwlPose = (activeCaption?.pose || activeCfg.pose || 'pointing') as OwlPose;
-
-  // True Rhubarb Lip Sync syllable flap: open on vowels (C,D,E,F,H), closed on consonants/silence (X,A,B,G)
-  const activeMouthCue: RhubarbCue = MOUTH_CUES.find((c) => sec >= c.start && sec < c.end)?.value || 'X';
-  const isMouthOpen = ['C', 'D', 'E', 'F', 'H'].includes(activeMouthCue);
-  const isSpeaking = activeMouthCue !== 'X' && activeMouthCue !== 'A';
-
+  const activePose = (cap.pose || 'pointing') as OwlPose;
+  const cue: RhubarbCue = MOUTH_CUES.find((c) => sec >= c.start && sec < c.end)?.value || 'X';
+  const isMouthOpen = ['C', 'D', 'E', 'F', 'H'].includes(cue);
+  const isSpeaking = cue !== 'X' && cue !== 'A';
   const talkTilt = isSpeaking ? Math.sin(frame * 0.42) * 1.8 : 0;
   const talkSquashY = isSpeaking ? 1 + Math.sin(frame * 0.65) * 0.014 : 1;
   const talkSquashX = isSpeaking ? 1 - Math.sin(frame * 0.65) * 0.01 : 1;
-
-  const nearestBeatDist = DOWNBEATS.reduce((min, b) => Math.min(min, Math.abs(frame - b)), 999);
+  const nearestBeatDist = DOWNBEATS.reduce((m, b) => Math.min(m, Math.abs(frame - b)), 999);
   const beatBump = interpolate(nearestBeatDist, [0, 5], [0.028, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-
-  const owlPop = spring({ frame: segLocalFrame, fps, config: { damping: 12, stiffness: 185 } });
-  const owlBob = Math.sin((frame / fps) * 3.8) * 5;
+  // pose change pops the owl (pose comes from the sentence, so it is voice-timed too)
+  const prevBeat = SCENE.beats[SCENE.beats.indexOf(beat) - 1];
+  const poseChanged = !prevBeat || prevBeat.caption.pose !== activePose;
+  const owlPop = poseChanged ? spring({ frame: Math.max(0, Math.round((sec - beat.start) * fps)), fps, config: { damping: 12, stiffness: 185 } }) : 1;
+  const owlBob = Math.sin(sec * 3.8) * 5;
   const owlScale = interpolate(owlPop, [0, 1], [0.88, 1.0]) + beatBump;
 
-  // Micro camera shake on VS Slam & Split Compare shock
   let shakeX = 0;
   let shakeY = 0;
-  if ((activeCfg.type === 'vs_second' || activeCfg.type === 'split_compare') && segLocalFrame < 8) {
-    const decay = 1 - segLocalFrame / 8;
-    shakeX = Math.sin(segLocalFrame * 2.7) * 7 * decay;
-    shakeY = Math.cos(segLocalFrame * 3.1) * 5 * decay;
+  for (const s of SCENE.shakes) {
+    const lf = frame - Math.round(s * fps);
+    if (lf >= 0 && lf < 8) {
+      const decay = 1 - lf / 8;
+      shakeX = Math.sin(lf * 2.7) * 7 * decay;
+      shakeY = Math.cos(lf * 3.1) * 5 * decay;
+    }
   }
-
-  const v = activeCfg.visual || {};
-  const prevVs = EP.segments.find((s) => s.type === 'vs_first')?.visual || {};
-  const signLines = EP.signTextLines || ['Đến lượt', 'bạn!'];
+  const signLines = SCENE.signTextLines || ['Đến lượt', 'bạn!'];
+  const M = TOK.mascot;
+  const S = TOK.subtitle;
 
   return (
     <AbsoluteFill
       style={{
-        backgroundColor: BG,
+        backgroundColor: C.bg,
         backgroundImage:
           'linear-gradient(to right, rgba(160, 148, 132, 0.16) 1.5px, transparent 1.5px), linear-gradient(to bottom, rgba(160, 148, 132, 0.16) 1.5px, transparent 1.5px)',
         backgroundSize: '44px 44px',
-        fontFamily: FONT,
-        color: INK,
+        fontFamily: F.family,
+        color: C.ink,
         overflow: 'hidden',
         transform: `translate(${shakeX}px, ${shakeY}px)`,
       }}
     >
-      {/* Voice + Auto-Scheduled SFX (Steady 20% Warm BGM is mixed cleanly in build_episode.py!) */}
-      <Audio src={staticFile('active_episode/voice.mp3')} volume={1.0} />
-      {sfxCues.map((cue, i) => (
-        <Sequence key={i} from={Math.max(0, Math.round(cue.sec * fps))} durationInFrames={60}>
-          <Audio src={staticFile(cue.file)} volume={cue.vol} />
-        </Sequence>
-      ))}
+      {!silent && <Audio src={staticFile('active_episode/voice.mp3')} volume={1.0} />}
+      {!silent &&
+        SCENE.sfx.map((cue, i) => (
+          <Sequence key={i} from={Math.max(0, Math.round(cue.t * fps))} durationInFrames={60}>
+            <Audio src={staticFile(cue.file)} volume={cue.vol} />
+          </Sequence>
+        ))}
 
-      {/* ================= TIER 1: TOP-DOWN STACKING STAGE (EXACT REELS RATIO: 285px -> 1045px) ================= */}
-      <div
-        style={{
-          position: 'absolute',
-          top: 285,
-          left: 48,
-          right: 48,
-          height: 760,
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'flex-start',
-          alignItems: 'center',
-        }}
-      >
-        {/* ARCHETYPE 1 & 2: VS COMPARISON OPENING */}
-        {(activeCfg.type === 'vs_first' || activeCfg.type === 'vs_second') && (() => {
-          const c1 = activeCfg.type === 'vs_first' ? v : prevVs;
-          const targetNum = Number(c1.statTarget || 200);
-          const countVal =
-            activeCfg.type === 'vs_first'
-              ? Math.round(interpolate(segLocalFrame, [4, 34], [0, targetNum], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }))
-              : targetNum;
-          return (
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22, position: 'relative' }}>
-              <div
-                style={{
-                  ...cardStyle,
-                  padding: '28px 32px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 22,
-                  ...(activeCfg.type === 'vs_first' ? usePop(segLocalFrame, fps, 0, 13, 190) : {}),
-                }}
-              >
-                <div style={{ width: 98, height: 98, borderRadius: 24, overflow: 'hidden', border: '2.5px solid #262626', flexShrink: 0 }}>
-                  <Img src={staticFile(c1.image)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 34, fontWeight: 900, color: INK, marginBottom: 10 }}>{c1.title}</div>
-                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                    <Pill text={c1.pill1} bg={BLUE} size={18} />
-                    {c1.pill2 && <Pill text={c1.pill2} outline size={18} />}
-                  </div>
-                </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontSize: 70, fontWeight: 900, color: BLUE, lineHeight: 0.95 }}>{countVal}</div>
-                  <div style={{ fontSize: 22, fontWeight: 800, color: INK_SUB, marginTop: 4 }}>{c1.statLabel}</div>
-                </div>
-              </div>
+      <CardStack beat={beat} ctx={ctx} />
 
-              {activeCfg.type === 'vs_first' && (
-                <div style={{ ...cardStyle, padding: 16, background: '#1C1C1F', borderRadius: 26, ...usePop(segLocalFrame, fps, 28, 14, 170) }}>
-                  <div style={{ position: 'relative', height: 390, borderRadius: 18, overflow: 'hidden' }}>
-                    <Img
-                      src={staticFile(c1.image)}
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        transform: `scale(${interpolate(segLocalFrame, [28, 125], [1.0, 1.07], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })})`,
-                      }}
-                    />
-                    <div style={{ position: 'absolute', top: 18, left: 18 }}>
-                      <Pill text={c1.photoBadge} bg={BLUE} size={20} />
-                    </div>
-                  </div>
-                </div>
-              )}
+      <div style={{ position: 'absolute', top: S.top, left: S.left, right: S.right, height: S.height, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
+        <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{renderHighlightedCaption(cap.text, cap.hl)}</div>
+      </div>
 
-              {activeCfg.type === 'vs_second' && (
-                <>
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: '50%',
-                      top: 154,
-                      transform: `translate(-50%, -50%) scale(${interpolate(
-                        spring({ frame: segLocalFrame, fps, config: { damping: 9, stiffness: 260 } }),
-                        [0, 1],
-                        [2.3, 1.0]
-                      )})`,
-                      width: 84,
-                      height: 84,
-                      borderRadius: 999,
-                      background: '#18181B',
-                      color: '#FFF',
-                      fontSize: 34,
-                      fontWeight: 900,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      border: '5px solid #F5F1E8',
-                      zIndex: 10,
-                    }}
-                  >
-                    VS
-                  </div>
-                  <div style={{ ...cardStyle, padding: '28px 32px', display: 'flex', alignItems: 'center', gap: 22, ...usePop(segLocalFrame, fps, 6, 12, 200) }}>
-                    <div style={{ width: 98, height: 98, borderRadius: 24, overflow: 'hidden', border: '2.5px solid #262626', flexShrink: 0 }}>
-                      <Img src={staticFile(v.image)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 34, fontWeight: 900, color: ACCENT, marginBottom: 10 }}>{v.title}</div>
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                        <Pill text={v.pill1} bg={ACCENT} size={18} />
-                        {v.pill2 && <Pill text={v.pill2} bg="#E08B6D" size={18} />}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontSize: 70, fontWeight: 900, color: ACCENT, lineHeight: 0.95 }}>{v.statText}</div>
-                      <div style={{ fontSize: 22, fontWeight: 800, color: INK_SUB, marginTop: 4 }}>{v.statLabel}</div>
-                    </div>
-                  </div>
-                  <div style={{ ...cardStyle, padding: 14, background: '#1C1C1F', borderRadius: 24, ...usePop(segLocalFrame, fps, 36, 14, 180) }}>
-                    <div style={{ position: 'relative', height: 300, borderRadius: 16, overflow: 'hidden', background: '#E5DDD0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Img src={staticFile(v.image)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-                      <div style={{ position: 'absolute', top: 12, left: 12 }}>
-                        <Pill text={v.photoBadge} bg={ACCENT} size={17} />
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
-          );
-        })()}
-
-        {/* ARCHETYPE 3: TWIST & OVERVIEW */}
-        {activeCfg.type === 'twist' && (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 20 }}>
-            <div style={{ ...cardStyle, padding: '30px 32px', ...usePop(segLocalFrame, fps, 0, 13, 190) }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
-                <div style={{ width: 82, height: 82, borderRadius: 999, background: '#FAF5EC', border: '3px solid #262626', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Img src={staticFile('mascot/mascot_5_eureka_open.png')} style={{ width: 70, height: 70, objectFit: 'contain' }} />
-                </div>
-                <div>
-                  <div style={{ fontSize: 36, fontWeight: 900, color: ACCENT }}>{EP.channelName}</div>
-                  <div style={{ fontSize: 22, fontWeight: 600, color: INK_SUB }}>{EP.channelHandle} · {EP.channelTagline}</div>
-                </div>
-              </div>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                {(v.pills || []).map((p: string, i: number) => (
-                  <Pill key={i} text={p} outline size={21} style={usePop(segLocalFrame, fps, 6 + i * 5, 11, 220)} />
-                ))}
-              </div>
-            </div>
-            <div style={{ background: '#18181B', color: '#FFF', borderRadius: 24, padding: '26px 32px', ...usePop(segLocalFrame, fps, 12, 13, 190) }}>
-              <div style={{ fontSize: 19, fontWeight: 800, color: '#F59E0B', letterSpacing: 1 }}>{v.questionEyebrow}</div>
-              <div style={{ fontSize: 33, fontWeight: 900, marginTop: 8, lineHeight: 1.25 }}>{v.questionText}</div>
-            </div>
-            <div style={{ display: 'flex', gap: 16 }}>
-              <div style={{ ...cardStyle, flex: 1, padding: '24px', border: '2.5px solid #262626', ...usePop(segLocalFrame, fps, 24, 13, 200) }}>
-                <div style={{ fontSize: 19, fontWeight: 800, color: INK_SUB }}>{v.leftBoxLabel}</div>
-                <div style={{ fontSize: 30, fontWeight: 900, color: INK, marginTop: 6, lineHeight: 1.2 }}>{v.leftBoxTitle}</div>
-              </div>
-              <div style={{ flex: 1.15, background: '#18181B', color: '#FFF', borderRadius: 28, padding: '24px', ...usePop(segLocalFrame, fps, 26, 12, 220) }}>
-                <div style={{ fontSize: 19, fontWeight: 800, color: ACCENT }}>{v.rightBoxLabel}</div>
-                <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
-                  {(v.badges || ['01', '02', '03', '04']).map((n: string, i: number) => (
-                    <div key={n} style={{ width: 48, height: 48, borderRadius: 14, background: ACCENT, color: '#FFF', fontSize: 22, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', ...usePop(segLocalFrame, fps, 30 + i * 4, 10, 240) }}>
-                      {n}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ARCHETYPE 4: DUAL PLATFORM COMPARISON */}
-        {activeCfg.type === 'dual_platform' && (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || ACCENT} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
-            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 18, borderRadius: 26, color: '#FFF', ...usePop(segLocalFrame, fps, 26, 13, 185) }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, paddingLeft: 6 }}>
-                <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FF5F56' }} />
-                <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FFBD2E' }} />
-                <span style={{ width: 12, height: 12, borderRadius: 99, background: '#27C93F' }} />
-                <span style={{ fontSize: 18, fontWeight: 700, color: '#A1A1AA', marginLeft: 10 }}>{v.windowTitle}</span>
-              </div>
-              <div style={{ display: 'flex', gap: 14 }}>
-                <div style={{ flex: 1, background: '#FFF', borderRadius: 18, padding: 20, color: INK, border: '3px solid #EE4D2D', ...usePop(segLocalFrame, fps, 32, 12, 200) }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <Img src={staticFile(v.leftLogo)} style={{ height: 42, width: 'auto', objectFit: 'contain' }} />
-                    {v.leftName && <div style={{ fontSize: 28, fontWeight: 900, color: '#EE4D2D' }}>{v.leftName}</div>}
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: INK, lineHeight: 1.35 }}>{v.leftDesc}</div>
-                </div>
-                <div style={{ flex: 1, background: '#27272A', borderRadius: 18, padding: 20, color: '#FFF', border: '3px solid #25F4EE', ...usePop(segLocalFrame, fps, 85, 12, 200) }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-                    <Img src={staticFile(v.rightLogo)} style={{ height: 42, width: 'auto', objectFit: 'contain' }} />
-                    {v.rightName && <div style={{ fontSize: 28, fontWeight: 900, color: '#FFF' }}>{v.rightName}</div>}
-                  </div>
-                  <div style={{ fontSize: 22, fontWeight: 700, color: '#E4E4E7', lineHeight: 1.35 }}>{v.rightDesc}</div>
-                </div>
-              </div>
-            </div>
-            {v.bottomImage && (
-              <div style={{ ...cardStyle, background: '#1A1A1D', padding: 12, borderRadius: 24, ...usePop(segLocalFrame, fps, 100, 14, 180) }}>
-                <div style={{ position: 'relative', height: 215, borderRadius: 16, overflow: 'hidden' }}>
-                  <Img src={staticFile(v.bottomImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                  <div style={{ position: 'absolute', bottom: 14, left: 14 }}>
-                    <Pill text={v.bottomBadge} bg={ACCENT} size={18} />
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* ARCHETYPE 5: 4-STEP BALANCED FLOW */}
-        {activeCfg.type === 'four_step_flow' && (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || GREEN} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-              {(v.steps || []).map((st: any, i: number) => {
-                const delay = 30 + i * 26;
-                const isLit = segLocalFrame >= delay;
-                const col = COLOR_MAP[st.color] || ACCENT;
-                return (
-                  <div key={i} style={{ ...cardStyle, flex: 1, padding: '18px 10px', textAlign: 'center', border: `3px solid ${isLit ? col : 'rgba(31,31,31,0.14)'}`, opacity: isLit ? 1 : 0.34 }}>
-                    <div style={{ width: 44, height: 44, borderRadius: 99, background: col, color: '#FFF', fontSize: 24, fontWeight: 900, margin: '0 auto 8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      {st.symbol}
-                    </div>
-                    <div style={{ fontSize: 20, fontWeight: 900, color: INK }}>{st.label}</div>
-                  </div>
-                );
-              })}
-            </div>
-            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 14, borderRadius: 24, ...usePop(segLocalFrame, fps, 45, 14, 180) }}>
-              <div style={{ position: 'relative', height: 315, borderRadius: 16, overflow: 'hidden' }}>
-                <Img src={staticFile(v.image)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <div style={{ position: 'absolute', bottom: 14, left: 14 }}>
-                  <Pill text={v.photoBadge} bg={ACCENT} size={18} />
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ARCHETYPE 6: LISTING / INTERFACE MOCKUP */}
-        {activeCfg.type === 'listing_mockup' && (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || BLUE} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
-            <div style={{ ...cardStyle, background: '#1A1A1D', padding: 18, borderRadius: 26, ...usePop(segLocalFrame, fps, 28, 13, 185) }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, paddingLeft: 6 }}>
-                <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FF5F56' }} />
-                <span style={{ width: 12, height: 12, borderRadius: 99, background: '#FFBD2E' }} />
-                <span style={{ width: 12, height: 12, borderRadius: 99, background: '#27C93F' }} />
-                <span style={{ fontSize: 18, fontWeight: 700, color: '#A1A1AA', marginLeft: 10 }}>{v.windowTitle}</span>
-              </div>
-              <div style={{ display: 'flex', gap: 18, background: '#FFF', borderRadius: 18, padding: 18 }}>
-                <div style={{ width: 310, height: 300, borderRadius: 16, overflow: 'hidden', flexShrink: 0 }}>
-                  <Img src={staticFile(v.image)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+      <div style={{ position: 'absolute', top: M.top, left: 0, right: 0, height: M.height, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+        <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transform: `translateY(${owlBob}px) rotate(${talkTilt}deg) scale(${owlScale * talkSquashX}, ${owlScale * talkSquashY})`, transformOrigin: 'bottom center' }}>
+          <Img src={staticFile(`mascot/${POSE_FILE_MAP[activePose]}_${isMouthOpen ? 'open' : 'closed'}.png`)} style={{ height: M.spriteH, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 12px 22px rgba(31, 31, 31, 0.10))' }} />
+          {activePose === 'sign' &&
+            (() => {
+              const sp = (mascotMeta as any).sprites?.['6_sign'];
+              const bd = (mascotMeta as any).signBoard || { x: 0.24, y: 0.61, w: 0.53, h: 0.21 };
+              const spriteW = sp ? (M.spriteH * sp.w) / sp.h : M.spriteH * 0.765;
+              return (
+                <div style={{ position: 'absolute', top: bd.y * M.spriteH, left: bd.x * spriteW, width: bd.w * spriteW, height: bd.h * M.spriteH, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: F.label + 2, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>
                   <div>
-                    <Pill text={v.badge} bg={GREEN} size={18} />
-                    <div style={{ fontSize: 27, fontWeight: 900, color: INK, marginTop: 14, lineHeight: 1.3 }}>{v.headline}</div>
-                    <div style={{ marginTop: 14, background: '#F4F4F5', borderRadius: 12, padding: '10px 14px', fontSize: 19, fontWeight: 700, color: INK_SUB }}>
-                      {v.searchBar}
-                    </div>
-                  </div>
-                  <div style={{ background: '#FAF5EC', border: `2.5px solid ${ACCENT}`, borderRadius: 14, padding: '12px 16px', fontSize: 21, fontWeight: 900, color: ACCENT }}>
-                    {v.ctaTag}
+                    {signLines[0]}
+                    <br />
+                    {signLines[1]}
                   </div>
                 </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ARCHETYPE 7: DARK VS LIGHT SPLIT COMPARE */}
-        {activeCfg.type === 'split_compare' && (
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 18 }}>
-            <NumberHeaderCard num={v.num} icon={v.icon} title={v.title} pillText={v.pill} pillBg={COLOR_MAP[v.pillColor] || ACCENT} subtitle={v.subtitle} frame={segLocalFrame} fps={fps} />
-            <div style={{ display: 'flex', gap: 16, position: 'relative' }}>
-              <div style={{ flex: 1, background: '#18181B', color: '#FFF', borderRadius: 26, padding: 22, ...usePop(segLocalFrame, fps, 60, 13, 190) }}>
-                <div style={{ fontSize: 30, fontWeight: 900, marginBottom: 14 }}>{v.leftTitle}</div>
-                <div style={{ height: 215, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-                  <Img src={staticFile(v.leftImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <Pill text={v.leftPill} bg={ACCENT} size={18} />
-                <div style={{ fontSize: 21, color: '#D4D4D8', marginTop: 10, fontWeight: 600 }}>{v.leftDesc}</div>
-              </div>
-              <div style={{ position: 'absolute', left: '50%', top: '46%', transform: 'translate(-50%, -50%)', width: 68, height: 68, borderRadius: 99, background: '#FFF', border: '4px solid #18181B', color: '#18181B', fontSize: 24, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5 }}>
-                VS
-              </div>
-              <div style={{ ...cardStyle, flex: 1, padding: 22, border: `3px solid ${GREEN}`, ...usePop(segLocalFrame, fps, 95, 12, 210) }}>
-                <div style={{ fontSize: 30, fontWeight: 900, color: INK, marginBottom: 14 }}>{v.rightTitle}</div>
-                <div style={{ height: 215, borderRadius: 14, overflow: 'hidden', marginBottom: 14 }}>
-                  <Img src={staticFile(v.rightImage)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                </div>
-                <Pill text={v.rightPill} bg={GREEN} size={18} />
-                <div style={{ fontSize: 21, color: INK_SUB, marginTop: 10, fontWeight: 700 }}>{v.rightDesc}</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ARCHETYPE 8: CTA COMMENT BOX + TYPING + HEART ROCKET + FOLLOW */}
-        {activeCfg.type === 'cta_comment' && (() => {
-          const fullText = String(v.commentSample || '1 · 2 · 3 · 4');
-          const typedLen = Math.round(interpolate(segLocalFrame, [16, 56], [0, fullText.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
-          const cursorOn = Math.floor(frame / 10) % 2 === 0;
-          const sendScale = segLocalFrame >= 68 && segLocalFrame <= 76 ? interpolate(segLocalFrame, [68, 72, 76], [1, 0.86, 1]) : 1;
-          const heartCount = Math.round(interpolate(segLocalFrame, [120, 155], [0, Number(v.heartTarget || 1500)], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
-          const heartBeat = segLocalFrame >= 120 ? 1 + Math.abs(Math.sin((segLocalFrame - 120) * 0.35)) * 0.22 : 1;
-          return (
-            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 22, alignItems: 'center' }}>
-              <div style={{ ...cardStyle, width: '100%', padding: '24px 28px', display: 'flex', alignItems: 'center', gap: 16, ...usePop(segLocalFrame, fps, 0, 13, 190) }}>
-                <div style={{ width: 68, height: 68, borderRadius: 99, background: ACCENT, color: '#FFF', fontSize: 22, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  BẠN
-                </div>
-                <div style={{ flex: 1, height: 72, borderRadius: 16, border: '2.5px solid #262626', background: '#FAF7F2', display: 'flex', alignItems: 'center', paddingLeft: 24, fontSize: 34, fontWeight: 900, color: INK, letterSpacing: 3 }}>
-                  <span>{fullText.slice(0, typedLen)}</span>
-                  {cursorOn && <span style={{ color: ACCENT, fontWeight: 400, marginLeft: 4 }}>|</span>}
-                </div>
-                <div style={{ padding: '18px 30px', borderRadius: 16, background: ACCENT, color: '#FFF', fontSize: 26, fontWeight: 900, transform: `scale(${sendScale})` }}>
-                  GỬI
-                </div>
-              </div>
-              <Pill text={v.promptPill} outline size={23} style={usePop(segLocalFrame, fps, 14, 11, 220)} />
-              <div style={{ ...cardStyle, width: '100%', padding: '32px 36px', textAlign: 'center', ...usePop(segLocalFrame, fps, 24, 13, 190) }}>
-                <div style={{ fontSize: 34, fontWeight: 900, color: INK, lineHeight: 1.3, marginBottom: 18 }}>{v.cardQuestion}</div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
-                  <span style={{ fontSize: 50, color: ACCENT, display: 'inline-block', transform: `scale(${heartBeat})` }}>♥</span>
-                  <span style={{ fontSize: 52, fontWeight: 900, color: ACCENT, minWidth: 155, textAlign: 'left' }}>{heartCount.toLocaleString('vi-VN')}</span>
-                  <span style={{ fontSize: 25, fontWeight: 700, color: INK_SUB, textAlign: 'left' }}>{v.heartNote}</span>
-                </div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 28px', borderRadius: 999, background: '#FFF', border: `2.5px solid ${ACCENT}`, ...usePop(segLocalFrame, fps, 145, 12, 220) }}>
-                <span style={{ fontSize: 25, fontWeight: 900, color: ACCENT }}>+ FOLLOW</span>
-                <span style={{ fontSize: 22, fontWeight: 800, color: INK }}>{EP.channelName} · {EP.channelTagline}</span>
-              </div>
-            </div>
-          );
-        })()}
-      </div>
-
-      {/* ================= TIER 2: MIDDLE SUBTITLE (1065px, NO BOX) ================= */}
-      <div style={{ position: 'absolute', top: 1065, left: 54, right: 54, height: 145, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
-        <div style={{ fontSize: 44, fontWeight: 900, color: INK, lineHeight: 1.3, letterSpacing: -0.3 }}>
-          {activeCaption ? renderHighlightedCaption(activeCaption.text, activeCaption.hl) : ''}
-        </div>
-      </div>
-
-      {/* ================= TIER 3: BOTTOM HAND-DRAWN MASCOT + RHUBARB SYLLABLE LIP SYNC ================= */}
-      <div style={{ position: 'absolute', top: 1230, left: 0, right: 0, height: 550, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
-        <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transform: `translateY(${owlBob}px) rotate(${talkTilt}deg) scale(${owlScale * talkSquashX}, ${owlScale * talkSquashY})`, transformOrigin: 'center bottom' }}>
-          <Img
-            src={staticFile(`mascot/${POSE_FILE_MAP[activePose]}_${isMouthOpen ? 'open' : 'closed'}.png`)}
-            style={{ height: MASCOT_H, width: 'auto', objectFit: 'contain', filter: 'drop-shadow(0 12px 22px rgba(31, 31, 31, 0.10))' }}
-          />
-          {activePose === 'sign' && (() => {
-            // Board box measured by scripts/prepare_mascot.py (fractions of the sign sprite) -> mascot_meta.json
-            const sp = (mascotMeta as any).sprites?.['6_sign'];
-            const bd = (mascotMeta as any).signBoard || { x: 0.24, y: 0.61, w: 0.53, h: 0.21 };
-            const spriteW = sp ? (MASCOT_H * sp.w) / sp.h : MASCOT_H * 0.765;
-            return (
-              <div style={{ position: 'absolute', top: bd.y * MASCOT_H, left: bd.x * spriteW, width: bd.w * spriteW, height: bd.h * MASCOT_H, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', fontSize: 30, fontWeight: 900, color: ACCENT, lineHeight: 1.15 }}>
-                <div>
-                  {signLines[0]}
-                  <br />
-                  {signLines[1]}
-                </div>
-              </div>
-            );
-          })()}
+              );
+            })()}
         </div>
       </div>
     </AbsoluteFill>
   );
+};
+
+/** Slot-Probe: frame 2i = the real frame at probe i, frame 2i+1 = same frame with that image slot painted magenta.
+ *  scripts/image_check.py renders this, finds the slot rect and crops the real frame -> AI image check. */
+export const SlotProbe: React.FC = () => {
+  const f = useCurrentFrame();
+  const p = SCENE.probes[Math.floor(f / 2)];
+  if (!p) return <AbsoluteFill style={{ background: '#000' }} />;
+  return <MascotExplainer frameOverride={Math.round(p.t * SCENE.fps)} debugSlot={f % 2 === 1 ? p.slot : undefined} silent />;
 };

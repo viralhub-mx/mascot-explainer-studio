@@ -1,0 +1,33 @@
+{
+  "_doc": "Nguồn duy nhất cho cỡ chữ, màu, vùng bố cục. MascotExplainer.tsx, compose_scene.py và run_qa.py cùng đọc file này. Cấm viết số fontSize trực tiếp trong TSX (run_qa kiểm). Chữ phụ >= min.body, nhãn/pill >= min.label.",
+  "font": {
+    "family": "\"Be Vietnam Pro\", \"Segoe UI\", system-ui, sans-serif",
+    "caption": 46,
+    "bigstat": 170,
+    "stat": 108,
+    "num": 72,
+    "title": 42,
+    "heading": 36,
+    "body": 30,
+    "label": 26,
+    "pill": 26,
+    "vs": 34,
+    "icon": 40
+  },
+  "min": { "body": 28, "label": 24 },
+  "color": {
+    "bg": "#F5F1E8",
+    "ink": "#1F1F1F",
+    "inkSub": "#5A5854",
+    "accent": "#CC6B49",
+    "blue": "#5E89B4",
+    "green": "#6D8C54",
+    "dark": "#18181B",
+    "card": "#FFFFFF",
+    "accentTint": "#FBEDE6"
+  },
+  "zone": { "top": 285, "left": 48, "right": 48, "height": 760, "gap": 16 },
+  "subtitle": { "top": 1058, "left": 54, "right": 54, "height": 165 },
+  "mascot": { "top": 1230, "height": 550, "spriteH": 525 },
+  "timing": { "beatLeadSec": 0.12, "staggerSec": 0.12, "countUpSec": 0.7, "tailHoldMaxSec": 3.0 }
+}
