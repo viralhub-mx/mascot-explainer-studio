@@ -1,0 +1,16 @@
+{
+  "rule": "Khi sản xuất tập mới, Strange & Shuri BẮT BUỘC kiểm tra 5 tập gần nhất dưới đây để KHÔNG lặp lại y hệt kiểu Hook, gói chuyển cảnh hay chuỗi dáng linh vật.",
+  "recent_episodes": [
+    {
+      "id": "ep01_ecom_4_pillars",
+      "date": "2026-12-17",
+      "hook_type": "VS_NUMBERS_CONTRAST (200 triệu vs 0 đồng)",
+      "scene_sequence": ["vs_first", "vs_second", "twist", "dual_platform", "four_step_flow", "listing_mockup", "split_compare", "cta_comment"],
+      "primary_transitions": ["pop_up", "zoom_slam", "slide_right", "slide_left", "flip_card", "drop_in"],
+      "poses_used": ["pointing", "shocked", "curious", "eureka", "magnifier", "sign"],
+      "sfx_pack": "pack_default_studio",
+      "bgm_file": "bgm/bgm_pixabay_chill_piano.mp3",
+      "cta_type": "COMMENT_NUMBER_1_TO_4"
+    }
+  ]
+}
