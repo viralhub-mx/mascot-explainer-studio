@@ -189,10 +189,7 @@
        "type": "bigstat",
        "label": "DIỆN THỨ NHẤT CẦN ĐỦ",
        "value": "2",
-       "sub": "điều kiện cùng lúc",
-       "circle": {
-        "at": "hai điều kiện"
-       }
+       "sub": "điều kiện cùng lúc"
       },
       {
        "key": "pl_du",
@@ -290,7 +287,7 @@
      ]
     },
     {
-     "text": "Đủ cả hai điều kiện, công ty tự kê khai, nộp thay.",
+     "text": "Đủ cả hai điều kiện, công ty tự kê khai, nộp thay.",
      "hl": [
       "tự kê khai, nộp thay"
      ],
@@ -424,21 +421,24 @@
        "key": "h2"
       },
       {
-       "key": "pl_tt",
-       "type": "pills",
+       "key": "bx_tt",
+       "type": "boxes",
        "items": [
         {
-         "text": "DOANH NGHIỆP",
+         "label": "AI?",
+         "title": "Doanh nghiệp",
          "tone": "blue",
          "at": "Doanh nghiệp"
         },
         {
-         "text": "PHƯƠNG PHÁP TRỰC TIẾP",
+         "label": "TÍNH THUẾ GTGT",
+         "title": "Phương pháp trực tiếp",
          "tone": "dark",
          "at": "trực tiếp"
         },
         {
-         "text": "KHÔNG TỰ NỘP THAY",
+         "label": "NGHĨA VỤ NỘP THAY",
+         "title": "Không phải tự nộp thay",
          "tone": "green",
          "at": "không phải"
         }
@@ -849,9 +849,9 @@
      "extraTakes": 9
     },
     {
-     "text": "Công ty bạn đã xác thực với Meta chưa?",
+     "text": "Công ty bạn nộp thuế theo phương pháp nào?",
      "hl": [
-      "xác thực"
+      "phương pháp nào"
      ],
      "pose": "curious",
      "cards": [
@@ -866,14 +866,14 @@
        "type": "pills",
        "items": [
         {
-         "text": "RỒI?",
+         "text": "KHẤU TRỪ?",
          "tone": "green",
-         "at": "xác thực"
+         "at": "phương pháp"
         },
         {
-         "text": "CHƯA?",
+         "text": "TRỰC TIẾP?",
          "tone": "accent",
-         "at": "Meta"
+         "at": "nào"
         }
        ]
       }
@@ -881,27 +881,28 @@
      "cues": [
       {
        "sfx": "question",
-       "at": "Meta chưa"
+       "at": "phương pháp nào"
       }
      ]
     },
     {
-     "text": "Bình luận rồi hoặc chưa để cú biết bạn ở diện nào.",
+     "text": "Bình luận số một nếu khấu trừ, số hai nếu trực tiếp.",
      "hl": [
-      "rồi hoặc chưa"
+      "số một",
+      "số hai"
      ],
      "pose": "sign",
      "cards": [
       {
        "key": "cta",
        "type": "cta",
-       "commentSample": "Rồi",
-       "promptPill": "bình luận RỒI hoặc CHƯA bên dưới",
-       "question": "Công ty bạn đã xác thực mã số thuế với Meta chưa?",
+       "commentSample": "1 · 2",
+       "promptPill": "bình luận số 1 hoặc 2 bên dưới",
+       "question": "Công ty bạn nộp thuế GTGT theo phương pháp nào?",
        "heartTarget": 1500,
-       "typeAt": "rồi",
-       "heartAt": "chưa",
-       "followAt": "diện nào"
+       "typeAt": "số một",
+       "heartAt": "số hai",
+       "followAt": "trực tiếp"
       }
      ]
     }

@@ -1,11 +1,11 @@
 {
- "script_sha": "166c1379656f",
+ "script_sha": "be26d22e33ed",
  "writer": "claude-opus (make_episode.py)",
  "reviewer": "neon (gemini-4-neon-high, make_episode.py)",
  "date": "2026-12-19",
- "verdict": "KHONG_QUA",
- "neon_file": "outputs/tnt02_khi_nao_tu_nop_thay/qc/neon/c0_20261219-001851.json",
- "summary": "20/21 câu đạt về nguồn luật (R1–R11), phép tính (50 triệu × 10% = 5 triệu/tháng; 5 triệu × 12 = 60 triệu/năm), không lặp ý, không dính từ VieNeu khó và tuân thủ mục KHÔNG được nói (tách riêng thuế GTGT, không khẳng định 5% TNDN hay công thức gross-up). Tuy nhiên KHÔNG QUA vì lỗi logic đời thật và CTA ở câu 21: việc bình luận 'rồi' hoặc 'chưa' xác thực với Meta không đủ để biết người xem ở diện nào, vì căn cứ pháp lý phân diện là phương pháp tính thuế GTGT (khấu trừ hay trực tiếp, hay hộ kinh doanh/cá nhân) theo R1, R2, R7 và R5 (Meta chỉ xác thực MST + GPKD chứ không phân biệt phương pháp khấu trừ hay trực tiếp), đồng thời chưa bao quát diện 2. Lưu ý khi dựng hình: thẻ số ở câu 16–18 bắt buộc ghi nhãn 'VÍ DỤ'.",
+ "verdict": "QUA",
+ "neon_file": "outputs/tnt02_khi_nao_tu_nop_thay/qc/neon/c0_20261219-002355.json",
+ "summary": "Kịch bản đạt yêu cầu ở cả 21 câu: mọi khẳng định pháp lý và vận hành Meta đều có nguồn đối chiếu trong BRIEF (R1–R9, R11); tuân thủ đầy đủ các mục KHÔNG được nói (chỉ tính riêng thuế GTGT 10% ở ví dụ, không chốt phần TNDN 5% đang còn mâu thuẫn, không nêu công thức quy đổi, hạn nộp/mẫu tờ khai cụ thể hay mức phạt); phép tính 50 triệu × 10% = 5 triệu/tháng và × 12 = 60 triệu/năm chính xác; không có từ VieNeu khó đọc, không lặp ý, CTA không hứa hẹn vượt khả năng kênh. Lưu ý khi dựng hình: các thẻ số ở câu 16–18 bắt buộc gắn nhãn 'VÍ DỤ' trên màn hình.",
  "sentences": [
   {
    "n": 1,
@@ -24,9 +24,7 @@
    "issues": [],
    "fix": "",
    "sources": [
-    "R1",
-    "R5",
-    "R11"
+    "R5"
    ]
   },
   {
@@ -194,7 +192,6 @@
    "fix": "",
    "sources": [
     "R1",
-    "R5",
     "R8",
     "R11"
    ]
@@ -207,7 +204,6 @@
    "fix": "",
    "sources": [
     "R1",
-    "R5",
     "R8",
     "R11"
    ]
@@ -227,32 +223,22 @@
   },
   {
    "n": 20,
-   "text": "Công ty bạn đã xác thực với Meta chưa?",
+   "text": "Công ty bạn nộp thuế theo phương pháp nào?",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "R5"
-   ]
+   "sources": []
   },
   {
    "n": 21,
-   "text": "Bình luận rồi hoặc chưa để cú biết bạn ở diện nào.",
-   "ok": false,
-   "issues": [
-    "Sai logic ngoài đời và mâu thuẫn với câu 4–10 (R1, R2, R5, R7): chỉ bình luận 'rồi' hoặc 'chưa' xác thực với Meta không thể biết người xem ở diện nào. Theo R5, Meta chỉ xác thực MST + Giấy chứng nhận ĐKDN, không phân biệt phương pháp khấu trừ hay trực tiếp; doanh nghiệp phương pháp trực tiếp dù bấm xác thực ('rồi') vẫn không thuộc diện tự nộp thay (R7), còn công ty khấu trừ dù chưa xác thực ('chưa') vẫn thuộc diện khấu trừ theo luật (R1, R2), và câu hỏi cũng không phân biệt được với diện 2.",
-    "Lời hứa CTA 'để cú biết bạn ở diện nào' không thực hiện được nếu người xem chỉ trả lời 'rồi' hoặc 'chưa'."
-   ],
-   "fix": "Bình luận rồi hoặc chưa, kèm phương pháp khấu trừ hay trực tiếp để cú biết bạn ở diện nào.",
-   "sources": [
-    "R1",
-    "R2",
-    "R5",
-    "R7"
-   ]
+   "text": "Bình luận số một nếu khấu trừ, số hai nếu trực tiếp.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": []
   }
  ],
- "cta_promise_ok": false,
+ "cta_promise_ok": true,
  "repeated_ideas": [],
  "vieneu_hard_words": []
 }

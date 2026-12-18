@@ -88,8 +88,9 @@ class Run:
         return (self.base_elapsed + time.time() - self.t_run) / 60
 
     def cap_time(self):
-        if self.elapsed_min() > CAP_MIN:
-            stop(self, 5, f"vượt trần thời gian {CAP_MIN} phút (đã {self.elapsed_min():.0f} phút)")
+        cap = float(os.environ.get("VH_CAP_MIN", CAP_MIN))
+        if self.elapsed_min() > cap:
+            stop(self, 5, f"vượt trần thời gian {cap:.0f} phút (đã {self.elapsed_min():.0f} phút)")
 
 
 def stop(r: "Run", code: int, msg: str, extra: str = ""):
@@ -536,6 +537,7 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--writer", choices=["claude", "manual"], default="claude")
     ap.add_argument("--max-qc", type=int, default=CAP_QC)
+    ap.add_argument("--cap-min", type=float, help="nới trần thời gian luồng (phút) khi Sếp/điều phối cho phép chạy tiếp")
     ap.add_argument("--validate", metavar="EPISODE_JSON")
     ap.add_argument("--no-fix", action="store_true", help="không gọi Opus sửa (chạy lại tập cũ bằng cache): QC 1 lần rồi báo")
     ap.add_argument("--dry-warn", action="store_true", help="kiểm trước render chỉ cảnh báo (chỉ dùng kèm --no-fix cho tập cũ)")
@@ -548,6 +550,8 @@ def main():
         ap.error("--id là bắt buộc")
     if not os.environ.get("VH_MODE"):
         sys.exit("[MAKE] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
+    if a.cap_min:
+        os.environ["VH_CAP_MIN"] = str(a.cap_min)
     if a.writer == "manual":
         os.environ["VH_WRITER"] = "manual"
     r = Run(a.id, a.resume)
