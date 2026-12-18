@@ -1,0 +1,236 @@
+{
+  "script_sha": "3b61ead09e38",
+  "script": "scripts/ban_C.txt v3 (Sếp duyệt 18/12/2026; câu 11 đổi theo Sếp: 'khoản thuế đó') = lời thoại episode.json",
+  "writer": "claude (Opus 5.5, phiên driftfish)",
+  "reviewer": "neon (gemini-4-neon-high qua agy, scripts/neon.py nguyên bản qua wrapper đổi nơi lưu)",
+  "date": "2026-12-18",
+  "verdict": "QUA",
+  "rounds": [
+    {
+      "n": 1,
+      "what": "C0 cả 3 bản X/Y/Z (mù)",
+      "verdict": "SUA cả 3",
+      "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_20261218-103047.json",
+      "seconds": 269.0
+    },
+    {
+      "n": 2,
+      "what": "C0 bản C v2",
+      "verdict": "QUA",
+      "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v2_20261218-103553.json",
+      "seconds": 147.2
+    },
+    {
+      "n": 3,
+      "what": "C0 bản C v3 (câu 11 Sếp đổi)",
+      "verdict": "QUA",
+      "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v3_20261218-104129.json",
+      "seconds": 141.7,
+      "note": "góp ý câu 6, 13 không chặn — không đổi theo lệnh Sếp"
+    }
+  ],
+  "blind_score": {
+    "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/cham_mu_20261218-103047.json",
+    "model": "gemini-4-neon-medium",
+    "map": {
+      "X": "ban_C",
+      "Y": "ban_A",
+      "Z": "ban_B"
+    },
+    "C": 86,
+    "A": 84,
+    "B": 81
+  },
+  "sentences": [
+    {
+      "n": 1,
+      "text": "Mười triệu tiền quảng cáo, cộng thêm một triệu tiền thuế.",
+      "ok": true,
+      "issues": [
+        "Lưu ý nguồn (không chặn): F6 trong NGUON_GOC.md vẫn còn TODO(Sếp) đối chiếu văn bản gốc do có 1 cơ quan thuế cơ sở trả lời 5%."
+      ],
+      "fix": "",
+      "sources": [
+        "F5",
+        "F6"
+      ]
+    },
+    {
+      "n": 2,
+      "text": "Khoản thuế một triệu này nay có thể đổi người nộp.",
+      "ok": true,
+      "issues": [
+        "Lưu ý nguồn/toán (không chặn): con số 'một triệu' dẫn lại từ F6 (bảng nguồn chỉ ghi F4, F7); theo ghi chú Neon ở NGUON_GOC.md, khi doanh nghiệp tự nộp trên khoản trả ròng 10 triệu, số thuế thực nộp có thể hơi khác 1 triệu nếu phải quy đổi (TODO Sếp chốt trước khi dựng)."
+      ],
+      "fix": "",
+      "sources": [
+        "F4",
+        "F7"
+      ]
+    },
+    {
+      "n": 3,
+      "text": "Nó nằm trong thuế nhà thầu, nghe lạ nhưng rất gần.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F1"
+      ]
+    },
+    {
+      "n": 4,
+      "text": "Bạn trả tiền cho công ty nước ngoài, ví dụ Meta.",
+      "ok": true,
+      "issues": [
+        "Lưu ý mã nguồn (không chặn): 'ví dụ Meta' đến từ F4/F5 chứ không nêu trong F1."
+      ],
+      "fix": "",
+      "sources": [
+        "F1"
+      ]
+    },
+    {
+      "n": 5,
+      "text": "Nhà nước thu thuế trên khoản tiền họ kiếm từ Việt Nam.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F1"
+      ]
+    },
+    {
+      "n": 6,
+      "text": "Họ không ở đây, nên bên Việt Nam trả tiền nộp thay.",
+      "ok": true,
+      "issues": [
+        "Lưu ý diễn đạt (không chặn): 'Họ không ở đây' là cách nói đời thường không ghi trực tiếp trong F2; cụm 'bên Việt Nam trả tiền nộp thay' khi đọc nhanh hơi dễ ngắt nhầm thành 'trả tiền thay' thay vì 'bên trả tiền ở Việt Nam khấu trừ và nộp thay'."
+      ],
+      "fix": "Họ không ở đây, nên bên trả tiền ở Việt Nam nộp thay.",
+      "sources": [
+        "F2"
+      ]
+    },
+    {
+      "n": 7,
+      "text": "Trước đây, hóa đơn Facebook đã cộng sẵn phần thuế này.",
+      "ok": true,
+      "issues": [
+        "Lưu ý nhỏ (không chặn): câu 4 dùng 'Meta', câu 7 chuyển sang 'Facebook' (cần đồng bộ bằng hình ảnh/nhãn màn hình cho người mới hoàn toàn); mức VAT 10% áp từ 01/7/2025 theo F6 (trước đó 5%), nhưng câu chỉ nói 'phần thuế này' nên không sai."
+      ],
+      "fix": "",
+      "sources": [
+        "F4",
+        "F5",
+        "F6"
+      ]
+    },
+    {
+      "n": 8,
+      "text": "Meta thu của bạn, rồi Meta tự nộp.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F5"
+      ]
+    },
+    {
+      "n": 9,
+      "text": "Từ mười hai tháng mười năm hai không hai sáu, đã khác.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F4"
+      ]
+    },
+    {
+      "n": 10,
+      "text": "Doanh nghiệp xác thực mã số thuế với Meta, trả mười triệu.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F4",
+        "F6"
+      ]
+    },
+    {
+      "n": 11,
+      "text": "Nhìn thì rẻ hơn, nhưng khoản thuế đó không biến mất.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F7"
+      ]
+    },
+    {
+      "n": 12,
+      "text": "Doanh nghiệp phải tự khai và nộp phần thuế này thay Meta.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F4"
+      ]
+    },
+    {
+      "n": 13,
+      "text": "Khai từng lần trả, trả nhiều lần trong tháng khai theo tháng.",
+      "ok": true,
+      "issues": [
+        "Lưu ý pháp lý nhẹ (không chặn): F8 ghi 'có thể khai theo tháng' (quyền chọn), câu lược chữ 'có thể/được' khiến nghe hơi giống bắt buộc, đồng thời lặp hai từ 'trả, trả'."
+      ],
+      "fix": "Khai từng lần trả; nhiều lần trong tháng được khai theo tháng.",
+      "sources": [
+        "F8"
+      ]
+    },
+    {
+      "n": 14,
+      "text": "Chưa xác thực mã số thuế, vẫn trả mười một triệu.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F5",
+        "F6"
+      ]
+    },
+    {
+      "n": 15,
+      "text": "Thuế nhà thầu còn một phần nữa, cú để tập sau.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": [
+        "F1"
+      ]
+    },
+    {
+      "n": 16,
+      "text": "Shop bạn trả tiền quảng cáo đứng tên doanh nghiệp không?",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": []
+    },
+    {
+      "n": 17,
+      "text": "Bình luận số một nếu có, số hai nếu không.",
+      "ok": true,
+      "issues": [],
+      "fix": "",
+      "sources": []
+    }
+  ],
+  "loi_chan": [],
+  "brief_ok": true,
+  "ghi_chu": "Kịch bản 17 câu (8-12 tiếng/câu, tổng 191 tiếng ~50 giây), đạt đủ mục tiêu và ràng buộc của BRIEF.md. Không có lỗi chặn: không đánh đồng VAT với toàn bộ thuế nhà thầu (câu 3 nói 'nằm trong', câu 15 mở phần còn lại cho tập sau), không ngụ ý mọi người đều phải tự nộp và không nhầm hộ/cá nhân với doanh nghiệp (khoanh rõ 'Doanh nghiệp xác thực mã số thuế' ở câu 10, 12 và tách nhánh chưa xác thực ở câu 14), phép tính 10 triệu + 1 triệu = 11 triệu khớp F6, ngày 12/10/2026 khớp F4 và hợp mốc 18/12/2026, không để lọt các dòng cấm F9-F13. Trước khi dựng Khâu 3, Sếp vẫn cần hoàn tất TODO trong NGUON_GOC.md: đối chiếu văn bản gốc (TT 89/2026, Luật GTGT 48/2024, thông báo Meta), xác nhận mức 10% và lưu ý quy đổi khi doanh nghiệp tự nộp; có thể cân nhắc chỉnh nhẹ câu 13 để giữ rõ tính tùy chọn ('được khai theo tháng').",
+  "cta_promise_ok": true,
+  "repeated_ideas": [],
+  "vieneu_hard_words": []
+}
