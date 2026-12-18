@@ -1,7 +1,9 @@
 {
   "_doc": "Đo từ giọng VieNeu-TTS 3.8.7 'Hải Đăng', voiceTempo 0.99 (bản dựng ep02 ngày 2026-12-17: 177 từ / 39,15 s tiếng nói = 4,52 từ/s; khoảng lặng trung bình 0,45 s mỗi câu). script_lint.py và build_audio.py đọc file này. Đo lại khi đổi giọng: xem outputs/<id>/_work/voice_report.json -> summary.words_per_sec_speech.",
   "voice": "Hải Đăng",
-  "words_per_sec": 4.5,
+  "words_per_sec": 4.73,
+  "voice_tempo_default": 1.04,
+  "_tempo_v39": "Sếp 18/12/2026 (chốt): nói nhanh hơn 5 % -> voiceTempo mặc định 1,04 (trước 0,99), vẫn 1 tốc độ phẳng cả bài; words_per_sec 4,5 x 1,05 = 4,73 (đo lại sau tập đầu ở 1,04).",
   "pause_per_sentence_sec": 0.45,
   "tail_hold_sec": 2.0,
   "target_min_sec": 45,
@@ -9,7 +11,7 @@
   "takes": 3,
   "extra_takes_if_bad": 3,
   "voice_mode": "sentence",
-  "_voice_mode": "v3.8 (Sếp 18/12/2026): 'sentence' (mặc định) = 1 PHIÊN THU duy nhất (voiceSession trong episode.json; đổi phiên = đọc lại MỌI câu trong cùng 1 lần chạy), câu ngắn 7–12 từ, mọi câu cùng 1 tốc độ phẳng (voiceTempo 0,97–0,99), 3 bản/câu; bản đạt = CẢ 2 mô hình (mlx large-v3-turbo + faster-whisper medium) nghe đúng mọi chữ; không bản nào đạt -> đọc thêm tối đa extra_takes_if_bad bản; vẫn lệch -> chọn bản ít chữ cả 2 mô hình cùng sai nhất, báo, KHÔNG đổi chữ. Lặng: pauseAfter 0,15–0,25 s giữa các câu trong 1 đoạn, pause của đoạn (mặc định 0,45 s) khi đổi ý. Cắt mép theo đo năng lượng, không silenceremove. 'whole' (đọc cả bài 1 hơi) bị CẤM theo v3.8.",
+  "_voice_mode": "v3.8 (Sếp 18/12/2026): 'sentence' (mặc định) = 1 PHIÊN THU duy nhất (voiceSession trong episode.json; đổi phiên = đọc lại MỌI câu trong cùng 1 lần chạy), câu ngắn 7–12 từ, mọi câu cùng 1 tốc độ phẳng (voiceTempo 1,04 từ v3.9; trước 0,97–0,99), 3 bản/câu; bản đạt = CẢ 2 mô hình (mlx large-v3-turbo + faster-whisper medium) nghe đúng mọi chữ; không bản nào đạt -> đọc thêm tối đa extra_takes_if_bad bản; vẫn lệch -> chọn bản ít chữ cả 2 mô hình cùng sai nhất, báo, KHÔNG đổi chữ. Lặng: pauseAfter 0,15–0,25 s giữa các câu trong 1 đoạn, pause của đoạn (mặc định 0,45 s) khi đổi ý. Cắt mép theo đo năng lượng, không silenceremove. 'whole' (đọc cả bài 1 hơi) bị CẤM theo v3.8.",
   "sentence_pause_sec": 0.2,
   "final_pause_sec": 0.3,
   "pause_after_range": [

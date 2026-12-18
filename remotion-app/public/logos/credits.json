@@ -34,5 +34,11 @@
   "source": "commons:Lazada (2019).svg",
   "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Lazada%20%282019%29.svg",
   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "canva": {
+  "file": "logos/canva.svg",
+  "source": "svgl:canva.svg",
+  "url": "https://svgl.app/library/canva.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
  }
 }

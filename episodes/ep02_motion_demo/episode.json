@@ -5,7 +5,7 @@
  "channelHandle": "",
  "channelTagline": "Bán hàng thực chiến",
  "voice": "Hải Đăng",
- "voiceTempo": 0.99,
+ "voiceTempo": 1.04,
  "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
  "signTextLines": [
   "Đến lượt",
@@ -36,19 +36,23 @@
         "6% + 3.000Đ"
        ],
        "image": {
-        "pixabay": "hair clips flat lay",
+        "pixabay": "hair claw clip",
         "pixabayAlt": [
-         "hairpins isolated",
-         "hair accessories flat lay"
+         "hair clip isolated",
+         "hair clip white background",
+         "hair barrette isolated",
+         "plastic hair clip"
         ],
         "aspect": "16:10",
-        "meaning": "một món hàng rẻ (khoảng 20 nghìn đồng) bán lẻ, ví dụ kẹp tóc/phụ kiện nhỏ",
+        "meaning": "một món hàng rẻ khoảng 20 nghìn đồng bán lẻ: một chiếc kẹp tóc",
         "forbid": [
          "người",
          "bàn tay",
          "chữ tiếng Anh",
          "logo thương hiệu"
-        ]
+        ],
+        "subject": "MỘT chiếc kẹp tóc (món phụ kiện nhỏ, rẻ ~20 nghìn) — kẹp là thứ nổi bật nhất trong ảnh",
+        "fallbackSrc": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg"
        },
        "badge": "4.200Đ / 20.000Đ",
        "circle": {
@@ -72,19 +76,23 @@
         "title": "Bán lẻ 1 món 20K",
         "value": "21%",
         "image": {
-         "pixabay": "hair clips flat lay",
+         "pixabay": "hair claw clip",
          "pixabayAlt": [
-          "hairpins isolated",
-          "hair accessories flat lay"
+          "hair clip isolated",
+          "hair clip white background",
+          "hair barrette isolated",
+          "plastic hair clip"
          ],
          "aspect": "6:7",
-         "meaning": "một món hàng rẻ khoảng 20 nghìn đồng, bán lẻ một món",
+         "meaning": "một món hàng rẻ khoảng 20 nghìn đồng bán lẻ: một chiếc kẹp tóc",
          "forbid": [
           "người",
           "bàn tay",
           "chữ tiếng Anh",
           "logo thương hiệu"
-         ]
+         ],
+         "subject": "MỘT chiếc kẹp tóc (món phụ kiện nhỏ, rẻ ~20 nghìn) — kẹp là thứ nổi bật nhất trong ảnh",
+         "fallbackSrc": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg"
         },
         "pill": "PHÍ 4.200Đ",
         "tone": "dark"
@@ -93,19 +101,22 @@
         "title": "Combo 3 món 60K",
         "value": "11%",
         "image": {
-         "pixabay": "closed cardboard box",
+         "pixabay": "hair accessories set",
          "pixabayAlt": [
-          "taped cardboard box",
-          "carton box white background"
+          "hair clips set",
+          "jewelry set box",
+          "accessories gift set"
          ],
          "aspect": "6:7",
-         "meaning": "một hộp carton đóng kín (một kiện hàng combo duy nhất gửi đi), thấy trọn hộp",
+         "meaning": "combo 3 món: vài món phụ kiện nhỏ gộp chung trong một bộ/hộp (một đơn)",
          "forbid": [
           "người",
           "bàn tay",
           "chữ tiếng Anh",
           "logo thương hiệu"
-         ]
+         ],
+         "subject": "MỘT bộ/hộp combo gồm vài (khoảng 3) món phụ kiện nhỏ đặt chung — thấy rõ nhiều món trong cùng một bộ",
+         "fallbackSrc": "episodes/ep02_phi_san_don_re/s06_combo.jpg"
         },
         "pill": "PHÍ 6.600Đ",
         "tone": "light"
@@ -329,7 +340,8 @@
        },
        "circle": {
         "at": "giá bán"
-       }
+       },
+       "emphasis": true
       },
       {
        "type": "pills",
@@ -366,19 +378,22 @@
       {
        "type": "image",
        "image": {
-        "pixabay": "closed cardboard box",
+        "pixabay": "hair accessories set",
         "pixabayAlt": [
-         "taped cardboard box",
-         "carton box white background"
+         "hair clips set",
+         "jewelry set box",
+         "accessories gift set"
         ],
         "aspect": "212:100",
-        "meaning": "một hộp carton đóng kín (một kiện hàng combo duy nhất gửi đi), thấy trọn hộp",
+        "meaning": "combo 3 món: vài món phụ kiện nhỏ gộp chung trong một bộ/hộp (một đơn)",
         "forbid": [
          "người",
          "bàn tay",
          "chữ tiếng Anh",
          "logo thương hiệu"
-        ]
+        ],
+        "subject": "MỘT bộ/hộp combo gồm vài (khoảng 3) món phụ kiện nhỏ đặt chung — thấy rõ nhiều món trong cùng một bộ",
+        "fallbackSrc": "episodes/ep02_phi_san_don_re/s06_combo.jpg"
        },
        "badge": "1 ĐƠN · 3 MÓN",
        "key": "s07_img"
@@ -440,19 +455,22 @@
         "value": "60.000đ",
         "label": "giá trị 1 đơn",
         "image": {
-         "pixabay": "closed cardboard box",
+         "pixabay": "hair accessories set",
          "pixabayAlt": [
-          "taped cardboard box",
-          "carton box white background"
+          "hair clips set",
+          "jewelry set box",
+          "accessories gift set"
          ],
          "aspect": "161:100",
-         "meaning": "một hộp carton đóng kín (một kiện hàng combo duy nhất gửi đi), thấy trọn hộp",
+         "meaning": "combo 3 món: vài món phụ kiện nhỏ gộp chung trong một bộ/hộp (một đơn)",
          "forbid": [
           "người",
           "bàn tay",
           "chữ tiếng Anh",
           "logo thương hiệu"
-         ]
+         ],
+         "subject": "MỘT bộ/hộp combo gồm vài (khoảng 3) món phụ kiện nhỏ đặt chung — thấy rõ nhiều món trong cùng một bộ",
+         "fallbackSrc": "episodes/ep02_phi_san_don_re/s06_combo.jpg"
         }
        },
        "after": {
@@ -487,19 +505,23 @@
         "title": "Đơn lẻ",
         "value": "20.000đ",
         "image": {
-         "pixabay": "hair clips flat lay",
+         "pixabay": "hair claw clip",
          "pixabayAlt": [
-          "hairpins isolated",
-          "hair accessories flat lay"
+          "hair clip isolated",
+          "hair clip white background",
+          "hair barrette isolated",
+          "plastic hair clip"
          ],
          "aspect": "87:100",
-         "meaning": "một món hàng rẻ bán lẻ, một gói nhỏ",
+         "meaning": "một món hàng rẻ khoảng 20 nghìn đồng bán lẻ: một chiếc kẹp tóc",
          "forbid": [
           "người",
           "bàn tay",
           "chữ tiếng Anh",
           "logo thương hiệu"
-         ]
+         ],
+         "subject": "MỘT chiếc kẹp tóc (món phụ kiện nhỏ, rẻ ~20 nghìn) — kẹp là thứ nổi bật nhất trong ảnh",
+         "fallbackSrc": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg"
         },
         "pill": "PHÍ CỐ ĐỊNH 3.000Đ",
         "tone": "dark"
@@ -508,19 +530,22 @@
         "title": "Đơn combo",
         "value": "60.000đ",
         "image": {
-         "pixabay": "closed cardboard box",
+         "pixabay": "hair accessories set",
          "pixabayAlt": [
-          "taped cardboard box",
-          "carton box white background"
+          "hair clips set",
+          "jewelry set box",
+          "accessories gift set"
          ],
          "aspect": "88:100",
-         "meaning": "một hộp carton đóng kín (một kiện hàng combo duy nhất gửi đi), thấy trọn hộp",
+         "meaning": "combo 3 món: vài món phụ kiện nhỏ gộp chung trong một bộ/hộp (một đơn)",
          "forbid": [
           "người",
           "bàn tay",
           "chữ tiếng Anh",
           "logo thương hiệu"
-         ]
+         ],
+         "subject": "MỘT bộ/hộp combo gồm vài (khoảng 3) món phụ kiện nhỏ đặt chung — thấy rõ nhiều món trong cùng một bộ",
+         "fallbackSrc": "episodes/ep02_phi_san_don_re/s06_combo.jpg"
         },
         "pill": "PHÍ CỐ ĐỊNH 3.000Đ",
         "tone": "light"
@@ -659,7 +684,8 @@
      ],
      "keywords": [
       "trở lên"
-     ]
+     ],
+     "extraTakes": 9
     }
    ]
   }

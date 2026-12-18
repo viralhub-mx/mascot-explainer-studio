@@ -67,7 +67,9 @@ SFX_POOL_OF = {"header": "slide", "split": "slide", "steps": "slide", "cta": "sl
                "strike": "impact", "heart": "chime", "money": "chime", "item": "click", "send": "click",
                "whoosh": "whoosh", "flow": "whoosh", "logos": "whoosh", "invoice": "whoosh", "mark": "whoosh", "coin": "coin",
                "ting": "ting", "stamp": "stamp", "popw": "popw", "icons": "popw"}  # type/pills: fixed tick
-ENTER_ANIMS = ["pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in"]
+# v3.9 r2 (Sếp: bớt giật): the default rotation is calm only; zoom_slam / flip_card only when a phrase asks ("enter")
+ENTER_ANIMS = ["slide_left", "pop_up", "slide_right", "drop_in"]
+ALL_ENTER = ("pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in")
 
 
 def hash_seed(s: str) -> int:
@@ -301,6 +303,9 @@ def motion_warnings(beats: list[dict], tm: dict) -> None:
         gap = max(y - x for x, y in zip(pts, pts[1:]))
         if gap > still_max:
             warn(f"{b['id']}: card zone stands still {gap:.1f}s > {still_max}s (add a photo, motion graphic or timed item)")
+    emph = sorted({c["key"] for b in beats for c in b["cards"] if c.get("emphasis")})
+    if len(emph) > 2:
+        warn(f"emphasis on {len(emph)} cards {emph} > 2 — shake/slam/bounce only on the 1-2 strongest moments of the video")
     lim = float(tm.get("textOnlyMaxFrac", 0.25))
     if beats and len(text_only) > lim * len(beats):
         warn(f"text-only sentences {len(text_only)}/{len(beats)} > {lim:.0%}: {text_only} — give them a photo/logo/icon/motion graphic")
@@ -456,7 +461,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 for side in ("left", "right"):
                     if c[side].get("image"):
                         c[side]["image"] = image_meta(c[side]["image"], f"{w}.{side}")
-            roll = float(tm.get("rollSec", 0))
+            roll = float(tm.get("numPopSec", 0))
             if isinstance(c.get("circle"), dict):
                 c["circle"]["t"] = max(c["t"] + roll, at(c["circle"].get("at"), c["t"] + roll + 0.1, w))
             if isinstance(c.get("stamp"), dict):
@@ -523,7 +528,9 @@ def compose(ep: dict, timings: dict) -> dict:
         # get consecutive indices into ENTER_ANIMS, so two adjacent scenes never share one
         if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack):
             scene_no += 1
-            beats[-1]["enter"] = {"anim": ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)],
+            if ph.get("enter") and ph["enter"] not in ALL_ENTER:
+                raise ComposeError(f"{where}: enter {ph['enter']!r} not in {ALL_ENTER}")
+            beats[-1]["enter"] = {"anim": ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)],
                                   "t": round(min(c["t"] for c in stack), 3)}
 
     for k, b in enumerate(beats):
@@ -536,15 +543,16 @@ def compose(ep: dict, timings: dict) -> dict:
             if c["key"] in seen:
                 continue
             seen.add(c["key"])
-            roll = float(tm.get("rollSec", 0))
+            roll = float(tm.get("numPopSec", 0))
             if c["type"] == "image" or (c["type"] == "split" and has_image(c)):
                 sfx.append((c["t"], "whoosh"))  # v3.9: a photo frame slides in -> whoosh
             elif c["type"] != "vs":
                 sfx.append((c["t"], c["type"]))
             else:
                 sfx.append((c["t"], "vs"))
-                shakes.append(c["t"])
-            if c["type"] == "bigstat":
+                if c.get("emphasis"):
+                    shakes.append(c["t"])
+            if c["type"] == "bigstat" and c.get("emphasis"):  # v3.9 r2: shake only on the 1-2 emphasis cards
                 shakes.append(c["t"])
             for it in c.get("items", []):
                 if it["t"] > c["t"] + 0.05:
@@ -559,25 +567,28 @@ def compose(ep: dict, timings: dict) -> dict:
             if isinstance(c.get("circle"), dict):
                 sfx.append((c["circle"]["t"], "mark"))
             if isinstance(c.get("stamp"), dict):
-                sfx.append((c["stamp"]["t"], "stamp"))
-                shakes.append(c["stamp"]["t"])
+                sfx.append((c["stamp"]["t"], "stamp" if c.get("emphasis") else "popw"))
+                if c.get("emphasis"):
+                    shakes.append(c["stamp"]["t"])
             if c["type"] == "split":
                 sfx.append((c["right"]["t"], "image"))
                 if c.get("vsT"):
                     sfx.append((c["vsT"], "vs"))
-                    shakes.append(c["vsT"])
+                    if c.get("emphasis"):
+                        shakes.append(c["vsT"])
             if c["type"] == "cta":
                 for j in range(4):
                     sfx.append((c["typeT"] + 0.3 * j, "type"))
                 sfx += [(c["sendT"], "send"), (c["heartT"], "heart"), (c["followT"], "item")]
             if c["type"] == "strike":
                 sfx.append((c["newT"], "vs"))
-                shakes.append(c["newT"])
+                if c.get("emphasis"):
+                    shakes.append(c["newT"])
             if c["type"] == "beforeafter":
                 sfx.append((c["afterT"], "item"))
             if c["type"] in ("stat", "bigstat"):
                 if roll > 0 and re.search(r"\d", str(c.get("value", ""))):
-                    sfx.append((c["t"] + roll, "ting"))  # v3.9: the rolling number locks on its value
+                    sfx.append((c["t"] + roll, "ting"))  # v3.9: the number lands at full size
                 elif roll <= 0:
                     sfx.append((c["t"] + tm["countUpSec"], "money"))
             slots = []

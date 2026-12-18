@@ -2,7 +2,7 @@
 """
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45-55 s) from the MEASURED reading speed of the voice in
-config/voice_profile.json (VieNeu "Hải Đăng" ~4.5 words/s + ~0.45 s pause per sentence + end hold),
+config/voice_profile.json (VieNeu "Hải Đăng" ~4.73 words/s at voiceTempo 1.04 — v3.9 +5 % + ~0.45 s pause per sentence + end hold),
 hook punchiness (<= 18w, no greetings), sentence length (<= 22w), re-hook density, Vietnamese AI cliches,
 and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
 Accepts a .txt/.md script or an episode.json (lints the spoken phrases).
@@ -58,7 +58,7 @@ def clean_spoken_text(raw: str) -> str:
 
 
 def lint_script(text: str, wps: float | None = None) -> dict:
-    wps = wps or float(PROFILE.get("words_per_sec", 4.5))
+    wps = wps or float(PROFILE.get("words_per_sec", 4.73))
     pause = float(PROFILE.get("pause_per_sentence_sec", 0.45))
     tail = float(PROFILE.get("tail_hold_sec", 2.5)) + float(PROFILE.get("lead_sec", 0.18))
     lo_sec, hi_sec = float(PROFILE.get("target_min_sec", 45)), float(PROFILE.get("target_max_sec", 55))

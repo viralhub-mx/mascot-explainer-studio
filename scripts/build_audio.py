@@ -404,7 +404,7 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     retake_wer = float(prof.get("retake_if_wer_over", 0.05))
     extra = int(prof["extra_takes_if_bad"])
 
-    tempo = float(ep.get("voiceTempo", 0.99))
+    tempo = float(ep.get("voiceTempo", json.loads(PROFILE.read_text(encoding="utf-8")).get("voice_tempo_default", 1.04)))  # v3.9: +5 % (Sếp 18/12/2026)
     audio_parts = work_dir / "audio_parts"
     audio_parts.mkdir(parents=True, exist_ok=True)
     active_src_dir.mkdir(parents=True, exist_ok=True)

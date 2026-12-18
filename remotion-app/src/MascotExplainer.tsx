@@ -3,7 +3,7 @@
 // No hard-coded frame marks: every card / item / VS / counter starts at a time that came from the voice.
 // Every font size / colour / zone comes from design_tokens.json (run_qa.py rejects literal fontSize numbers here).
 import React from 'react';
-import { AbsoluteFill, Audio, Img, Sequence, cancelRender, continueRender, delayRender, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, cancelRender, continueRender, delayRender, interpolate, spring as rSpring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import sceneRaw from './active_episode/scene.json';
 import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
@@ -47,9 +47,11 @@ const C = TOK.color;
 const Z = TOK.zone;
 const COUNT_SEC = Math.max(0, Math.min(0.3, TOK.timing.countUpSec));
 const COUNT_FROM = Math.max(0.8, (TOK.timing as any).countFromFrac ?? 0.85);
-// v3.9 motion kit (Sếp 18/12/2026 "quá đơn điệu"): every value ROLLS like an odometer to its final value; a frame
-// caught mid-roll shows digits half-way between two rows (never a clean wrong number — see Odometer)
-const ROLL_SEC = Math.max(0, Math.min(1.2, (TOK.timing as any).rollSec ?? 0));
+// v3.9 r2 (Sếp soát 18/12/2026): the odometer roll showed WRONG numbers mid-way ("2¹%", "8 305", "80%") -> removed.
+// A value is drawn at its FINAL digits from its first frame and only scales 0.6x -> 1x (+ ting); G15 OCRs every
+// frame of the first second of every number and blocks any number that is not the declared value.
+const NUM_POP_SEC = Math.max(0, Math.min(0.6, (TOK.timing as any).numPopSec ?? 0));
+const MOTION_KIT = NUM_POP_SEC > 0;
 const KB_SEC = (TOK.timing as any).kenBurnsSec ?? 7; // Ken Burns: slow zoom + pan over this many seconds
 const RED = '#D9412E';
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
@@ -59,6 +61,10 @@ const hash = (s: string) => {
   return a;
 };
 const easeOut = (k: number) => 1 - Math.pow(1 - clamp01(k), 3);
+/** v3.9 r2 (Sếp: "rung, giật không cần nhiều"): every entrance is CALM by default — 0 -> 1 eased in 0.45 s, no
+ *  overshoot, no bounce. The springy versions (rSpring) are used only on a card with "emphasis": true (1-2 per video). */
+const CALM_SEC = 0.45;
+const spring = (o: { frame: number; fps: number; config?: any }) => easeOut(o.frame / (CALM_SEC * o.fps));
 
 const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: C.card };
 const POSE_FILE_MAP: Record<OwlPose, string> = {
@@ -126,7 +132,10 @@ const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t
   const f = ctx.frame - Math.round(t * ctx.fps);
   const bounce = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 260 } }) : 0;
   const pop: React.CSSProperties = { display: 'inline-block', whiteSpace: 'nowrap', transform: `scale(${interpolate(bounce, [0, 1], [1.35, 1])})` };
-  if (pv && ROLL_SEC > 0 && f >= 0 && ctx.sec < t + ROLL_SEC) return <Odometer value={value} t={t} ctx={ctx} />;
+  if (MOTION_KIT) {
+    const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 210 } }) : 0;
+    return <span style={{ display: 'inline-block', whiteSpace: 'nowrap', transform: `scale(${interpolate(p, [0, 1], [0.6, 1])})` }}>{value}</span>;
+  }
   if (!pv || !countsUp(pv)) return <span style={pop}>{value}</span>;
   const k = interpolate(ctx.sec, [t, t + COUNT_SEC], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const eased = COUNT_FROM + (1 - COUNT_FROM) * (1 - Math.pow(1 - k, 3));
@@ -136,47 +145,6 @@ const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t
       {pv.prefix}
       {k >= 1 ? formatNum(pv.num, pv.decimals, pv.grouped) : formatNum(pv.num * eased, pv.decimals, pv.grouped)}
       {pv.suffix}
-    </span>
-  );
-};
-
-/** v3.9 odometer: each digit column scrolls through 0-9 and lands on its final digit, left column first.
- *  While a column moves its scroll offset is kept 42-58 % between two digits, so ANY frame grab mid-roll shows two
- *  half digits cut by the mask — never a clean wrong number. From t + ROLL_SEC the plain final value is drawn. */
-const Odometer: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, ctx }) => {
-  const chars = value.split('');
-  const digitIdx = chars.map((ch, i) => (/\d/.test(ch) ? i : -1)).filter((i) => i >= 0);
-  const n = digitIdx.length;
-  return (
-    <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>
-      {chars.map((ch, i) => {
-        const di = digitIdx.indexOf(i);
-        if (di < 0) return <span key={i}>{ch}</span>;
-        const d = Number(ch);
-        const end = ROLL_SEC * (0.55 + 0.45 * (n > 1 ? di / (n - 1) : 1));
-        const k = clamp01((ctx.sec - t) / end);
-        const spins = 1 + (n - 1 - di);
-        let pos = d + 10 * spins * (1 - easeOut(k));
-        if (k < 1) {
-          const fl = Math.floor(pos);
-          const fr = pos - fl;
-          // v3.9 r2: 25-75 % still showed 3/4 of a digit (a frame read "20.111đ"); 42-58 % = always two half digits
-          pos = fl + 0.42 + 0.16 * fr;
-        } else pos = d;
-        const off = ((pos % 10) + 10) % 10;
-        return (
-          <span key={i} style={{ position: 'relative', display: 'inline-block', overflow: 'hidden', height: '1.1em', lineHeight: '1.1em', verticalAlign: 'bottom' }}>
-            <span style={{ visibility: 'hidden' }}>{ch}</span>
-            <span style={{ position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${-off * 1.1}em)`, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((x, j) => (
-                <span key={j} style={{ height: '1.1em', lineHeight: '1.1em' }}>
-                  {x}
-                </span>
-              ))}
-            </span>
-          </span>
-        );
-      })}
     </span>
   );
 };
@@ -195,13 +163,14 @@ const CircleMark: React.FC<{ t: number; ctx: Ctx; inset?: string }> = ({ t, ctx,
 };
 
 /** v3.9 stamp ("tem đóng dấu"): slams from 2.4x to 1x, slightly rotated, at the card's top-right corner */
-const Stamp: React.FC<{ s: any; ctx: Ctx }> = ({ s, ctx }) => {
+const Stamp: React.FC<{ s: any; ctx: Ctx; emph?: boolean }> = ({ s, ctx, emph }) => {
   const f = ctx.frame - Math.round(s.t * ctx.fps);
   if (f < 0) return null;
-  const p = spring({ frame: f, fps: ctx.fps, config: { damping: 12, stiffness: 260 } });
+  // calm: settles from 1.15x, no turn; emphasis: slams from 2.4x (+ screen shake from compose)
+  const p = emph ? rSpring({ frame: f, fps: ctx.fps, config: { damping: 12, stiffness: 260 } }) : 0.73 + 0.27 * spring({ frame: f, fps: ctx.fps });
   const col = s.tone === 'green' ? C.green : RED;
   return (
-    <div style={{ position: 'absolute', top: -18, right: -10, zIndex: 20, transform: `rotate(${-10 + (1 - p) * -8}deg) scale(${interpolate(p, [0, 1], [2.4, 1])})`, transformOrigin: 'center' }}>
+    <div style={{ position: 'absolute', top: -18, right: -10, zIndex: 20, transform: `rotate(${-10 + (emph ? (1 - p) * -8 : 0)}deg) scale(${interpolate(p, [0, 1], [2.4, 1])})`, transformOrigin: 'center' }}>
       <div style={{ border: `5px solid ${col}`, color: col, background: 'rgba(255,255,255,0.92)', borderRadius: 12, padding: '6px 18px', fontSize: F.label, fontWeight: 900, letterSpacing: 1.5, whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(0,0,0,0.12)' }}>
         {s.text}
       </div>
@@ -209,7 +178,8 @@ const Stamp: React.FC<{ s: any; ctx: Ctx }> = ({ s, ctx }) => {
   );
 };
 
-/** v3.9 headline that pops in word by word (0.07 s apart) from t */
+/** v3.9 headline, word by word (0.07 s apart): every word is ON SCREEN and full size-ish from the card's first frame
+ *  (r2: hidden / 0.6x words read as "GẦN … GẤP" and garbage in a frame grab) — each word only does a small hop. */
 const WordPop: React.FC<{ text: string; t: number; ctx: Ctx; step?: number }> = ({ text, t, ctx, step = 0.07 }) => (
   <>
     {String(text)
@@ -218,7 +188,7 @@ const WordPop: React.FC<{ text: string; t: number; ctx: Ctx; step?: number }> = 
         const f = ctx.frame - Math.round((t + i * step) * ctx.fps);
         const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 10, stiffness: 260 } }) : 0;
         return (
-          <span key={i} style={{ display: 'inline-block', visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 18}px) scale(${interpolate(p, [0, 1], [0.6, 1])})`, marginRight: '0.26em' }}>
+          <span key={i} style={{ display: 'inline-block', transform: `translateY(${(1 - p) * 10}px)`, marginRight: '0.26em' }}>
             {w}
           </span>
         );
@@ -292,7 +262,7 @@ const HeaderCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
       {c.num && <div style={{ fontSize: F.num, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -2 }}>{c.num}</div>}
       {c.icon && (
-        <div style={{ width: 72, height: 72, borderRadius: 18, background: '#FAF7F2', border: `2.5px solid ${C.ink}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon, flexShrink: 0, transform: `translateY(${-Math.abs(Math.sin((ctx.sec - c.t) * 2.6)) * 8}px)` }}>
+        <div style={{ width: 72, height: 72, borderRadius: 18, background: '#FAF7F2', border: `2.5px solid ${C.ink}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon, flexShrink: 0 }}>
           {c.icon}
         </div>
       )}
@@ -334,7 +304,7 @@ const StatCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 
 const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const f = ctx.frame - Math.round(c.t * ctx.fps);
-  const punch = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 9, stiffness: 160 } }) : 0;
+  const punch = f >= 0 ? (c.emphasis ? rSpring({ frame: f, fps: ctx.fps, config: { damping: 9, stiffness: 160 } }) : 0.75 + 0.25 * spring({ frame: f, fps: ctx.fps })) : 0;
   return (
     <div
       style={{
@@ -468,16 +438,17 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   return (
     <div style={{ display: 'flex', gap: 16, position: 'relative', height: '100%' }}>
       {side(c.left, 'left')}
-      {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} text={c.divider} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
+      {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} text={c.divider} emph={!!c.emphasis} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
       {side(c.right, 'right')}
     </div>
   );
 };
 
-const VsBadge: React.FC<{ ctx: Ctx; t: number; text?: string; style?: React.CSSProperties }> = ({ ctx, t, text, style }) => {
+const VsBadge: React.FC<{ ctx: Ctx; t: number; text?: string; style?: React.CSSProperties; emph?: boolean }> = ({ ctx, t, text, style, emph }) => {
   const f = ctx.frame - Math.round(t * ctx.fps);
   if (f < 0) return null; // VS never shows before both sides are on screen (time computed in compose_scene.py)
-  const p = spring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 240 } });
+  const p = emph ? rSpring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 240 } }) : 0.7 + 0.3 * spring({ frame: f, fps: ctx.fps });
+  const w = emph ? 1 : 0; // wobble + pulse only on an emphasis card
   return (
     <div
       style={{
@@ -495,7 +466,7 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; text?: string; style?: React.CSSP
         zIndex: 10,
         boxShadow: '0 8px 18px rgba(0,0,0,0.16)',
         // v3.9: after landing the badge shakes (decaying wobble), then keeps a slow pulse
-        transform: `scale(${interpolate(p, [0, 1], [2.2, 1]) + 0.04 * Math.sin(f * 0.25)}) rotate(${interpolate(p, [0, 1], [-25, 0]) + 9 * Math.sin(f * 1.1) * Math.exp(-f / 10)}deg)`,
+        transform: `scale(${interpolate(p, [0, 1], [2.2, 1]) + w * 0.04 * Math.sin(f * 0.25)}) rotate(${w * (interpolate(p, [0, 1], [-25, 0]) + 9 * Math.sin(f * 1.1) * Math.exp(-f / 10))}deg)`,
         opacity: 1,
         ...style,
       }}
@@ -779,7 +750,7 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           const f = ctx.frame - Math.round(it.t * ctx.fps);
           const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 190 } }) : 0;
           return (
-            <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(${(1 - p) * (i % 2 ? 12 : -12)}deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
+            <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
               <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} />
             </div>
           );
@@ -799,9 +770,9 @@ const InvoiceView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
       </div>
       {(c.items as any[]).map((r, i) => {
         const shown = ctx.sec >= r.t;
-        const k = easeOut((ctx.sec - r.t) / 0.25);
+        const k = easeOut((ctx.sec - r.t) / 0.3); // r2: whole row slides in (a left-to-right reveal showed "20.00")
         return (
-          <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: F.body, fontWeight: r.mark ? 900 : 700, color: r.mark ? RED : C.ink, visibility: shown ? 'visible' : 'hidden', clipPath: `inset(0 ${100 - 100 * k}% 0 0)` }}>
+          <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: F.body, fontWeight: r.mark ? 900 : 700, color: r.mark ? RED : C.ink, visibility: shown ? 'visible' : 'hidden', transform: `translateX(${(1 - k) * -40}px)` }}>
             <span>{r.label}</span>
             <span style={{ whiteSpace: 'nowrap' }}>{r.value}</span>
             {r.mark && <CircleMark t={r.markT ?? r.t + 0.3} ctx={ctx} inset="-30% -5%" />}
@@ -894,7 +865,7 @@ const stageTransform = (ctx: Ctx, enter?: { anim: EnterAnim; t: number }): strin
   if (!enter) return undefined;
   const f = ctx.frame - Math.round(enter.t * ctx.fps);
   if (f < 0) return undefined;
-  const p = spring({ frame: f, fps: ctx.fps, config: enter.anim === 'zoom_slam' ? { damping: 11, stiffness: 250 } : { damping: 14, stiffness: 190 } });
+  const p = enter.anim === 'zoom_slam' ? rSpring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 250 } }) : spring({ frame: f, fps: ctx.fps });
   if (p > 0.999) return undefined;
   const k = (a: number, b: number) => interpolate(p, [0, 1], [a, b]);
   switch (enter.anim) {
@@ -929,7 +900,7 @@ const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
         if (c.type === 'vs') {
           return (
             <div key={c.key} style={{ height: 0, margin: `${-Z.gap / 2}px 0`, position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'center' }}>
-              <VsBadge ctx={ctx} t={c.t} style={{ position: 'absolute', top: -42 }} />
+              <VsBadge ctx={ctx} t={c.t} style={{ position: 'absolute', top: -42 }} emph={!!c.emphasis} />
             </div>
           );
         }
@@ -940,7 +911,7 @@ const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
             <div style={{ flex: 1, minHeight: 0 }}>
               <CardView c={c} ctx={ctx} />
             </div>
-            {c.stamp && <Stamp s={c.stamp} ctx={ctx} />}
+            {c.stamp && <Stamp s={c.stamp} ctx={ctx} emph={!!c.emphasis} />}
           </div>
         );
       })}
@@ -973,7 +944,8 @@ const AnimatedCaption: React.FC<{ cap: SceneBeat['caption']; ctx: Ctx }> = ({ ca
         const w = words.length === toks.length ? words[i] : words[Math.min(words.length - 1, Math.floor((i * words.length) / toks.length))];
         const ts = w ? w.start : cap.start;
         const f = ctx.frame - Math.round(ts * ctx.fps);
-        const bounce = f >= 0 && f < 12 ? Math.sin((f / 12) * Math.PI) * 0.09 : 0;
+        const bounce = 0; // r2: no word bounce (calm); the spoken word is marked by the marker stroke only
+        void f;
         const mk = hl ? easeOut((ctx.sec - ts) / 0.3) : 0;
         return (
           <React.Fragment key={i}>
@@ -1076,7 +1048,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
       <CardStack beat={beat} ctx={ctx} />
 
       <div style={{ position: 'absolute', top: S.top, left: S.left, right: S.right, height: S.height, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
-        <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{ROLL_SEC > 0 ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)}</div>
+        <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)}</div>
       </div>
 
       <div style={{ position: 'absolute', top: M.top, left: 0, right: 0, height: M.height, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>

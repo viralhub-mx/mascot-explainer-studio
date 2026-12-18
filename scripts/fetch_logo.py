@@ -95,6 +95,7 @@ BRANDS = {
     "tiktok": ["svgl:tiktok-icon-light.svg", "iconify:logos:tiktok-icon"],
     "shopee": ["iconify:thesvg-color:shopee", "iconify:simple-icons:shopee?color=%23EE4D2D"],
     "lazada": ["commons:Lazada (2019).svg", "commons:Lazada .svg"],
+    "canva": ["svgl:canva.svg", "iconify:logos:canva", "iconify:simple-icons:canva?color=%2300C4CC"],
     "zalo": ["iconify:simple-icons:zalo?color=%230068FF"],
     "youtube": ["svgl:youtube.svg"],
     "instagram": ["svgl:instagram-icon.svg"],

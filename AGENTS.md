@@ -16,7 +16,7 @@
 - **Khâu 1 — Chốt Chủ đề & Cấu trúc:** Xác định mục tiêu video + chủ đề + khung mở đầu đối lập (`VS`) và `3–4` mảnh ghép cốt lõi. *(Nếu là chủ đề Pháp lý / Thuế: bắt buộc kiểm chứng mọi con số, điều luật & nghị định hiện hành với người dùng trước khi viết kịch bản.)*
 - **Khâu 2 — Đấu trường Kịch bản 3 Góc độ:**
   - Dùng kho công thức mở đầu & luật khử văn AI tại `docs/VIRAL_HOOKS_AND_HUMANIZER.md` để viết nhanh **3 phương án** khác đòn tâm lý *(Nỗi đau · Đảo ngược niềm tin · So sánh số liệu trực diện)*.
-  - Chạy `python scripts/script_lint.py <file_kich_ban.txt>` ước lượng độ dài video theo tốc độ đọc **đo thật** của giọng VieNeu (`config/voice_profile.json`, ~4,5 từ/giây; mục tiêu `45–55 giây` — độ dài thật được đo lại sau khi đọc, ngoài khung thì dừng), câu ngắn dễ đọc (`≤ 22 từ`), 0 từ sáo mùi văn AI.
+  - Chạy `python scripts/script_lint.py <file_kich_ban.txt>` ước lượng độ dài video theo tốc độ đọc **đo thật** của giọng VieNeu (`config/voice_profile.json`, ~4,73 từ/giây ở tốc độ 1,04 (v3.9, nhanh hơn 5 %); mục tiêu `45–55 giây` — độ dài thật được đo lại sau khi đọc, ngoài khung thì dừng), câu ngắn dễ đọc (`≤ 22 từ`), 0 từ sáo mùi văn AI.
   - Chọn **1 bản Vô địch (`≥ 85/100`)** trình người dùng duyệt trước khi dựng.
 - **Khâu 3–5 — Giọng, ảnh, dựng, cổng tự động, chấm độc lập:** làm theo `docs/QUY_TRINH_CHUAN.md` (mục 1–6):
   - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.

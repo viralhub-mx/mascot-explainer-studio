@@ -47,6 +47,9 @@ interface CardBase {
   at?: Anchor;
   /** v3.9: stamp slammed on the card's top-right corner at its anchor (default: after the card's last element) */
   stamp?: { text: string; at?: Anchor; tone?: 'red' | 'green' };
+  /** v3.9 r2: the ONE or TWO strongest moments of the video (main shock number): springy entrance, stamp slam,
+   *  VS wobble, screen shake. Everything else moves calmly (no bounce/shake). compose warns above 2. */
+  emphasis?: boolean;
   /** v3.9 (stat / bigstat): red ellipse drawn round the value at its anchor */
   circle?: { at?: Anchor };
   grow?: number; // share of free height (default: image-bearing cards 1, others 0)
@@ -235,6 +238,8 @@ export type CardSpec =
 
 export interface PhraseSpec {
   text: string;
+  /** v3.9 r2: scene entrance for a new scene (default rotation is calm: slide_left, slide_right, pop_up, drop_in) */
+  enter?: EnterAnim;
   hl?: string[];
   pose?: OwlPose;
   pauseAfter?: number;

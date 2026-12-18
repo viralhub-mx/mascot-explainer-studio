@@ -76,6 +76,9 @@ CORE_GATES = {
     "4 dáng khớp câu (curious chỉ câu hỏi)": ("G5c_pose_context",),
     "5 không trùng ảnh (mỗi ảnh tối đa 1 lần)": ("G14_duplicate_images",),
     "6 giọng đúng chữ (2 mô hình Whisper, không chữ cả 2 cùng sai)": ("G4_voice_wer",),
+    # v3.9 r2 (Sếp soát ep02_motion_demo 18/12/2026: số lăn hiện "2¹%", "8 305", "80%"): luật cũ "ô số không bao giờ
+    # hiện giá trị sai" thành cổng chặn — OCR (Apple Vision) mọi khung 1 s đầu của mỗi số (qa_extra.g15_number_frames)
+    "7 số trên màn hình luôn đúng (OCR mọi khung 1 s đầu mỗi số)": ("G15_number_frames",),
 }
 W, H = 1080, 1920
 
@@ -407,6 +410,9 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     lap("G5–G9 (mỏ, định dạng, LUFS, ảnh, số)")
     gates["G2b_phone_text"] = phone_text(mp4, dur, qc)
     lap("G2b chữ cỡ điện thoại")
+    from qa_extra import g15_number_frames
+    gates["G15_number_frames"] = g15_number_frames(mp4, scene, qc)
+    lap("G15 số đúng từng khung (OCR)")
     # v3.8 gates: scene changes without see-through frames, end scene not louder than mid-video gaps, one-line follow
     gates["G12_transitions"] = g12_transitions(mp4, scene, qc)
     gates["G13_tail_audio"] = g13_tail_audio(mp4, scene)
