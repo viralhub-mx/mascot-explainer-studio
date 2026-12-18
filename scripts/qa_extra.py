@@ -386,7 +386,9 @@ def _ocr_bin() -> Path:
 def _num_tokens(text: str) -> list[str]:
     """numbers in one OCR line; letters that look like digits are mapped ONLY inside a digit run (З.000đ -> 3.000)"""
     out = []
-    for m in re.finditer(r"(?<![A-Za-zÀ-ỹ])[\dЗз][\dЗзОоO.,]*", text):  # a number starts with a digit, not inside a word
+    # a number starts with a digit at the start of a word (after a space or + - − ( : /), never glued to a letter or
+    # a symbol: r3 tnt01, the Meta logo was read as "∞0"
+    for m in re.finditer(r"(?<![^\s+\-−(:/])[\dЗз][\dЗзОоO.,]*", text):
         tok = m.group(0)
         if not re.search(r"\d", tok):
             continue

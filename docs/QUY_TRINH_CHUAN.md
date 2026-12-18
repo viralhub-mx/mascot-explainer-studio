@@ -244,6 +244,25 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 - **Ảnh Pixabay phải đúng VẬT CHÍNH của câu:** khai thêm `"subject"` (vd "MỘT chiếc kẹp tóc — kẹp là thứ nổi bật nhất"); tìm **không lọc hướng**; AI soát ứng viên ở **ô hẹp nhất và rộng nhất** của cùng từ khoá: vật chính rõ, trọn, là tâm điểm, đồ trang trí không lấn át — ảnh đẹp mà lạc ý là LOẠI. Không ảnh nào đạt → `"fallbackSrc"` (ảnh AI đã duyệt, cả nhóm ô dùng chung; ô lệch tỷ lệ > 25 % giữ nguyên ảnh, compose tự `contain`) hoặc `gen_image.py` vẽ. Demo v2: AI soát loại hết ảnh Pixabay kẹp tóc/combo (kẹp bị cắt, kẹp giấy, hộp kín…) → dùng ảnh AI ep02.
 - Bảng kiểu motion phía trên: "nảy", "đập", "rung" chỉ áp cho thẻ `emphasis`; "số lăn" thay bằng "số hiện ngay + phóng nhẹ".
 
+**Vòng 3 — bộ motion mượt nhiều lớp (Sếp 18/12/2026, dùng lần đầu ở tnt01 v3).** Tự viết theo mô hình `@remotion/transitions` (vẽ 2 cảnh cùng lúc trong lúc chuyển) và `@remotion/paths` (nét vẽ dần bằng `pathLength`), không thêm gói ngoài:
+
+| Kiểu | Khai trong `episode.json` | Làm gì |
+|---|---|---|
+| morph (shared element) | câu: `"enter": "morph", "morphFrom": [x, y]` (0–1 trong vùng thẻ) | cảnh mới mọc ra từ 1 điểm của cảnh cũ (logo, nút dòng tiền), cảnh cũ phóng vào điểm đó; 0,55 s |
+| mask reveal | `"enter": "reveal"` | mặt nạ tròn mở từ giữa trên cảnh cũ |
+| match-cut | `"enter": "match_wipe"` | dải màu cam quét ngang, cảnh mới nằm sau dải |
+| path draw | thẻ `flow` (tự có) | mũi tên được **vẽ dần** từ A tới B rồi thành nét đứt chạy; nút đích là **khung nét đứt** chờ tới chữ của nó (không có khung gần trống) |
+| kinetic type | thẻ `kinetic`: `items[{text, at, tone: "accent", size: "small"}]` | dòng chữ lớn đáp xuống theo chữ trong giọng, dòng nhấn có vệt marker |
+| parallax 2 lớp | thẻ ảnh: `"parallax": true` | ảnh trôi Ken Burns một chiều, nhãn trôi chiều ngược |
+| morph số | thẻ `strike`: `"morph": true` | số cũ (nguyên khối) bay lên thu nhỏ, số mới (nguyên khối) lên thay — không bao giờ có số giữa chừng |
+| tiến độ | thẻ `progress` (`endAt`, `frac`) | thanh đầy dần, nhãn tĩnh |
+
+- Cảnh cũ luôn được vẽ dưới mặt nạ (đóng băng ở khung trước chuyển) → không khung trống (G12).
+- **Mặt nạ không được cắt qua số:** nếu cảnh cũ HOẶC cảnh mới có chữ số, compose tự đổi morph/reveal/match_wipe sang kiểu vào cảnh mượt (cảnh báo `W_compose_rules`). Lý do: tnt01 lần 1, mặt nạ cắt "10.000.000đ" thành "00.000đ" → G15 chặn.
+- **Thẻ vào không được gần trống:** mục đầu của `logos/icons/invoice/kinetic` và nút nguồn của `flow` hiện ngay cùng thẻ (dù có `at`); các mục sau mới chờ chữ của mình.
+- **Chọn bản đọc nghe cả bản trộn nhạc:** cổng 6 (G4) nghe câu trong bản đã trộn nhạc nền; bản đọc chỉ "sạch" khi nghe riêng sạch **và** trộn nhạc nền −14 dB ở 3 đoạn khác nhau của bài nhạc không có chữ cả 2 mô hình cùng sai (tnt01: "thuế" nghe riêng đúng, trộn nhạc thành "thuê").
+- `"tailHoldSec"` (mặc định `tail_hold_sec` 2,0 s) cho phép tập rút đuôi sau chữ cuối để vào khung 45–55 s mà không phải bóp khoảng nghỉ.
+
 
 ## 5. Lệnh chạy một tập
 

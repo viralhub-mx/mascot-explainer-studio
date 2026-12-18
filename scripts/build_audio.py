@@ -133,6 +133,35 @@ def two_model_check(ffmpeg: str, wav: Path, text: str, keys: list[list[str]], pr
             "wrong2": list(wrong_words(text, b["text"], pron).values()), "both": both_wrong(text, a["text"], b["text"], pron)}
 
 
+# v3.9 r3 (tnt01 18/12/2026): cổng 6 (G4) nghe câu trong BẢN TRỘN nhạc nền; một bản đọc "sạch" khi nghe riêng vẫn có
+# thể bị cả 2 mô hình nghe sai trong bản trộn ("thuế" -> "thuê"). Bộ chọn bản nghe thêm bản trộn nhạc nền ở đúng mức
+# cuối (-14 dB dưới giọng, bgm_volume) cho mọi bản đã sạch; bản chỉ sạch khi cả 2 cách nghe đều không có chữ cả 2 cùng sai.
+_BGM: dict = {"pcm": None}
+
+
+def set_music_bed(ffmpeg: str, bgm_path: Path) -> None:
+    _BGM["pcm"] = pcm16k(ffmpeg, bgm_path) if bgm_path.exists() else None
+
+
+def music_both_wrong(ffmpeg: str, wav: Path, text: str, pron: dict) -> list:
+    import asr
+    bed = _BGM["pcm"]
+    if bed is None:
+        return []
+    v = pcm16k(ffmpeg, wav).astype(np.float64)
+    n = len(v)
+    rv = np.sqrt(np.mean(v ** 2) + 1e-12)
+    loop = np.tile(bed, int(np.ceil(2 * n / len(bed))) + 2).astype(np.float64)
+    bad: list = []
+    # the music under a sentence depends on where it lands: 3 spots of the bed, the take must survive all of them
+    for off in (0, len(bed) // 3, 2 * len(bed) // 3):
+        m = loop[off:off + n]
+        mix = (v + m * (rv / (np.sqrt(np.mean(m ** 2)) + 1e-12)) * 10 ** (-14.0 / 20)).astype(np.float32)
+        a, b = asr.transcribe(mix), asr.transcribe(mix, *asr.SECOND)
+        bad += [w for w in both_wrong(text, a["text"], b["text"], pron) if w not in bad]
+    return bad
+
+
 DEFAULT_KEYS = ["gấp", "chênh", "cộng", "món", "giá bán", "trở lên", "shopee", "tiktok"]
 
 
@@ -181,14 +210,16 @@ def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_p
     first, extra = int(prof.get("takes", 3)), int(prof.get("extra_takes_if_bad", 3))
     # Sếp 18/12/2026: a sentence may ask for more extra takes ("extraTakes"), same session + tempo; capped at 9
     extra = max(extra, min(int(ph.get("extraTakes", extra)), 9))
-    clean = lambda c: not c["wrong"] and not c["wrong2"]
-    rank = lambda c: (len(c["both"]), len(c["miss"]) + len(c["miss2"]), len(c["wrong"]) + len(c["wrong2"]), c["wer"] + c["wer2"], c["cer"])
+    clean = lambda c: not c["wrong"] and not c["wrong2"] and not c["music_both"]
+    rank = lambda c: (len(c["both"]), len(c["music_both"]), len(c["miss"]) + len(c["miss2"]), len(c["wrong"]) + len(c["wrong2"]), c["wer"] + c["wer2"], c["cer"])
     cands = []
     k = 0
     while k < first + extra:
         t = vx.take(tts_text, k, boost_db)
         clip = trim_take(ffmpeg, t["wav"], audio_parts / f"trim_{Path(t['wav']).stem}.wav")
-        cands.append({"take": k, "wav": clip, "dur": get_duration(ffmpeg, clip), **two_model_check(ffmpeg, clip, text, keys, pron)})
+        c = {"take": k, "wav": clip, "dur": get_duration(ffmpeg, clip), **two_model_check(ffmpeg, clip, text, keys, pron)}
+        c["music_both"] = music_both_wrong(ffmpeg, clip, text, pron) if not c["wrong"] and not c["wrong2"] else []
+        cands.append(c)
         k += 1
         if k >= first and any(clean(c) for c in cands):
             break
@@ -407,6 +438,7 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     tempo = float(ep.get("voiceTempo", json.loads(PROFILE.read_text(encoding="utf-8")).get("voice_tempo_default", 1.04)))  # v3.9: +5 % (Sếp 18/12/2026)
     audio_parts = work_dir / "audio_parts"
     audio_parts.mkdir(parents=True, exist_ok=True)
+    set_music_bed(ffmpeg, Path(__file__).resolve().parent.parent / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3"))
     active_src_dir.mkdir(parents=True, exist_ok=True)
     active_pub_dir.mkdir(parents=True, exist_ok=True)
     vx = Voice(ep.get("voice", "Hải Đăng"), tempo, audio_parts / "takes", fresh, prof["whisper_model"], str(ep.get("voiceSession", "")))
@@ -439,8 +471,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
                 cands, best, info = sentence_mode_phrase(ph, vx, pron, ffmpeg, audio_parts, prof, boost_db)
                 words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
                 deviate = not info["clean"]
-                flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else ("ONE_MODEL_WRONG" if deviate else "")
-                print(f"  [{seg['id']}#{idx}] takes={[(c['take'], c['wrong'], c['wrong2']) for c in cands]} -> take {best['take']} {flag}"
+                flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
+                print(f"  [{seg['id']}#{idx}] takes={[(c['take'], c['wrong'], c['wrong2']) + ((c['music_both'],) if c['music_both'] else ()) for c in cands]} -> take {best['take']} {flag}"
                       f"\n      script: {text}\n      mlx   : {best['hyp']}\n      fw    : {best['hyp2']}")
                 report.append({
                     "segment": seg["id"], "phrase": idx, "text": text, "tts_text": tts_text, "keys": info["keys"],

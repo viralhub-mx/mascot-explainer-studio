@@ -606,7 +606,7 @@ const BeforeAfterView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
     <div style={{ ...cardStyle, flex: 1, minWidth: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxSizing: 'border-box', border: `4px solid ${after ? C.green : 'rgba(31,31,31,0.25)'}`, ...appear(ctx, t, 12, 200) }}>
       <span style={{ fontSize: F.label, fontWeight: 900, color: after ? C.green : C.inkSub, letterSpacing: 0.5 }}>{s.tag ?? (after ? 'SAU' : 'TRƯỚC')}</span>
       {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${after ? 'after' : 'before'}`} ctx={ctx} radius={14} style={{ width: '100%' }} t={t} />}
-      {s.value && <div style={{ fontSize: F.num, fontWeight: 900, color: after ? C.accent : C.ink, lineHeight: 1, whiteSpace: 'nowrap' }}><CountValue value={String(s.value)} t={t} ctx={ctx} /></div>}
+      {s.value && <div style={{ fontSize: Math.min(F.num, Math.round(380 / (0.62 * String(s.value).length))), fontWeight: 900, color: after ? C.accent : C.ink, lineHeight: 1, whiteSpace: 'nowrap' }}><CountValue value={String(s.value)} t={t} ctx={ctx} /></div>}
       {s.label && <div style={{ fontSize: F.body, fontWeight: 800, color: C.ink, lineHeight: 1.2 }}>{s.label}</div>}
     </div>
   );
@@ -712,11 +712,11 @@ const Node: React.FC<{ n: any; size: number; dark?: boolean }> = ({ n, size, dar
 const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const dark = c.tone !== 'light';
   const W = 984;
-  const nodeSize = 150;
-  const x0 = 150;
-  const x1 = W - 150;
-  const yA = 120;
-  const lift = 90;
+  const nodeSize = 190; // r3: bigger nodes, the flow fills its card (was 150 in a 300 px strip)
+  const x0 = 170;
+  const x1 = W - 170;
+  const yA = 150;
+  const lift = 100;
   const arrow = clamp01((ctx.sec - c.t - 0.1) / 0.7) < 1 ? easeOut((ctx.sec - c.t - 0.1) / 0.7) : 1;
   const coins = Number(c.coins ?? 3);
   const period = 1.5;
@@ -742,8 +742,8 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   return (
     <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 0', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' }}>
       {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center', padding: '0 24px' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
-      <div style={{ position: 'relative', width: W, height: 300 }}>
-        <svg width={W} height={300} style={{ position: 'absolute', inset: 0 }}>
+      <div style={{ position: 'relative', width: W, height: 380 }}>
+        <svg width={W} height={380} style={{ position: 'absolute', inset: 0 }}>
           {arrow < 1 ? (
             // r3 path draw: the arrow is DRAWN from A to B (pathLength 1, dash grows), then becomes a running dashed line
             <path d={`M ${x0 + 70} ${yA - 30} Q ${W / 2} ${yA - 2 * lift - 20} ${x1 - 70} ${yA - 30}`} fill="none" stroke={C.accent} strokeWidth={6} strokeLinecap="round" pathLength={1} strokeDasharray={`${arrow} 1`} />
@@ -755,6 +755,11 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
         <div style={{ position: 'absolute', left: x0 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.from.t ?? c.t) }}>
           <Node n={c.from} size={nodeSize} dark={dark} />
         </div>
+        {/* r3 (khung gần trống khi thẻ vào): until its word, the target is a dashed placeholder ring, so the card
+            enters with both ends of the flow already laid out */}
+        {ctx.sec < (c.to.t ?? c.t) && (
+          <div style={{ position: 'absolute', left: x1 - nodeSize / 2, top: yA - nodeSize / 2 + 40, width: nodeSize, height: nodeSize, boxSizing: 'border-box', borderRadius: nodeSize * 0.24, border: `5px dashed ${dark ? 'rgba(255,255,255,0.35)' : 'rgba(31,31,31,0.25)'}` }} />
+        )}
         <div style={{ position: 'absolute', left: x1 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.to.t ?? c.t) }}>
           <Node n={c.to} size={nodeSize} dark={dark} />
         </div>

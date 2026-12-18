@@ -328,7 +328,7 @@ def compose(ep: dict, timings: dict) -> dict:
             caps.append((seg, i, ph, cap))
 
     last_end = caps[-1][3]["end"]
-    duration = round(last_end + float(PROFILE.get("tail_hold_sec", 2.5)), 3)
+    duration = round(last_end + float(ep.get("tailHoldSec", PROFILE.get("tail_hold_sec", 2.5))), 3)  # r3: an episode may shorten the end hold
     if duration - last_end > tm["tailHoldMaxSec"] + 1e-6:
         rule(f"tail hold {duration - last_end:.2f}s > {tm['tailHoldMaxSec']}s")
 
@@ -390,7 +390,9 @@ def compose(ep: dict, timings: dict) -> dict:
             gap_it = {"logos": 0.22, "icons": 0.18, "invoice": 0.3, "kinetic": 0.35}.get(c["type"], 0.0)  # v3.9 one-by-one entrance
             for k_it, item in enumerate(c.get("items", [])):
                 # an un-anchored first item is on with its card (no greyed-out empty row); an anchored item waits for its word
-                item["t"] = max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
+                # r3 (Sếp 18/12: khung gần trống khi thẻ đang vào): the FIRST item is on with its card even if anchored,
+                # so a card never enters as an empty frame waiting for a word late in the sentence
+                item["t"] = c["t"] if k_it == 0 else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
                 mark(item)
                 if c["type"] == "invoice" and item.get("mark"):
                     item["markT"] = max(item["t"] + 0.3, at(item.get("markAt"), item["t"] + 0.35, w))
@@ -398,7 +400,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 for sd in ("from", "to"):
                     if not isinstance(c.get(sd), dict):
                         raise ComposeError(f"{w}: flow needs 'from' and 'to' nodes")
-                    c[sd]["t"] = max(c["t"], at(c[sd].get("at"), c["t"] + (0.25 if sd == "to" else 0), w))
+                    c[sd]["t"] = c["t"] if sd == "from" else max(c["t"], at(c[sd].get("at"), c["t"] + 0.25, w))  # r3: from-node on with the card
                 c["coinT"] = round(max(c["from"]["t"], c["to"]["t"]) + 0.35, 3)
                 c["amountT"] = max(c["coinT"], at(c.get("amountAt"), c["coinT"] + 0.4, w))
                 if c.get("note"):
@@ -541,6 +543,23 @@ def compose(ep: dict, timings: dict) -> dict:
 
     for k, b in enumerate(beats):
         b["end"] = beats[k + 1]["start"] if k + 1 < len(beats) else duration
+
+    # v3.9 r3 (G15, tnt01 18/12/2026): a mask transition (morph / reveal / match_wipe) cuts through whatever it passes,
+    # so a number in the old OR the new scene shows as a partial number ("00.000đ", "10.000..") for a few frames.
+    # Mask transitions are kept only between number-free scenes; otherwise the calm transform entrance is used.
+    from qa_extra import drawn_strings  # same "drawn text" walk as G9
+
+    def has_digits(beat) -> bool:
+        clean = [{k: v for k, v in c.items() if not k.startswith("_")} for c in beat["cards"]]
+        return any(re.search(r"\d", v) for _, v in drawn_strings(clean))
+
+    for k, b in enumerate(beats):
+        e = b.get("enter")
+        if k and e and e["anim"] in ("morph", "reveal", "match_wipe") and (has_digits(b) or has_digits(beats[k - 1])):
+            new = ENTER_ANIMS[(enter_seed + k) % len(ENTER_ANIMS)]
+            warn(f"{b['id']}: {e['anim']} -> {new} (a number in this or the previous scene: a mask would cut it, G15)")
+            e["anim"] = new
+            e.pop("from", None)
 
     # sfx / shakes / image probes, once per card (first appearance)
     seen = set()

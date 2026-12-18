@@ -6,6 +6,7 @@
  "channelTagline": "Bán hàng thực chiến",
  "voice": "Hải Đăng",
  "voiceTempo": 1.04,
+ "tailHoldSec": 1.8,
  "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
  "signTextLines": [
   "Đến lượt",
@@ -88,6 +89,11 @@
         }
        ]
       }
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.78,
+      0.5
      ]
     }
    ]
@@ -106,17 +112,21 @@
      "pose": "pointing",
      "cards": [
       {
-       "type": "icons",
-       "title": "THUẾ NHÀ THẦU",
+       "type": "kinetic",
        "items": [
         {
-         "icon": "🏛️",
-         "label": "Việt Nam thu",
+         "text": "THUẾ NHÀ THẦU",
+         "tone": "accent"
+        },
+        {
+         "text": "là thuế Việt Nam thu",
+         "size": "small",
          "at": "Việt Nam thu"
         }
        ]
       }
-     ]
+     ],
+     "enter": "reveal"
     },
     {
      "text": "Thu trên tiền công ty nước ngoài kiếm ở Việt Nam.",
@@ -143,7 +153,8 @@
        "note": "Việt Nam thu thuế trên khoản này",
        "noteAt": "kiếm ở Việt Nam"
       }
-     ]
+     ],
+     "enter": "match_wipe"
     },
     {
      "text": "Gồm hai phần: thuế giá trị gia tăng, và thuế thu nhập doanh nghiệp.",
@@ -168,7 +179,13 @@
         }
        ]
       }
-     ]
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.5,
+      0.5
+     ],
+     "extraTakes": 9
     }
    ]
   },
@@ -202,7 +219,8 @@
        "note": "Meta = công ty mẹ của Facebook",
        "noteAt": "công ty mẹ"
       }
-     ]
+     ],
+     "enter": "match_wipe"
     },
     {
      "text": "Meta kiếm tiền từ bạn, nên Việt Nam thu thuế.",
@@ -225,6 +243,11 @@
        },
        "coinSymbol": "đ"
       }
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.78,
+      0.5
      ]
     },
     {
@@ -248,6 +271,11 @@
        },
        "coinSymbol": "đ"
       }
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.22,
+      0.5
      ]
     },
     {
@@ -258,34 +286,31 @@
      "pose": "curious",
      "cards": [
       {
+       "type": "logos",
+       "title": "KHÔNG Ở VIỆT NAM",
+       "items": [
+        {
+         "logo": "logos/meta.svg",
+         "name": "Meta"
+        },
+        {
+         "logo": "logos/canva.svg",
+         "name": "Canva"
+        }
+       ]
+      },
+      {
        "type": "stat",
        "title": "META KHÔNG Ở VIỆT NAM",
        "value": "?",
        "label": "AI ĐI NỘP THUẾ?",
-       "image": {
-        "pixabay": "globe on desk",
-        "pixabayAlt": [
-         "world globe",
-         "earth globe model"
-        ],
-        "aspect": "16:10",
-        "meaning": "quả địa cầu: công ty ở nước ngoài, không ở Việt Nam",
-        "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
-         "chữ tiếng Anh",
-         "chữ đọc được",
-         "logo thương hiệu",
-         "watermark"
-        ]
-       },
        "circle": {
         "at": "ai đi nộp"
        }
       }
      ],
-     "pauseAfter": 0.25
+     "pauseAfter": 0.25,
+     "enter": "reveal"
     }
    ]
   },
@@ -318,7 +343,8 @@
        "note": "Đã đăng ký nộp thuế ở Việt Nam",
        "noteAt": "đăng ký"
       }
-     ]
+     ],
+     "enter": "match_wipe"
     },
     {
      "text": "Những công ty nào? Google, TikTok, Meta, cả Canva.",
@@ -354,6 +380,11 @@
         }
        ]
       }
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.78,
+      0.5
      ]
     },
     {
@@ -387,7 +418,8 @@
        },
        "totalAt": "quảng cáo"
       }
-     ]
+     ],
+     "enter": "reveal"
     },
     {
      "text": "Bạn trả hóa đơn, rồi Meta nộp thuế đó cho Việt Nam.",
@@ -414,7 +446,13 @@
        "note": "Bạn trả hóa đơn → Meta nộp",
        "noteAt": "trả hóa đơn"
       }
-     ]
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.5,
+      0.62
+     ],
+     "extraTakes": 9
     },
     {
      "text": "Chạy mười triệu, trả thêm một triệu, tức mười phần trăm.",
@@ -439,13 +477,15 @@
         "value": "11.000.000đ"
        },
        "afterAt": "một triệu",
+       "emphasis": true,
        "stamp": {
         "text": "+10%",
         "at": "mười phần trăm",
         "tone": "red"
        }
       }
-     ]
+     ],
+     "enter": "match_wipe"
     }
    ]
   },
@@ -463,21 +503,26 @@
      "pose": "pointing",
      "cards": [
       {
-       "type": "icons",
-       "title": "THUẾ NHÀ THẦU",
+       "type": "kinetic",
+       "tone": "light",
        "items": [
         {
-         "icon": "🧾",
-         "label": "Công ty nước ngoài tự nộp"
+         "text": "Đây mới là"
         },
         {
-         "icon": "❓",
-         "label": "Phần còn lại",
+         "text": "MỘT PHẦN",
+         "tone": "accent",
          "at": "một phần"
+        },
+        {
+         "text": "của thuế nhà thầu",
+         "size": "small",
+         "at": "thuế nhà thầu"
         }
        ]
       }
-     ]
+     ],
+     "enter": "reveal"
     },
     {
      "text": "Có trường hợp, doanh nghiệp bán hàng phải nộp thay.",
@@ -506,7 +551,8 @@
         "tone": "red"
        }
       }
-     ]
+     ],
+     "enter": "match_wipe"
     },
     {
      "text": "Trường hợp nào? Tập sau cú kể rõ.",
@@ -547,7 +593,12 @@
        }
       }
      ],
-     "pauseAfter": 0.25
+     "pauseAfter": 0.25,
+     "enter": "morph",
+     "morphFrom": [
+      0.5,
+      0.5
+     ]
     }
    ]
   },
@@ -587,7 +638,8 @@
         }
        ]
       }
-     ]
+     ],
+     "enter": "reveal"
     },
     {
      "text": "Shop bạn đang trả tiền cho mấy công ty nước ngoài?",
@@ -604,7 +656,7 @@
          "laptop cardboard boxes desk",
          "home office laptop packages"
         ],
-        "aspect": "16:10",
+        "aspect": "131:100",
         "meaning": "bàn làm việc của một shop bán online: laptop và vài hộp hàng chờ gửi",
         "forbid": [
          "người",
@@ -616,8 +668,14 @@
          "watermark"
         ]
        },
-       "badge": "MẤY CÔNG TY?"
+       "badge": "MẤY CÔNG TY?",
+       "parallax": true
       }
+     ],
+     "enter": "morph",
+     "morphFrom": [
+      0.5,
+      0.5
      ]
     },
     {
@@ -638,7 +696,8 @@
        "heartAt": "số hai",
        "followAt": "nhiều hơn"
       }
-     ]
+     ],
+     "enter": "match_wipe"
     }
    ]
   }
