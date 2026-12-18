@@ -183,7 +183,7 @@ Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_
   - `calc` — bảng tính nhỏ (dòng hiện theo `at`, kết quả hiện ở `resultAt`, trước đó hiện "? ? ?"): `{"type":"calc","title":"ĐƠN 20 NGHÌN","items":[{"label":"Phí giao dịch 6%","value":"1.200đ"},{"label":"Phí cố định","value":"3.000đ","at":"ba nghìn","highlight":true}],"resultLabel":"TỔNG PHÍ","resultValue":"4.200đ","resultAt":"bốn nghìn hai"}`.
   - `split` có **`icon`** (+ `iconLabel`) ở mỗi vế = ô biểu tượng thay ảnh stock cho ý trừu tượng (bản `split_compare` của repo gốc); `divider` đổi chữ "VS" (vd `"SO VỚI"`). Logo trên vế tối tự nằm trong **ô trắng bo góc**.
 - **So sánh cùng loại:** hai vế của `split`/VS phải cùng một đại lượng (tổng phí với tổng phí, phí cố định với phí cố định) — ví dụ ep02: 12.600đ (3 đơn lẻ) vs 6.600đ (1 combo).
-- **Số liệu một khối:** `"value": "21%"`, `"3.000đ"`, `"7,5%"`, `"200 triệu"`, `"x3"` — tiền tố/hậu tố cùng cỡ, cùng dòng. **Ô số không bao giờ hiện giá trị sai:** số nguyên nhỏ ≤ 20, phần trăm, hệ số (`x3`) và thứ hạng (`#4`) hiện **ngay giá trị cuối** kèm nảy; từ vòng 3 **không số nào chạy** (`timing.countUpSec` = 0) vì tờ 1 giây vẫn chụp được "19.997đ" lúc đang chạy; số tim CTA hiện đúng `heartTarget`, không nhảy.
+- **Số liệu một khối:** `"value": "21%"`, `"3.000đ"`, `"7,5%"`, `"200 triệu"`, `"x3"` — tiền tố/hậu tố cùng cỡ, cùng dòng. **Ô số không bao giờ hiện giá trị sai:** số nguyên nhỏ ≤ 20, phần trăm, hệ số (`x3`) và thứ hạng (`#4`) hiện **ngay giá trị cuối** kèm nảy; từ vòng 3 **không số nào đếm** (`timing.countUpSec` = 0) vì tờ 1 giây vẫn chụp được "19.997đ" lúc đang chạy — v3.9 thay bằng **số lăn kiểu đồng hồ đo** (mục 4b), khung giữa chừng không bao giờ là một số sai rõ ràng; số tim CTA hiện đúng `heartTarget`, không nhảy.
 - **Số hợp lệ:** khai `"validNumbers": ["12.600đ", "6.600đ", "3", "x3", …]` ở đầu `episode.json` — mọi số vẽ trên màn hình (kể cả số mục `01`, số tim CTA `1.500`) phải có ở đây, kèm nguồn trong `BRIEF.md` (G9).
 - **Số ví dụ:** số không có nguồn chỉ được dùng như ví dụ minh hoạ và **thẻ phải ghi "VÍ DỤ"** (vd ep01 "200 triệu").
 - **Bố cục:** vùng thẻ 285–1045 px luôn được lấp đầy: thẻ có ảnh giãn chiếm chỗ trống (`grow`), chồng không có ảnh thì chia đều. Bố cục cố định trong cả câu (thẻ chưa tới lượt vẫn giữ chỗ) nên không nhảy.
@@ -199,6 +199,43 @@ Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_
 - **Chữ:** phông **Be Vietnam Pro** offline (`public/fonts/`), mọi khối chữ `textWrap: 'balance'` (không rớt 1 chữ lẻ).
 - **Chuyển cảnh (v3.8):** mỗi cảnh mới vào bằng 1 trong 6 kiểu (`pop_up`, `slide_left`, `slide_right`, `zoom_slam`, `flip_card`, `drop_in`), xoay theo mã tập, 2 cảnh liền nhau không trùng kiểu; **chỉ trượt/phóng/lật, không mờ dần** (G12). Tiếng động (SFX) chọn từ **kho xoay vòng** theo loại (pop, slide, impact, chime, click), không phát cùng 1 file 2 lần liền, mỗi file chỉnh về đúng mức âm của tiếng cũ cùng loại.
 - **Cảnh cuối:** giữ ≤ 3 s sau chữ cuối (`tail_hold_sec` 2,0 s; G3 đo thật trên file); thẻ `cta` luôn có chuyển động (gõ chữ, tim đếm tiếp, follow).
+
+### 4b. Hình phải "động" — luật v3.9 (Sếp 18/12/2026: "quá đơn điệu, thiếu ảnh thực tế, logo thực tế, thiếu hiệu ứng động và âm thanh")
+
+**Luật hình (`compose_scene.py` kiểm, CHỈ CẢNH BÁO trong `W_compose_rules`, không chặn):**
+1. **Mỗi câu có ít nhất 1 ảnh / logo / icon / động hoạ** trên vùng thẻ. Câu **chỉ có chữ** (question, bigstat, steps, pills, boxes… không kèm hình) **≤ 1/4 số câu** (`design_tokens.timing.textOnlyMaxFrac`).
+2. **Mỗi câu ít nhất 1 chuyển động mới** (thẻ/ô/bước/tem/khoanh/logo/xu… bắt đầu trong câu đó).
+3. **Vùng thẻ không đứng yên > 1,5 s** (`staticMaxSec`). Ảnh có Ken Burns, động hoạ tiền bay, logo/icon trôi, hoá đơn, CTA được tính là đang động; thẻ chỉ chữ thì phải rải mốc `at` / tem / khoanh trong câu.
+4. Vẫn giữ G12: mọi chuyển động **chỉ trượt / phóng / xoay**, không mờ dần, không khung trong suốt; hiệu ứng **không che chữ** (tem nằm góc phải trên, khoanh đỏ vẽ quanh số, chữ phụ đề luôn hiện đủ từ đầu câu).
+
+**Ảnh thật trước, AI vẽ sau.** Đồ vật / cảnh thật → khai
+`"image": {"pixabay": "từ khoá tiếng Anh", "pixabayAlt": ["từ khoá dự phòng"], "aspect": "…", "meaning": "…", "forbid": [...]}`
+(`src` tự sinh `episodes/<id>/px_<từ khoá>_<tỷ lệ>.jpg` nếu bỏ trống; `"focus": "top|bottom|left|right"` dời vùng cắt).
+`build_episode.py` gọi `scripts/pixabay_media.py` trước khi vẽ ảnh thiếu: tìm Pixabay → loại ảnh có thẻ người/chữ theo `forbid` và ảnh đã dùng trong tập → chấm điểm (độ liên quan + tông kem/cam + ít mất khi cắt) → **AI nhìn soát 6 ứng viên đầu** (đúng ý, không người / bộ phận cơ thể, không chữ đọc được) → cắt **đúng tỷ lệ ô**, phủ kem 6 % → ghi nguồn vào `episodes/<id>/credits.json` (id, URL trang, tác giả, Pixabay Content License).
+Cùng từ khoá trong một tập = **cùng một ảnh**, cắt theo từng ô (nhất quán giữa các cảnh). Pixabay không có → `gen_image.py` vẽ. Ảnh thật vẫn qua kiểm ảnh trong ô (C3/G8) — ảnh bị loại thì đổi từ khoá (vd "closed cardboard box" thay "cardboard box parcel") rồi chạy lại.
+Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`; không in, không ghi log).
+
+**Logo thật:** `python scripts/fetch_logo.py brand meta facebook google tiktok shopee lazada` → `remotion-app/public/logos/<hãng>.svg` (svgl → iconify/thesvg → Wikimedia; nguồn ghi `logos/credits.json`; chỉ dùng để gọi tên hãng, không chỉnh sửa logo). Logo luôn nằm trên **ô trắng bo góc** (kể cả trên thẻ tối) nên logo đen không chìm.
+
+**Kiểu chuyển động và khi nào dùng:**
+
+| Kiểu | Khai trong `episode.json` | Dùng khi |
+|---|---|---|
+| Ken Burns (zoom 1,04→1,14 + trượt nhẹ trong `kenBurnsSec` 7 s) | tự động cho mọi ảnh `cover` | mọi ảnh tĩnh — không ảnh nào đứng im |
+| Khung ảnh trượt vào (ngang ±150 px, nghiêng 2,5°) + *whoosh* | tự động cho thẻ `image` | mở cảnh bằng ảnh |
+| Số lăn kiểu đồng hồ đo (`rollSec` 0,6 s) + *ting* khi chốt | tự động cho mọi `value` (stat, bigstat, split, strike, beforeafter…) | mọi con số. Khung chụp giữa chừng chỉ thấy **nửa chữ số bị cắt** (vị trí cuộn bị giữ 25–75 % giữa hai số), không bao giờ một số sai rõ ràng; từ `t + rollSec` hiện đúng giá trị cuối |
+| Chữ bật từng từ | tự động: nhãn `bigstat`, chữ `question`, tiêu đề thẻ động hoạ | câu then chốt |
+| Phụ đề: từ nảy đúng lúc giọng đọc tới; chữ `hl` có **vệt marker** vẽ dần | tự động (mốc từng chữ của giọng) | mọi câu |
+| Khoanh đỏ vẽ dần quanh số | `"circle": {"at": "hai mươi mốt phần trăm"}` trên `stat` / `bigstat` | con số sốc, cần soi |
+| Tem đóng dấu (đập 2,4×→1×, rung nhẹ) + *stamp* | `"stamp": {"text": "MỖI ĐƠN", "at": "mỗi đơn", "tone": "red"}` trên mọi thẻ | chốt ý: "CỐ ĐỊNH", "BAY MẤT", "BẮT BUỘC", "MIỄN" |
+| Dòng tiền A → B: xu bay theo cung (lặp), pill số tiền bật + *coin* / *ting* | `{"type":"flow","from":{"icon":"🛍️","label":"Đơn 20.000đ"},"to":{"logo":"logos/shopee.svg","label":"Sàn thu phí"},"amount":"4.200đ","amountAt":"bốn nghìn hai","coinSymbol":"đ"}` | tiền / thuế chạy từ bên này sang bên kia, nước này sang nước kia (cờ emoji làm `icon`) |
+| Logo bay vào lần lượt, trôi nhẹ + *pop* | `{"type":"logos","title":"…","items":[{"logo":"logos/meta.svg","name":"Meta"},{"logo":"logos/google.svg","name":"Google","at":"Google"}]}` | câu nhắc tên hãng / sàn |
+| Hoá đơn mô phỏng, dòng in dần, dòng thuế **khoanh đỏ** | `{"type":"invoice","title":"HOÁ ĐƠN","seller":"…","items":[{"label":"Giá bán","value":"20.000đ"},{"label":"Phí cố định / đơn","value":"−3.000đ","mark":true,"at":"ba nghìn đồng","markAt":"cố định"}],"total":{"label":"…","value":"…"}}` | thuế / phí bị trừ trên chứng từ |
+| Ô icon nảy rồi nhún nhẹ + *pop* | `{"type":"icons","items":[{"icon":"📦","label":"…","at":"…"}]}` | 2–4 ý trừu tượng, thay `boxes` chỉ chữ |
+| VS rung khi đáp rồi phập phồng | tự động cho `vs` | so sánh |
+
+**Âm thanh theo chuyển động** (`compose_scene.py`, kho xoay vòng, **không phát 1 file 2 lần liền**, mỗi file chỉnh về đúng mức của tiếng gốc cùng loại → luôn dưới giọng, đuôi không to — G13 giữ): *whoosh* khi trượt ảnh / thẻ động hoạ · *pop* khi logo / icon bật · *ting* khi số chốt · *stamp* khi đóng dấu · *coin* cho mỗi xu ở vòng bay đầu (vòng sau im). Kho mới `whoosh_*`, `ting_*`, `coin_*`, `stamp_*`, `pop_*` tự tổng hợp bằng `scripts/make_sfx.py` (CC0, không nguồn ngoài — `public/sfx/CREDITS.md`).
+
 
 ## 5. Lệnh chạy một tập
 
