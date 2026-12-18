@@ -1,26 +1,29 @@
 # Soát kịch bản trước khi dựng — tnt01_thue_nha_thau_la_gi
 
 Bạn là NGƯỜI SOÁT ĐỘC LẬP (không phải người viết). Chưa có phiếu QUA thì KHÔNG được dựng.
-Mã lời thoại (script_sha): `0d204357b2f1` — ghi đúng mã này vào phiếu.
+Mã lời thoại (script_sha): `215fdef84d6e` — ghi đúng mã này vào phiếu.
 
 ## Lời thoại từng câu
 1. Bán online, nhiều shop đang trả tiền ra nước ngoài.
 2. Quảng cáo Facebook, Google, TikTok, rồi Canva để thiết kế ảnh.
 3. Thuế nhà thầu là thuế mà Việt Nam thu.
 4. Thu trên tiền công ty nước ngoài kiếm ở Việt Nam.
-5. Chạy quảng cáo Facebook, tiền đi sang Meta, công ty mẹ của Facebook.
-6. Meta kiếm tiền từ bạn, nên Việt Nam thu thuế.
-7. Họ không ở Việt Nam, vậy ai đi nộp?
-8. Các công ty này đã đăng ký nộp thuế ở Việt Nam.
-9. Thường thì Meta cộng thuế vào hóa đơn quảng cáo.
-10. Bạn trả hóa đơn, rồi Meta nộp thuế đó cho Việt Nam.
-11. Chạy mười triệu, trả thêm một triệu, tức mười phần trăm.
-12. Đây mới là một phần của thuế nhà thầu.
-13. Có trường hợp, doanh nghiệp bán hàng phải nộp thay.
-14. Trường hợp nào? Tập sau cú kể rõ.
-15. Nhớ nhé: mua dịch vụ nước ngoài, thường kèm thuế nhà thầu.
-16. Shop bạn đang trả tiền cho mấy công ty nước ngoài?
-17. Bình luận số một nếu một, số hai nếu nhiều hơn.
+5. Gồm hai phần: thuế giá trị gia tăng, và thuế thu nhập doanh nghiệp.
+6. Chạy quảng cáo Facebook, tiền đi sang Meta, công ty mẹ của Facebook.
+7. Meta kiếm tiền từ bạn, nên Việt Nam thu thuế.
+8. Mua gói Canva cũng vậy, Canva kiếm tiền từ bạn.
+9. Họ không ở Việt Nam, vậy ai đi nộp?
+10. Các công ty này đã đăng ký nộp thuế ở Việt Nam.
+11. Những công ty nào? Google, TikTok, Meta, cả Canva.
+12. Thường thì Meta cộng thuế vào hóa đơn quảng cáo.
+13. Bạn trả hóa đơn, rồi Meta nộp thuế đó cho Việt Nam.
+14. Chạy mười triệu, trả thêm một triệu, tức mười phần trăm.
+15. Đây mới là một phần của thuế nhà thầu.
+16. Có trường hợp, doanh nghiệp bán hàng phải nộp thay.
+17. Trường hợp nào? Tập sau cú kể rõ.
+18. Nhớ nhé: mua dịch vụ nước ngoài, thường kèm thuế nhà thầu.
+19. Shop bạn đang trả tiền cho mấy công ty nước ngoài?
+20. Bình luận số một nếu một, số hai nếu nhiều hơn.
 
 ## Tài liệu kèm (BRIEF, nguồn số liệu)
 # BRIEF — tnt01_thue_nha_thau_la_gi (Series "Thuế nhà thầu" · tập 1)

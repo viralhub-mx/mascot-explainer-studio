@@ -144,6 +144,31 @@
        "noteAt": "kiếm ở Việt Nam"
       }
      ]
+    },
+    {
+     "text": "Gồm hai phần: thuế giá trị gia tăng, và thuế thu nhập doanh nghiệp.",
+     "hl": [
+      "hai phần"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "icons",
+       "title": "THUẾ NHÀ THẦU GỒM 2 PHẦN",
+       "items": [
+        {
+         "icon": "🧾",
+         "label": "Thuế giá trị gia tăng",
+         "at": "giá trị gia tăng"
+        },
+        {
+         "icon": "🏢",
+         "label": "Thuế thu nhập doanh nghiệp",
+         "at": "thu nhập"
+        }
+       ]
+      }
+     ]
     }
    ]
   },
@@ -203,6 +228,29 @@
      ]
     },
     {
+     "text": "Mua gói Canva cũng vậy, Canva kiếm tiền từ bạn.",
+     "hl": [
+      "Canva kiếm tiền từ bạn"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "MUA GÓI CANVA",
+       "from": {
+        "icon": "🛍️",
+        "label": "Shop của bạn"
+       },
+       "to": {
+        "logo": "logos/canva.svg",
+        "label": "Canva",
+        "at": "kiếm tiền"
+       },
+       "coinSymbol": "đ"
+      }
+     ]
+    },
+    {
      "text": "Họ không ở Việt Nam, vậy ai đi nộp?",
      "hl": [
       "ai đi nộp"
@@ -255,24 +303,54 @@
      "pose": "pointing",
      "cards": [
       {
+       "type": "flow",
+       "title": "ĐÃ ĐĂNG KÝ NỘP THUẾ",
+       "from": {
+        "icon": "🌏",
+        "label": "Công ty nước ngoài"
+       },
+       "to": {
+        "icon": "🏛️",
+        "label": "Thuế Việt Nam",
+        "at": "ở Việt Nam"
+       },
+       "coinSymbol": "đ",
+       "note": "Đã đăng ký nộp thuế ở Việt Nam",
+       "noteAt": "đăng ký"
+      }
+     ]
+    },
+    {
+     "text": "Những công ty nào? Google, TikTok, Meta, cả Canva.",
+     "hl": [
+      "Google, TikTok, Meta",
+      "Canva"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
        "type": "logos",
        "title": "ĐÃ ĐĂNG KÝ NỘP THUẾ Ở VIỆT NAM",
        "items": [
         {
-         "logo": "logos/meta.svg",
-         "name": "Meta"
-        },
-        {
          "logo": "logos/google.svg",
-         "name": "Google"
+         "name": "Google",
+         "at": "Google"
         },
         {
          "logo": "logos/tiktok.svg",
-         "name": "TikTok"
+         "name": "TikTok",
+         "at": "TikTok"
+        },
+        {
+         "logo": "logos/meta.svg",
+         "name": "Meta",
+         "at": "Meta"
         },
         {
          "logo": "logos/canva.svg",
-         "name": "Canva"
+         "name": "Canva",
+         "at": "cả Canva"
         }
        ]
       }
