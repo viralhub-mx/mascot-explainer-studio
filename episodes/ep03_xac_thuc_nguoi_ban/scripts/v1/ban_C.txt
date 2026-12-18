@@ -1,0 +1,16 @@
+Shop A nhận tiền chính chủ, shop B nhờ người thân.
+Sang năm hai không hai bảy, hai shop này khác hẳn nhau.
+Vì nền tảng phải xác thực danh tính từng người bán.
+Ba thông tin: họ tên, ngày sinh, số định danh cá nhân.
+Xác thực xong, nền tảng mới cho phép shop hoạt động.
+Nhưng chuyện tiền mới là chỗ hai shop tách đường.
+Shop B vướng ngay quy định tài khoản thanh toán chính chủ.
+Luật buộc người bán chỉ dùng tài khoản của chính mình.
+Nhưng khoan, còn hai lỗi Bộ Công Thương vừa nhắc.
+Thiếu giấy tờ khi bán hàng có điều kiện như mỹ phẩm.
+Hàng có khuyết tật mà không báo cho nền tảng biết.
+Thực tế, đóng shop mở shop khác vẫn dễ bị lần ra.
+Shop A chỉ cần kích hoạt VNeID là xong phần mình.
+Shop B nên đổi tài khoản nhận tiền trước một tháng một.
+Bạn đang là shop A hay shop B?
+Bình luận chữ A hoặc chữ B nhé.

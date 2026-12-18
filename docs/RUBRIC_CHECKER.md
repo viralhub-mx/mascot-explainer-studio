@@ -3,6 +3,11 @@
 Dùng ở **K5** của `docs/QUY_TRINH_CHUAN.md`. Người chấm (Checker) phải là agent/người **khác maker**, chỉ chấm, **không sửa**.
 Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kịch bản đã duyệt (`episode.json`), nguồn (`BRIEF.md`) và các tờ kiểm.
 
+**Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 1c):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
+(`gemini-4-neon-high`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
+số liệu, tiếng vấp. **Soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (cổng 6). Claude checker chỉ để **phân xử** khi cần.
+Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → Sếp quyết.
+
 ## Đầu vào Checker phải mở
 1. `outputs/<id>/<id>-FINAL.mp4` — **xem và nghe trọn video ít nhất 1 lần** (không chỉ nhìn ảnh tĩnh).
 2. `outputs/<id>/qc/qc_contact_1s.jpg` — **mỗi giây 1 khung**, có ghi giây (tờ chính); `qc_contact_30.jpg` (30 khung); `qc_phone_390.jpg` (cỡ điện thoại).

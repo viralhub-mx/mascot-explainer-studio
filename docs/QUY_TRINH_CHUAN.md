@@ -47,6 +47,36 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 4. Người soát ghi `episodes/<id>/script_review.json` (`verdict` `QUA`/`KHONG_QUA`, `script_sha`, `writer`, `reviewer`, từng câu). Kịch bản sửa sau khi soát → mã đổi → **soát lại**.
 5. `build_episode.py` kiểm phiếu trước mọi bước (thoát 6 nếu thiếu/sai mã/trùng người). Tập `"internalSample": true` (mẫu nội bộ, không đăng — hiện chỉ ep01) chỉ cảnh báo.
 
+### 1c. Chia model — "Claude làm, Neon kiểm" (Sếp duyệt 18/12/2026)
+
+**Neon** = `gemini-4-neon-high` gọi qua `agy --print`, bọc trong **`scripts/neon.py`** (dùng lại được cho mọi bước):
+
+```bash
+.venv/bin/python scripts/neon.py --id <episode_id> --name <viec> --prompt-file p.txt --file a.txt --file BRIEF.md [--timeout 1500]
+```
+
+- Neon chỉ thấy **thư mục tạm** `$VH_HOME/tmp/neon/<id>/<viec>_<giờ>/` chứa prompt + đúng các file `--file` (không thấy repo).
+- Lưu `outputs/<id>/qc/neon/<viec>_<giờ>.{prompt.txt,raw.json,err.txt,json,meta.json}` (`meta.json`: số giây, token, mã thoát).
+- Thoát `0` có JSON · `3` Neon trả lời nhưng không tách được JSON · `4` **lỗi đăng nhập / hạn mức / Keychain → DỪNG, báo Sếp nguyên văn, không lách** · `5` lỗi khác của agy.
+- **Chỉ chạy trong phiên Orca trên M4** (agy cần Keychain của phiên macOS) — không qua SSH, không đưa vào `launchd`.
+- **Chấm mù:** không đưa kết quả/điểm của bên kia, không nói ai viết; đặt tên bản trung tính (X/Y/Z) và **xáo lại mỗi vòng**, giữ bảng tên thật ở ngoài thư mục Neon.
+
+| Bước | Claude (làm) | Neon (kiểm) |
+|---|---|---|
+| 1 Chủ đề + nguồn | đọc nguồn chính thức, viết `BRIEF.md` (luật: dẫn **văn bản gốc**, điều/khoản; trang thứ cấp chỉ để tìm) | tìm chủ đề nóng / nguồn tiếng Việt; **đối chiếu số trong BRIEF với nguồn** (đưa kèm PDF gốc) |
+| 2 Kịch bản | viết 3 bản khác góc, sửa | **chấm mù** 3 bản chọn 1 (≥ 85); **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`) |
+| 3 `episode.json` / ảnh / giọng | viết `episode.json`, chạy dựng | (ảnh: gpt-image-2.6 vẽ, gpt-6.2-sol kiểm — như cũ) |
+| 4 `--stills` | xuất ảnh tĩnh + MP3 | xem lưới ảnh tĩnh, ghi lỗi bố cục cho Sếp |
+| 5 Full HD | dựng + 6 cổng + `run_qa.py` | **người chấm thứ hai** cả MP4 (hình, bố cục, số liệu, tiếng vấp) theo `docs/RUBRIC_CHECKER.md`; **soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (Neon "nghe theo kịch bản", yếu ở mức từ); Claude checker chỉ để **phân xử** khi cần |
+| 6 Đăng | `PUBLISH.md` | góp ý tiêu đề bìa / hook; sau 48 h đọc số, chẩn đoán |
+
+**Luật bất đồng:** lỗi chặn (sai số, sai logic, sai luật) **chỉ cần 1 bên bắt là sửa**; điểm thẩm mỹ lệch → **Sếp quyết**.
+
+**Thời gian Neon đo thật** (18/12/2026): chấm mù 3 kịch bản ~2 phút; tìm chủ đề có tìm web ~5 phút; chấm 1 MP4 ~11–14 phút (370–550 nghìn token vào).
+
+**C0 ở Cổng Boss 1 (chưa có `episode.json`):** `script_review.py episodes/<id>/scripts/<ban>.txt --prompt` — mỗi dòng là 1 câu;
+`script_sha` tính y như từ `episode.json` (nối các câu bằng xuống dòng) nên phiếu vẫn khớp nếu `phrases[].text` giữ đúng từng dòng đã duyệt.
+
 ## 2. Chuẩn bị (1 lần cho mỗi máy)
 
 ```bash

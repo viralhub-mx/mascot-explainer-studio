@@ -20,6 +20,7 @@ script_review.json (người soát ghi):
   "cta_promise_ok": true, "repeated_ideas": [], "vieneu_hard_words": []
 }
 Usage: python scripts/script_review.py episodes/<id>/episode.json --prompt | --check
+       python scripts/script_review.py episodes/<id>/scripts/<ban>.txt --prompt | --check   (Cổng Boss 1)
 """
 import argparse
 import hashlib
@@ -70,10 +71,20 @@ def script_sha(ep: dict) -> str:
     return hashlib.sha1("\n".join(spoken(ep)).encode("utf-8")).hexdigest()[:12]
 
 
+def load_episode(ep_path: Path) -> tuple[dict, Path]:
+    """episode.json, or a script .txt (one spoken sentence per line, Cổng Boss 1 before episode.json exists).
+    Returns (ep-like dict, episode folder). script_sha is identical when phrases[].text keep the same lines."""
+    if ep_path.suffix == ".txt":
+        lines = [ln.strip() for ln in ep_path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
+        folder = ep_path.parent.parent if ep_path.parent.name == "scripts" else ep_path.parent
+        return {"id": folder.name, "segments": [{"phrases": [{"text": t} for t in lines]}]}, folder
+    return json.loads(ep_path.read_text(encoding="utf-8-sig")), ep_path.parent
+
+
 def make_prompt(ep_path: Path) -> str:
-    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    ep, folder = load_episode(ep_path)
     lines = spoken(ep)
-    brief_p = ep_path.parent / "BRIEF.md"
+    brief_p = folder / "BRIEF.md"
     brief = brief_p.read_text(encoding="utf-8")[:6000] if brief_p.exists() else "(không có BRIEF.md — số liệu nào cũng phải tự nêu nguồn)"
     hits = hard_word_hits("\n".join(lines))
     hard = "\n".join(f"   - câu {h['line']}: '{h['word']}' (máy nghe thành {', '.join(h['heard_as'])}) -> thử: {', '.join(h['use_instead'])}"
@@ -84,9 +95,9 @@ def make_prompt(ep_path: Path) -> str:
 
 def check(ep_path: Path) -> tuple[bool, str]:
     """(ok_to_build, message). Internal samples only warn."""
-    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    ep, folder = load_episode(ep_path)
     sha = script_sha(ep)
-    rp = ep_path.parent / "script_review.json"
+    rp = folder / "script_review.json"
     problems = []
     if not rp.exists():
         problems.append(f"no {rp.relative_to(ROOT)} (run --prompt, give it to a reviewer who did not write the script)")
@@ -119,7 +130,7 @@ def main():
     p = Path(a.episode).resolve()
     if a.prompt:
         txt = make_prompt(p)
-        (p.parent / "_review_prompt.md").write_text(txt, encoding="utf-8")
+        (load_episode(p)[1] / "_review_prompt.md").write_text(txt, encoding="utf-8")
         print(txt)
         return
     ok, msg = check(p)
