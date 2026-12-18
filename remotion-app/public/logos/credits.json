@@ -1,0 +1,38 @@
+{
+ "meta": {
+  "file": "logos/meta.svg",
+  "source": "svgl:meta.svg",
+  "url": "https://svgl.app/library/meta.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "facebook": {
+  "file": "logos/facebook.svg",
+  "source": "svgl:facebook-icon.svg",
+  "url": "https://svgl.app/library/facebook-icon.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "google": {
+  "file": "logos/google.svg",
+  "source": "svgl:google.svg",
+  "url": "https://svgl.app/library/google.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "tiktok": {
+  "file": "logos/tiktok.svg",
+  "source": "svgl:tiktok-icon-light.svg",
+  "url": "https://svgl.app/library/tiktok-icon-light.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "shopee": {
+  "file": "logos/shopee.svg",
+  "source": "iconify:thesvg-color:shopee",
+  "url": "https://api.iconify.design/thesvg-color/shopee.svg?height=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "lazada": {
+  "file": "logos/lazada.svg",
+  "source": "commons:Lazada (2019).svg",
+  "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Lazada%20%282019%29.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ }
+}

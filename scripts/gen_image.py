@@ -39,6 +39,8 @@ STYLE = ("Realistic product photography, soft warm natural daylight, bright airy
 
 
 def iter_images(ep: dict):
+    from pixabay_media import fill_src
+    fill_src(ep)  # real-photo slots ("pixabay") get their derived src; drawn only when Pixabay had nothing
     for seg in ep["segments"]:
         for i, ph in enumerate(seg["phrases"]):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
