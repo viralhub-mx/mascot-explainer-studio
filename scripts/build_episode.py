@@ -115,10 +115,15 @@ DUCK = "sidechaincompress=threshold=0.06:ratio=1.8:attack=20:release=250:knee=3:
 
 
 def bgm_graph(bgm_in: str, sc_in: str, mix_in: str, curve: str, vol: float, duck: bool) -> str:
+    # v4: the music fades out over the last 1.2 s (no hard stop at the end of the CTA)
+    dur = float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))["durationSec"])
+    curve = f"{curve},afade=t=out:st={max(0.0, dur - 1.2):.2f}:d=1.2"
     if not duck:
         return f"{bgm_in}{BGM_CHAIN},{curve},volume={vol}[bgm];{mix_in}[bgm]amix=inputs=2:duration=first:normalize=0"
     return (f"{bgm_in}{BGM_CHAIN},{curve},volume={vol},aresample=48000,aformat=channel_layouts=stereo[bgm0];"
-            f"{sc_in}aresample=48000,aformat=channel_layouts=stereo[sc];[bgm0][sc]{DUCK}[bgm];"
+            # apad: the voice track ends before the video; without it the compressor (and the music) stopped there
+            # and the end hold went silent (Neon K5 v4: "nhạc tụt về -90 dB 1,1 s cuối")
+            f"{sc_in}aresample=48000,aformat=channel_layouts=stereo,apad[sc];[bgm0][sc]{DUCK}[bgm];"
             f"{mix_in}aresample=48000,aformat=channel_layouts=stereo[mx];[mx][bgm]amix=inputs=2:duration=first:normalize=0")
 
 

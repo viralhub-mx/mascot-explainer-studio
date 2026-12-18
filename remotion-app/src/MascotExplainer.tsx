@@ -169,9 +169,11 @@ const CrossMark: React.FC<{ t: number; ctx: Ctx }> = ({ t, ctx }) => {
   const k2 = easeOut((ctx.sec - t - 0.18) / 0.2);
   return (
     <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 25, background: `rgba(245,241,232,${0.35 * k1})`, borderRadius: 28 }}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block', overflow: 'visible' }}>
-        <path d="M 14 12 L 86 88" fill="none" stroke={RED} strokeWidth={14} strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 * (1 - k1)} vectorEffect="non-scaling-stroke" />
-        {ctx.sec >= t + 0.18 && <path d="M 86 12 L 14 88" fill="none" stroke={RED} strokeWidth={14} strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 * (1 - k2)} vectorEffect="non-scaling-stroke" />}
+      {/* pixel-space lines (no viewBox stretch, no non-scaling-stroke): pathLength dashes stay ONE solid stroke
+          (Neon K5 v4: the X looked broken into 6 dashes) */}
+      <svg width="100%" height="100%" style={{ display: 'block', overflow: 'visible' }}>
+        <line x1="14%" y1="12%" x2="86%" y2="88%" stroke={RED} strokeWidth={14} strokeLinecap="round" pathLength={100} strokeDasharray="100 100" strokeDashoffset={100 * (1 - k1)} />
+        {ctx.sec >= t + 0.18 && <line x1="86%" y1="12%" x2="14%" y2="88%" stroke={RED} strokeWidth={14} strokeLinecap="round" pathLength={100} strokeDasharray="100 100" strokeDashoffset={100 * (1 - k2)} />}
       </svg>
     </div>
   );
@@ -619,16 +621,17 @@ const BarThresholdView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 const CalcView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const shown = ctx.sec >= c.resultT!;
   return (
-    <div style={{ ...cardStyle, position: 'relative', background: C.dark, color: '#FFF', padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+    // v4 (Sếp): a light sheet like the rest of the video; only the result cell is a coloured strip
+    <div style={{ ...cardStyle, position: 'relative', background: C.card, color: C.ink, padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
       {c.title && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 1 }}>{c.title}</div>}
       {(c.items as any[]).map((r, i) => (
-        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, fontSize: F.body, fontWeight: 700, color: '#E4E4E7', borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: 10, ...appear(ctx, r.t, 12, 210) }}>
+        <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, fontSize: F.body, fontWeight: 700, color: C.inkSub, borderBottom: '2px dashed rgba(31,31,31,0.15)', paddingBottom: 10, ...appear(ctx, r.t, 12, 210) }}>
           <span>{r.label}</span>
-          <span style={{ fontWeight: 900, color: r.highlight ? C.accent : '#FFF', whiteSpace: 'nowrap' }}>{r.value}</span>
+          <span style={{ fontWeight: 900, color: r.highlight ? C.accent : C.ink, whiteSpace: 'nowrap' }}>{r.value}</span>
         </div>
       ))}
-      <div style={{ marginTop: 6, background: shown ? C.green : 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
-        <span style={{ fontSize: F.label, fontWeight: 800, color: '#FFF' }}>{c.resultLabel}</span>
+      <div style={{ marginTop: 6, background: shown ? C.green : 'rgba(31,31,31,0.06)', borderRadius: 16, padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
+        <span style={{ fontSize: F.label, fontWeight: 800, color: shown ? '#FFF' : C.ink }}>{c.resultLabel}</span>
         <span style={{ fontSize: F.num * 0.8, fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap', ...(shown ? appear(ctx, c.resultT!, 9, 240) : {}) }}>
           {shown ? (c.morphIn ? String(c.resultValue) : <CountValue value={String(c.resultValue)} t={c.resultT!} ctx={ctx} />) : c.morphIn ? '' : '? ? ?'}
         </span>
@@ -782,7 +785,7 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
     const y = yA - 4 * lift * e * (1 - e);
     const sc = 0.85 + 0.35 * Math.sin(Math.PI * e);
     coinEls.push(
-      <div key={j} style={{ position: 'absolute', left: x - 30, top: y - 30, width: 60, height: 60, borderRadius: 99, background: 'radial-gradient(circle at 35% 30%, #FFE9A6, #E9B43A 60%, #B9851E)', border: '3px solid #9C6E12', color: '#7A520A', fontSize: F.title, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sc}) rotate(${e * 360}deg)`, boxShadow: '0 6px 12px rgba(0,0,0,0.25)', zIndex: 4 }}>
+      <div key={j} style={{ position: 'absolute', left: x - 30, top: y - 30, width: 60, height: 60, borderRadius: 99, background: 'radial-gradient(circle at 35% 30%, #FFE9A6, #E9B43A 60%, #B9851E)', border: '3px solid #9C6E12', color: '#7A520A', fontSize: F.title, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sc})` /* v4: no spin — a turning 'đ' reads as '40'/'10' to G15 OCR */, boxShadow: '0 6px 12px rgba(0,0,0,0.25)', zIndex: 4 }}>
         {c.coinSymbol ?? '$'}
       </div>,
     );
@@ -844,8 +847,9 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
             </>
           );
         })()}
+        {/* v4: the amount sits UNDER the arc, between the two nodes — coins fly above it, never touching the number (G15) */}
         {c.amount && (
-          <div style={{ position: 'absolute', left: 0, right: 0, top: yA - lift - 40, display: 'flex', justifyContent: 'center', zIndex: 6, ...pop(c.amountT ?? c.t) }}>
+          <div style={{ position: 'absolute', left: 0, right: 0, top: yA + 30, display: 'flex', justifyContent: 'center', zIndex: 6, ...pop(c.amountT ?? c.t) }}>
             <div style={{ background: C.accent, color: '#FFFFFF', fontSize: F.title, fontWeight: 900, padding: '8px 26px', borderRadius: 999, whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>{c.amount}</div>
           </div>
         )}

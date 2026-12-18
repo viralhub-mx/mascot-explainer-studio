@@ -169,7 +169,7 @@
        "title": "Thuế nhà thầu là gì",
        "pill": "KHÁI NIỆM",
        "pillTone": "accent",
-       "subtitle": "Thuế trên tiền công ty nước ngoài kiếm ở Việt Nam"
+       "subtitle": "Hiểu đúng chữ \"nhà thầu\""
       },
       {
        "key": "gal",
@@ -354,7 +354,7 @@
        "title": "THUẾ NHÀ THẦU GỒM 2 PHẦN",
        "items": [
         {
-         "icon": "🧾",
+         "icon": "🏷️",
          "label": "Thuế giá trị gia tăng",
          "tone": "accent"
         },
@@ -391,7 +391,7 @@
        "icon": "📦",
        "title": "Shop online liên quan gì",
        "pill": "TRẢ TIỀN RA NƯỚC NGOÀI",
-       "subtitle": "Quảng cáo, phần mềm, thiết kế đều là dịch vụ nước ngoài"
+       "subtitle": "Shop trả tiền cho những ai?"
       },
       {
        "key": "ph_pack",
@@ -430,12 +430,8 @@
        "key": "h2"
       },
       {
-       "key": "ph_pack"
-      },
-      {
        "key": "lg_pay",
        "type": "logos",
-       "at": "Facebook",
        "title": "SHOP TRẢ TIỀN CHO",
        "items": [
         {
@@ -478,9 +474,9 @@
        "num": "03",
        "icon": "🏛️",
        "title": "Ai đi nộp",
-       "pill": "ĐÃ ĐĂNG KÝ Ở VIỆT NAM",
-       "pillTone": "green",
-       "subtitle": "Công ty nước ngoài tự kê khai, nộp thuế cho Việt Nam"
+       "pill": "AI NỘP THUẾ?",
+       "pillTone": "accent",
+       "subtitle": "Shop nộp hay hãng nước ngoài nộp?"
       },
       {
        "key": "fl_out",
@@ -674,9 +670,9 @@
        "num": "04",
        "icon": "⚠️",
        "title": "Khi nào shop phải nộp",
-       "pill": "NỘP THAY",
+       "pill": "LƯU Ý",
        "pillTone": "accent",
-       "subtitle": "Có trường hợp doanh nghiệp bán hàng nộp thay"
+       "subtitle": "Một trường hợp ngoại lệ"
       },
       {
        "key": "ph_doc",
