@@ -104,6 +104,11 @@ nhỏ hơn tiếng đơn 5 dB (4–6 dB), cao độ tăng dần theo thứ tự 
 giữa các tiếng **khác** sự kiện; khi chạm nhau, tiếng có nghĩa mạnh hơn được giữ (tem > X đỏ > đổi phần > khoanh/hỏi >
 tích > số/xu > pop > thẻ vào). Chuỗi CTA (gõ, gửi, tim) giữ nhịp riêng.
 
+## D2. Tiêu đề phần không lộ đáp án (Neon K5 tnt01 v4)
+Pill và phụ đề của tiêu đề số chỉ nêu **chủ đề hoặc câu hỏi trung tính** ("KHÁI NIỆM · Hiểu đúng chữ "nhà thầu"",
+"AI NỘP THUẾ? · Shop nộp hay hãng nước ngoài nộp?", "LƯU Ý · Một trường hợp ngoại lệ"). Đáp án chỉ hiện ở thẻ/tem
+đúng lúc giọng đọc tới (tem "NỘP THAY", tích "Đã đăng ký").
+
 ## E. Code
 - Họ âm: `SFX_FAMILY`, `SFX_LIST`, `CARD_SFX`, `SFX_PRIORITY` trong `scripts/compose_scene.py`; tiếng mới tạo bằng
   `scripts/make_sfx.py` (`marker_swipe_*`, `marker_strike_*`, `question_blip_*`, `list_pop_*`, `check_*`, CC0 tự tổng hợp).

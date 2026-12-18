@@ -25,6 +25,8 @@ Gates
   G13 tail      (qa_v38.py) end scene not louder than the music-only gaps mid-video by > 2 dB.
   G2d follow    (qa_v38.py) the "+ FOLLOW" strip is one line (<= 100 px tall).
   warnings      W_orphan_words (caption last line a lone short word), W_duplicate_images (same file in 2+ scenes).
+  G16-G19       (qa_v4.py, chặn) nền tối phủ > 10 % vùng thẻ > 0,5 s · khung chỉ có chữ > 0,5 s · nội dung thẻ lệch
+                tâm > 40 px > 0,5 s · ô chờ trống (dòng tiền nét đứt, '? ? ?', vế so sánh) > 0,3 s.
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
   G7 loudness   integrated loudness -14.5 LUFS +- 1.0.
   G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
@@ -79,6 +81,10 @@ CORE_GATES = {
     # v3.9 r2 (Sếp soát ep02_motion_demo 18/12/2026: số lăn hiện "2¹%", "8 305", "80%"): luật cũ "ô số không bao giờ
     # hiện giá trị sai" thành cổng chặn — OCR (Apple Vision) mọi khung 1 s đầu của mỗi số (qa_extra.g15_number_frames)
     "7 số trên màn hình luôn đúng (OCR mọi khung 1 s đầu mỗi số)": ("G15_number_frames",),
+    # v4 (Sếp 18/12/2026, tnt01 v4): bố cục — không nền tối phủ rộng, không khung chỉ có chữ, nội dung thẻ căn giữa,
+    # không ô chờ trống (scripts/qa_v4.py)
+    "8 bố cục v4 (nền tối ≤ 10 %, không khung chỉ chữ > 0,5 s, căn giữa, ô chờ ≤ 0,3 s)":
+        ("G16_dark_background", "G17_text_only_frame", "G18_off_centre", "G19_waiting_slot"),
 }
 W, H = 1080, 1920
 
@@ -421,6 +427,8 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     gates["W_orphan_words"] = {"pass": not orph, "blocking": False, "captions": orph}
     gates["W_compose_rules"] = {"pass": not scene.get("_warnings"), "rules": scene.get("_warnings", [])}
     gates["G14_duplicate_images"] = {"pass": not dups, "images": dups}  # v3.8: each image at most once (blocking)
+    from qa_v4 import run as qa_v4_run
+    gates.update(qa_v4_run(mp4, scene))
     lap("G12/G13/G2d chuyển cảnh, đuôi âm, dải follow")
     g10 = g10_visual(mp4, scene, qc)
     lap("G10 hình khớp câu (AI, song song)")

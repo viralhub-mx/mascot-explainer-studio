@@ -113,6 +113,8 @@ export NR_KEY=$(sqlite3 ~/.9router/db/data.sqlite "select key from apiKeys where
 | 4 | Dáng khớp câu | `G5c_pose_context`: `curious` (dấu ?) chỉ trên câu có "?" | 0 lỗi |
 | 5 | Không trùng ảnh | `G14_duplicate_images`: cùng 1 file ảnh ở 2+ cảnh | 0 |
 | 6 | Giọng đúng chữ | `G4_voice_wer`: cắt từng câu từ bản trộn cuối, chép bằng 2 mô hình (mlx `whisper-large-v3-turbo` + faster-whisper medium) — **không chữ nào cả 2 mô hình cùng nghe sai** (trừ `g4_accept`); lặng giữa câu ≥ 0,15 s; WER câu ≤ 0,20, trung bình ≤ 0,08 | 100 % |
+| 7 | Số đúng từng khung | `G15_number_frames`: OCR (Apple Vision) mọi khung 1 s đầu của mỗi số | 0 số sai |
+| 8 | Bố cục v4 (Sếp 18/12/2026, `scripts/qa_v4.py`) | `G16_dark_background` nền tối phẳng > 10 % vùng thẻ liên tục > 0,5 s · `G17_text_only_frame` vùng thẻ chỉ có chữ (tiêu đề, nhãn, thẻ logo chưa có logo) > 0,5 s · `G18_off_centre` nội dung trong thẻ (trừ thẻ tiêu đề căn trái) lệch tâm > 40 px liên tục > 0,5 s · `G19_waiting_slot` ô chờ trống (dòng tiền nét đứt, "? ? ?", vế so sánh chưa hiện) > 0,3 s | 0 |
 
 Ngoài 6 cổng, chỉ còn 2 điểm dừng **trước khi dựng** (không phải kiểm chất lượng): **C0** soát kịch bản (`build_episode.py` thoát 6 — giữ theo quy trình của mình) và **lỗi dữ liệu** không dựng được (chữ neo `at` không có trong lời đọc, thiếu ảnh, thiếu `aspect`, loại thẻ lạ — `compose_scene.py` thoát 2).
 
