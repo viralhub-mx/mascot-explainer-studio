@@ -301,7 +301,7 @@
       },
       {
        "type": "stat",
-       "title": "META KHÔNG Ở VIỆT NAM",
+       "title": "HỌ KHÔNG Ở VIỆT NAM",
        "value": "?",
        "label": "AI ĐI NỘP THUẾ?",
        "circle": {
@@ -563,34 +563,18 @@
      "pose": "curious",
      "cards": [
       {
-       "type": "stat",
-       "title": "DOANH NGHIỆP NỘP THAY",
-       "value": "?",
-       "label": "TRƯỜNG HỢP NÀO?",
-       "image": {
-        "pixabay": "magnifying glass documents",
-        "pixabayAlt": [
-         "magnifier paper",
-         "magnifying glass on papers"
-        ],
-        "aspect": "16:10",
-        "meaning": "kính lúp trên giấy tờ: soi xem trường hợp nào phải nộp thay",
-        "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
-         "chữ tiếng Anh",
-         "chữ đọc được",
-         "logo thương hiệu",
-         "watermark"
-        ]
-       },
-       "pills": [
-        "TẬP SAU"
-       ],
-       "circle": {
-        "at": "Tập sau"
-       }
+       "type": "kinetic",
+       "items": [
+        {
+         "text": "TRƯỜNG HỢP NÀO?",
+         "tone": "accent"
+        },
+        {
+         "text": "→ Tập sau cú kể rõ",
+         "size": "small",
+         "at": "Tập sau"
+        }
+       ]
       }
      ],
      "pauseAfter": 0.25,

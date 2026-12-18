@@ -392,7 +392,9 @@ def compose(ep: dict, timings: dict) -> dict:
                 # an un-anchored first item is on with its card (no greyed-out empty row); an anchored item waits for its word
                 # r3 (Sếp 18/12: khung gần trống khi thẻ đang vào): the FIRST item is on with its card even if anchored,
                 # so a card never enters as an empty frame waiting for a word late in the sentence
-                item["t"] = c["t"] if k_it == 0 else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
+                # logos/icons keep their word (Neon K5: a logo before its name is "early"); not-yet items there are
+                # drawn as dashed placeholder slots instead, so the card is never near-empty either
+                item["t"] = c["t"] if k_it == 0 and c["type"] not in ("logos", "icons") else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
                 mark(item)
                 if c["type"] == "invoice" and item.get("mark"):
                     item["markT"] = max(item["t"] + 0.3, at(item.get("markAt"), item["t"] + 0.35, w))

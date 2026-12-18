@@ -766,7 +766,7 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
         {coinEls}
         {c.amount && (
           <div style={{ position: 'absolute', left: 0, right: 0, top: yA - lift - 40, display: 'flex', justifyContent: 'center', zIndex: 6, ...pop(c.amountT ?? c.t) }}>
-            <Pill text={c.amount} tone="accent" />
+            <div style={{ background: C.accent, color: '#FFFFFF', fontSize: F.title, fontWeight: 900, padding: '8px 26px', borderRadius: 999, whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>{c.amount}</div>
           </div>
         )}
       </div>
@@ -789,9 +789,14 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           const f = ctx.frame - Math.round(it.t * ctx.fps);
           const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 190 } }) : 0;
           return (
-            <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
+            f < 0 ? (
+              // r3: a logo waits for its name in a dashed slot (no early logo, no near-empty card)
+              <div key={i} style={{ width: size, height: size, boxSizing: 'border-box', borderRadius: size * 0.24, background: dark ? 'rgba(255,255,255,0.10)' : 'rgba(31,31,31,0.07)' }} /* filled tint, not a ring: OCR read 4 dashed rings as "0000" (G15) */ />
+            ) : (
+            <div key={i} style={{ transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
               <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} />
             </div>
+            )
           );
         })}
       </div>
@@ -839,10 +844,16 @@ const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
         const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 7, stiffness: 230 } }) : 0;
         const col = TONE[(it.tone as Tone) || (['accent', 'green', 'blue'] as Tone[])[i % 3]];
         return (
-          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, visibility: f >= 0 ? 'visible' : 'hidden', transform: `scale(${p}) translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
+          f < 0 ? (
+            <div key={i} style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
+              <div style={{ width: 120, height: 120, boxSizing: 'border-box', borderRadius: 30, background: 'rgba(31,31,31,0.07)' }} />
+            </div>
+          ) : (
+          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, transform: `scale(${p}) translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
             <div style={{ width: 120, height: 120, borderRadius: 30, background: col, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon * 1.5, boxShadow: '0 8px 18px rgba(0,0,0,0.15)' }}>{it.icon}</div>
             <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, textAlign: 'center', lineHeight: 1.15 }}>{it.label}</div>
           </div>
+          )
         );
       })}
     </div>
@@ -965,8 +976,10 @@ const SceneSwap: React.FC<{ beat: SceneBeat; prev: SceneBeat; ctx: Ctx }> = ({ b
     oldStyle = { clipPath: `inset(0 0 0 ${Math.max(0, x + 30)}%)` };
     band = <div style={{ position: 'absolute', top: Z.top - 10, height: Z.height + 20, left: Z.left + ((1080 - Z.left - Z.right) * x) / 100, width: (1080 - Z.left - Z.right) * 0.3, background: C.accent, borderRadius: 24, zIndex: 30 }} />;
   }
+  // r3 (Neon K5): the zoomed old scene must not spill past the card zone (cut words at the screen edge)
+  const zoneClip = `inset(${Z.top - 12}px ${Z.right - 12}px ${1920 - Z.top - Z.height - 12}px ${Z.left - 12}px round 28px)`;
   return (
-    <>
+    <div style={{ ...zone, clipPath: zoneClip }}>
       <div style={{ ...zone, ...oldStyle }}>
         <CardStack beat={prev} ctx={frozen} noEnter />
       </div>
@@ -974,7 +987,7 @@ const SceneSwap: React.FC<{ beat: SceneBeat; prev: SceneBeat; ctx: Ctx }> = ({ b
         <CardStack beat={beat} ctx={ctx} noEnter />
       </div>
       {band}
-    </>
+    </div>
   );
 };
 
