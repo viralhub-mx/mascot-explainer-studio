@@ -131,6 +131,9 @@ def number_variants(tok: str) -> list[list[str]] | None:
         if frac == "5":
             dec += [r + ["rưỡi"] for r in out]
         out = dec
+    if not frac and not suf and re.fullmatch(r"(1[89]|20)\d\d", t):
+        # a year read digit by digit ("2026" = "hai không hai sáu"): the scripts write years this way
+        out = out + [[DIGITS[int(c)] for c in t]]
     if suf == "%":
         out = [r + ["phần", "trăm"] for r in out] + ([r + ["rưỡi"] for r in read_integer(ip)] if frac == "5" else [])
     elif suf in ("đ", "đồng"):

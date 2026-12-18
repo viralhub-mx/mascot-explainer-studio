@@ -58,3 +58,8 @@ File: `/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/facts_2
 - F10 chưa đủ căn cứ (5% TNDN đúng theo NĐ 320/2025 Điều 12 k3 điểm a, nhưng thực tiễn có Thuế cơ sở trả lời khác); F12, F13 chưa đủ căn cứ.
 - **F11 Neon xác nhận ĐÚNG** (NĐ 252/2026 Điều 43 khoản 3 + CV 13194/TCS2-QLDN2 ngày 20/10/2026): nghĩa vụ khấu trừ, nộp thay áp dụng cho **tổ chức nộp GTGT theo phương pháp khấu trừ** → hộ/cá nhân thường không phải nộp thay. Neon khuyên cân nhắc đưa 1 câu vào video → **Sếp quyết**.
 - Neon nêu thêm (chưa kiểm bởi Claude): MST nộp thay riêng (mẫu 04.1-ĐKT), tờ khai 01/NTNN mới; không giảm GTGT 8% cho quảng cáo nền tảng số nước ngoài; doanh thu tính TNDN theo TT 20/2026 có thể gồm GTGT.
+
+## Cập nhật sau đối chiếu văn bản gốc (Sếp quyết 18/12/2026, xem /Users/ViralHub-Universe/tmp/kte-tnt01/DOI_CHIEU_GOC.md)
+- Meta là **nhà cung cấp nước ngoài** (TT 89/2026 Điều 31–32; NĐ 252/2026 Điều 43 khoản 3), không phải "nhà thầu nước ngoài" ở Điều 30.
+- **F2:** lời đọc câu 6 nói chung "bên Việt Nam nộp thay" (Điều 30 k2 a, KHỚP nguyên văn); **nhãn hình** đổi sang "TT 89/2026 · Điều 32" (nộp thay khi mua dịch vụ của nhà cung cấp nước ngoài; chỉ tổ chức nộp GTGT phương pháp khấu trừ).
+- **F8:** BỎ khỏi kịch bản (câu 13 cũ). Kỳ khai cho trường hợp Meta nằm ở Phụ lục I điểm 17 TT 89 — chưa đọc được → TODO(Sếp).

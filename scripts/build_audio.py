@@ -179,6 +179,8 @@ def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_p
     keys = sentence_keys(text, ph, pron)
     tts_text = apply_pronunciation(text, pron)
     first, extra = int(prof.get("takes", 3)), int(prof.get("extra_takes_if_bad", 3))
+    # Sếp 18/12/2026: a sentence may ask for more extra takes ("extraTakes"), same session + tempo; capped at 9
+    extra = max(extra, min(int(ph.get("extraTakes", extra)), 9))
     clean = lambda c: not c["wrong"] and not c["wrong2"]
     rank = lambda c: (len(c["both"]), len(c["miss"]) + len(c["miss2"]), len(c["wrong"]) + len(c["wrong2"]), c["wer"] + c["wer2"], c["cer"])
     cands = []

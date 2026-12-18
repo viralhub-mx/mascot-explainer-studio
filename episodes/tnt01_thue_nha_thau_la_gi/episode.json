@@ -19,14 +19,14 @@
     "10%",
     "12/10/2026",
     "89/2026",
-    "30",
     "1",
     "2",
     "1.500",
     "1 triệu",
     "11 triệu",
     "12/10",
-    "2026"
+    "2026",
+    "32"
   ],
   "segments": [
     {
@@ -214,7 +214,7 @@
               "type": "pills",
               "items": [
                 {
-                  "text": "THÔNG TƯ 89/2026 · ĐIỀU 30",
+                  "text": "THÔNG TƯ 89/2026 · ĐIỀU 32",
                   "tone": "dark",
                   "at": "nộp thay"
                 }
@@ -393,37 +393,6 @@
               "badge": "TỰ KHAI · TỰ NỘP"
             }
           ]
-        },
-        {
-          "text": "Khai từng lần trả, trả nhiều lần trong tháng khai theo tháng.",
-          "hl": [
-            "khai theo tháng"
-          ],
-          "pose": "thumbsup",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "header",
-              "title": "CÁCH KHAI",
-              "subtitle": "Thông tư 89/2026 · Điều 30"
-            },
-            {
-              "type": "boxes",
-              "items": [
-                {
-                  "label": "1",
-                  "title": "Mỗi lần trả tiền: khai 1 lần",
-                  "tone": "blue"
-                },
-                {
-                  "label": "2",
-                  "title": "Trả nhiều lần trong tháng: khai theo tháng",
-                  "tone": "accent",
-                  "at": "trả nhiều lần"
-                }
-              ]
-            }
-          ]
         }
       ]
     },
@@ -476,7 +445,8 @@
               },
               "badge": "TẬP SAU: PHẦN THUẾ CÒN LẠI"
             }
-          ]
+          ],
+          "extraTakes": 9
         }
       ]
     },

@@ -1,7 +1,7 @@
 # Soát kịch bản trước khi dựng — tnt01_thue_nha_thau_la_gi
 
 Bạn là NGƯỜI SOÁT ĐỘC LẬP (không phải người viết). Chưa có phiếu QUA thì KHÔNG được dựng.
-Mã lời thoại (script_sha): `3b61ead09e38` — ghi đúng mã này vào phiếu.
+Mã lời thoại (script_sha): `980fdc5dc37c` — ghi đúng mã này vào phiếu.
 
 ## Lời thoại từng câu
 1. Mười triệu tiền quảng cáo, cộng thêm một triệu tiền thuế.
@@ -16,11 +16,10 @@ Mã lời thoại (script_sha): `3b61ead09e38` — ghi đúng mã này vào phi�
 10. Doanh nghiệp xác thực mã số thuế với Meta, trả mười triệu.
 11. Nhìn thì rẻ hơn, nhưng khoản thuế đó không biến mất.
 12. Doanh nghiệp phải tự khai và nộp phần thuế này thay Meta.
-13. Khai từng lần trả, trả nhiều lần trong tháng khai theo tháng.
-14. Chưa xác thực mã số thuế, vẫn trả mười một triệu.
-15. Thuế nhà thầu còn một phần nữa, cú để tập sau.
-16. Shop bạn trả tiền quảng cáo đứng tên doanh nghiệp không?
-17. Bình luận số một nếu có, số hai nếu không.
+13. Chưa xác thực mã số thuế, vẫn trả mười một triệu.
+14. Thuế nhà thầu còn một phần nữa, cú để tập sau.
+15. Shop bạn trả tiền quảng cáo đứng tên doanh nghiệp không?
+16. Bình luận số một nếu có, số hai nếu không.
 
 ## Tài liệu kèm (BRIEF, nguồn số liệu)
 # BRIEF — tnt01_thue_nha_thau_la_gi (Series "Thuế nhà thầu" · tập 1)

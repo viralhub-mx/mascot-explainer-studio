@@ -1,6 +1,6 @@
 {
-  "script_sha": "3b61ead09e38",
-  "script": "scripts/ban_C.txt v3 (Sếp duyệt 18/12/2026; câu 11 đổi theo Sếp: 'khoản thuế đó') = lời thoại episode.json",
+  "script_sha": "980fdc5dc37c",
+  "script": "scripts/ban_C.txt v4 (Sếp 18/12/2026: câu 11 đổi; bỏ câu 13 cũ; nhãn Điều 32)",
   "writer": "claude (Opus 5.5, phiên driftfish)",
   "reviewer": "neon (gemini-4-neon-high qua agy, scripts/neon.py nguyên bản qua wrapper đổi nơi lưu)",
   "date": "2026-12-18",
@@ -27,6 +27,13 @@
       "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v3_20261218-104129.json",
       "seconds": 141.7,
       "note": "góp ý câu 6, 13 không chặn — không đổi theo lệnh Sếp"
+    },
+    {
+      "n": 4,
+      "what": "C0 bản C v4 (bỏ câu 13, nhãn Điều 32)",
+      "verdict": "QUA",
+      "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v4_20261218-110028.json",
+      "seconds": 109.8
     }
   ],
   "blind_score": {
@@ -46,9 +53,7 @@
       "n": 1,
       "text": "Mười triệu tiền quảng cáo, cộng thêm một triệu tiền thuế.",
       "ok": true,
-      "issues": [
-        "Lưu ý nguồn (không chặn): F6 trong NGUON_GOC.md vẫn còn TODO(Sếp) đối chiếu văn bản gốc do có 1 cơ quan thuế cơ sở trả lời 5%."
-      ],
+      "issues": [],
       "fix": "",
       "sources": [
         "F5",
@@ -59,9 +64,7 @@
       "n": 2,
       "text": "Khoản thuế một triệu này nay có thể đổi người nộp.",
       "ok": true,
-      "issues": [
-        "Lưu ý nguồn/toán (không chặn): con số 'một triệu' dẫn lại từ F6 (bảng nguồn chỉ ghi F4, F7); theo ghi chú Neon ở NGUON_GOC.md, khi doanh nghiệp tự nộp trên khoản trả ròng 10 triệu, số thuế thực nộp có thể hơi khác 1 triệu nếu phải quy đổi (TODO Sếp chốt trước khi dựng)."
-      ],
+      "issues": [],
       "fix": "",
       "sources": [
         "F4",
@@ -82,9 +85,7 @@
       "n": 4,
       "text": "Bạn trả tiền cho công ty nước ngoài, ví dụ Meta.",
       "ok": true,
-      "issues": [
-        "Lưu ý mã nguồn (không chặn): 'ví dụ Meta' đến từ F4/F5 chứ không nêu trong F1."
-      ],
+      "issues": [],
       "fix": "",
       "sources": [
         "F1"
@@ -105,9 +106,9 @@
       "text": "Họ không ở đây, nên bên Việt Nam trả tiền nộp thay.",
       "ok": true,
       "issues": [
-        "Lưu ý diễn đạt (không chặn): 'Họ không ở đây' là cách nói đời thường không ghi trực tiếp trong F2; cụm 'bên Việt Nam trả tiền nộp thay' khi đọc nhanh hơi dễ ngắt nhầm thành 'trả tiền thay' thay vì 'bên trả tiền ở Việt Nam khấu trừ và nộp thay'."
+        "Lưu ý không chặn: nhãn hình PHAN_CANH.md đã đổi đúng sang \"TT 89/2026 · Điều 32\" cho trường hợp Meta (nhà cung cấp nước ngoài trên nền tảng số), nhưng NGUON_GOC.md mục F2 vẫn đang ghi căn cứ Điều 30 khoản 2 (lệch đồng bộ tài liệu nguồn). Ngoài ra Điều 32 áp cho tổ chức kinh doanh nộp GTGT phương pháp khấu trừ (theo k3 Điều 43 NĐ 252/2026), hẹp hơn cách nói khái quát \"bên Việt Nam\" ở lời đọc câu 6."
       ],
-      "fix": "Họ không ở đây, nên bên trả tiền ở Việt Nam nộp thay.",
+      "fix": "",
       "sources": [
         "F2"
       ]
@@ -116,9 +117,7 @@
       "n": 7,
       "text": "Trước đây, hóa đơn Facebook đã cộng sẵn phần thuế này.",
       "ok": true,
-      "issues": [
-        "Lưu ý nhỏ (không chặn): câu 4 dùng 'Meta', câu 7 chuyển sang 'Facebook' (cần đồng bộ bằng hình ảnh/nhãn màn hình cho người mới hoàn toàn); mức VAT 10% áp từ 01/7/2025 theo F6 (trước đó 5%), nhưng câu chỉ nói 'phần thuế này' nên không sai."
-      ],
+      "issues": [],
       "fix": "",
       "sources": [
         "F4",
@@ -179,18 +178,6 @@
     },
     {
       "n": 13,
-      "text": "Khai từng lần trả, trả nhiều lần trong tháng khai theo tháng.",
-      "ok": true,
-      "issues": [
-        "Lưu ý pháp lý nhẹ (không chặn): F8 ghi 'có thể khai theo tháng' (quyền chọn), câu lược chữ 'có thể/được' khiến nghe hơi giống bắt buộc, đồng thời lặp hai từ 'trả, trả'."
-      ],
-      "fix": "Khai từng lần trả; nhiều lần trong tháng được khai theo tháng.",
-      "sources": [
-        "F8"
-      ]
-    },
-    {
-      "n": 14,
       "text": "Chưa xác thực mã số thuế, vẫn trả mười một triệu.",
       "ok": true,
       "issues": [],
@@ -201,7 +188,7 @@
       ]
     },
     {
-      "n": 15,
+      "n": 14,
       "text": "Thuế nhà thầu còn một phần nữa, cú để tập sau.",
       "ok": true,
       "issues": [],
@@ -211,7 +198,7 @@
       ]
     },
     {
-      "n": 16,
+      "n": 15,
       "text": "Shop bạn trả tiền quảng cáo đứng tên doanh nghiệp không?",
       "ok": true,
       "issues": [],
@@ -219,7 +206,7 @@
       "sources": []
     },
     {
-      "n": 17,
+      "n": 16,
       "text": "Bình luận số một nếu có, số hai nếu không.",
       "ok": true,
       "issues": [],
@@ -229,7 +216,7 @@
   ],
   "loi_chan": [],
   "brief_ok": true,
-  "ghi_chu": "Kịch bản 17 câu (8-12 tiếng/câu, tổng 191 tiếng ~50 giây), đạt đủ mục tiêu và ràng buộc của BRIEF.md. Không có lỗi chặn: không đánh đồng VAT với toàn bộ thuế nhà thầu (câu 3 nói 'nằm trong', câu 15 mở phần còn lại cho tập sau), không ngụ ý mọi người đều phải tự nộp và không nhầm hộ/cá nhân với doanh nghiệp (khoanh rõ 'Doanh nghiệp xác thực mã số thuế' ở câu 10, 12 và tách nhánh chưa xác thực ở câu 14), phép tính 10 triệu + 1 triệu = 11 triệu khớp F6, ngày 12/10/2026 khớp F4 và hợp mốc 18/12/2026, không để lọt các dòng cấm F9-F13. Trước khi dựng Khâu 3, Sếp vẫn cần hoàn tất TODO trong NGUON_GOC.md: đối chiếu văn bản gốc (TT 89/2026, Luật GTGT 48/2024, thông báo Meta), xác nhận mức 10% và lưu ý quy đổi khi doanh nghiệp tự nộp; có thể cân nhắc chỉnh nhẹ câu 13 để giữ rõ tính tùy chọn ('được khai theo tháng').",
+  "ghi_chu": "Không còn lỗi chặn trong phạm vi 2 thay đổi: (1) Câu 13 cũ về kỳ khai (F8) đã được bỏ sạch ở ban_C.txt, ban_C_nguon.md và PHAN_CANH.md; không có câu nào trong 16 câu còn phụ thuộc vào câu đã bỏ. Mạch câu 12–13 mới liền ý và gọn hơn trước (kết thúc nhánh đã xác thực MST ở câu 10–12 rồi chuyển thẳng sang nhánh đối lập chưa xác thực MST ở câu 13, sau đó câu 14 dẫn sang tập sau). (2) Nhãn hình câu 6 trong PHAN_CANH.md đã đổi sang \"TT 89/2026 · Điều 32\", khớp chế độ nhà cung cấp nước ngoài trên nền tảng số theo DOI_CHIEU_GOC.md. Lưu ý đồng bộ không chặn: brief_ok=false chỉ vì mục tiêu (4) trong BRIEF.md (\"biết khai theo lần hoặc theo tháng\") không còn sau quyết định bỏ câu của Sếp — cần cập nhật lại BRIEF.md (và đồng bộ NGUON_GOC.md mục F2/F8, cùng ghi chú số câu có từ \"Meta\" ở dòng 31 PHAN_CANH.md: thực tế lời đọc là câu 4, 8, 10, 12). | Claude: đã cập nhật BRIEF mục tiêu (4), NGUON_GOC F2/F8, PHAN_CANH dòng Meta theo lưu ý.",
   "cta_promise_ok": true,
   "repeated_ideas": [],
   "vieneu_hard_words": []

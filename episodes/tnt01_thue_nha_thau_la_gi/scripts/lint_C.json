@@ -1,12 +1,12 @@
 {
-  "lint_score": 90,
+  "lint_score": 100,
   "verdict": "PASS",
-  "total_words": 189,
-  "estimated_duration_sec": 51.8,
+  "total_words": 177,
+  "estimated_duration_sec": 48.7,
   "words_per_sec_used": 4.5,
   "word_range_for_45_55s": [
-    158,
-    203
+    160,
+    205
   ],
   "avg_words_per_sentence": 11.1,
   "hook_words": 11,
@@ -14,7 +14,5 @@
   "rehook_beats": 3,
   "long_sentences_over_22w": [],
   "vieneu_hard_words": [],
-  "issues": [
-    "It nhip giu chan (3 < 4)."
-  ]
+  "issues": []
 }

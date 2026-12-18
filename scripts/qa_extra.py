@@ -42,7 +42,7 @@ NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
 # fields that are never drawn as text
 NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meaning", "forbid", "draw", "tone", "pillTone",
              "w", "h", "bg", "t", "grow", "vsT", "typeT", "sendT", "heartT", "followT", "newT", "afterT", "frac",
-             "typeAt", "heartAt", "followAt", "newAt", "afterAt", "op", "logo", "follow", "vs", "value_num", "_anchorT"}
+             "typeAt", "heartAt", "followAt", "newAt", "afterAt", "resultT", "resultAt", "op", "logo", "follow", "vs", "value_num", "_anchorT"}
 
 
 def font(size: int):
