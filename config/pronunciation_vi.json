@@ -24,7 +24,18 @@
     "sóp": "shop",
     "shốp": "shop",
     "khoảng": "khoản",
-    "ngàn": "nghìn"
+    "ngàn": "nghìn",
+    "i com": "ecom",
+    "e com": "ecom",
+    "ê com": "ecom",
+    "i-com": "ecom",
+    "e-com": "ecom",
+    "ecommerce": "ecom",
+    "vát": "vat",
+    "vê a tê": "vat",
+    "v a t": "vat",
+    "tic tok": "tiktok",
+    "tiktoks": "tiktok"
   },
   "_tests": {
     "_how": "VieNeu 3.8.7 giọng Hải Đăng, 3 bản/câu, faster-whisper medium int8, WER theo vi_text.wer_vs_script. Ngày 2026-12-17.",
@@ -44,5 +55,6 @@
       "result": "gốc: 'trở lên' nghe đúng 1/3 bản ('trả lên' 2/3); viết lại: 3/3 nghe 'trở lên' (pron_test --takes 3, faster-whisper medium)",
       "kept": true
     }
-  }
+  },
+  "_alias_flow": "18/12/2026 make_episode: chuẩn hoá viết tắt Ecom/VAT/TikTok trước khi so chữ (áp cho cả kịch bản lẫn bản chép)"
 }

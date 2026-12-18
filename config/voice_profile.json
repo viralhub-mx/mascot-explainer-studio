@@ -30,5 +30,8 @@
   "retake_if_wer_over": 0.05,
   "asr_backend": "mlx",
   "asr_model_mlx": "mlx-community/whisper-large-v3-turbo",
-  "_asr_benchmark": "17/12/2026 M4, 26 đoạn ep02 (83 s tiếng): faster-whisper medium int8 CPU 111 s WER 0,061 · mlx whisper-medium 31 s WER 0,067 · mlx large-v3-turbo 41,5 s WER 0,036 -> chọn mlx large-v3-turbo. Quay lại CPU: asr_backend 'faster'."
+  "_asr_benchmark": "17/12/2026 M4, 26 đoạn ep02 (83 s tiếng): faster-whisper medium int8 CPU 111 s WER 0,061 · mlx whisper-medium 31 s WER 0,067 · mlx large-v3-turbo 41,5 s WER 0,036 -> chọn mlx large-v3-turbo. Quay lại CPU: asr_backend 'faster'.",
+  "flow_max_gap_sec": 0.55,
+  "flow_rate_tol": 0.25,
+  "_flow": "make_episode.py (18/12/2026): episode.json có voiceTakes=1, voiceRetakes=2 -> 1 bản/câu, chỉ đọc lại (tối đa 2 lượt) câu Whisper nghe sai, có lặng giữa câu > flow_max_gap_sec hoặc tốc độ lệch > flow_rate_tol so với words_per_sec. Tập cũ không có voiceTakes giữ 3 bản/câu."
 }

@@ -211,7 +211,10 @@ def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_p
     first, extra = int(prof.get("takes", 3)), int(prof.get("extra_takes_if_bad", 3))
     # Sếp 18/12/2026: a sentence may ask for more extra takes ("extraTakes"), same session + tempo; capped at 9
     extra = max(extra, min(int(ph.get("extraTakes", extra)), 9))
-    clean = lambda c: not c["wrong"] and not c["wrong2"] and not c["music_both"]
+    flow = bool(prof.get("flow_strict"))  # make_episode.py: 1 take/sentence; also re-read odd silences / odd speed
+    if flow:
+        extra = int(prof.get("extra_takes_if_bad", 2))  # the per-sentence extraTakes is ignored in the flow
+    clean = lambda c: not c["wrong"] and not c["wrong2"] and not c["music_both"] and not c.get("odd")
     rank = lambda c: (len(c["both"]), len(c["music_both"]), len(c["miss"]) + len(c["miss2"]), len(c["wrong"]) + len(c["wrong2"]), c["wer"] + c["wer2"], c["cer"])
     cands = []
     k = 0
@@ -220,12 +223,32 @@ def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_p
         clip = trim_take(ffmpeg, t["wav"], audio_parts / f"trim_{Path(t['wav']).stem}.wav")
         c = {"take": k, "wav": clip, "dur": get_duration(ffmpeg, clip), **two_model_check(ffmpeg, clip, text, keys, pron)}
         c["music_both"] = music_both_wrong(ffmpeg, clip, text, pron) if not c["wrong"] and not c["wrong2"] else []
+        c["odd"] = take_oddities(c, prof) if flow else []
         cands.append(c)
         k += 1
         if k >= first and any(clean(c) for c in cands):
             break
-    best = min(cands, key=rank)
+    best = min(cands, key=lambda c: (len(c.get("odd", [])) > 0, *rank(c)) if flow else rank(c))
+    if flow and best.get("odd"):
+        print(f"      [VOICE] still odd after {len(cands)} take(s): {best['odd']}")
     return cands, best, {"keys": [" ".join(x) for x in keys], "clean": clean(best)}
+
+
+def take_oddities(c: dict, prof: dict) -> list[str]:
+    """make_episode.py flow (1 take/sentence): a take is re-read when, besides a wrong word, it has an abnormal
+    silence inside the sentence (gap between two words > flow_max_gap_sec) or a speed far from the profile
+    (words/s outside +-flow_rate_tol of words_per_sec)."""
+    out, w = [], c.get("words") or []
+    gaps = [b[1] - a[2] for a, b in zip(w, w[1:])] if w and len(w[0]) >= 3 else []
+    mx = float(prof.get("flow_max_gap_sec", 0.55))
+    if gaps and max(gaps) > mx:
+        out.append(f"lặng giữa câu {max(gaps):.2f} s > {mx}")
+    if w and len(w[0]) >= 3:
+        span = max(0.3, w[-1][2] - w[0][1])
+        rate, ref, tol = len(w) / span, float(prof.get("words_per_sec", 4.73)), float(prof.get("flow_rate_tol", 0.25))
+        if abs(rate / ref - 1) > tol:
+            out.append(f"tốc độ {rate:.2f} từ/s lệch > {int(tol * 100)} % so với {ref}")
+    return out
 
 
 class Voice:
@@ -432,6 +455,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     pron = load_pron()
     ffmpeg = find_ffmpeg()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    if ep.get("voiceTakes"):  # make_episode.py flow: 1 take/sentence, at most voiceRetakes re-reads of a bad one
+        prof.update({"takes": int(ep["voiceTakes"]), "extra_takes_if_bad": int(ep.get("voiceRetakes", 2)), "flow_strict": True})
     n_takes = int(takes or prof["takes"])  # first pass: 1 take per sentence (voice_profile "takes")
     retake_wer = float(prof.get("retake_if_wer_over", 0.05))
     extra = int(prof["extra_takes_if_bad"])
@@ -483,6 +508,7 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
                     "chosen": best["take"], "chosen_index": cands.index(best), "wer": best["wer"], "wer_fw": best["wer2"],
                     "heard": best["hyp"], "heard_fw": best["hyp2"], "both_wrong": best["both"], "word_match": round(matched, 3),
                     "all_takes_deviate": bool(best["both"]), "one_model_wrong": deviate and not best["both"],
+                    "n_takes": len(cands), "odd": best.get("odd", []),
                 })
                 captions.append({
                     "text": text, "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose", "pointing")),
