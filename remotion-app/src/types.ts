@@ -17,7 +17,7 @@ export type OwlPose =
   | 'sad'
   | 'celebrate';
 /** scene entrance, transform only (v3.8) */
-export type EnterAnim = 'pop_up' | 'slide_left' | 'slide_right' | 'zoom_slam' | 'flip_card' | 'drop_in';
+export type EnterAnim = 'pop_up' | 'slide_left' | 'slide_right' | 'zoom_slam' | 'flip_card' | 'drop_in' | 'morph' | 'reveal' | 'match_wipe';
 export type RhubarbCue = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
 export type Tone = 'accent' | 'blue' | 'green' | 'dark' | 'light';
 
@@ -50,6 +50,8 @@ interface CardBase {
   /** v3.9 r2: the ONE or TWO strongest moments of the video (main shock number): springy entrance, stamp slam,
    *  VS wobble, screen shake. Everything else moves calmly (no bounce/shake). compose warns above 2. */
   emphasis?: boolean;
+  /** r3 (image card): 2-layer parallax — photo and label drift in opposite directions */
+  parallax?: boolean;
   /** v3.9 (stat / bigstat): red ellipse drawn round the value at its anchor */
   circle?: { at?: Anchor };
   grow?: number; // share of free height (default: image-bearing cards 1, others 0)
@@ -96,6 +98,8 @@ export interface StepsCard extends CardBase {
 /** old number crossed out, new number replaces it (at newAt) */
 export interface StrikeCard extends CardBase {
   type: 'strike';
+  /** r3: number morph (old whole number lifts away, new whole number rises in) instead of the strike line */
+  morph?: boolean;
   label?: string;
   old: string;
   new: string;
@@ -231,15 +235,33 @@ export interface IconsCard extends CardBase {
   items: Array<{ icon: string; label: string; tone?: Tone; at?: Anchor }>;
 }
 
+/** r3 kinetic typography: big lines landing on their spoken words */
+export interface KineticCard extends CardBase {
+  type: 'kinetic';
+  items: Array<{ text: string; at?: Anchor; tone?: 'accent'; size?: 'small' }>;
+  tone?: 'dark' | 'light';
+}
+/** r3 progress bar filling from the card's time to endAt (fraction "frac" of the bar, default full) */
+export interface ProgressCard extends CardBase {
+  type: 'progress';
+  title?: string;
+  label?: string;
+  endLabel?: string;
+  endAt?: Anchor;
+  frac?: number;
+}
+
 export type CardSpec =
   | HeaderCard | StatCard | BigStatCard | ImageCard | StepsCard | SplitCard
   | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard | StrikeCard | BarsCard | BeforeAfterCard | BarThresholdCard | CalcCard
-  | FlowCard | LogosCard | InvoiceCard | IconsCard;
+  | FlowCard | LogosCard | InvoiceCard | IconsCard | KineticCard | ProgressCard;
 
 export interface PhraseSpec {
   text: string;
-  /** v3.9 r2: scene entrance for a new scene (default rotation is calm: slide_left, slide_right, pop_up, drop_in) */
+  /** v3.9 r2: scene entrance for a new scene (default rotation is calm: slide_left, slide_right, pop_up, drop_in);
+   *  r3 layered: 'morph' (grows out of a point of the old scene, "morphFrom": [x, y] 0-1 of the card zone), 'reveal', 'match_wipe' */
   enter?: EnterAnim;
+  morphFrom?: [number, number];
   hl?: string[];
   pose?: OwlPose;
   pauseAfter?: number;
@@ -312,7 +334,7 @@ export interface SceneBeat {
   caption: { text: string; hl: string[]; pose: OwlPose; start: number; end: number; words: SceneWord[] };
   cards: SceneCard[];
   /** set on the first beat of a new scene (compose_scene.py) */
-  enter?: { anim: EnterAnim; t: number };
+  enter?: { anim: EnterAnim; t: number; from?: [number, number] };
 }
 export interface Scene {
   schema: 2;

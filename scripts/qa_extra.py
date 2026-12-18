@@ -45,7 +45,7 @@ NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meanin
              "typeAt", "heartAt", "followAt", "newAt", "afterAt", "resultT", "resultAt", "op", "logo", "follow", "vs", "value_num", "_anchorT",
              # v3.9 timing / media fields (not drawn)
              "noteT", "noteAt", "thresholdFrac", "coinT", "amountT", "amountAt", "totalT", "totalAt", "markT", "markAt", "coins",
-             "pixabay", "pixabayAlt", "focus", "lang", "fallbackSrc", "subject", "emphasis"}
+             "pixabay", "pixabayAlt", "focus", "lang", "fallbackSrc", "subject", "emphasis", "endT", "endAt", "frac", "morph", "parallax", "size"}
 
 
 def font(size: int):
@@ -475,6 +475,8 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, window: float = 1.0) -> 
         t = fi / fps
         b = next((x for x in scene["beats"] if x["start"] <= t < x["end"]), scene["beats"][-1])
         near = [x for x in scene["beats"] if x["start"] - 1.5 / fps <= t < x["end"] + 1.5 / fps]  # frame grab may be 1 frame off
+        if b.get("enter") and b["enter"].get("anim") in ("morph", "reveal", "match_wipe") and t < b["enter"]["t"] + 0.6:
+            near += [x for x in scene["beats"] if x["end"] <= b["start"] + 1e-6][-1:]  # old scene still drawn under the mask
         allowed = {norm_num(m) for x in near for c in x["cards"] for _, s in drawn_strings(c) for m in NUM_RE.findall(s)}
         for x in near:
             allowed |= ref_tokens.get(x["id"], set())

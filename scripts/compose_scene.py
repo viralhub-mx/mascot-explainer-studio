@@ -69,7 +69,7 @@ SFX_POOL_OF = {"header": "slide", "split": "slide", "steps": "slide", "cta": "sl
                "ting": "ting", "stamp": "stamp", "popw": "popw", "icons": "popw"}  # type/pills: fixed tick
 # v3.9 r2 (Sếp: bớt giật): the default rotation is calm only; zoom_slam / flip_card only when a phrase asks ("enter")
 ENTER_ANIMS = ["slide_left", "pop_up", "slide_right", "drop_in"]
-ALL_ENTER = ("pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in")
+ALL_ENTER = ("pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in", "morph", "reveal", "match_wipe")
 
 
 def hash_seed(s: str) -> int:
@@ -134,9 +134,9 @@ def follow_text(ep: dict) -> str:
 
 
 CARD_TYPES = ("header", "stat", "bigstat", "image", "steps", "split", "question", "boxes", "pills", "vs", "cta",
-              "strike", "bars", "beforeafter", "bar_threshold", "calc", "flow", "logos", "invoice", "icons")
+              "strike", "bars", "beforeafter", "bar_threshold", "calc", "flow", "logos", "invoice", "icons", "kinetic", "progress")
 # v3.9: cards that are a picture / logo / icon / motion graphic (Sếp: "mỗi câu có ảnh/logo/icon/động hoạ")
-VISUAL_TYPES = ("image", "flow", "logos", "invoice", "icons")
+VISUAL_TYPES = ("image", "flow", "logos", "invoice", "icons", "kinetic", "progress")
 # cards that never stand still while on screen (Ken Burns photo, coins loop, floating logos/icons)
 LIVE_TYPES = ("flow", "logos", "icons", "invoice", "cta")  # cta: typing cursor + beating heart
 BIG_TYPES = ("bigstat", "image", "stat", "bars", "beforeafter", "strike", "bar_threshold", "calc")  # cards that fill the middle of a twist scene
@@ -263,7 +263,7 @@ def is_visual(c: dict) -> bool:
 
 def motion_times(c: dict) -> list[float]:
     """every moment this card starts a new movement (appear, item, VS, stamp, circle, coins ...)"""
-    ts = [c["t"]] + [c[k] for k in ("vsT", "newT", "afterT", "resultT", "noteT", "amountT", "coinT", "totalT", "typeT", "sendT",
+    ts = [c["t"]] + [c[k] for k in ("endT", "vsT", "newT", "afterT", "resultT", "noteT", "amountT", "coinT", "totalT", "typeT", "sendT",
                                     "heartT", "followT") if c.get(k) is not None]
     ts += [it["t"] for it in c.get("items", [])] + [it["markT"] for it in c.get("items", []) if it.get("markT") is not None]
     for sd in ("left", "right", "from", "to"):
@@ -387,7 +387,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["t"] = round(start + stagger * tm["staggerSec"], 3)
                 stagger += 1
             mark(c)
-            gap_it = {"logos": 0.22, "icons": 0.18, "invoice": 0.3}.get(c["type"], 0.0)  # v3.9 one-by-one entrance
+            gap_it = {"logos": 0.22, "icons": 0.18, "invoice": 0.3, "kinetic": 0.35}.get(c["type"], 0.0)  # v3.9 one-by-one entrance
             for k_it, item in enumerate(c.get("items", [])):
                 # an un-anchored first item is on with its card (no greyed-out empty row); an anchored item waits for its word
                 item["t"] = max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
@@ -403,6 +403,8 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["amountT"] = max(c["coinT"], at(c.get("amountAt"), c["coinT"] + 0.4, w))
                 if c.get("note"):
                     c["noteT"] = max(c["amountT"], at(c.get("noteAt"), c["amountT"] + 0.5, w))
+            if c["type"] == "progress":
+                c["endT"] = max(c["t"] + 0.5, at(c.get("endAt"), c["t"] + 2.0, w))
             if c["type"] == "invoice" and c.get("total"):
                 c["totalT"] = max(c["items"][-1]["t"] + 0.3 if c.get("items") else c["t"], at(c.get("totalAt"), (c["items"][-1]["t"] if c.get("items") else c["t"]) + 0.5, w))
             if c["type"] == "steps":
@@ -527,11 +529,15 @@ def compose(ep: dict, timings: dict) -> dict:
         # a new scene (fresh cards, none kept) enters with a transform-only stage transition; consecutive scenes
         # get consecutive indices into ENTER_ANIMS, so two adjacent scenes never share one
         if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack):
+            if ph.get("enter") in ("morph", "reveal", "match_wipe"):
+                sfx.append((max(c["t"] for c in stack if c.get("_first_beat") == bi) if False else min(c["t"] for c in stack), "whoosh"))
             scene_no += 1
             if ph.get("enter") and ph["enter"] not in ALL_ENTER:
                 raise ComposeError(f"{where}: enter {ph['enter']!r} not in {ALL_ENTER}")
             beats[-1]["enter"] = {"anim": ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)],
                                   "t": round(min(c["t"] for c in stack), 3)}
+            if ph.get("morphFrom"):
+                beats[-1]["enter"]["from"] = list(ph["morphFrom"])
 
     for k, b in enumerate(beats):
         b["end"] = beats[k + 1]["start"] if k + 1 < len(beats) else duration
@@ -556,7 +562,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 shakes.append(c["t"])
             for it in c.get("items", []):
                 if it["t"] > c["t"] + 0.05:
-                    sfx.append((it["t"], "popw" if c["type"] in ("logos", "icons") else "item"))
+                    sfx.append((it["t"], "popw" if c["type"] in ("logos", "icons") else "whoosh" if c["type"] == "kinetic" else "item"))
                 if it.get("markT") is not None:
                     sfx.append((it["markT"], "mark"))
             if c["type"] == "flow":

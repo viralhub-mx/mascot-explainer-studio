@@ -221,7 +221,7 @@ const Pill: React.FC<{ text: string; tone?: Tone; outline?: boolean; style?: Rea
 );
 
 /** Image slot: fills its box; cover when the picture matches the slot aspect, else contain on the picture's own edge tone. */
-const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: string; radius?: number; style?: React.CSSProperties; t?: number }> = ({
+const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: string; radius?: number; style?: React.CSSProperties; t?: number; badgeShift?: number; kbBoost?: number }> = ({
   img,
   slotId,
   ctx,
@@ -229,6 +229,8 @@ const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: s
   radius = 16,
   style,
   t = 0,
+  badgeShift = 0,
+  kbBoost = 1,
 }) => {
   const debug = ctx.debugSlot === slotId;
   // v3.9 Ken Burns: every still photo zooms 1.04 -> 1.14 and pans a little (direction seeded by the slot id),
@@ -237,7 +239,7 @@ const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: s
   const kb = clamp01((ctx.sec - t) / KB_SEC);
   const kbOn = img.fitResolved === 'cover' && !debug;
   const kbScale = kbOn ? 1.04 + 0.1 * kb : 1;
-  const kbX = kbOn ? (h % 2 ? 1 : -1) * 2.2 * kb : 0;
+  const kbX = kbOn ? (kbBoost > 1 ? 1 : h % 2 ? 1 : -1) * 2.2 * kbBoost * kb : 0;
   const kbY = kbOn ? ((h >> 1) % 2 ? 1 : -1) * 1.4 * kb : 0;
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: radius, overflow: 'hidden', background: debug ? '#FF00FF' : img.bg, ...style }}>
@@ -248,7 +250,7 @@ const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: s
         />
       )}
       {badge && !debug && (
-        <div style={{ position: 'absolute', bottom: 14, left: 14, right: 14 }}>
+        <div style={{ position: 'absolute', bottom: 14, left: 14, right: 14, transform: `translateX(${badgeShift}px)` }}>
           <Pill text={badge} tone="accent" />
         </div>
       )}
@@ -332,9 +334,11 @@ const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   );
 };
 
+/** r3 parallax (2 layers): the photo drifts one way (Ken Burns), its label layer drifts the other way, slower */
+const parallaxX = (ctx: Ctx, c: SceneCard) => (c.parallax ? -18 * clamp01((ctx.sec - c.t) / KB_SEC) : 0);
 const ImageCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   <div style={{ ...cardStyle, background: C.dark, padding: 12, borderRadius: 24, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-    <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} t={c.t} />
+    <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} t={c.t} badgeShift={parallaxX(ctx, c)} kbBoost={c.parallax ? 1.6 : 1} />
   </div>
 );
 
@@ -477,7 +481,32 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; text?: string; style?: React.CSSP
 };
 
 /** strike: the old number is crossed out, then the new number replaces it (at newT) */
+/** v3.9 r3 number morph: the OLD value (whole) lifts and shrinks to nothing while the NEW value (whole) rises into its
+ *  place — two complete, declared numbers at every frame, never a digit in between (G15). */
+const NumberMorph: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const k = easeOut((ctx.sec - (c.newT! - 0.15)) / 0.5);
+  return (
+    <div style={{ ...cardStyle, border: `5px solid ${C.accent}`, padding: '22px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center' }}>
+      {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.label}</div>}
+      <div style={{ position: 'relative', width: '100%', height: F.bigstat * 1.05 }}>
+        {k < 1 && (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.bigstat * 0.8, fontWeight: 900, color: C.ink, letterSpacing: -4, whiteSpace: 'nowrap', transform: `translateY(${-90 * k}px) scale(${1 - k})` }}>
+            {c.old}
+          </div>
+        )}
+        {k > 0 && (
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.bigstat * 0.8, fontWeight: 900, color: C.accent, letterSpacing: -4, whiteSpace: 'nowrap', transform: `translateY(${90 * (1 - k)}px) scale(${0.35 + 0.65 * k})` }}>
+            {c.new}
+          </div>
+        )}
+      </div>
+      {c.sub && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3, ...appear(ctx, c.newT! + 0.15) }}>{c.sub}</div>}
+    </div>
+  );
+};
+
 const StrikeView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  if (c.morph) return <NumberMorph c={c} ctx={ctx} />;
   const line = interpolate(ctx.sec, [c.newT! - 0.35, c.newT! - 0.05], [0, 100], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const isNew = ctx.sec >= c.newT!;
   return (
@@ -688,7 +717,7 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const x1 = W - 150;
   const yA = 120;
   const lift = 90;
-  const arrow = easeOut((ctx.sec - c.t - 0.15) / 0.5);
+  const arrow = clamp01((ctx.sec - c.t - 0.1) / 0.7) < 1 ? easeOut((ctx.sec - c.t - 0.1) / 0.7) : 1;
   const coins = Number(c.coins ?? 3);
   const period = 1.5;
   const coinEls = [];
@@ -715,8 +744,13 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center', padding: '0 24px' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
       <div style={{ position: 'relative', width: W, height: 300 }}>
         <svg width={W} height={300} style={{ position: 'absolute', inset: 0 }}>
-          <path d={`M ${x0 + 70} ${yA - 30} Q ${W / 2} ${yA - 2 * lift - 20} ${x1 - 70} ${yA - 30}`} fill="none" stroke={C.accent} strokeWidth={6} strokeDasharray="14 12" strokeDashoffset={-ctx.sec * 40} pathLength={undefined} opacity={arrow} />
-          <polygon points={`${x1 - 62},${yA - 46} ${x1 - 40},${yA - 24} ${x1 - 72},${yA - 18}`} fill={C.accent} opacity={arrow} />
+          {arrow < 1 ? (
+            // r3 path draw: the arrow is DRAWN from A to B (pathLength 1, dash grows), then becomes a running dashed line
+            <path d={`M ${x0 + 70} ${yA - 30} Q ${W / 2} ${yA - 2 * lift - 20} ${x1 - 70} ${yA - 30}`} fill="none" stroke={C.accent} strokeWidth={6} strokeLinecap="round" pathLength={1} strokeDasharray={`${arrow} 1`} />
+          ) : (
+            <path d={`M ${x0 + 70} ${yA - 30} Q ${W / 2} ${yA - 2 * lift - 20} ${x1 - 70} ${yA - 30}`} fill="none" stroke={C.accent} strokeWidth={6} strokeDasharray="14 12" strokeDashoffset={-ctx.sec * 40} />
+          )}
+          {arrow >= 0.98 && <polygon points={`${x1 - 62},${yA - 46} ${x1 - 40},${yA - 24} ${x1 - 72},${yA - 18}`} fill={C.accent} />}
         </svg>
         <div style={{ position: 'absolute', left: x0 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.from.t ?? c.t) }}>
           <Node n={c.from} size={nodeSize} dark={dark} />
@@ -810,6 +844,39 @@ const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   </div>
 );
 
+/** r3 kinetic typography: big lines land one by one on their spoken words (rise 28 px + 0.94 -> 1, eased, no bounce);
+ *  the accent line gets a marker stroke drawn under it. Every line is whole on screen from its first frame. */
+const KineticView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ background: c.tone === 'light' ? C.card : C.dark, borderRadius: 28, padding: '26px 34px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
+    {(c.items as any[]).map((ln, i) => {
+      const f = ctx.frame - Math.round(ln.t * ctx.fps);
+      const k = f >= 0 ? easeOut(f / (0.4 * ctx.fps)) : 0;
+      const big = ln.size !== 'small';
+      const col = ln.tone === 'accent' ? C.accent : c.tone === 'light' ? C.ink : '#FFFFFF';
+      return (
+        <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - k) * 28}px) scale(${0.94 + 0.06 * k})`, transformOrigin: 'left center', fontSize: big ? F.num : F.title, fontWeight: 900, color: col, lineHeight: 1.12, letterSpacing: big ? -1 : 0 }}>
+          <span style={{ backgroundImage: ln.tone === 'accent' ? 'linear-gradient(rgba(204,107,73,0.30), rgba(204,107,73,0.30))' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: '0 90%', backgroundSize: `${easeOut((ctx.sec - ln.t - 0.25) / 0.4) * 100}% 30%` }}>{ln.text}</span>
+        </div>
+      );
+    })}
+  </div>
+);
+
+/** r3 progress bar: fills from t to endT (a deadline / a share of something). No moving digits (G15): the label is static. */
+const ProgressView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const k = clamp01((ctx.sec - c.t) / Math.max(0.3, (c.endT ?? c.t + 2) - c.t));
+  const frac = Number(c.frac ?? 1);
+  return (
+    <div style={{ ...cardStyle, padding: '24px 30px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
+      {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.title}</div>}
+      <div style={{ height: 46, borderRadius: 999, background: 'rgba(31,31,31,0.08)', overflow: 'hidden' }}>
+        <div style={{ height: '100%', width: `${100 * frac * k}%`, background: `linear-gradient(90deg, ${C.accent}, #E08A63)`, borderRadius: 999 }} />
+      </div>
+      {c.label && <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: F.label, fontWeight: 800, color: C.inkSub }}><span>{c.label}</span>{c.endLabel && <span style={{ color: C.accent }}>{c.endLabel}</span>}</div>}
+    </div>
+  );
+};
+
 const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   switch (c.type) {
     case 'header':
@@ -850,6 +917,10 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       return <InvoiceView c={c} ctx={ctx} />;
     case 'icons':
       return <IconsView c={c} ctx={ctx} />;
+    case 'kinetic':
+      return <KineticView c={c} ctx={ctx} />;
+    case 'progress':
+      return <ProgressView c={c} ctx={ctx} />;
     default:
       return null;
   }
@@ -861,8 +932,50 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 /** Scene entrance (v3.8, from the upstream repo's useStageTransition): 6 kinds rotate per scene, seeded by the
  *  episode id, never the same twice in a row (picked in compose_scene.py -> beat.enter). TRANSFORM ONLY — opacity
  *  stays 1, so there is never a see-through frame where an old and a new scene overlap. */
+const TRANS_SEC = 0.55;
+const LAYERED: EnterAnim[] = ['morph', 'reveal', 'match_wipe'];
+/** r3 layered scene change (self-written, same model as @remotion/transitions: both scenes drawn while it runs):
+ *  morph      = the new scene grows out of a point of the old one (a logo / a picture: "from": [x, y] of the zone,
+ *               shared-element feel) while the old scene zooms into that point
+ *  reveal     = soft circular mask from the centre over the old scene
+ *  match_wipe = an accent-colour band sweeps across; the new scene is behind it (match-cut on colour)
+ *  The old scene stays painted under the mask, so no frame shows an empty zone (G12). */
+const SceneSwap: React.FC<{ beat: SceneBeat; prev: SceneBeat; ctx: Ctx }> = ({ beat, prev, ctx }) => {
+  const e = beat.enter as any;
+  const k = easeOut((ctx.sec - e.t) / TRANS_SEC);
+  const [fx, fy] = (e.from as [number, number]) || [0.5, 0.5];
+  const frozen: Ctx = { ...ctx, frame: Math.round(e.t * ctx.fps) - 1, sec: e.t - 1 / ctx.fps };
+  const zone: React.CSSProperties = { position: 'absolute', inset: 0 };
+  let oldStyle: React.CSSProperties = {};
+  let newStyle: React.CSSProperties = {};
+  let band: React.ReactNode = null;
+  if (e.anim === 'morph') {
+    oldStyle = { transform: `scale(${1 + 0.35 * k})`, transformOrigin: `${fx * 100}% ${fy * 100}%` };
+    newStyle = { clipPath: `circle(${6 + 140 * k}% at ${fx * 100}% ${fy * 100}%)`, transform: `scale(${0.9 + 0.1 * k})`, transformOrigin: `${fx * 100}% ${fy * 100}%` };
+  } else if (e.anim === 'reveal') {
+    newStyle = { clipPath: `circle(${8 + 140 * k}% at 50% 50%)` };
+  } else {
+    const x = -30 + 160 * k; // band left edge in % of the zone width
+    newStyle = { clipPath: `inset(0 ${Math.max(0, 100 - x)}% 0 0)` };
+    oldStyle = { clipPath: `inset(0 0 0 ${Math.max(0, x + 30)}%)` };
+    band = <div style={{ position: 'absolute', top: Z.top - 10, height: Z.height + 20, left: Z.left + ((1080 - Z.left - Z.right) * x) / 100, width: (1080 - Z.left - Z.right) * 0.3, background: C.accent, borderRadius: 24, zIndex: 30 }} />;
+  }
+  return (
+    <>
+      <div style={{ ...zone, ...oldStyle }}>
+        <CardStack beat={prev} ctx={frozen} noEnter />
+      </div>
+      <div style={{ ...zone, ...newStyle }}>
+        <CardStack beat={beat} ctx={ctx} noEnter />
+      </div>
+      {band}
+    </>
+  );
+};
+
 const stageTransform = (ctx: Ctx, enter?: { anim: EnterAnim; t: number }): string | undefined => {
   if (!enter) return undefined;
+  if (LAYERED.includes(enter.anim)) return undefined;
   const f = ctx.frame - Math.round(enter.t * ctx.fps);
   if (f < 0) return undefined;
   const p = enter.anim === 'zoom_slam' ? rSpring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 250 } }) : spring({ frame: f, fps: ctx.fps });
@@ -892,10 +1005,10 @@ const slideIn = (ctx: Ctx, t: number, key: string): React.CSSProperties => {
   return { opacity: 1, transform: `translateX(${interpolate(p, [0, 1], [hash(key) % 2 ? 150 : -150, 0])}px) rotate(${interpolate(p, [0, 1], [hash(key) % 2 ? 2.5 : -2.5, 0])}deg)` };
 };
 
-const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
+const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx; noEnter?: boolean }> = ({ beat, ctx, noEnter }) => {
   const anyGrow = beat.cards.some((c) => c.type !== 'vs' && c.grow > 0);
   return (
-    <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap, transform: stageTransform(ctx, beat.enter) }}>
+    <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap, transform: noEnter ? undefined : stageTransform(ctx, beat.enter) }}>
       {beat.cards.map((c) => {
         if (c.type === 'vs') {
           return (
@@ -1045,7 +1158,11 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
           </Sequence>
         ))}
 
-      <CardStack beat={beat} ctx={ctx} />
+      {beat.enter && LAYERED.includes(beat.enter.anim) && prevBeat && sec >= beat.enter.t && sec < beat.enter.t + TRANS_SEC ? (
+        <SceneSwap beat={beat} prev={prevBeat} ctx={ctx} />
+      ) : (
+        <CardStack beat={beat} ctx={ctx} />
+      )}
 
       <div style={{ position: 'absolute', top: S.top, left: S.left, right: S.right, height: S.height, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
         <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)}</div>
