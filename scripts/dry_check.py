@@ -48,9 +48,11 @@ def anchors_in_beat(scene: dict) -> list[str]:
             if t is not None and (t < 0 or t > scene["durationSec"]):
                 errs.append(f"{b['id']}: thẻ {c['key']} mốc {t:.2f}s ngoài video")
             for it in c.get("items", []) or []:
-                if isinstance(it, dict) and it.get("t") is not None and it["t"] > b["end"] + 0.05 and c["t"] >= b["start"]:
+                # an item may be anchored in a LATER sentence (a card that builds up over its part): only an item shown
+                # before its own card or after the video ends is wrong
+                if isinstance(it, dict) and it.get("t") is not None and t is not None and (it["t"] < t - 0.05 or it["t"] > scene["durationSec"]):
                     errs.append(f"{b['id']}: mục '{it.get('text') or it.get('name') or it.get('label')}' của {c['key']} hiện "
-                                f"{it['t']:.2f}s sau khi câu hết ({b['end']:.2f}s)")
+                                f"{it['t']:.2f}s, ngoài khoảng thẻ ({t:.2f}s – hết video)")
     return errs
 
 

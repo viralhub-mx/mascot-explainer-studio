@@ -1,0 +1,258 @@
+{
+ "script_sha": "166c1379656f",
+ "writer": "claude-opus (make_episode.py)",
+ "reviewer": "neon (gemini-4-neon-high, make_episode.py)",
+ "date": "2026-12-19",
+ "verdict": "KHONG_QUA",
+ "neon_file": "outputs/tnt02_khi_nao_tu_nop_thay/qc/neon/c0_20261219-001851.json",
+ "summary": "20/21 câu đạt về nguồn luật (R1–R11), phép tính (50 triệu × 10% = 5 triệu/tháng; 5 triệu × 12 = 60 triệu/năm), không lặp ý, không dính từ VieNeu khó và tuân thủ mục KHÔNG được nói (tách riêng thuế GTGT, không khẳng định 5% TNDN hay công thức gross-up). Tuy nhiên KHÔNG QUA vì lỗi logic đời thật và CTA ở câu 21: việc bình luận 'rồi' hoặc 'chưa' xác thực với Meta không đủ để biết người xem ở diện nào, vì căn cứ pháp lý phân diện là phương pháp tính thuế GTGT (khấu trừ hay trực tiếp, hay hộ kinh doanh/cá nhân) theo R1, R2, R7 và R5 (Meta chỉ xác thực MST + GPKD chứ không phân biệt phương pháp khấu trừ hay trực tiếp), đồng thời chưa bao quát diện 2. Lưu ý khi dựng hình: thẻ số ở câu 16–18 bắt buộc ghi nhãn 'VÍ DỤ'.",
+ "sentences": [
+  {
+   "n": 1,
+   "text": "Công ty xác thực mã số thuế, hóa đơn Meta mất dòng thuế.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R5"
+   ]
+  },
+  {
+   "n": 2,
+   "text": "Nhiều người bán mừng thầm, tưởng được miễn thuế.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R5",
+    "R11"
+   ]
+  },
+  {
+   "n": 3,
+   "text": "Thực tế, công ty vừa nhận việc nộp thuế thay Meta.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R2",
+    "R5"
+   ]
+  },
+  {
+   "n": 4,
+   "text": "Diện thứ nhất cần đủ hai điều kiện.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R2"
+   ]
+  },
+  {
+   "n": 5,
+   "text": "Một, công ty nộp thuế theo phương pháp khấu trừ.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R2"
+   ]
+  },
+  {
+   "n": 6,
+   "text": "Hai, mua dịch vụ nước ngoài qua nền tảng số, như Meta.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R2",
+    "R5"
+   ]
+  },
+  {
+   "n": 7,
+   "text": "Đủ cả hai điều kiện, công ty tự kê khai, nộp thay.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R2",
+    "R3",
+    "R9"
+   ]
+  },
+  {
+   "n": 8,
+   "text": "Còn hộ kinh doanh, cá nhân không thuộc diện khấu trừ thì thế nào?",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R6",
+    "R7"
+   ]
+  },
+  {
+   "n": 9,
+   "text": "Meta vẫn cộng mười phần trăm, rồi tự nộp.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R6",
+    "R11"
+   ]
+  },
+  {
+   "n": 10,
+   "text": "Doanh nghiệp phương pháp trực tiếp cũng không phải tự nộp thay.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R7"
+   ]
+  },
+  {
+   "n": 11,
+   "text": "Diện thứ hai: ký hợp đồng thuê dịch vụ công ty nước ngoài.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4"
+   ]
+  },
+  {
+   "n": 12,
+   "text": "Ví dụ thuê thiết kế, viết phần mềm.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4"
+   ]
+  },
+  {
+   "n": 13,
+   "text": "Nếu họ không tự khai thuế, bên Việt Nam khấu trừ, nộp thay.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4"
+   ]
+  },
+  {
+   "n": 14,
+   "text": "Với cả hai diện, chuyển tiền xong vẫn chưa hết việc.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4",
+    "R8",
+    "R9"
+   ]
+  },
+  {
+   "n": 15,
+   "text": "Tính thuế lúc thanh toán, rồi khai, nộp cơ quan thuế.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4",
+    "R8",
+    "R9"
+   ]
+  },
+  {
+   "n": 16,
+   "text": "Ví dụ chạy quảng cáo Meta năm mươi triệu mỗi tháng.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R5",
+    "R11"
+   ]
+  },
+  {
+   "n": 17,
+   "text": "Riêng thuế giá trị gia tăng, công ty tự nộp năm triệu.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R5",
+    "R8",
+    "R11"
+   ]
+  },
+  {
+   "n": 18,
+   "text": "Quên khai, cả năm bỏ sót sáu mươi triệu.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R5",
+    "R8",
+    "R11"
+   ]
+  },
+  {
+   "n": 19,
+   "text": "Tóm lại, thuế không mất, chỉ đổi người nộp.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R5",
+    "R6",
+    "R11"
+   ]
+  },
+  {
+   "n": 20,
+   "text": "Công ty bạn đã xác thực với Meta chưa?",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R5"
+   ]
+  },
+  {
+   "n": 21,
+   "text": "Bình luận rồi hoặc chưa để cú biết bạn ở diện nào.",
+   "ok": false,
+   "issues": [
+    "Sai logic ngoài đời và mâu thuẫn với câu 4–10 (R1, R2, R5, R7): chỉ bình luận 'rồi' hoặc 'chưa' xác thực với Meta không thể biết người xem ở diện nào. Theo R5, Meta chỉ xác thực MST + Giấy chứng nhận ĐKDN, không phân biệt phương pháp khấu trừ hay trực tiếp; doanh nghiệp phương pháp trực tiếp dù bấm xác thực ('rồi') vẫn không thuộc diện tự nộp thay (R7), còn công ty khấu trừ dù chưa xác thực ('chưa') vẫn thuộc diện khấu trừ theo luật (R1, R2), và câu hỏi cũng không phân biệt được với diện 2.",
+    "Lời hứa CTA 'để cú biết bạn ở diện nào' không thực hiện được nếu người xem chỉ trả lời 'rồi' hoặc 'chưa'."
+   ],
+   "fix": "Bình luận rồi hoặc chưa, kèm phương pháp khấu trừ hay trực tiếp để cú biết bạn ở diện nào.",
+   "sources": [
+    "R1",
+    "R2",
+    "R5",
+    "R7"
+   ]
+  }
+ ],
+ "cta_promise_ok": false,
+ "repeated_ideas": [],
+ "vieneu_hard_words": []
+}

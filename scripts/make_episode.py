@@ -240,6 +240,7 @@ def call_opus(r: Run, task: str, name: str) -> tuple[bool, str]:
     prompt = rules + "\n\n# VIỆC LẦN NÀY\n" + task
     (r.mk / f"opus_{name}.prompt.md").write_text(prompt, encoding="utf-8")
     allowed = ["Read", "Glob", "Grep", f"Write(episodes/{r.id}/**)", f"Edit(episodes/{r.id}/**)",
+               f"Write(/{r.ep_dir}/**)", f"Edit(/{r.ep_dir}/**)",  # "//abs/path": absolute form of the same folder
                "Bash(.venv/bin/python scripts/make_episode.py --validate:*)", "Bash(.venv/bin/python scripts/script_lint.py:*)",
                "Bash(.venv/bin/python scripts/asset_library.py find:*)", "Bash(.venv/bin/python scripts/anti_repeat.py check:*)"]
     cmd = ["claude", "-p", "--model", "opus", "--output-format", "json", "--allowedTools", *allowed]
@@ -471,6 +472,31 @@ def ensure_c0(r: Run):
         r.step(f"3b Opus sửa theo C0 vòng {rnd}", time.time() - t0)
 
 
+def qc_fix(r: Run, q: dict):
+    """Opus fixes exactly what Neon K5 (and the machine gates) reported, then C0 again if the words changed"""
+    n = q["round"]
+    gate_fail = ""
+    if not q["gates_ok"]:
+        rp = r.out / "qc" / "qa_report.json"
+        if rp.exists():
+            rep = json.loads(rp.read_text(encoding="utf-8"))
+            gate_fail = "\nCổng máy trượt: " + json.dumps({k: v for k, v in rep.get("gates", rep).items()
+                                                           if isinstance(v, dict) and v.get("pass") is False and v.get("blocking", True)},
+                                                          ensure_ascii=False)[:3000]
+        else:
+            gate_fail = "\n(Cổng máy không chạy hết — run_qa lỗi, xem build.log; không phải lỗi file cảnh.)"
+    t0 = time.time()
+    writer(r, f"Neon chấm lần {n}: {q['diem']}/100. Sửa ĐÚNG các chỗ bị nêu trong episode.json (giữ nguyên phần đã tốt; "
+              "đổi lời chỉ khi lỗi nằm ở lời). Chữ tràn/cắt khung -> rút ngắn chữ hoặc đổi sang thẻ khác hợp hơn:\n" +
+           "\n".join(f"- {x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
+                     + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in q["issues"]) + gate_fail +
+           f"\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào episodes/{r.id}/LOI_KY_THUAT.md.",
+           f"qc_fix{n}")
+    r.s["fixed_after_qc"] = n
+    r.step(f"7b Opus sửa sau QC lần {n}", time.time() - t0)
+    ensure_c0(r)
+
+
 # ---------------------------------------------------------------- report
 def write_report(r: Run, stopped: str = ""):
     qcs = r.s.get("qc", [])
@@ -583,6 +609,10 @@ def main():
     while n < min(a.max_qc, CAP_QC):
         if r.s["qc"] and r.s["qc"][-1]["pass"]:
             break
+        if r.s["qc"] and r.s.get("fixed_after_qc") != len(r.s["qc"]):  # also after a --resume that stopped mid-fix
+            if a.no_fix:
+                break
+            qc_fix(r, r.s["qc"][-1])
         stills_and_dry(r, fix_left)
         r.cap_time()
         t0 = time.time()
@@ -599,19 +629,6 @@ def main():
         if q["pass"] or n >= min(a.max_qc, CAP_QC) or a.no_fix:
             break
         r.cap_time()
-        gate_fail = ""
-        if not gates_ok:
-            rep = json.loads((r.out / "qc" / "qa_report.json").read_text(encoding="utf-8"))
-            gate_fail = "\nCổng máy trượt: " + json.dumps({k: v for k, v in rep.get("gates", rep).items()
-                                                           if isinstance(v, dict) and v.get("pass") is False and v.get("blocking", True)}, ensure_ascii=False)[:3000]
-        t0 = time.time()
-        writer(r, f"Neon chấm lần {n}: {q['diem']}/100. Sửa ĐÚNG các chỗ bị nêu trong episode.json (giữ nguyên phần đã tốt; "
-                  "đổi lời chỉ khi lỗi nằm ở lời):\n" + "\n".join(f"- {x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
-                                                                  + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in q["issues"]) + gate_fail +
-               "\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào episodes/{0}/LOI_KY_THUAT.md.".format(r.id),
-               f"qc_fix{n}")
-        r.step(f"7b Opus sửa sau QC lần {n}", time.time() - t0)
-        ensure_c0(r)
 
     # 8 best version -> FINAL
     qcs = r.s["qc"]
