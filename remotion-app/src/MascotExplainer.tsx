@@ -162,6 +162,29 @@ const CircleMark: React.FC<{ t: number; ctx: Ctx; inset?: string }> = ({ t, ctx,
   );
 };
 
+/** v4 big red X drawn over a whole card (a group being negated: "không phải"), two strokes in 0.4 s */
+const CrossMark: React.FC<{ t: number; ctx: Ctx }> = ({ t, ctx }) => {
+  if (ctx.sec < t) return null;
+  const k1 = easeOut((ctx.sec - t) / 0.2);
+  const k2 = easeOut((ctx.sec - t - 0.18) / 0.2);
+  return (
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 25, background: `rgba(245,241,232,${0.35 * k1})`, borderRadius: 28 }}>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', display: 'block', overflow: 'visible' }}>
+        <path d="M 14 12 L 86 88" fill="none" stroke={RED} strokeWidth={14} strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 * (1 - k1)} vectorEffect="non-scaling-stroke" />
+        {ctx.sec >= t + 0.18 && <path d="M 86 12 L 14 88" fill="none" stroke={RED} strokeWidth={14} strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 * (1 - k2)} vectorEffect="non-scaling-stroke" />}
+      </svg>
+    </div>
+  );
+};
+
+/** v4 Vietnam flag (drawn, not an emoji: an emoji flag can render as the letters "VN") */
+const FlagVN: React.FC<{ size: number }> = ({ size }) => (
+  <svg width={size} height={size * 0.68} viewBox="0 0 30 20" style={{ display: 'block', borderRadius: 4 }}>
+    <rect width="30" height="20" fill="#DA251D" />
+    <polygon points="15,4 16.18,7.64 20,7.64 16.91,9.88 18.09,13.52 15,11.28 11.91,13.52 13.09,9.88 10,7.64 13.82,7.64" fill="#FFFF00" />
+  </svg>
+);
+
 /** v3.9 stamp ("tem đóng dấu"): slams from 2.4x to 1x, slightly rotated, at the card's top-right corner */
 const Stamp: React.FC<{ s: any; ctx: Ctx; emph?: boolean }> = ({ s, ctx, emph }) => {
   const f = ctx.frame - Math.round(s.t * ctx.fps);
@@ -439,11 +462,18 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       </div>
     );
   };
-  return (
-    <div style={{ display: 'flex', gap: 16, position: 'relative', height: '100%' }}>
+  const row = (
+    <div style={{ display: 'flex', gap: 16, position: 'relative', flex: 1, minHeight: 0 }}>
       {side(c.left, 'left')}
       {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} text={c.divider} emph={!!c.emphasis} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
       {side(c.right, 'right')}
+    </div>
+  );
+  // v4: a split WITHOUT compare is a group of pictures side by side under one label ("NHIỀU NGƯỜI TƯỞNG…")
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, height: '100%' }}>
+      {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, textAlign: 'center' }}>{c.label}</div>}
+      {row}
     </div>
   );
 };
@@ -582,7 +612,7 @@ const BarThresholdView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 const CalcView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const shown = ctx.sec >= c.resultT!;
   return (
-    <div style={{ ...cardStyle, background: C.dark, color: '#FFF', padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+    <div style={{ ...cardStyle, position: 'relative', background: C.dark, color: '#FFF', padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
       {c.title && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 1 }}>{c.title}</div>}
       {(c.items as any[]).map((r, i) => (
         <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, fontSize: F.body, fontWeight: 700, color: '#E4E4E7', borderBottom: '1px solid rgba(255,255,255,0.12)', paddingBottom: 10, ...appear(ctx, r.t, 12, 210) }}>
@@ -593,9 +623,19 @@ const CalcView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       <div style={{ marginTop: 6, background: shown ? C.green : 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '14px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
         <span style={{ fontSize: F.label, fontWeight: 800, color: '#FFF' }}>{c.resultLabel}</span>
         <span style={{ fontSize: F.num * 0.8, fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap', ...(shown ? appear(ctx, c.resultT!, 9, 240) : {}) }}>
-          {shown ? <CountValue value={String(c.resultValue)} t={c.resultT!} ctx={ctx} /> : '? ? ?'}
+          {shown ? (c.morphIn ? String(c.resultValue) : <CountValue value={String(c.resultValue)} t={c.resultT!} ctx={ctx} />) : c.morphIn ? '' : '? ? ?'}
         </span>
       </div>
+      {c.morphIn && ctx.sec >= c.morphIn.t && !shown && (() => {
+        // v4 morph: the amount pill of the previous flow (same object, same place: top centre of the card zone) flies
+        // WHOLE into the result cell, shrinking from the pill size to the cell size; the cell takes it at resultT
+        const e = easeOut((ctx.sec - c.morphIn.t) / (c.resultT! - c.morphIn.t));
+        return (
+          <div style={{ position: 'absolute', left: `${50 + 22 * e * e * e}%`, top: `${2 + e * 76}%`, transform: `translate(-50%, 0) scale(${1 - 0.1 * e})`, transformOrigin: 'center', background: C.accent, color: '#FFF', fontSize: F.title, fontWeight: 900, padding: '8px 26px', borderRadius: 999, whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(0,0,0,0.25)', zIndex: 8 }}>
+            {c.morphIn.text}
+          </div>
+        );
+      })()}
     </div>
   );
 };
@@ -764,6 +804,34 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           <Node n={c.to} size={nodeSize} dark={dark} />
         </div>
         {coinEls}
+        {c.tax && (() => {
+          // v4 (thu thuế): the tax node sits between A and B; from taxT a smaller coin leaves B and turns back to it
+          const tx = W / 2;
+          const ty = yA + 120;
+          const ts = 120;
+          const els: React.ReactNode[] = [];
+          for (let j = 0; j < 2; j++) {
+            const tj = ctx.sec - c.tax.t - j * 0.75;
+            if (tj < 0) continue;
+            const u = (tj % 1.5) / 0.9;
+            if (u > 1) continue;
+            const e = easeOut(u);
+            const x = x1 + (tx - x1) * e;
+            const y = yA - 10 + (ty - 30 - (yA - 10)) * e + Math.sin(Math.PI * e) * 40;
+            els.push(<div key={`tx${j}`} style={{ position: 'absolute', left: x - 22, top: y - 22, width: 44, height: 44, borderRadius: 99, background: 'radial-gradient(circle at 35% 30%, #FFE9A6, #E9B43A 60%, #B9851E)', border: '3px solid #9C6E12', color: '#7A520A', fontSize: F.label, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 5, boxShadow: '0 4px 8px rgba(0,0,0,0.22)' }}>{c.coinSymbol ?? '$'}</div>);
+          }
+          return (
+            <>
+              <div style={{ position: 'absolute', left: tx - ts / 2, top: ty - ts / 2 + 10, width: ts, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, ...pop(c.tax.t - 0.05) }}>
+                <div style={{ width: ts, height: ts * 0.8, borderRadius: 20, background: '#FFF', border: `3px solid ${C.accent}`, boxShadow: '0 6px 14px rgba(0,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <FlagVN size={ts * 0.7} />
+                </div>
+                <div style={{ fontSize: F.label, fontWeight: 900, color: C.accent, whiteSpace: 'nowrap' }}>{c.tax.label}</div>
+              </div>
+              {els}
+            </>
+          );
+        })()}
         {c.amount && (
           <div style={{ position: 'absolute', left: 0, right: 0, top: yA - lift - 40, display: 'flex', justifyContent: 'center', zIndex: 6, ...pop(c.amountT ?? c.t) }}>
             <div style={{ background: C.accent, color: '#FFFFFF', fontSize: F.title, fontWeight: 900, padding: '8px 26px', borderRadius: 999, whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>{c.amount}</div>
@@ -789,12 +857,16 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           const f = ctx.frame - Math.round(it.t * ctx.fps);
           const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 190 } }) : 0;
           return (
-            f < 0 ? (
-              // r3: a logo waits for its name in a dashed slot (no early logo, no near-empty card)
-              <div key={i} style={{ width: size, height: size, boxSizing: 'border-box', borderRadius: size * 0.24, background: dark ? 'rgba(255,255,255,0.10)' : 'rgba(31,31,31,0.07)' }} /* filled tint, not a ring: OCR read 4 dashed rings as "0000" (G15) */ />
-            ) : (
-            <div key={i} style={{ transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
+            f < 0 ? null /* v4 (Sếp): no waiting slot — the row is centred on the logos already shown, the next one slides in */ : (
+            <div key={i} style={{ position: 'relative', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
               <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} />
+              {it.check && (
+                // v4 (xác nhận): a green tick lands on the logo with its name — "Đã đăng ký"
+                <div style={{ position: 'absolute', top: -14, right: -14, width: 62, height: 62, borderRadius: 99, background: C.green, color: '#FFF', fontSize: 38, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #FFF', boxShadow: '0 4px 10px rgba(0,0,0,0.2)', transform: `scale(${interpolate(spring({ frame: Math.max(0, f - 4), fps: ctx.fps }), [0, 1], [0, 1])})` }}>✓</div>
+              )}
+              {it.check && typeof it.check === 'string' && (
+                <div style={{ marginTop: 6, textAlign: 'center', fontSize: F.label * 0.85, fontWeight: 900, color: C.green, opacity: clamp01((f - 4) / 6) }}>{it.check}</div>
+              )}
             </div>
             )
           );
@@ -806,8 +878,9 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 
 /** invoice: a paper receipt; rows print one by one, a row with "mark" gets a red ellipse drawn round it */
 const InvoiceView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
-  <div style={{ height: '100%', display: 'flex', justifyContent: 'center' }}>
-    <div style={{ ...cardStyle, width: '82%', borderRadius: '18px 18px 4px 4px', padding: '26px 34px 34px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, background: '#FFFEFB', position: 'relative', transform: `rotate(${-1.2 + Math.sin(ctx.sec * 0.9) * 0.4}deg)` }}>
+  // v4: the receipt is as tall as its rows, centred in the zone (no tall white sheet with empty lines)
+  <div style={{ height: '100%', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
+    <div style={{ ...cardStyle, width: '86%', borderRadius: '18px 18px 4px 4px', padding: '26px 34px 34px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, background: '#FFFEFB', position: 'relative', transform: `rotate(${-1.2 + Math.sin(ctx.sec * 0.9) * 0.4}deg)` }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `3px dashed rgba(31,31,31,0.25)`, paddingBottom: 12 }}>
         <span style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.title ?? 'HOÁ ĐƠN'}</span>
         {c.seller && <span style={{ fontSize: F.label, fontWeight: 800, color: C.inkSub }}>{c.seller}</span>}
@@ -816,10 +889,17 @@ const InvoiceView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
         const shown = ctx.sec >= r.t;
         const k = easeOut((ctx.sec - r.t) / 0.3); // r2: whole row slides in (a left-to-right reveal showed "20.00")
         return (
-          <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: F.body, fontWeight: r.mark ? 900 : 700, color: r.mark ? RED : C.ink, visibility: shown ? 'visible' : 'hidden', transform: `translateX(${(1 - k) * -40}px)` }}>
-            <span>{r.label}</span>
-            <span style={{ whiteSpace: 'nowrap' }}>{r.value}</span>
-            {r.mark && <CircleMark t={r.markT ?? r.t + 0.3} ctx={ctx} inset="-30% -5%" />}
+          <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: F.body, fontWeight: r.hlT !== undefined ? 900 : 700, color: C.ink, visibility: shown ? 'visible' : 'hidden', transform: `translateX(${(1 - k) * -40}px)` }}>
+            {/* v4 (Sếp: hiệu ứng hợp nghĩa): the row talked about gets a marker highlight swept under it (left -> right),
+                never a red line through it; a circle goes round the VALUE only, on its own word */}
+            {r.hlT !== undefined && ctx.sec >= r.hlT && (
+              <div style={{ position: 'absolute', left: -12, top: '8%', bottom: '4%', width: `calc(${easeOut((ctx.sec - r.hlT) / 0.35) * 100}% + 24px)`, background: 'rgba(255, 213, 79, 0.55)', borderRadius: 8, zIndex: 0 }} />
+            )}
+            <span style={{ position: 'relative', zIndex: 1 }}>{r.label}</span>
+            <span style={{ position: 'relative', zIndex: 1, whiteSpace: 'nowrap', color: r.hlT !== undefined && ctx.sec >= r.hlT ? C.accent : C.ink }}>
+              {r.value}
+              {r.circleT !== undefined && <CircleMark t={r.circleT} ctx={ctx} inset="-34% -14%" />}
+            </span>
           </div>
         );
       })}
@@ -844,11 +924,7 @@ const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
         const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 7, stiffness: 230 } }) : 0;
         const col = TONE[(it.tone as Tone) || (['accent', 'green', 'blue'] as Tone[])[i % 3]];
         return (
-          f < 0 ? (
-            <div key={i} style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-              <div style={{ width: 120, height: 120, boxSizing: 'border-box', borderRadius: 30, background: 'rgba(31,31,31,0.07)' }} />
-            </div>
-          ) : (
+          f < 0 ? null /* v4: no waiting slot, centred on the icons shown */ : (
           <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, transform: `scale(${p}) translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
             <div style={{ width: 120, height: 120, borderRadius: 30, background: col, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon * 1.5, boxShadow: '0 8px 18px rgba(0,0,0,0.15)' }}>{it.icon}</div>
             <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, textAlign: 'center', lineHeight: 1.15 }}>{it.label}</div>
@@ -1043,6 +1119,7 @@ const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx; noEnter?: boolean }> = ({
               <CardView c={c} ctx={ctx} />
             </div>
             {c.stamp && <Stamp s={c.stamp} ctx={ctx} emph={!!c.emphasis} />}
+            {c.cross && <CrossMark t={c.cross.t} ctx={ctx} />}
           </div>
         );
       })}

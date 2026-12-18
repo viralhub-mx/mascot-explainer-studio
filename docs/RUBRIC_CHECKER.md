@@ -28,6 +28,7 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 | X8 | Một cổng **chặn** (G2–G13) trong `qa_report.json` không `pass` (G1 và mục W_ chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |
 | X10 | Hình đang nói ý **khác** câu đang đọc (vd câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hoặc vế so sánh thứ hai chỉ hiện ở câu sau |
+| X11 | Hiệu ứng trái nghĩa câu (`docs/QUY_TAC_HIEU_UNG.md`): VS khi câu không so sánh A với B; gạch/X đỏ trên thông tin đúng hoặc khi lời chưa phủ định; nhãn/tiêu đề lộ đáp án trước khi giọng nói tới (vd pill "KHÔNG PHẢI NHÀ ĐẤT" từ câu "nhiều người tưởng…") |
 
 ## B. Thang điểm 100
 
@@ -39,8 +40,8 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 | 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; câu hỏi/twist có một thẻ lớn giữa vùng; chuyển cảnh không có khung chỉ còn tiêu đề mờ/thẻ xám; chữ đủ lớn đọc được trên điện thoại (xem `qc_phone_390.jpg`); tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc; −3 mỗi đoạn vùng thẻ trống/chỉ còn mảnh lẻ > 0,5 s (cảnh báo G1 — khung viền đỏ trên `qc_contact_30.jpg`; không còn là lỗi chặn theo Sếp 17/12/2026, Checker tự xem và chấm) |
 | 5. Ảnh | 10 | Ảnh đúng ý, vật chính trọn trong ô, cùng tông kem, không chữ | −3 mỗi ảnh yếu ý hoặc bị cắt nhẹ |
 | 6. Linh vật | 10 | Dáng khớp ý câu (khẳng định → chỉ tay, hỏi → "?", sốc → "!!", soi số → kính lúp, giải pháp → bóng đèn, CTA → bảng "Đến lượt bạn!"); nhép mỏ theo tiếng | −3 mỗi câu sai dáng (dùng "?" cho câu khẳng định = −5) |
-| 7. Chuyển động & nhịp | 5 | Có số chạy, VS rung, bước sáng dần; không cảnh đứng yên; cảnh cuối sống | −2 mỗi đoạn đứng yên > 2 s |
-| 8. Âm thanh tổng | 5 | Nhạc nền đều ~20 %, không lấn giọng; SFX vừa phải; to đều | −2 mỗi lỗi nghe thấy |
+| 7. Chuyển động & nhịp — hiệu ứng hợp nghĩa câu | 5 | Mỗi nhấn mạnh đúng nghĩa và đúng lúc từ khoá (highlight/khoanh = chỉ vào chi tiết đúng; X/gạch = phủ định; dòng tiền = tiền đi đúng chiều; tích = xác nhận; tem + rung ≤ 2 lần ở ý chốt); trong một phần chỉ dựng dần, giữa phần đổi tiêu đề số; morph chỉ cho cùng đối tượng; không cảnh đứng yên | −2 mỗi hiệu ứng lệch nghĩa nhẹ hoặc lệch > 0,5 s so với từ khoá; −2 mỗi đoạn đứng yên > 2 s; trái nghĩa = X11 |
+| 8. Âm thanh tổng | 5 | Nhạc nền ~20 %, tự hạ khi có giọng, không lấn giọng; SFX theo **nghĩa** (cùng nghĩa = cùng họ tiếng cả video, chuỗi liệt kê cao độ tăng dần), không quá 1 tiếng khác loại trong 0,8 s, chuyển động phụ im lặng; to đều | −2 mỗi lỗi nghe thấy (tiếng sai họ, boom cho gạch/X, tiếng dồn) |
 | 9. Mở đầu & CTA | 5 | 3 giây đầu có hình + số gây chú ý; CTA rõ cách bình luận | −2 mỗi điểm yếu |
 
 **ĐẠT** = ≥ 85 điểm **và** 0 lỗi chặn. Dưới 85 hoặc có lỗi chặn = **TRƯỢT** (maker sửa, tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý").

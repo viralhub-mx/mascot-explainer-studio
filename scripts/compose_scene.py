@@ -33,40 +33,45 @@ TOKENS = json.loads((APP / "src" / "design_tokens.json").read_text(encoding="utf
 PROFILE = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
 FPS = 30
 
-SFX = {
-    "header": ("sfx/move-spring.wav", 0.34), "stat": ("sfx/appear-poof.wav", 0.30), "bigstat": ("sfx/boom-hit-soft.wav", 0.42),
-    "image": ("sfx/move-zoom-in.wav", 0.30), "question": ("sfx/appear-flip-quick.wav", 0.30), "boxes": ("sfx/move-bounce.wav", 0.30),
-    "pills": ("sfx/data-tick.wav", 0.28), "split": ("sfx/move-spring.wav", 0.34), "steps": ("sfx/move-spring.wav", 0.32),
-    "cta": ("sfx/move-spring.wav", 0.34), "item": ("sfx/click-button-soft.wav", 0.30), "vs": ("sfx/boom-hit-soft.wav", 0.42),
-    "type": ("sfx/data-tick.wav", 0.30), "send": ("sfx/click-button-firm.wav", 0.40), "heart": ("sfx/sfx_ding.wav", 0.36),
-    "money": ("sfx/sfx_money.wav", 0.34), "strike": ("sfx/boom-hit-soft.wav", 0.36), "bars": ("sfx/move-spring.wav", 0.32),
-    "beforeafter": ("sfx/move-spring.wav", 0.32), "bar_threshold": ("sfx/move-spring.wav", 0.32), "calc": ("sfx/move-spring.wav", 0.32),
-    # v3.9 motion kit: one sound per KIND of movement (reference file = loudness the new files are matched to)
-    "whoosh": ("sfx/move-zoom-in.wav", 0.30), "coin": ("sfx/sfx_money.wav", 0.26), "ting": ("sfx/sfx_ding.wav", 0.26),
-    "stamp": ("sfx/boom-hit-soft.wav", 0.40), "popw": ("sfx/appear-poof.wav", 0.28),
-    "flow": ("sfx/move-zoom-in.wav", 0.30), "logos": ("sfx/move-zoom-in.wav", 0.30), "invoice": ("sfx/move-zoom-in.wav", 0.30),
-    "icons": ("sfx/appear-poof.wav", 0.28), "mark": ("sfx/move-zoom-in.wav", 0.22),
+# v4 (Sếp 18/12/2026, docs/QUY_TAC_HIEU_UNG.md phần 2): a sound follows the MEANING of the visual event, not the card
+# type. Same meaning = same family for the whole video (files rotate only inside one family); the reference file is
+# the loudness each family is matched to, so a new file cannot stick out.
+#   family: (files, reference file, volume)
+SFX_FAMILY = {
+    "section": (["sfx/whoosh_1.wav", "sfx/whoosh_2.wav"], "sfx/move-zoom-in.wav", 0.30),   # new numbered header / part
+    "card": (["sfx/move-zoom-in.wav"], "sfx/move-zoom-in.wav", 0.24),                       # a MAIN card / photo enters
+    "pop": (["sfx/pop_1.wav", "sfx/pop_2.wav"], "sfx/appear-poof.wav", 0.28),               # a label / logo pops on its word
+    "ting": (["sfx/ting_1.wav", "sfx/ting_2.wav"], "sfx/sfx_ding.wav", 0.26),               # a number shows / lands
+    "mark": (["sfx/marker_swipe_1.wav", "sfx/marker_swipe_2.wav"], "sfx/move-zoom-in.wav", 0.30),  # highlight, circle
+    "circle": (["sfx/marker_swipe_1.wav", "sfx/marker_swipe_2.wav"], "sfx/move-zoom-in.wav", 0.30),  # same family, the
+    # circle is the point of its sentence ("một triệu đó") -> it wins over a highlight close before it
+    "strike": (["sfx/marker_strike_1.wav", "sfx/marker_strike_2.wav"], "sfx/boom-hit-soft.wav", 0.34),  # red X, strike
+    "check": (["sfx/check_2.wav"], "sfx/sfx_ding.wav", 0.30),                               # green tick
+    "coin": (["sfx/coin_1.wav", "sfx/coin_2.wav"], "sfx/sfx_money.wav", 0.26),              # a coin flies
+    "money": (["sfx/sfx_money.wav"], "sfx/sfx_money.wav", 0.30),                            # an invoice total
+    "stamp": (["sfx/stamp_1.wav", "sfx/stamp_2.wav"], "sfx/boom-hit-soft.wav", 0.40),       # stamp + shake (max 2)
+    "question": (["sfx/question_blip_1.wav", "sfx/question_blip_2.wav"], "sfx/appear-flip-quick.wav", 0.30),
+    "vs": (["sfx/boom-hit-soft.wav"], "sfx/boom-hit-soft.wav", 0.42),                       # only with compare=true
+    "type": (["sfx/data-tick.wav"], "sfx/data-tick.wav", 0.30),
+    "send": (["sfx/click-button-firm.wav"], "sfx/click-button-firm.wav", 0.40),
+    "heart": (["sfx/sfx_ding.wav"], "sfx/sfx_ding.wav", 0.36),
+    "item": (["sfx/click-button-soft.wav"], "sfx/click-button-soft.wav", 0.24),
 }
-# v3.8 (from the upstream repo): every cue picks from a POOL of similar sounds, rotating with a seed from the
-# episode id and never playing the same file twice in a row. Each file is loudness-matched to the v3 sound of
-# that cue (SFX above) so a louder new file cannot stick out.
-SFX_POOLS = {
-    "pop": ["sfx/appear-poof.wav", "sfx/appear-burst.wav", "sfx/appear-materialise.wav", "sfx/click-clip-soft.wav"],
-    "slide": ["sfx/move-spring.wav", "sfx/appear-flip-quick.wav", "sfx/move-zoom-in.wav", "sfx/move-bounce.wav"],
-    "impact": ["sfx/boom-hit-soft.wav", "sfx/boom-drop-soft.wav", "sfx/boom-hit-medium.wav"],
-    "chime": ["sfx/sfx_ding.wav", "sfx/sfx_money.wav", "sfx/appear-dissolve.wav"],
-    "click": ["sfx/click-button-soft.wav", "sfx/click-button-medium.wav", "sfx/click-clip-soft.wav"],
-    "whoosh": ["sfx/whoosh_1.wav", "sfx/whoosh_2.wav"],
-    "coin": ["sfx/coin_1.wav", "sfx/coin_2.wav"],
-    "ting": ["sfx/ting_1.wav", "sfx/ting_2.wav"],
-    "stamp": ["sfx/stamp_1.wav", "sfx/stamp_2.wav"],
-    "popw": ["sfx/pop_1.wav", "sfx/pop_2.wav", "sfx/appear-poof.wav"],
-}
-SFX_POOL_OF = {"header": "slide", "split": "slide", "steps": "slide", "cta": "slide", "bars": "slide", "beforeafter": "slide",
-               "bar_threshold": "slide", "calc": "slide", "boxes": "slide", "image": "slide", "stat": "pop", "question": "pop", "bigstat": "impact", "vs": "impact",
-               "strike": "impact", "heart": "chime", "money": "chime", "item": "click", "send": "click",
-               "whoosh": "whoosh", "flow": "whoosh", "logos": "whoosh", "invoice": "whoosh", "mark": "whoosh", "coin": "coin",
-               "ting": "ting", "stamp": "stamp", "popw": "popw", "icons": "popw"}  # type/pills: fixed tick
+# a list (logos / icons / checks read one by one) is ONE event: every item sounds, same family, 4-6 dB under a
+# single cue, pitch rising with its place (file k of the list family); the 0.8 s rule does not split it
+SFX_LIST = {"pop": ["sfx/list_pop_1.wav", "sfx/list_pop_2.wav", "sfx/list_pop_3.wav", "sfx/list_pop_4.wav"],
+            "check": ["sfx/check_1.wav", "sfx/check_2.wav", "sfx/check_3.wav", "sfx/check_4.wav"]}
+LIST_DB = -5.0
+# card type -> the sound of its entrance (only main cards; a secondary card that builds up under a header is silent)
+CARD_SFX = {"header": "section", "image": "card", "split": "card", "invoice": "card", "flow": "card", "calc": "card",
+            "logos": "card", "icons": "card", "bars": "card", "bar_threshold": "card", "beforeafter": "card", "steps": "card",
+            "boxes": "card", "stat": "ting", "bigstat": "ting", "strike": "card", "cta": "section", "question": "question",
+            "kinetic": "card", "progress": None, "pills": None, "emphasis": None}
+# when two cues of different kinds fall within SFX_GAP_SEC, the more meaningful one stays
+SFX_PRIORITY = {"stamp": 9, "strike": 8, "vs": 8, "section": 7, "circle": 7, "mark": 6, "question": 6, "check": 5, "money": 5, "ting": 4,
+                "coin": 4, "pop": 3, "card": 2, "item": 1}
+SFX_GAP_SEC = 0.8
+SFX_FREE = ("type", "send", "heart")  # the CTA sequence keeps its own rhythm
 # v3.9 r2 (Sếp: bớt giật): the default rotation is calm only; zoom_slam / flip_card only when a phrase asks ("enter")
 ENTER_ANIMS = ["slide_left", "pop_up", "slide_right", "drop_in"]
 ALL_ENTER = ("pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in", "morph", "reveal", "match_wipe")
@@ -97,21 +102,26 @@ def sfx_level_db(rel: str) -> float:
 
 
 class SfxPicker:
+    """file of a cue: rotates inside its family (never the same file twice in a row when the family has 2+)"""
     def __init__(self, ep_id: str):
         self.cursor, self.last = hash_seed(ep_id or "ep01"), ""
 
-    def __call__(self, kind: str) -> tuple[str, float]:
-        base_file, vol = SFX[kind]
-        pool = SFX_POOLS.get(SFX_POOL_OF.get(kind, ""), [])
-        if not pool:
-            return base_file, vol
-        for k in range(len(pool)):
-            cand = pool[(self.cursor + k) % len(pool)]
-            if cand != self.last or len(pool) == 1:
+    def __call__(self, kind: str, list_pos: int | None = None) -> tuple[str, float]:
+        files, ref, vol = SFX_FAMILY[kind]
+        if list_pos is not None and kind in SFX_LIST:
+            cand = SFX_LIST[kind][min(list_pos, len(SFX_LIST[kind]) - 1)]
+            gain = 10 ** ((sfx_level_db(ref) - sfx_level_db(cand) + LIST_DB) / 20)
+            return cand, round(min(1.0, vol * gain), 3)
+        cand = files[0]
+        for k in range(len(files)):
+            cand = files[(self.cursor + k) % len(files)]
+            if cand != self.last or len(files) == 1:
                 self.cursor += k + 1
                 break
         self.last = cand
-        gain = 10 ** ((sfx_level_db(base_file) - sfx_level_db(cand)) / 20)
+        gain = 10 ** ((sfx_level_db(ref) - sfx_level_db(cand)) / 20)
+        if list_pos is not None:
+            gain *= 10 ** (LIST_DB / 20)
         return cand, round(min(1.0, vol * gain), 3)
 
 
@@ -265,7 +275,7 @@ def motion_times(c: dict) -> list[float]:
     """every moment this card starts a new movement (appear, item, VS, stamp, circle, coins ...)"""
     ts = [c["t"]] + [c[k] for k in ("endT", "vsT", "newT", "afterT", "resultT", "noteT", "amountT", "coinT", "totalT", "typeT", "sendT",
                                     "heartT", "followT") if c.get(k) is not None]
-    ts += [it["t"] for it in c.get("items", [])] + [it["markT"] for it in c.get("items", []) if it.get("markT") is not None]
+    ts += [it["t"] for it in c.get("items", [])] + [it[k] for it in c.get("items", []) for k in ("markT", "hlT", "circleT") if it.get(k) is not None]
     for sd in ("left", "right", "from", "to"):
         if isinstance(c.get(sd), dict) and c[sd].get("t") is not None:
             ts.append(c[sd]["t"])
@@ -333,6 +343,7 @@ def compose(ep: dict, timings: dict) -> dict:
         rule(f"tail hold {duration - last_end:.2f}s > {tm['tailHoldMaxSec']}s")
 
     beats, sfx, shakes, probes = [], [], [], []
+    extra_cues: list = []
     scene_no, enter_seed = -1, hash_seed(ep["id"])
     pick = SfxPicker(ep["id"])
     stack: list[dict] = []
@@ -375,7 +386,20 @@ def compose(ep: dict, timings: dict) -> dict:
             key = spec.get("key") or f"{seg['id']}_{i}_{ci}"
             w = f"{where} card {key}"
             if key in known and any(c["key"] == key for c in stack):
-                built.append(known[key])  # still on screen -> keep, no re-entry
+                kc = known[key]
+                # v4 overlays on a card that stays (same object, new emphasis on THIS sentence's word):
+                #   "cross": {"at": "Không phải"}   big red X drawn over the whole card (negation of the group)
+                #   "circleRow": i, "circleAt": w     hand-drawn circle round row i's value (invoice)
+                if isinstance(spec.get("cross"), dict):
+                    if not spec["cross"].get("at"):
+                        rule(f"{w}: 'cross' needs 'at' = the negating words ('không phải', 'sai', 'bỏ')")
+                    kc["cross"] = {"t": round(at(spec["cross"].get("at"), start, w), 3)}
+                    extra_cues.append((kc["cross"]["t"], "strike"))
+                if spec.get("circleRow") is not None:
+                    it = kc["items"][int(spec["circleRow"])]
+                    it["circleT"] = round(max(start, at(spec.get("circleAt"), start + 0.3, w)), 3)
+                    extra_cues.append((it["circleT"], "circle"))
+                built.append(kc)  # still on screen -> keep, no re-entry
                 continue
             c = json.loads(json.dumps(spec))
             c["key"] = key
@@ -384,7 +408,8 @@ def compose(ep: dict, timings: dict) -> dict:
             if c.get("at"):
                 c["t"] = at(c["at"], start, w)
             else:
-                c["t"] = round(start + stagger * tm["staggerSec"], 3)
+                # v4 sections layout: the part enters as ONE block (no header alone with an empty zone under it)
+                c["t"] = round(start + (0 if ep.get("layout") == "sections" else stagger * tm["staggerSec"]), 3)
                 stagger += 1
             mark(c)
             gap_it = {"logos": 0.22, "icons": 0.18, "invoice": 0.3, "kinetic": 0.35}.get(c["type"], 0.0)  # v3.9 one-by-one entrance
@@ -394,16 +419,27 @@ def compose(ep: dict, timings: dict) -> dict:
                 # so a card never enters as an empty frame waiting for a word late in the sentence
                 # logos/icons keep their word (Neon K5: a logo before its name is "early"); not-yet items there are
                 # drawn as dashed placeholder slots instead, so the card is never near-empty either
-                item["t"] = c["t"] if k_it == 0 and c["type"] not in ("logos", "icons") else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
+                # v4: a pill/label waits for its word too (it says the point of the word; empty space is no placeholder)
+                item["t"] = c["t"] if k_it == 0 and c["type"] not in ("logos", "icons", "pills") else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
                 mark(item)
-                if c["type"] == "invoice" and item.get("mark"):
-                    item["markT"] = max(item["t"] + 0.3, at(item.get("markAt"), item["t"] + 0.35, w))
+                if c["type"] == "invoice":
+                    # v4 (Sếp: hiệu ứng hợp nghĩa): the row being TALKED ABOUT is highlighted (marker under the row);
+                    # a circle only round the value named ("một triệu đó"). Never a red line through a row.
+                    if item.get("mark") or item.get("highlightAt"):
+                        item["hlT"] = round(max(item["t"] + 0.15, at(item.get("highlightAt") or item.get("markAt"), item["t"] + 0.2, w)), 3)
+                    if item.get("circleAt"):
+                        item["circleT"] = round(max(item["t"] + 0.3, at(item["circleAt"], item["t"] + 0.35, w)), 3)
+                if c["type"] == "logos" and item.get("check") and k_it == 0 and not item.get("at"):
+                    pass
             if c["type"] == "flow":
                 for sd in ("from", "to"):
                     if not isinstance(c.get(sd), dict):
                         raise ComposeError(f"{w}: flow needs 'from' and 'to' nodes")
                     c[sd]["t"] = c["t"] if sd == "from" else max(c["t"], at(c[sd].get("at"), c["t"] + 0.25, w))  # r3: from-node on with the card
                 c["coinT"] = round(max(c["from"]["t"], c["to"]["t"]) + 0.35, 3)
+                if isinstance(c.get("tax"), dict):
+                    # v4: after the coins reach B, part of a coin turns back to the tax node on "thu thuế"
+                    c["tax"]["t"] = round(max(c["coinT"] + 0.8, at(c["tax"].get("at"), c["coinT"] + 0.8, w)), 3)
                 c["amountT"] = max(c["coinT"], at(c.get("amountAt"), c["coinT"] + 0.4, w))
                 if c.get("note"):
                     c["noteT"] = max(c["amountT"], at(c.get("noteAt"), c["amountT"] + 0.5, w))
@@ -444,7 +480,19 @@ def compose(ep: dict, timings: dict) -> dict:
                     c["noteT"] = max(c["t"], at(c.get("noteAt"), max(it["t"] for it in c["items"]) + 0.6, w))
             if c["type"] == "calc":
                 c["resultT"] = max(c["t"] + 0.4, at(c.get("resultAt"), max([it["t"] for it in c["items"]] + [c["t"]]) + 0.6, w))
+                if c.get("morphFrom"):
+                    # v4 morph = the SAME object goes on: the amount pill of the previous flow flies whole into the result
+                    src = known.get(c["morphFrom"])
+                    if not src or not src.get("amount"):
+                        raise ComposeError(f"{w}: morphFrom {c['morphFrom']!r} must be an earlier flow card with an 'amount'")
+                    if str(src["amount"]) != str(c.get("resultValue")):
+                        raise ComposeError(f"{w}: morphFrom amount {src['amount']!r} != resultValue {c.get('resultValue')!r}")
+                    c["morphIn"] = {"text": src["amount"], "t": c["t"]}
+                    c["resultT"] = round(c["t"] + 0.55, 3)
             if c["type"] == "strike":
+                if not c.get("reason"):
+                    raise ComposeError(f"{w}: a red strike needs 'reason' (negation 'không phải/sai/bỏ' or old->new number); "
+                                       f"to stress a correct line use a highlight or a circle")
                 c["newT"] = max(c["t"] + 0.5, at(c.get("newAt"), c["t"] + 0.6, w))
             if c["type"] == "beforeafter":
                 c["afterT"] = max(c["t"] + 0.4, at(c.get("afterAt"), c["t"] + 0.6, w))
@@ -459,10 +507,12 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["left"]["t"] = max(c["t"], at(c["left"].get("at"), c["t"], w))
                 c["right"]["t"] = max(c["t"], at(c["right"].get("at"), c["t"], w))
                 mark(c["left"]), mark(c["right"])
-                if abs(c["right"]["t"] - c["left"]["t"]) > 0.3:
+                if c.get("compare") and abs(c["right"]["t"] - c["left"]["t"]) > 0.3:
                     rule(f"{w}: split sides appear {abs(c['right']['t'] - c['left']['t']):.2f}s apart — one side "
                                        f"would stand alone; both sides must land within 0.3 s (drop or move the 'at' of a side)")
-                if c.get("vs", True):
+                # v4 (Sếp): VS only when the sentence really compares A with B ("compare": true); a group of
+                # pictures side by side (a list) never gets a VS
+                if c.get("compare") and c.get("vs", True):
                     c["vsT"] = round(max(c["left"]["t"], c["right"]["t"]) + 0.15, 3)
                 for side in ("left", "right"):
                     if c[side].get("image"):
@@ -485,6 +535,15 @@ def compose(ep: dict, timings: dict) -> dict:
                                                                          "flow", "logos", "invoice") else 0)
             known[key] = c
             built.append(c)
+        for cue in ph.get("cues", []):  # v4: a sound tied to a word with no card event (e.g. a question)
+            if cue.get("sfx") not in SFX_FAMILY:
+                raise ComposeError(f"{where}: cue sfx {cue.get('sfx')!r} not in {sorted(SFX_FAMILY)}")
+            extra_cues.append((round(at(cue.get("at"), start, where), 3), cue["sfx"]))
+        main_seen = False
+        for c in built:  # v4: the first new non-header card of a sentence is its main event; the rest build up silently
+            if c.get("_first_beat", bi) == bi and "_secondary" not in c:
+                c["_secondary"] = main_seen and c["type"] != "header"
+                main_seen = main_seen or c["type"] != "header"
         if "cards" in ph:
             fresh = [c for c in built if c["type"] != "vs" and c.get("_first_beat", bi) == bi]
             kept = [c for c in built if c.get("_first_beat", bi) != bi]
@@ -533,12 +592,13 @@ def compose(ep: dict, timings: dict) -> dict:
         # a new scene (fresh cards, none kept) enters with a transform-only stage transition; consecutive scenes
         # get consecutive indices into ENTER_ANIMS, so two adjacent scenes never share one
         if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack):
-            if ph.get("enter") in ("morph", "reveal", "match_wipe"):
-                sfx.append((max(c["t"] for c in stack if c.get("_first_beat") == bi) if False else min(c["t"] for c in stack), "whoosh"))
             scene_no += 1
             if ph.get("enter") and ph["enter"] not in ALL_ENTER:
                 raise ComposeError(f"{where}: enter {ph['enter']!r} not in {ALL_ENTER}")
-            beats[-1]["enter"] = {"anim": ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)],
+            # v4 (Sếp): in the "sections" layout a new scene IS a new part -> one entrance for every part change
+            # ("đổi tiêu đề số"); no other transition inside an idea
+            sect = ep.get("layout") == "sections"
+            beats[-1]["enter"] = {"anim": "slide_left" if sect else (ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)]),
                                   "t": round(min(c["t"] for c in stack), 3)}
             if ph.get("morphFrom"):
                 beats[-1]["enter"]["from"] = list(ph["morphFrom"])
@@ -571,53 +631,64 @@ def compose(ep: dict, timings: dict) -> dict:
                 continue
             seen.add(c["key"])
             roll = float(tm.get("numPopSec", 0))
-            if c["type"] == "image" or (c["type"] == "split" and has_image(c)):
-                sfx.append((c["t"], "whoosh"))  # v3.9: a photo frame slides in -> whoosh
-            elif c["type"] != "vs":
-                sfx.append((c["t"], c["type"]))
-            else:
-                sfx.append((c["t"], "vs"))
-                if c.get("emphasis"):
-                    shakes.append(c["t"])
+            # v4: sound by MEANING (docs/QUY_TAC_HIEU_UNG.md phần 2). Entrance: only a main card of a scene/part;
+            # a card that builds up under a kept header is silent unless it IS the sentence's main event.
+            kind = CARD_SFX.get(c["type"], "card")
+            if kind and not (c.get("_secondary")):
+                sfx.append((c["t"], kind))
             if c["type"] == "bigstat" and c.get("emphasis"):  # v3.9 r2: shake only on the 1-2 emphasis cards
                 shakes.append(c["t"])
-            for it in c.get("items", []):
-                if it["t"] > c["t"] + 0.05:
-                    sfx.append((it["t"], "popw" if c["type"] in ("logos", "icons") else "whoosh" if c["type"] == "kinetic" else "item"))
-                if it.get("markT") is not None:
-                    sfx.append((it["markT"], "mark"))
+            items = c.get("items", [])
+            grp = f"{c['key']}.items"
+            for k_it, it in enumerate(items):
+                late = it["t"] > c["t"] + 0.05
+                if c["type"] == "logos":
+                    # a list read name by name: every logo sounds (pitch rising), a tick with a check
+                    sfx.append((it["t"], "check" if it.get("check") else "pop", (grp, k_it)))
+                elif c["type"] == "icons" and late:
+                    sfx.append((it["t"], "pop", (grp, k_it)))
+                elif c["type"] == "invoice" and late and not it.get("hlT"):
+                    sfx.append((it["t"], "ting"))
+                elif c["type"] in ("pills", "kinetic") and late and it.get("at"):
+                    sfx.append((it["t"], "strike" if it.get("negate") else "pop"))
+                if it.get("hlT") is not None:
+                    sfx.append((it["hlT"], "mark"))
+                if it.get("circleT") is not None:
+                    sfx.append((it["circleT"], "circle"))
+            if c["type"] == "invoice" and c.get("totalT") is not None:
+                sfx.append((c["totalT"], "money"))
             if c["type"] == "flow":
-                sfx.append((c["to"]["t"], "popw"))
-                for j in range(int(c.get("coins", 3))):  # first round of coins only (the loop goes on silently)
-                    sfx.append((c["coinT"] + j * 1.5 / max(1, int(c.get("coins", 3))), "coin"))
-                sfx.append((c["amountT"], "ting"))
+                sfx.append((c["coinT"], "coin"))  # first coin only (the loop goes on silently)
+                if c.get("tax"):
+                    sfx.append((c["tax"]["t"], "coin"))
+                if c.get("amount"):
+                    sfx.append((c["amountT"], "ting"))
             if isinstance(c.get("circle"), dict):
                 sfx.append((c["circle"]["t"], "mark"))
             if isinstance(c.get("stamp"), dict):
-                sfx.append((c["stamp"]["t"], "stamp" if c.get("emphasis") else "popw"))
+                sfx.append((c["stamp"]["t"], "stamp" if c.get("emphasis") else "pop"))
                 if c.get("emphasis"):
                     shakes.append(c["stamp"]["t"])
-            if c["type"] == "split":
-                sfx.append((c["right"]["t"], "image"))
-                if c.get("vsT"):
-                    sfx.append((c["vsT"], "vs"))
-                    if c.get("emphasis"):
-                        shakes.append(c["vsT"])
+            if c["type"] == "split" and c.get("vsT"):
+                sfx.append((c["vsT"], "vs"))
+                if c.get("emphasis"):
+                    shakes.append(c["vsT"])
             if c["type"] == "cta":
                 for j in range(4):
                     sfx.append((c["typeT"] + 0.3 * j, "type"))
                 sfx += [(c["sendT"], "send"), (c["heartT"], "heart"), (c["followT"], "item")]
             if c["type"] == "strike":
-                sfx.append((c["newT"], "vs"))
+                sfx.append((c["newT"], "strike"))
                 if c.get("emphasis"):
                     shakes.append(c["newT"])
             if c["type"] == "beforeafter":
                 sfx.append((c["afterT"], "item"))
-            if c["type"] in ("stat", "bigstat"):
-                if roll > 0 and re.search(r"\d", str(c.get("value", ""))):
-                    sfx.append((c["t"] + roll, "ting"))  # v3.9: the number lands at full size
-                elif roll <= 0:
-                    sfx.append((c["t"] + tm["countUpSec"], "money"))
+            if c["type"] == "calc":
+                if c.get("morphIn"):
+                    sfx.append((c["morphIn"]["t"], "card"))
+                sfx.append((c["resultT"], "ting"))
+            if c["type"] in ("stat", "bigstat") and roll > 0 and re.search(r"\d", str(c.get("value", ""))):
+                sfx.append((c["t"] + roll, "ting"))
             slots = []
             if c.get("image"):
                 slots.append((c["key"], c["image"], c["t"]))
@@ -641,18 +712,40 @@ def compose(ep: dict, timings: dict) -> dict:
                 probes.append({"key": c["key"], "beat": b_probe["id"], "t": round(t_probe, 3), "slot": slot, "src": img["src"],
                                "aspect": img["aspect"], "sentence": b_probe["caption"]["text"], "meaning": img.get("meaning"),
                                "forbid": img.get("forbid", [])})
-    sfx.sort(key=lambda x: x[0])  # stable: a card's own cue wins over a later-added cue at the same time
-    dedup, last = [], -9.0
-    for t, kind in sfx:  # file picked in time order AFTER merging close cues -> never the same file twice in a row
-        if t - last >= 0.18 and t < duration:
-            f, v = pick(kind)
-            dedup.append({"t": round(t, 3), "file": f, "vol": v})
-            last = t
+    for t, kind in extra_cues:
+        sfx.append((t, kind))
+    # v4: one sound per SFX_GAP_SEC between DIFFERENT events, the more meaningful one stays; a list (same group) is
+    # one event and all its items sound; the CTA sequence keeps its own rhythm
+    ev = sorted(((x[0], x[1], x[2] if len(x) > 2 else None) for x in sfx if x[0] < duration), key=lambda x: x[0])
+    kept_ev: list = []
+    for t, kind, grp in ev:
+        if kind in SFX_FREE:
+            kept_ev.append((t, kind, grp))
+            continue
+        clash = [k for k in kept_ev if k[1] not in SFX_FREE and abs(t - k[0]) < SFX_GAP_SEC
+                 and not (grp and k[2] and grp[0] == k[2][0])]
+        if grp:  # a list item always sounds (the list is one event, Sếp 18/12); it only pushes out weaker single cues
+            for k in clash:
+                if not k[2] and SFX_PRIORITY.get(k[1], 0) < SFX_PRIORITY.get(kind, 0):
+                    kept_ev.remove(k)
+            kept_ev.append((t, kind, grp))
+        elif not clash:
+            kept_ev.append((t, kind, grp))
+        elif all(SFX_PRIORITY.get(kind, 0) > SFX_PRIORITY.get(k[1], 0) and not k[2] for k in clash):
+            for k in clash:
+                kept_ev.remove(k)
+            kept_ev.append((t, kind, grp))
+    kept_ev.sort(key=lambda x: x[0])
+    dedup = []
+    for t, kind, grp in kept_ev:
+        f, v = pick(kind, grp[1] if grp else None)
+        dedup.append({"t": round(t, 3), "file": f, "vol": v, "kind": kind})
     motion_warnings(beats, tm)
     for b in beats:
         for c in b["cards"]:
             c.pop("_beat", None)
             c.pop("_first_beat", None)
+            c.pop("_secondary", None)
 
     lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
     scene = {"schema": 2, "id": ep["id"], "internalSample": bool(ep.get("internalSample")),

@@ -7,7 +7,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
   3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-55 s (compose_scene.py)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
-  6. mix BGM at 20 % (-14 dB under voice, no ducking), loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
+  6. mix BGM at 20 % (-14 dB under voice) + v4 ducking ~5 dB under words, loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
   7. QA gates (run_qa.py): G2-G10 block, G1 coverage warns. All blocking pass -> outputs/<id>/<id>-FINAL.mp4, else BLOCKED.
 
   0. GATE: episodes/<id>/script_review.json says QUA for this exact script (script_review.py; internal samples warn)
@@ -108,12 +108,27 @@ def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str) -> str:
             f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
 
 
+# v4 (Sếp 18/12/2026): the music ducks under the voice (~5 dB while a word sounds, back up in pauses), so a word is
+# never covered by the piano (G4 "thuế" heard as "thế"). Sidechain = the clean voice track; fast release (250 ms) so
+# the quiet gaps and the end hold carry the same music level (G13).
+DUCK = "sidechaincompress=threshold=0.06:ratio=1.8:attack=20:release=250:knee=3:detection=rms"
+
+
+def bgm_graph(bgm_in: str, sc_in: str, mix_in: str, curve: str, vol: float, duck: bool) -> str:
+    if not duck:
+        return f"{bgm_in}{BGM_CHAIN},{curve},volume={vol}[bgm];{mix_in}[bgm]amix=inputs=2:duration=first:normalize=0"
+    return (f"{bgm_in}{BGM_CHAIN},{curve},volume={vol},aresample=48000,aformat=channel_layouts=stereo[bgm0];"
+            f"{sc_in}aresample=48000,aformat=channel_layouts=stereo[sc];[bgm0][sc]{DUCK}[bgm];"
+            f"{mix_in}aresample=48000,aformat=channel_layouts=stereo[mx];[mx][bgm]amix=inputs=2:duration=first:normalize=0")
+
+
 def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
     bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3)
-    inputs = ["-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3)]
+    duck = bool(ep.get("musicDuck", True))
+    inputs = ["-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3)] + (["-i", str(voice_mp3)] if duck else [])
     curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json")
                                                              .read_text(encoding="utf-8"))["durationSec"]))
-    pre = f"[1:a]{BGM_CHAIN},{curve},volume={vol}[bgm];[0:a][bgm]amix=inputs=2:duration=first:normalize=0"
+    pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
     ln = loudnorm_linear(ffmpeg, inputs, pre)
     vcodec = (["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "veryfast"] if preview else [
         # Remotion tags its raw render sRGB; setparams makes the MP4 colr atom say bt709 too
@@ -171,7 +186,9 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     inputs = ["-i", str(active_pub / "voice.mp3"), "-stream_loop", "-1", "-i", str(bgm_mp3)]
     curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json")
                                                              .read_text(encoding="utf-8"))["durationSec"]))
-    pre = f"[1:a]{BGM_CHAIN},{curve},volume={vol}[bgm];[0:a][bgm]amix=inputs=2:duration=first:normalize=0"
+    duck = bool(ep.get("musicDuck", True))
+    inputs += ["-i", str(active_pub / "voice.mp3")] if duck else []
+    pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
     ln = loudnorm_linear(ffmpeg, inputs, pre)
     subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[a]", "-map", "[a]", "-ar", "48000", "-b:a", "192k",
                     str(rev / "voice_mix.mp3")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)

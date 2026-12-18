@@ -56,6 +56,10 @@ Trả lời CHỈ bằng JSON, không thêm chữ nào khác:
 
 
 def render_probe(out_dir: Path) -> list[Path]:
+    # v4 fix (same as slots.render_probe): fresh sub-folder per render — stale frames with a shorter padded name
+    # ("element-0.png" next to "element-00.png") shifted every slot onto another slot's frame
+    import time
+    out_dir = out_dir / f"r{int(time.time() * 1000)}"
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = ["npx", "remotion", "render", "src/index.ts", "Slot-Probe", str(out_dir), "--sequence", "--image-format=png",
            "--concurrency=2", "--log=error"]
@@ -122,7 +126,7 @@ def check_once(ep_id: str, model: str) -> list[dict]:
     rsig = renderer_sig()
     keys = {}
     for p in scene["probes"]:
-        keys[p["slot"]] = vh_cache.key("imgcheck-v1", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
+        keys[p["slot"]] = vh_cache.key("imgcheck-v2", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
                                        p["slot"], p["sentence"], p.get("meaning"), p.get("forbid"), p["aspect"])
     cached = {sl: vh_cache.get("imgcheck", k) for sl, k in keys.items()}
     frames = None

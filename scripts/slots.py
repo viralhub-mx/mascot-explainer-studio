@@ -98,10 +98,15 @@ def compose_estimated(ep: dict) -> dict:
 
 
 def render_probe(out_dir: Path) -> list[Path]:
+    # v4 fix: a fresh sub-folder per render. Remotion pads frame names to the frame count, so with a different number of
+    # probes the old frames ("element-3.png") stayed next to the new ones ("element-03.png") and the sorted list shifted
+    # every slot onto another slot's frame (G8 judged the wrong picture).
+    import time
+    out_dir = out_dir / f"r{int(time.time() * 1000)}"
     out_dir.mkdir(parents=True, exist_ok=True)
     subprocess.run(["npx", "remotion", "render", "src/index.ts", "Slot-Probe", str(out_dir), "--sequence", "--image-format=png",
                     "--concurrency=4", "--log=error"], cwd=APP, check=True)
-    return sorted(out_dir.glob("*.png"))  # frames are overwritten in place (same names each render)
+    return sorted(out_dir.glob("*.png"))
 
 
 def geometry(scene: dict, work: Path, frames: list[Path] | None = None) -> dict:
@@ -113,7 +118,7 @@ def geometry(scene: dict, work: Path, frames: list[Path] | None = None) -> dict:
     beats = {b["id"]: b for b in scene["beats"]}
     out, missing = {}, []
     for p in scene["probes"]:
-        k = vh_cache.key(layout_sig(beats[p["beat"]], rsig), p["slot"])
+        k = vh_cache.key(layout_sig(beats[p["beat"]], rsig), p["slot"], "geo3")
         hit = vh_cache.get("slotgeom", k)
         if hit:
             out[p["slot"]] = hit
@@ -139,7 +144,7 @@ def precheck(ep_path: Path) -> list[str]:
         return []
     beats = {b["id"]: b for b in scene["beats"]}
     rsig = renderer_sig()
-    need_render = any(vh_cache.get("slotgeom", vh_cache.key(layout_sig(beats[p["beat"]], rsig), p["slot"])) is None
+    need_render = any(vh_cache.get("slotgeom", vh_cache.key(layout_sig(beats[p["beat"]], rsig), p["slot"], "geo3")) is None
                       for p in scene["probes"])
     if need_render:  # Slot-Probe reads the active scene.json: write the estimated one (the real compose overwrites it)
         (APP / "src" / "active_episode" / "scene.json").write_text(json.dumps(scene, ensure_ascii=False), encoding="utf-8")

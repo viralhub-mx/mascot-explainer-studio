@@ -154,9 +154,10 @@ def music_both_wrong(ffmpeg: str, wav: Path, text: str, pron: dict) -> list:
     loop = np.tile(bed, int(np.ceil(2 * n / len(bed))) + 2).astype(np.float64)
     bad: list = []
     # the music under a sentence depends on where it lands: 3 spots of the bed, the take must survive all of them
-    for off in (0, len(bed) // 3, 2 * len(bed) // 3):
+    # v4: 5 spots at -12 dB (2 dB harsher than the final -14 dB) — 3 spots at -14 dB still let "thuế" -> "thuê/thế" through
+    for off in (0, len(bed) // 5, 2 * len(bed) // 5, 3 * len(bed) // 5, 4 * len(bed) // 5):
         m = loop[off:off + n]
-        mix = (v + m * (rv / (np.sqrt(np.mean(m ** 2)) + 1e-12)) * 10 ** (-14.0 / 20)).astype(np.float32)
+        mix = (v + m * (rv / (np.sqrt(np.mean(m ** 2)) + 1e-12)) * 10 ** (-12.0 / 20)).astype(np.float32)
         a, b = asr.transcribe(mix), asr.transcribe(mix, *asr.SECOND)
         bad += [w for w in both_wrong(text, a["text"], b["text"], pron) if w not in bad]
     return bad
