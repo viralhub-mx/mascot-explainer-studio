@@ -114,7 +114,7 @@ def duplicate_images(scene: dict) -> list[dict]:
         if b.get("enter"):
             scene_no += 1
         for c in b["cards"]:
-            imgs = [c.get("image")] + [c.get(s, {}).get("image") for s in ("left", "right", "before", "after")]
+            imgs = [c.get("image")] + [c.get(s, {}).get("image") for s in ("left", "mid", "right", "before", "after")]
             for im in imgs:
                 if im and im.get("src"):
                     uses.setdefault(im["src"], set()).add(scene_no)

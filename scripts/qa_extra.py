@@ -148,7 +148,7 @@ def g11_order(scene: dict, early_tol: float = 0.3) -> dict:
     for b in scene["beats"]:
         for c in b["cards"]:
             els = [(c, c["key"])] + [(it, f"{c['key']}.item{k + 1}") for k, it in enumerate(c.get("items", []))]
-            els += [(c[sd], f"{c['key']}.{sd}") for sd in ("left", "right") if isinstance(c.get(sd), dict)]
+            els += [(c[sd], f"{c['key']}.{sd}") for sd in ("left", "mid", "right") if isinstance(c.get(sd), dict)]
             for el, name in els:
                 if el.get("_anchorT") is not None and el.get("t") is not None and el["t"] < el["_anchorT"] - early_tol:
                     bad.append({"rule": "early", "beat": b["id"], "element": name, "shows_at": el["t"], "word_at": el["_anchorT"],
@@ -230,7 +230,7 @@ def g10_visual(mp4: Path, scene: dict, qc: Path) -> dict:
         # key = what decides the picture (the beat's cards with their times, the image files, the renderer code, the
         # two seconds) — NOT pixels: h264 frames are not bit-identical between renders of the same scene
         srcs = sorted({x["src"] for c in b["cards"] for x in [c.get("image")] + [(c.get(sd) or {}).get("image") for sd in
-                       ("left", "right", "before", "after")] if x})
+                       ("left", "mid", "right", "before", "after")] if x})
         k = vh_cache.key("g10-v2", VISION_MODEL, G10_Q, cap["text"], prev_t, ts, b["cards"], rsig, b["start"],
                          *[ROOT / "remotion-app" / "public" / sp for sp in srcs])
         v = vh_cache.get("g10", k)
@@ -422,7 +422,7 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, window: float = 1.0) -> 
             for k in ("newT", "afterT", "resultT", "amountT", "totalT", "vsT"):
                 if c.get(k) is not None:
                     starts.add(round(c[k], 3))
-            for it in c.get("items", []) + [c.get(sd) for sd in ("left", "right", "from", "to") if isinstance(c.get(sd), dict)]:
+            for it in c.get("items", []) + [c.get(sd) for sd in ("left", "mid", "right", "from", "to") if isinstance(c.get(sd), dict)]:
                 if it.get("t") is not None and any(NUM_RE.search(s) for _, s in drawn_strings(it)):
                     starts.add(round(it["t"], 3))
     # merge into 30 fps frame indices

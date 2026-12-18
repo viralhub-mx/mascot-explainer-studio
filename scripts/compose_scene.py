@@ -435,8 +435,9 @@ def compose(ep: dict, timings: dict) -> dict:
                 for sd in ("from", "to"):
                     if not isinstance(c.get(sd), dict):
                         raise ComposeError(f"{w}: flow needs 'from' and 'to' nodes")
-                    c[sd]["t"] = c["t"] if sd == "from" else max(c["t"], at(c[sd].get("at"), c["t"] + 0.25, w))  # r3: from-node on with the card
-                c["coinT"] = round(max(c["from"]["t"], c["to"]["t"]) + 0.35, 3)
+                    # v4 (Sếp): both ends on with the card (no dashed empty target), then the arrow draws, then coins
+                    c[sd]["t"] = c["t"] if sd == "from" or not c[sd].get("at") else max(c["t"], at(c[sd]["at"], c["t"], w))
+                c["coinT"] = round(max(c["from"]["t"] + 0.35, c["to"]["t"] + 0.35, c["t"] + 0.8), 3)  # after the arrow is drawn
                 if isinstance(c.get("tax"), dict):
                     # v4: after the coins reach B, part of a coin turns back to the tax node on "thu thuế"
                     c["tax"]["t"] = round(max(c["coinT"] + 0.8, at(c["tax"].get("at"), c["coinT"] + 0.8, w)), 3)
@@ -507,6 +508,11 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["left"]["t"] = max(c["t"], at(c["left"].get("at"), c["t"], w))
                 c["right"]["t"] = max(c["t"], at(c["right"].get("at"), c["t"], w))
                 mark(c["left"]), mark(c["right"])
+                if isinstance(c.get("mid"), dict):  # v4: a group of 3 pictures (no compare)
+                    if c.get("compare"):
+                        raise ComposeError(f"{w}: a 3-picture group is a list, not a comparison (no 'compare' with 'mid')")
+                    c["mid"]["t"] = max(c["t"], at(c["mid"].get("at"), c["t"], w))
+                    mark(c["mid"])
                 if c.get("compare") and abs(c["right"]["t"] - c["left"]["t"]) > 0.3:
                     rule(f"{w}: split sides appear {abs(c['right']['t'] - c['left']['t']):.2f}s apart — one side "
                                        f"would stand alone; both sides must land within 0.3 s (drop or move the 'at' of a side)")
@@ -514,8 +520,8 @@ def compose(ep: dict, timings: dict) -> dict:
                 # pictures side by side (a list) never gets a VS
                 if c.get("compare") and c.get("vs", True):
                     c["vsT"] = round(max(c["left"]["t"], c["right"]["t"]) + 0.15, 3)
-                for side in ("left", "right"):
-                    if c[side].get("image"):
+                for side in ("left", "mid", "right"):
+                    if isinstance(c.get(side), dict) and c[side].get("image"):
                         c[side]["image"] = image_meta(c[side]["image"], f"{w}.{side}")
             roll = float(tm.get("numPopSec", 0))
             if isinstance(c.get("circle"), dict):
@@ -693,8 +699,8 @@ def compose(ep: dict, timings: dict) -> dict:
             if c.get("image"):
                 slots.append((c["key"], c["image"], c["t"]))
             if c["type"] == "split":
-                for side in ("left", "right"):
-                    if c[side].get("image"):
+                for side in ("left", "mid", "right"):
+                    if isinstance(c.get(side), dict) and c[side].get("image"):
                         slots.append((f"{c['key']}.{side}", c[side]["image"], c[side]["t"]))
             if c["type"] == "beforeafter":
                 for side, t_side in (("before", c["t"]), ("after", c["afterT"])):

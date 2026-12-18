@@ -44,7 +44,7 @@ def iter_images(ep: dict):
     for seg in ep["segments"]:
         for i, ph in enumerate(seg["phrases"]):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
-                for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "right", "before", "after")]:
+                for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "mid", "right", "before", "after")]:
                     if spec:
                         yield ph["text"], spec
 

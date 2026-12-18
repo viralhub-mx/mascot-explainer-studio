@@ -404,7 +404,7 @@ const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
 );
 
 const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
-  const side = (s: any, which: 'left' | 'right') => {
+  const side = (s: any, which: 'left' | 'mid' | 'right') => {
     const dark = (s.tone || (which === 'left' ? 'dark' : 'light')) === 'dark';
     return (
       <div
@@ -462,11 +462,18 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       </div>
     );
   };
+  // v4: a 3rd picture ("mid") of a group; a side with a later word grows into the row on its word
+  const grow = (s: any, el: React.ReactNode, k: string) => {
+    if (!s || ctx.sec < s.t) return null;
+    const g = easeOut((ctx.sec - s.t) / 0.4);
+    return g >= 1 ? el : <div key={k} style={{ display: 'flex', flex: g, minWidth: 0 }}>{el}</div>;
+  };
   const row = (
     <div style={{ display: 'flex', gap: 16, position: 'relative', flex: 1, minHeight: 0 }}>
       {side(c.left, 'left')}
+      {c.mid && grow(c.mid, side(c.mid, 'mid'), 'mid')}
       {c.vsT !== undefined && <VsBadge ctx={ctx} t={c.vsT} text={c.divider} emph={!!c.emphasis} style={{ position: 'absolute', left: '50%', top: '42%', marginLeft: -42, marginTop: -42 }} />}
-      {side(c.right, 'right')}
+      {c.mid ? grow(c.right, side(c.right, 'right'), 'right') : side(c.right, 'right')}
     </div>
   );
   // v4: a split WITHOUT compare is a group of pictures side by side under one label ("NHIỀU NGƯỜI TƯỞNG…")
@@ -626,6 +633,11 @@ const CalcView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           {shown ? (c.morphIn ? String(c.resultValue) : <CountValue value={String(c.resultValue)} t={c.resultT!} ctx={ctx} />) : c.morphIn ? '' : '? ? ?'}
         </span>
       </div>
+      {c.circle && (
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 24, height: 84, pointerEvents: 'none' }}>
+          <CircleMark t={(c.circle as any).t} ctx={ctx} inset="-8% 2% -8% 52%" />
+        </div>
+      )}
       {c.morphIn && ctx.sec >= c.morphIn.t && !shown && (() => {
         // v4 morph: the amount pill of the previous flow (same object, same place: top centre of the card zone) flies
         // WHOLE into the result cell, shrinking from the pill size to the cell size; the cell takes it at resultT

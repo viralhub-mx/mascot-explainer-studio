@@ -198,7 +198,7 @@
          ]
         }
        },
-       "right": {
+       "mid": {
         "title": "Công trường",
         "tone": "light",
         "image": {
@@ -213,6 +213,29 @@
           "chữ đọc được",
           "logo thương hiệu",
           "watermark"
+         ]
+        }
+       },
+       "right": {
+        "title": "Sổ đỏ",
+        "tone": "light",
+        "at": "nhà đất",
+        "image": {
+         "src": "episodes/tnt01_thue_nha_thau_la_gi/ai_sodo_4x5.jpg",
+         "aspect": "4:5",
+         "meaning": "một cuốn giấy chứng nhận quyền sử dụng đất (sổ đỏ) bìa đỏ sẫm nằm trên bàn gỗ, bìa có quốc huy vàng mờ, KHÔNG chữ đọc được, KHÔNG người",
+         "draw": "cuốn sổ bìa đỏ sẫm hình chữ nhật đứng, khổ A5, đặt nghiêng trên mặt bàn gỗ sáng, giữa bìa là hình quốc huy tròn màu vàng nhỏ, không có dòng chữ nào, ánh sáng ấm, nền kem",
+         "forbid": [
+          "người",
+          "bàn tay",
+          "khuôn mặt",
+          "chữ tiếng Anh",
+          "chữ đọc được",
+          "logo thương hiệu",
+          "watermark",
+          "chữ trên bìa",
+          "chữ in",
+          "số"
          ]
         }
        }
@@ -603,6 +626,9 @@
        "type": "calc",
        "title": "VÍ DỤ: BẢNG TÍNH NHANH",
        "emphasis": true,
+       "circle": {
+        "at": "giá trị gia tăng"
+       },
        "items": [
         {
          "label": "Tiền quảng cáo",
