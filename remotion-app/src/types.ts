@@ -167,6 +167,7 @@ export interface CalcCard extends CardBase {
   resultValue: string;
   resultAt?: Anchor;
 }
+/** KHÔNG cho Opus chọn (spec B2 mục 3): chữ to trên nền trơn, không hình — dry_check D8 cảnh báo. Giữ cho tập cũ. */
 export interface QuestionCard extends CardBase {
   type: 'question';
   eyebrow?: string;
@@ -235,7 +236,8 @@ export interface IconsCard extends CardBase {
   items: Array<{ icon: string; label: string; tone?: Tone; at?: Anchor }>;
 }
 
-/** r3 kinetic typography: big lines landing on their spoken words */
+/** r3 kinetic typography: big lines landing on their spoken words.
+ *  KHÔNG cho Opus chọn (spec B2 mục 3): chỉ có chữ, không hình — dry_check D8 cảnh báo. Giữ cho tập cũ. */
 export interface KineticCard extends CardBase {
   type: 'kinetic';
   items: Array<{ text: string; at?: Anchor; tone?: 'accent'; size?: 'small' }>;

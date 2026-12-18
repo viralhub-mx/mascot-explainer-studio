@@ -3,7 +3,7 @@
 // No hard-coded frame marks: every card / item / VS / counter starts at a time that came from the voice.
 // Every font size / colour / zone comes from design_tokens.json (run_qa.py rejects literal fontSize numbers here).
 import React from 'react';
-import { AbsoluteFill, Audio, Img, Sequence, cancelRender, continueRender, delayRender, interpolate, spring as rSpring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, cancelRender, continueRender, delayRender, getInputProps, interpolate, spring as rSpring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import sceneRaw from './active_episode/scene.json';
 import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
@@ -44,6 +44,21 @@ const DOWNBEATS = ((beatsRaw as any).downbeats_frame || []) as number[];
 
 const F = TOK.font;
 const C = TOK.color;
+// v4.2 (Sếp 19/12/2026: không muốn hộp trắng trơn): màu hộp thẻ sáng theo chủ đề trong design_tokens.cardThemes.
+// Chọn bằng design_tokens.cardTheme, hoặc --props '{"cardTheme":"b"}' khi render (ảnh so sánh Card-Gallery).
+// Chỉ đổi NỀN hộp sáng; ô ảnh giữ nền riêng (ImageSlot), thẻ tối giữ C.dark, chữ giữ C.ink / C.inkSub.
+type CardTheme = { bg: string; solid?: string; band?: number };
+const INPUT = (() => {
+  try {
+    return (getInputProps() || {}) as Record<string, any>;
+  } catch {
+    return {} as Record<string, any>;
+  }
+})();
+export const CARD_THEME_NAME: string = INPUT.cardTheme || (TOK as any).cardTheme || 'white';
+const THEME: CardTheme = ((TOK as any).cardThemes || {})[CARD_THEME_NAME] || { bg: C.card };
+const CARD_BG = THEME.bg;
+const CARD_SOLID = THEME.solid || C.card;
 const Z = TOK.zone;
 const COUNT_SEC = Math.max(0, Math.min(0.3, TOK.timing.countUpSec));
 const COUNT_FROM = Math.max(0.8, (TOK.timing as any).countFromFrac ?? 0.85);
@@ -66,7 +81,7 @@ const easeOut = (k: number) => 1 - Math.pow(1 - clamp01(k), 3);
 const CALM_SEC = 0.45;
 const spring = (o: { frame: number; fps: number; config?: any }) => easeOut(o.frame / (CALM_SEC * o.fps));
 
-const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: C.card };
+const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: CARD_SOLID };
 const POSE_FILE_MAP: Record<OwlPose, string> = {
   curious: 'mascot_1_curious',
   shocked: 'mascot_2_shocked',
@@ -84,9 +99,10 @@ const POSE_FILE_MAP: Record<OwlPose, string> = {
 };
 
 const cardStyle: React.CSSProperties = {
-  background: C.card,
+  background: CARD_BG,
   borderRadius: 28,
-  boxShadow: '0 14px 36px rgba(31, 31, 31, 0.09), 0 2px 6px rgba(31, 31, 31, 0.04)',
+  // theme "c": a thin colour strip along the top edge (inset shadow: no layout change), colour = --band of the card
+  boxShadow: `${THEME.band ? `inset 0 ${THEME.band}px 0 var(--band, ${C.accent}), ` : ''}0 14px 36px rgba(31, 31, 31, 0.09), 0 2px 6px rgba(31, 31, 31, 0.04)`,
   border: '1.5px solid rgba(31, 31, 31, 0.07)',
 };
 
@@ -221,6 +237,13 @@ const WordPop: React.FC<{ text: string; t: number; ctx: Ctx; step?: number }> = 
   </>
 );
 
+/** v4.2 (G18 tnt02): a row built one by one is centred on the items ALREADY shown — an item not yet on takes no
+ *  space, and grows in (flex 0 -> 1 in 0.4 s) on its word, so the others slide aside smoothly. */
+const growIn = (ctx: Ctx, t: number, sec = 0.4): number => (ctx.sec < t ? 0 : easeOut((ctx.sec - t) / sec));
+
+/** v4.2: big numbers shrink to fit their card (tnt02: strike/bigstat >= 12 chars ran off the card) */
+const fitFont = (base: number, text: string, widthPx = 860, em = 0.6) => Math.min(base, Math.floor(widthPx / (em * Math.max(1, String(text).length))));
+
 /** steps connector: drawn from the declared operation, never hard-coded */
 const OP_GLYPH: Record<string, string> = { '+': '+', '−': '−', '-': '−', '×': '×', x: '×', '÷': '÷', '=': '=', '→': '→' };
 
@@ -230,7 +253,7 @@ const Pill: React.FC<{ text: string; tone?: Tone; outline?: boolean; style?: Rea
       display: 'inline-block',
       padding: '9px 20px',
       borderRadius: 999,
-      background: outline ? C.card : TONE[tone],
+      background: outline ? CARD_SOLID : TONE[tone],
       color: outline ? C.ink : tone === 'light' ? C.ink : '#FFFFFF',
       border: outline ? `2.5px solid ${C.ink}` : 'none',
       fontSize: F.pill,
@@ -306,7 +329,7 @@ const StatCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const dark = c.tone === 'dark';
   const fg = dark ? '#FFFFFF' : C.ink;
   return (
-    <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 26px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ ...cardStyle, background: dark ? C.dark : CARD_BG, padding: '22px 26px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
         <div style={{ position: 'relative', fontSize: F.stat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -3 }}>
           <CountValue value={c.value} t={c.t} ctx={ctx} />
@@ -336,7 +359,7 @@ const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
     <div
       style={{
         ...cardStyle,
-        background: C.card,
+        background: CARD_BG,
         border: `5px solid ${C.accent}`,
         padding: '22px 28px',
         height: '100%',
@@ -350,7 +373,8 @@ const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       }}
     >
       {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, letterSpacing: 0.5 }}><WordPop text={c.label} t={c.t} ctx={ctx} /></div>}
-      <div style={{ position: 'relative', fontSize: F.bigstat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -5, transform: `scale(${interpolate(punch, [0, 1], [1.25, 1])})` }}>
+      {/* v4.2: lineHeight 1.18 + padding keep the dot under "ệ" ("triệu") off the line below; long values shrink */}
+      <div style={{ position: 'relative', fontSize: fitFont(F.bigstat, String(c.value)), fontWeight: 900, color: C.accent, lineHeight: 1.18, paddingBottom: 6, letterSpacing: -5, whiteSpace: 'nowrap', transform: `scale(${interpolate(punch, [0, 1], [1.25, 1])})` }}>
         <CountValue value={c.value} t={c.t} ctx={ctx} />
         {c.circle && <CircleMark t={(c.circle as any).t} ctx={ctx} />}
       </div>
@@ -370,17 +394,21 @@ const ImageCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
 const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center' }}>
     {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, paddingLeft: 6 }}>{c.title}</div>}
-    <div style={{ display: 'flex', alignItems: 'stretch', gap: 10, flex: 1 }}>
+    <div style={{ display: 'flex', alignItems: 'stretch', justifyContent: 'center', gap: 10, flex: 1 }}>
       {(c.items as any[]).map((st, i) => {
         const lit = ctx.sec >= st.t;
         const col = TONE[(st.tone as Tone) || 'accent'];
         const pop = lit ? spring({ frame: ctx.frame - Math.round(st.t * ctx.fps), fps: ctx.fps, config: { damping: 11, stiffness: 220 } }) : 0;
+        const g = growIn(ctx, st.t);
+        if (g <= 0) return null; // v4.2: no ghost step waiting on the right — the row stays centred on the shown steps
         return (
           <div
             key={i}
             style={{
               ...cardStyle,
-              flex: 1,
+              flex: g,
+              minWidth: 0,
+              overflow: 'hidden',
               padding: '16px 8px',
               textAlign: 'center',
               border: `3px solid ${lit ? col : 'rgba(31,31,31,0.14)'}`,
@@ -414,7 +442,7 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           ...(dark ? {} : cardStyle),
           flex: 1,
           minWidth: 0,
-          background: dark ? C.dark : C.card,
+          background: dark ? C.dark : CARD_BG,
           color: dark ? '#FFF' : C.ink,
           borderRadius: 26,
           padding: 20,
@@ -527,14 +555,14 @@ const NumberMorph: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   return (
     <div style={{ ...cardStyle, border: `5px solid ${C.accent}`, padding: '22px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center' }}>
       {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.label}</div>}
-      <div style={{ position: 'relative', width: '100%', height: F.bigstat * 1.05 }}>
+      <div style={{ position: 'relative', width: '100%', height: fitFont(F.bigstat * 0.8, String(c.new).length > String(c.old).length ? String(c.new) : String(c.old)) * 1.35 }}>
         {k < 1 && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.bigstat * 0.8, fontWeight: 900, color: C.ink, letterSpacing: -4, whiteSpace: 'nowrap', transform: `translateY(${-90 * k}px) scale(${1 - k})` }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fitFont(F.bigstat * 0.8, String(c.old)), fontWeight: 900, color: C.ink, letterSpacing: -4, whiteSpace: 'nowrap', transform: `translateY(${-90 * k}px) scale(${1 - k})` }}>
             {c.old}
           </div>
         )}
         {k > 0 && (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.bigstat * 0.8, fontWeight: 900, color: C.accent, letterSpacing: -4, whiteSpace: 'nowrap', transform: `translateY(${90 * (1 - k)}px) scale(${0.35 + 0.65 * k})` }}>
+          <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: fitFont(F.bigstat * 0.8, String(c.new)), fontWeight: 900, color: C.accent, letterSpacing: -4, whiteSpace: 'nowrap', transform: `translateY(${90 * (1 - k)}px) scale(${0.35 + 0.65 * k})` }}>
             {c.new}
           </div>
         )}
@@ -551,11 +579,12 @@ const StrikeView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   return (
     <div style={{ ...cardStyle, border: `5px solid ${C.accent}`, padding: '22px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, textAlign: 'center' }}>
       {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.label}</div>}
-      <div style={{ position: 'relative', fontSize: F.stat, fontWeight: 900, color: isNew ? C.inkSub : C.ink, lineHeight: 1, opacity: isNew ? 0.55 : 1, whiteSpace: 'nowrap' }}>
+      <div style={{ position: 'relative', fontSize: fitFont(F.stat, String(c.old)), fontWeight: 900, color: isNew ? C.inkSub : C.ink, lineHeight: 1.15, opacity: isNew ? 0.55 : 1, whiteSpace: 'nowrap' }}>
         {c.old}
-        <div style={{ position: 'absolute', left: -8, top: '52%', height: 10, width: `calc(${line}% + 16px)`, background: C.accent, borderRadius: 6, transform: 'rotate(-4deg)' }} />
+        {/* v4.2: nothing drawn before the strike starts (was a 16 px stub left of the old number) */}
+        {line > 0 && <div style={{ position: 'absolute', left: -8, top: '52%', height: 10, width: `calc(${line}% + ${0.16 * line}px)`, background: C.accent, borderRadius: 6, transform: 'rotate(-4deg)' }} />}
       </div>
-      <div style={{ fontSize: F.bigstat * 0.8, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -4, ...appear(ctx, c.newT!, 9, 240) }}>
+      <div style={{ fontSize: fitFont(F.bigstat * 0.8, String(c.new)), fontWeight: 900, color: C.accent, lineHeight: 1.18, letterSpacing: -4, whiteSpace: 'nowrap', ...appear(ctx, c.newT!, 9, 240) }}>
         <CountValue value={String(c.new)} t={c.newT!} ctx={ctx} />
       </div>
       {c.sub && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3, ...appear(ctx, c.newT! + 0.15) }}>{c.sub}</div>}
@@ -622,7 +651,7 @@ const CalcView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const shown = ctx.sec >= c.resultT!;
   return (
     // v4 (Sếp): a light sheet like the rest of the video; only the result cell is a coloured strip
-    <div style={{ ...cardStyle, position: 'relative', background: C.card, color: C.ink, padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
+    <div style={{ ...cardStyle, position: 'relative', background: CARD_BG, color: C.ink, padding: '24px 28px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
       {c.title && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 1 }}>{c.title}</div>}
       {(c.items as any[]).map((r, i) => (
         <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, fontSize: F.body, fontWeight: 700, color: C.inkSub, borderBottom: '2px dashed rgba(31,31,31,0.15)', paddingBottom: 10, ...appear(ctx, r.t, 12, 210) }}>
@@ -685,11 +714,13 @@ const QuestionView: React.FC<{ c: SceneCard; ctx?: Ctx }> = ({ c, ctx }) => (
 );
 
 const BoxesView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
-  <div style={{ display: 'flex', gap: 14, height: '100%' }}>
+  <div style={{ display: 'flex', gap: 14, height: '100%', justifyContent: 'center' }}>
     {(c.items as any[]).map((b, i) => {
       const col = TONE[(b.tone as Tone) || (i === 0 ? 'accent' : 'green')];
+      const g = growIn(ctx, b.t);
+      if (g <= 0) return null; // v4.2: centred on the boxes shown (tnt02 bx_tt: 2 of 3 boxes sat on the left)
       return (
-        <div key={i} style={{ ...cardStyle, flex: 1, padding: '20px 22px', border: `3px solid ${col}`, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, ...appear(ctx, b.t, 12, 210) }}>
+        <div key={i} style={{ ...cardStyle, flex: g, minWidth: 0, overflow: 'hidden', padding: '20px 22px', border: `3px solid ${col}`, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, ...appear(ctx, b.t, 12, 210) }}>
           <div style={{ fontSize: F.label, fontWeight: 800, color: col, letterSpacing: 0.5 }}>{b.label}</div>
           <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{b.title}</div>
         </div>
@@ -700,9 +731,16 @@ const BoxesView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
 
 const PillsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
-    {(c.items as any[]).map((p, i) => (
-      <Pill key={i} text={p.text} tone={(p.tone as Tone) || 'accent'} outline={p.tone === 'light'} style={appear(ctx, p.t, 11, 230)} />
-    ))}
+    {(c.items as any[]).map((p, i) => {
+      // v4.2 (G18 tnt02: 1 of 2 pills sat on the left): a pill not yet said takes no space; it opens in 0.3 s
+      const g = growIn(ctx, p.t, 0.3);
+      if (g <= 0) return null;
+      return (
+        <span key={i} style={{ display: 'inline-block', maxWidth: g >= 1 ? undefined : `${g * 900}px`, overflow: g >= 1 ? undefined : 'hidden', whiteSpace: 'nowrap' }}>
+          <Pill text={p.text} tone={(p.tone as Tone) || 'accent'} outline={p.tone === 'light'} style={appear(ctx, p.t, 11, 230)} />
+        </span>
+      );
+    })}
   </div>
 );
 
@@ -754,12 +792,14 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 
 // ---------- v3.9 explainer motion graphics ----------
 /** a node of a flow / a logo tile: logo (svg/png in public) on a white rounded tile, or an emoji/icon tile */
-const Node: React.FC<{ n: any; size: number; dark?: boolean }> = ({ n, size, dark }) => (
+// v4.2: tileScale pops the tile only; the label keeps its full size (it fades in) — a scaled label read 7.5 px on a
+// phone for a few frames (G2b, tnt01 15.5 s: card enter 0.92 x node pop 0.8)
+const Node: React.FC<{ n: any; size: number; dark?: boolean; tileScale?: number; labelOpacity?: number }> = ({ n, size, dark, tileScale = 1, labelOpacity = 1 }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-    <div style={{ width: size, height: size, borderRadius: size * 0.24, background: '#FFFFFF', border: `3px solid ${dark ? 'rgba(255,255,255,0.2)' : 'rgba(31,31,31,0.12)'}`, boxShadow: '0 8px 20px rgba(0,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxSizing: 'border-box', padding: n.logo ? size * 0.16 : 0 }}>
+    <div style={{ transform: `scale(${tileScale})`, width: size, height: size, borderRadius: size * 0.24, background: '#FFFFFF', border: `3px solid ${dark ? 'rgba(255,255,255,0.2)' : 'rgba(31,31,31,0.12)'}`, boxShadow: '0 8px 20px rgba(0,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxSizing: 'border-box', padding: n.logo ? size * 0.16 : 0 }}>
       {n.logo ? <Img src={staticFile(n.logo)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ fontSize: F.icon * (size / 110), lineHeight: 1 }}>{n.icon}</span>}
     </div>
-    {n.label && <div style={{ fontSize: F.label, fontWeight: 900, color: dark ? '#FFFFFF' : C.ink, textAlign: 'center', lineHeight: 1.15, maxWidth: size * 1.9 }}>{n.label}</div>}
+    {n.label && <div style={{ opacity: labelOpacity, fontSize: F.label, fontWeight: 900, color: dark ? '#FFFFFF' : C.ink, textAlign: 'center', lineHeight: 1.15, maxWidth: size * 1.9 }}>{n.label}</div>}
   </div>
 );
 
@@ -792,10 +832,15 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   }
   const pop = (t: number) => {
     const f = ctx.frame - Math.round(t * ctx.fps);
-    return f < 0 ? { visibility: 'hidden' as const } : { transform: `scale(${interpolate(spring({ frame: f, fps: ctx.fps, config: { damping: 9, stiffness: 240 } }), [0, 1], [0.4, 1])})` };
+    return f < 0 ? { visibility: 'hidden' as const } : {};
+  };
+  const nodePop = (t: number) => {
+    const f = ctx.frame - Math.round(t * ctx.fps);
+    if (f < 0) return {};
+    return { tileScale: interpolate(spring({ frame: f, fps: ctx.fps, config: { damping: 9, stiffness: 240 } }), [0, 1], [0.4, 1]), labelOpacity: Math.min(1, f / 4) };
   };
   return (
-    <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 0', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' }}>
+    <div style={{ ...cardStyle, background: dark ? C.dark : CARD_BG, padding: '22px 0', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' }}>
       {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center', padding: '0 24px' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
       <div style={{ position: 'relative', width: W, height: 380 }}>
         <svg width={W} height={380} style={{ position: 'absolute', inset: 0 }}>
@@ -808,7 +853,7 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           {arrow >= 0.98 && <polygon points={`${x1 - 62},${yA - 46} ${x1 - 40},${yA - 24} ${x1 - 72},${yA - 18}`} fill={C.accent} />}
         </svg>
         <div style={{ position: 'absolute', left: x0 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.from.t ?? c.t) }}>
-          <Node n={c.from} size={nodeSize} dark={dark} />
+          <Node n={c.from} size={nodeSize} dark={dark} {...nodePop(c.from.t ?? c.t)} />
         </div>
         {/* r3 (khung gần trống khi thẻ vào): until its word, the target is a dashed placeholder ring, so the card
             enters with both ends of the flow already laid out */}
@@ -816,7 +861,7 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           <div style={{ position: 'absolute', left: x1 - nodeSize / 2, top: yA - nodeSize / 2 + 40, width: nodeSize, height: nodeSize, boxSizing: 'border-box', borderRadius: nodeSize * 0.24, border: `5px dashed ${dark ? 'rgba(255,255,255,0.35)' : 'rgba(31,31,31,0.25)'}` }} />
         )}
         <div style={{ position: 'absolute', left: x1 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.to.t ?? c.t) }}>
-          <Node n={c.to} size={nodeSize} dark={dark} />
+          <Node n={c.to} size={nodeSize} dark={dark} {...nodePop(c.to.t ?? c.t)} />
         </div>
         {coinEls}
         {c.tax && (() => {
@@ -865,7 +910,7 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const items = c.items as any[];
   const size = items.length <= 2 ? 190 : items.length === 3 ? 170 : 140;
   return (
-    <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 20px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+    <div style={{ ...cardStyle, background: dark ? C.dark : CARD_BG, padding: '22px 20px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
       {/* title drawn at once: a card that opens a scene must be opaque from its first frame (G12) */}
       {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center' }}>{c.title}</div>}
       <div style={{ display: 'flex', gap: 26, justifyContent: 'center', alignItems: 'flex-start', flexWrap: 'wrap' }}>
@@ -874,8 +919,8 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 190 } }) : 0;
           return (
             f < 0 ? null /* v4 (Sếp): no waiting slot — the row is centred on the logos already shown, the next one slides in */ : (
-            <div key={i} style={{ position: 'relative', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
-              <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} />
+            <div key={i} style={{ position: 'relative', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(0deg)` }}>
+              <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} tileScale={interpolate(p, [0, 1], [0.8, 1])} labelOpacity={Math.min(1, f / 4)} />
               {it.check && (
                 // v4 (xác nhận): a green tick lands on the logo with its name — "Đã đăng ký"
                 <div style={{ position: 'absolute', top: -14, right: -14, width: 62, height: 62, borderRadius: 99, background: C.green, color: '#FFF', fontSize: 38, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '4px solid #FFF', boxShadow: '0 4px 10px rgba(0,0,0,0.2)', transform: `scale(${interpolate(spring({ frame: Math.max(0, f - 4), fps: ctx.fps }), [0, 1], [0, 1])})` }}>✓</div>
@@ -941,9 +986,10 @@ const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
         const col = TONE[(it.tone as Tone) || (['accent', 'green', 'blue'] as Tone[])[i % 3]];
         return (
           f < 0 ? null /* v4: no waiting slot, centred on the icons shown */ : (
-          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, transform: `scale(${p}) translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
-            <div style={{ width: 120, height: 120, borderRadius: 30, background: col, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon * 1.5, boxShadow: '0 8px 18px rgba(0,0,0,0.15)' }}>{it.icon}</div>
-            <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, textAlign: 'center', lineHeight: 1.15 }}>{it.label}</div>
+          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, transform: `translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
+            {/* v4.2: only the tile pops (was the whole item from scale 0 -> label 7.5 px on a phone, G2b tnt02 29.5 s) */}
+            <div style={{ transform: `scale(${p})`, width: 120, height: 120, borderRadius: 30, background: col, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon * 1.5, boxShadow: '0 8px 18px rgba(0,0,0,0.15)' }}>{it.icon}</div>
+            <div style={{ opacity: Math.min(1, f / 4), fontSize: F.label, fontWeight: 900, color: C.ink, textAlign: 'center', lineHeight: 1.15 }}>{it.label}</div>
           </div>
           )
         );
@@ -955,7 +1001,7 @@ const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
 /** r3 kinetic typography: big lines land one by one on their spoken words (rise 28 px + 0.94 -> 1, eased, no bounce);
  *  the accent line gets a marker stroke drawn under it. Every line is whole on screen from its first frame. */
 const KineticView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
-  <div style={{ background: c.tone === 'light' ? C.card : C.dark, borderRadius: 28, padding: '26px 34px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
+  <div style={{ background: c.tone === 'light' ? CARD_BG : C.dark, borderRadius: 28, padding: '26px 34px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8 }}>
     {(c.items as any[]).map((ln, i) => {
       const f = ctx.frame - Math.round(ln.t * ctx.fps);
       const k = f >= 0 ? easeOut(f / (0.4 * ctx.fps)) : 0;
@@ -1115,38 +1161,75 @@ const slideIn = (ctx: Ctx, t: number, key: string): React.CSSProperties => {
   return { opacity: 1, transform: `translateX(${interpolate(p, [0, 1], [hash(key) % 2 ? 150 : -150, 0])}px) rotate(${interpolate(p, [0, 1], [hash(key) % 2 ? 2.5 : -2.5, 0])}deg)` };
 };
 
+/** theme "c" strip colour per card: its tone (accent / blue / green), a split = green, else accent */
+const bandVar = (c: SceneCard): React.CSSProperties => {
+  const t = (c as any).tone as Tone | undefined;
+  const col = t === 'blue' || t === 'green' || t === 'accent' ? TONE[t] : c.type === 'split' ? C.green : C.accent;
+  return { ['--band' as any]: col } as React.CSSProperties;
+};
+
 const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx; noEnter?: boolean }> = ({ beat, ctx, noEnter }) => {
-  const anyGrow = beat.cards.some((c) => c.type !== 'vs' && c.grow > 0);
+  // v4.2 (G18 tnt02 "đặt cao chờ pill"): a pills row never takes the free height (it is one row of pills); the
+  // numbered header stays at the top and every other card is centred vertically in the space under it, so a card that
+  // keeps room for a later pill / label sits in the middle instead of high with an empty band below
+  const grows = (c: SceneCard) => c.type !== 'vs' && c.type !== 'pills' && c.grow > 0;
+  const anyGrow = beat.cards.some(grows);
+  const head = beat.cards[0]?.type === 'header' ? beat.cards[0] : null;
+  const rest = head ? beat.cards.slice(1) : beat.cards;
+  const one = (c: SceneCard) => {
+    if (c.type === 'vs') {
+      return (
+        <div key={c.key} style={{ height: 0, margin: `${-Z.gap / 2}px 0`, position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'center' }}>
+          <VsBadge ctx={ctx} t={c.t} style={{ position: 'absolute', top: -42 }} emph={!!c.emphasis} />
+        </div>
+      );
+    }
+    const flex = c.type === 'pills' ? '0 0 auto' : anyGrow ? (grows(c) ? `${c.grow} 1 0px` : '0 0 auto') : c === head ? '0 0 auto' : '1 1 auto';
+    const isContainer = ['steps', 'split', 'boxes', 'pills'].includes(c.type);
+    return (
+      <div key={c.key} data-card={c.key} style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative', ...bandVar(c), ...(isContainer ? {} : c.type === 'image' ? slideIn(ctx, c.t, c.key) : appear(ctx, c.t, 14, 190)) }}>
+        <div style={{ flex: 1, minHeight: 0 }}>
+          <CardView c={c} ctx={ctx} />
+        </div>
+        {c.stamp && <Stamp s={c.stamp} ctx={ctx} emph={!!c.emphasis} />}
+        {c.cross && <CrossMark t={c.cross.t} ctx={ctx} />}
+      </div>
+    );
+  };
   return (
     <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap, transform: noEnter ? undefined : stageTransform(ctx, beat.enter) }}>
-      {beat.cards.map((c) => {
-        if (c.type === 'vs') {
-          return (
-            <div key={c.key} style={{ height: 0, margin: `${-Z.gap / 2}px 0`, position: 'relative', zIndex: 10, display: 'flex', justifyContent: 'center' }}>
-              <VsBadge ctx={ctx} t={c.t} style={{ position: 'absolute', top: -42 }} emph={!!c.emphasis} />
-            </div>
-          );
-        }
-        const flex = anyGrow ? (c.grow > 0 ? `${c.grow} 1 0px` : '0 0 auto') : '1 1 auto';
-        const isContainer = ['steps', 'split', 'boxes', 'pills'].includes(c.type);
-        return (
-          <div key={c.key} data-card={c.key} style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative', ...(isContainer ? {} : c.type === 'image' ? slideIn(ctx, c.t, c.key) : appear(ctx, c.t, 14, 190)) }}>
-            <div style={{ flex: 1, minHeight: 0 }}>
-              <CardView c={c} ctx={ctx} />
-            </div>
-            {c.stamp && <Stamp s={c.stamp} ctx={ctx} emph={!!c.emphasis} />}
-            {c.cross && <CrossMark t={c.cross.t} ctx={ctx} />}
-          </div>
-        );
-      })}
+      {head && one(head)}
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: Z.gap, justifyContent: 'center' }}>{rest.map(one)}</div>
     </div>
   );
 };
 
 /** v3.9 caption: every word bounces when it is SPOKEN (voice word times), highlighted words get a marker stroke
  *  drawn under them from left to right. All words are on screen from the sentence start (nothing to read is hidden). */
+/** v4.2: token i and i+1 form a compound that must stay on one line ("công ty", "trực tiếp" …, design_tokens.captionNoBreak) */
+const NO_BREAK: string[] = (((TOK as any).captionNoBreak || {}).list || []).map((x: string) => x.toLowerCase());
+const glueAfter = (toks: string[]): boolean[] => {
+  const clean = (w: string) => w.toLowerCase().replace(/[.,!?:;"“”()…]/g, '');
+  const out = toks.map(() => false);
+  for (const ph of NO_BREAK) {
+    const pw = ph.split(' ');
+    for (let i = 0; i + pw.length <= toks.length; i++) {
+      if (pw.every((w, k) => clean(toks[i + k]) === w && (k === pw.length - 1 || !/[.,!?:;]$/.test(toks[i + k])))) {
+        for (let k = 0; k < pw.length - 1; k++) out[i + k] = true;
+      }
+    }
+  }
+  return out;
+};
+export const noBreakText = (text: string) => {
+  const toks = text.split(' ');
+  const g = glueAfter(toks);
+  return toks.map((w, i) => w + (i < toks.length - 1 ? (g[i] ? '\u00A0' : ' ') : '')).join('');
+};
+
 const AnimatedCaption: React.FC<{ cap: SceneBeat['caption']; ctx: Ctx }> = ({ cap, ctx }) => {
   const toks = cap.text.split(' ');
+  const glue = glueAfter(toks);
   const lower = cap.text.toLowerCase();
   const spans: Array<[number, number]> = [];
   for (const h of cap.hl || []) {
@@ -1159,9 +1242,7 @@ const AnimatedCaption: React.FC<{ cap: SceneBeat['caption']; ctx: Ctx }> = ({ ca
   }
   const words = cap.words || [];
   let pos = 0;
-  return (
-    <>
-      {toks.map((tk, i) => {
+  const spansOut: React.ReactNode[] = toks.map((tk, i) => {
         const a = pos;
         pos += tk.length + 1;
         const hl = spans.some(([s, e]) => a < e && a + tk.length > s);
@@ -1178,12 +1259,22 @@ const AnimatedCaption: React.FC<{ cap: SceneBeat['caption']; ctx: Ctx }> = ({ ca
             </span>
           </React.Fragment>
         );
-      })}
-    </>
-  );
+      });
+  // glued words go into one nowrap group: the line can only break between groups
+  const groups: React.ReactNode[] = [];
+  let cur: React.ReactNode[] = [];
+  spansOut.forEach((el, i) => {
+    cur.push(el);
+    if (!glue[i]) {
+      groups.push(cur.length > 1 ? <span key={`g${i}`} style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>{cur}</span> : cur[0]);
+      cur = [];
+    }
+  });
+  return <>{groups}</>;
 };
 
 const renderHighlightedCaption = (text: string, highlights: string[]) => {
+  text = noBreakText(text);
   if (!highlights || highlights.length === 0) return text;
   const escaped = highlights.map((h) => h.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
@@ -1201,6 +1292,30 @@ const renderHighlightedCaption = (text: string, highlights: string[]) => {
 export const beatAt = (sec: number): SceneBeat => {
   const b = SCENE.beats.find((x) => sec >= x.start && sec < x.end);
   return b || (sec < SCENE.beats[0].start ? SCENE.beats[0] : SCENE.beats[SCENE.beats.length - 1]);
+};
+
+/** v4.2 (Sếp 19/12/2026): the ruled paper drifts slowly and continuously (diagonal, design_tokens.bgMotion px/s), with a very
+ *  soft light "breathing" on a long period. Only the paper moves: cards, owl and captions stay as before. A 44 px grid
+ *  shifted by a continuous offset is seamless (no visible loop point). run_qa G1 rebuilds its paper reference with the
+ *  same offset. */
+// --props='{"bgMotion":{...}}' overrides the tokens (size/look trials only)
+const BGM = { dx: 0, dy: 0, glowPeriodSec: 0, glowAlpha: 0, intPx: false, stepHz: 0, ...((TOK as any).bgMotion || {}), ...(INPUT.bgMotion || {}) };
+const GRID = 'linear-gradient(to right, rgba(160, 148, 132, 0.16) 1.5px, transparent 1.5px), linear-gradient(to bottom, rgba(160, 148, 132, 0.16) 1.5px, transparent 1.5px)';
+export const paperBackground = (sec: number): React.CSSProperties => {
+  // intPx: whole-pixel steps — the encoder predicts a whole-pixel shift for free; sub-pixel anti-aliasing redraws
+  // every grid line each frame and costs bits
+  const q = (v: number) => (BGM.intPx ? Math.floor(v) : v);
+  // stepHz: x and y move together in whole-pixel steps stepHz times a second (fewer changed frames)
+  const n = BGM.stepHz ? Math.floor(sec * BGM.stepHz) : 0;
+  const ox = (BGM.stepHz ? n * Math.round(BGM.dx / BGM.stepHz) : q(BGM.dx * sec)) % 44;
+  const oy = (BGM.stepHz ? n * Math.round(BGM.dy / BGM.stepHz) : q(BGM.dy * sec)) % 44;
+  const a = BGM.glowPeriodSec > 0 ? BGM.glowAlpha * (0.5 - 0.5 * Math.cos((2 * Math.PI * sec) / BGM.glowPeriodSec)) : 0;
+  return {
+    backgroundImage: `radial-gradient(ellipse 70% 45% at 50% 38%, rgba(255, 252, 245, ${a.toFixed(4)}), rgba(255, 252, 245, 0) 100%), ${GRID}`,
+    backgroundSize: '100% 100%, 44px 44px, 44px 44px',
+    backgroundRepeat: 'no-repeat, repeat, repeat',
+    backgroundPosition: `0 0, ${ox.toFixed(3)}px ${oy.toFixed(3)}px, ${ox.toFixed(3)}px ${oy.toFixed(3)}px`,
+  };
 };
 
 export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: string; silent?: boolean }> = ({ frameOverride, debugSlot, silent }) => {
@@ -1250,9 +1365,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
     <AbsoluteFill
       style={{
         backgroundColor: C.bg,
-        backgroundImage:
-          'linear-gradient(to right, rgba(160, 148, 132, 0.16) 1.5px, transparent 1.5px), linear-gradient(to bottom, rgba(160, 148, 132, 0.16) 1.5px, transparent 1.5px)',
-        backgroundSize: '44px 44px',
+        ...paperBackground(sec),
         fontFamily: F.family,
         color: C.ink,
         overflow: 'hidden',
@@ -1318,4 +1431,51 @@ export const ReviewStills: React.FC = () => {
   const b = SCENE.beats[Math.min(f, SCENE.beats.length - 1)];
   const mid = (b.caption.start + b.caption.end) / 2;
   return <MascotExplainer frameOverride={Math.round(mid * SCENE.fps)} silent />;
+};
+
+/** v4.2 dry_check: 3 frames per sentence — frame 3i = 0.65 s after the sentence starts (entrance settled), 3i+1 = middle,
+ *  3i+2 = 0.12 s before it ends (everything of the sentence on screen). Silent. */
+export const reviewFrameTime = (f: number): number => {
+  const b = SCENE.beats[Math.min(Math.floor(f / 3), SCENE.beats.length - 1)];
+  const mid = (b.caption.start + b.caption.end) / 2;
+  const k = f % 3;
+  return k === 0 ? Math.min(mid, b.start + 0.65) : k === 1 ? mid : Math.max(mid, b.end - 0.12);
+};
+export const ReviewFrames3: React.FC = () => {
+  const f = useCurrentFrame();
+  return <MascotExplainer frameOverride={Math.round(reviewFrameTime(f) * SCENE.fps)} silent />;
+};
+
+/** Card-Gallery (v4.2, so sánh màu hộp): 4 thẻ mẫu (bigstat "+1 triệu", steps, boxes, split) ở trạng thái đã hiện đủ,
+ *  trên nền giấy của video. Chọn chủ đề: --props '{"cardTheme":"a"}'. Không đọc scene của tập. */
+export const CardGallery: React.FC = () => {
+  const ctx: Ctx = { frame: 3000, fps: 30, sec: 100 };
+  const cards: any[] = [
+    { key: 'g_big', type: 'bigstat', label: 'THUẾ CỘNG THÊM', value: '+1 triệu', sub: 'trên hóa đơn quảng cáo 10 triệu', t: 0, grow: 1 },
+    { key: 'g_steps', type: 'steps', title: 'Cách tính nhanh', t: 0, grow: 1, items: [
+      { label: 'Tiền quảng cáo', value: '10 triệu', t: 0 }, { op: '×', label: 'Thuế GTGT', value: '10%', t: 0 }, { op: '=', label: 'Thuế cộng thêm', value: '1 triệu', t: 0, tone: 'green' }] },
+    { key: 'g_boxes', type: 'boxes', t: 0, grow: 1, items: [
+      { label: 'ĐIỀU KIỆN 1', title: 'Có mã số thuế', t: 0 }, { label: 'ĐIỀU KIỆN 2', title: 'Tự kê khai, nộp thay', t: 0 }] },
+    { key: 'g_split', type: 'split', t: 0, grow: 1, vsT: 0,
+      left: { title: 'Shop tự nộp', lines: ['10%'], desc: 'khi hãng chưa đăng ký', t: 0 },
+      right: { title: 'Hãng nộp thay', lines: ['0đ'], desc: 'hãng đã đăng ký ở Việt Nam', t: 0 } },
+  ];
+  const H = [400, 330, 250, 430];
+  let y = 150;
+  return (
+    <AbsoluteFill style={{ backgroundColor: C.bg, ...paperBackground(0), fontFamily: F.family, color: C.ink, textWrap: 'balance' as any }}>
+      <div style={{ position: 'absolute', top: 40, left: 0, right: 0, textAlign: 'center', fontSize: F.title, fontWeight: 900 }}>Màu hộp — phương án {CARD_THEME_NAME}</div>
+      {cards.map((c, i) => {
+        const top = y;
+        y += H[i] + 40;
+        return (
+          <div key={c.key} style={{ position: 'absolute', top, left: Z.left, right: Z.right, height: H[i], display: 'flex', flexDirection: 'column', ...bandVar(c) }}>
+            <div style={{ flex: 1, minHeight: 0 }}>
+              <CardView c={c} ctx={ctx} />
+            </div>
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
 };

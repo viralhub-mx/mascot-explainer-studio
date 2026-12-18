@@ -5,7 +5,8 @@ Quy trình làm và các cổng tự động kiểm những thông số này: **
 Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không viết số trực tiếp.
 
 1. **Tỷ lệ dọc chuẩn Facebook Reels / TikTok (`1080×1920`, 30 fps):**
-   - `0% → 15%` trên cùng (`0–285px`): **Trống thoáng hoàn toàn** (nền giấy kem ô ly `#F5F1E8`, lưới mảnh `44×44px`).
+   - `0% → 15%` trên cùng (`0–285px`): **Trống thoáng hoàn toàn** (nền giấy kem ô ly `#F5F1E8`, lưới mảnh `44×44px`). v4.2: lưới trôi chéo chậm (bước 1 px, 5 lần/giây, `design_tokens.bgMotion`), chỉ nền chuyển động; dung lượng file tăng ≤ 15 %.
+   - **Màu hộp (Sếp chốt 19/12/2026): phương án a** — nền hộp kem ấm chuyển sắc `#FFF9F0 → #FBEDE6`, giữ viền màu theo tông. `design_tokens.cardTheme = "a"` là mặc định; không tô màu lên ảnh; chữ trên hộp giữ tương phản ≥ 4,5:1.
    - `15% → 54.5%` (`285–1045px`): Cụm thẻ nội dung **giãn lấp đầy vùng** (thẻ có ảnh chiếm chỗ trống; không còn `flex-start` để trống nửa dưới). Chữ phụ ≥ `28px`, nhãn/pill ≥ `24px`.
    - `55%` (`1058–1223px`): Phụ đề 1–2 dòng **không khung**, chữ đen đậm `46px`, tô màu cam đất `#CC6B49` đúng 1–2 từ khóa nhấn, có crossfade 4 khung khi đổi câu.
    - `64% → 93%` (`1230–1780px`): Linh vật vẽ tay 2D (cao `~525px`) đứng thấp phía dưới.
@@ -17,7 +18,8 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
 3. **Chuyển động bắt mắt (Không hiện cứng cả cụm):**
    - Số liệu quan trọng dùng **Number Counter** chạy động, số kèm đơn vị trong **một khối** (`21%`, `3.000đ`, `7,5%`, `♥ 0 → 1.500`).
    - Nút đối đầu **`VS`** chỉ hiện khi **cả hai vế** đã lên, giáng mạnh kèm rung camera nhẹ (`±7px` trong 8 khung).
-   - Các bước tuần tự (`1 · 2 · 3 · 4`) hiện mờ sẵn cả hàng từ đầu (`opacity: 0.34`) rồi sáng nảy lần lượt từng ô theo lời đọc (cấm để khuyết ô lệch hàng).
+   - Các bước tuần tự (`1 · 2 · 3 · 4`) và hộp (`boxes`) dựng dần theo lời đọc: chỉ hiện ô đã tới, các ô đang hiện luôn **căn giữa hàng** và trượt mượt sang khi ô mới vào (v4.2, thay cho hàng mờ sẵn). Số lớn (`bigstat`/`strike`/`stat`) căn giữa dọc, chữ dài tự thu nhỏ, chừa chỗ cho dấu dưới (`ệ`, `ộ`).
+   - Không cho Opus chọn thẻ chỉ có chữ to không hình: `kinetic`, `question` (`dry_check` D8 cảnh báo).
    - Cảnh kết có ô bình luận gõ từng ký tự thật + con trỏ cam nhấp nháy + nút `GỬI` nhấn lún + dải `+ FOLLOW`, neo theo lời đọc; giữ cảnh cuối ≤ `3s` sau chữ cuối.
 
 4. **Đóng/mở mỏ thật bằng sóng âm tiếng Việt `librosa RMS` (Cấm dán hình giả & bỏ `Rhubarb` tiếng Anh):**

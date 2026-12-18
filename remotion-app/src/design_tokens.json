@@ -61,5 +61,85 @@
   "phone": {
     "widthPx": 390,
     "minTextPx": 10
+  },
+  "cardTheme": "a",
+  "cardThemes": {
+    "_doc": "Màu nền hộp thẻ sáng (Sếp 19/12/2026). a = kem ấm chuyển sắc nhẹ, viền cam giữ nguyên (mặc định); b = cam rất nhạt + vân giấy nhẹ; c = kem + dải màu mỏng trên đầu thẻ theo tone; white = bản cũ. Chữ #1F1F1F trên mọi nền >= 13:1, inkSub >= 6:1 (WCAG 4.5:1). solid = màu đặc cho pill viền / ô nhỏ.",
+    "a": {
+      "bg": "linear-gradient(170deg, #FFF9F0 0%, #FBEDE6 100%)",
+      "solid": "#FFF9F0"
+    },
+    "b": {
+      "bg": "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.30 0 0 0 0 0.20 0 0 0 0.07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\"), #FBEDE6",
+      "solid": "#FCF1EB"
+    },
+    "c": {
+      "bg": "#FFF9F0",
+      "solid": "#FFF9F0",
+      "band": 10
+    },
+    "white": {
+      "bg": "#FFFFFF",
+      "solid": "#FFFFFF"
+    }
+  },
+  "captionNoBreak": {
+    "_doc": "v4.2: cụm 2 âm tiết không được ngắt dòng ở giữa trong phụ đề (so khớp không phân biệt hoa thường). Thêm cụm mới vào list.",
+    "list": [
+      "công ty",
+      "trực tiếp",
+      "khấu trừ",
+      "mã số",
+      "số thuế",
+      "Việt Nam",
+      "nước ngoài",
+      "quảng cáo",
+      "hóa đơn",
+      "hoá đơn",
+      "kê khai",
+      "nộp thay",
+      "doanh nghiệp",
+      "kinh doanh",
+      "cá nhân",
+      "thương mại",
+      "điện tử",
+      "giá trị",
+      "gia tăng",
+      "thu nhập",
+      "phương pháp",
+      "nhà thầu",
+      "nền tảng",
+      "dịch vụ",
+      "đăng ký",
+      "thanh toán",
+      "cơ quan",
+      "người bán",
+      "sàn bán",
+      "phần trăm",
+      "mỗi tháng",
+      "triệu đồng",
+      "nghìn đồng",
+      "nhà nước",
+      "chính sách",
+      "điều kiện",
+      "tài khoản",
+      "khách hàng",
+      "đơn hàng",
+      "lợi nhuận",
+      "chi phí",
+      "vốn hóa",
+      "hộ kinh doanh",
+      "tự nộp",
+      "bán hàng",
+      "mua hàng"
+    ]
+  },
+  "bgMotion": {
+    "_doc": "v4.2: nền giấy kẻ ô trôi chéo (px/giây) theo bước nguyên điểm ảnh, x và y cùng bước stepHz lần/giây (5 px/s mỗi trục, ~7 px/s chéo) + quầng sáng 'thở' rất nhẹ (chu kỳ giây, độ đậm tối đa). Đo 10 s tnt02 nén crf 18: trôi lẻ điểm ảnh +65 % dung lượng, bước 1 px riêng từng trục +22 %, bước chéo 5 lần/giây +13 % (cả tập tnt02: +15,3 % có quầng sáng → quầng tắt, glowAlpha 0). 0 = tắt. QA (run_qa G1) dựng nền tham chiếu theo cùng số này.",
+    "dx": 5,
+    "dy": 5,
+    "stepHz": 5,
+    "glowPeriodSec": 12,
+    "glowAlpha": 0
   }
 }

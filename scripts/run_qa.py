@@ -112,38 +112,72 @@ def probe(mp4: Path) -> dict:
     return json.loads(out)
 
 
-def background_ref() -> np.ndarray:
-    """The page background exactly as CSS draws it (cream + 44 px grid of 1.5 px lines, 16 % alpha)."""
-    bg = np.array([int(TOK["color"]["bg"][i:i + 2], 16) for i in (1, 3, 5)], float)
-    line = np.array([160, 148, 132], float)
-    cov = np.zeros(44)
+def background_ref(t: float = 0.0, box=None) -> np.ndarray:
+    """The page background exactly as CSS draws it (cream + 44 px grid of 1.5 px lines, 16 % alpha). v4.2: the grid
+    drifts (design_tokens.bgMotion dx, dy px/s) — the reference at time t is shifted the same way. box=(x0, y0, w, h)
+    builds only that crop (float32: G1 calls this for every sampled frame)."""
+    x0, y0, w, h = box or (0, 0, W, H)
+    bg = np.array([int(TOK["color"]["bg"][i:i + 2], 16) for i in (1, 3, 5)], np.float32)
+    line = np.array([160, 148, 132], np.float32)
+    bm = TOK.get("bgMotion", {})
+    hz = bm.get("stepHz", 0)
+    if hz:  # same formula as paperBackground(): whole-pixel diagonal steps hz times a second
+        n = int(np.floor(t * hz))
+        ox, oy = (n * round(bm.get("dx", 0) / hz)) % 44, (n * round(bm.get("dy", 0) / hz)) % 44
+    else:
+        ox, oy = (bm.get("dx", 0) * t) % 44, (bm.get("dy", 0) * t) % 44
+    cov = np.zeros(44, np.float32)
     cov[0], cov[1] = 1.0, 0.5
-    ax = np.tile(cov, W // 44 + 1)[:W] * 0.16
-    ay = np.tile(cov, H // 44 + 1)[:H] * 0.16
-    img = np.broadcast_to(bg, (H, W, 3)).copy()
-    img = img * (1 - ax[None, :, None]) + line * ax[None, :, None]
-    img = img * (1 - ay[:, None, None]) + line * ay[:, None, None]
-    return img
+    # a line at x = ox (+ k*44), anti-aliased over the fractional offset
+    cx = np.roll(cov, int(ox)) * (1 - ox % 1) + np.roll(cov, int(ox) + 1) * (ox % 1)
+    cy = np.roll(cov, int(oy)) * (1 - oy % 1) + np.roll(cov, int(oy) + 1) * (oy % 1)
+    ax = (np.tile(cx, W // 44 + 1)[:W] * 0.16)[x0:x0 + w].astype(np.float32)
+    ay = (np.tile(cy, H // 44 + 1)[:H] * 0.16)[y0:y0 + h].astype(np.float32)
+    row = bg[None, :] * (1 - ax[:, None]) + line[None, :] * ax[:, None]          # (w, 3)
+    return row[None, :, :] * (1 - ay[:, None, None]) + line[None, None, :] * ay[:, None, None]  # (h, w, 3)
+
+
+def card_fill_segment():
+    """v4.2: the card fill of the active theme (design_tokens.cardThemes[cardTheme]) as a colour segment first..last
+    gradient stop. Cream cards sit only ~12-26 RGB from the paper (under the >30 ink threshold), so G1 also counts a
+    4x4 block whose mean colour lies on this segment (and is not the paper)."""
+    th = TOK.get("cardThemes", {}).get(TOK.get("cardTheme", ""), {})
+    stops = re.findall(r"#[0-9A-Fa-f]{6}", th.get("bg", "")) or [th.get("solid", "#FFFFFF")]
+    rgb = [np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], np.float32) for c in (stops[0], stops[-1])]
+    return rgb[0], rgb[1]
+
+
+def seg_dist(a: np.ndarray, A: np.ndarray, B: np.ndarray) -> np.ndarray:
+    v = B - A
+    vv = float(v @ v)
+    t = np.clip(((a - A) @ v) / vv, 0, 1) if vv > 0 else np.zeros(a.shape[:-1], np.float32)
+    return np.linalg.norm(a - (A + t[..., None] * v), axis=-1)
+
+
+CARD_FILL_TOL = 4.0     # block mean within 4 RGB of the card gradient ...
+CARD_FILL_MIN_BG = 6.0  # ... and more than 6 RGB away from the paper reference
 
 
 def coverage_series(mp4: Path, fps: float, step: int = 2):
     z = TOK["zone"]
     x0, y0, zw, zh = z["left"], z["top"], W - z["left"] - z["right"], z["height"]
-    ref = background_ref()[y0:y0 + zh, x0:x0 + zw]
+    moving = bool(TOK.get("bgMotion", {}).get("dx") or TOK.get("bgMotion", {}).get("dy"))
+    ref0 = background_ref(0.0, (x0, y0, zw, zh))
+    fill = card_fill_segment()
     cmd = [FFMPEG, "-v", "error", "-i", str(mp4), "-vf", f"select='not(mod(n\\,{step}))',crop={zw}:{zh}:{x0}:{y0}",
            "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
-    p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
-    n = zw * zh * 3
-    series = []
-    k = 0
-    while True:
-        buf = p.stdout.read(n)
-        if len(buf) < n:
-            break
-        a = np.frombuffer(buf, np.uint8).reshape(zh, zw, 3).astype(float)
+    def one(k: int, buf: bytes):
+        a = np.frombuffer(buf, np.uint8).reshape(zh, zw, 3).astype(np.float32)
+        ref = background_ref(k * step / fps, (x0, y0, zw, zh)) if moving else ref0
         diff = np.abs(a - ref).sum(axis=2) > 30
         m = diff.reshape(zh // 4, 4, zw // 4, 4).mean(axis=(1, 3)) > 0.4  # 4x4 blocks
-        m = ndimage.binary_closing(m, iterations=3)
+        ba = a.reshape(zh // 4, 4, zw // 4, 4, 3).mean(axis=(1, 3))
+        br = ref.reshape(zh // 4, 4, zw // 4, 4, 3).mean(axis=(1, 3))
+        m |= (seg_dist(ba, *fill) < CARD_FILL_TOL) & (np.linalg.norm(ba - br, axis=-1) > CARD_FILL_MIN_BG)
+        # pad before closing: cards span the full zone width and scipy erodes at the array edge, which broke the
+        # border ring and left fill_holes nothing to fill
+        m = np.pad(m, 4, mode="edge")
+        m = ndimage.binary_closing(m, iterations=3)[4:-4, 4:-4]
         m = ndimage.binary_fill_holes(m)
         lab, nlab = ndimage.label(m)
         if nlab:
@@ -151,8 +185,23 @@ def coverage_series(mp4: Path, fps: float, step: int = 2):
             keep = sum(s for s in sizes if s >= SMALL_COMPONENT * m.size)
         else:
             keep = 0
-        series.append((round(k * step / fps, 3), keep / m.size))
-        k += 1
+        return round(k * step / fps, 3), keep / m.size
+
+    from concurrent.futures import ThreadPoolExecutor
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+    n = zw * zh * 3
+    series, pending, k = [], [], 0
+    with ThreadPoolExecutor(max_workers=6) as ex:  # numpy/scipy release the GIL; at most 24 frames held at once
+        while True:
+            buf = p.stdout.read(n)
+            if len(buf) < n:
+                break
+            pending.append(ex.submit(one, k, buf))
+            k += 1
+            if len(pending) >= 24:
+                series += [f.result() for f in pending]
+                pending = []
+        series += [f.result() for f in pending]
     p.wait()
     return series
 
@@ -225,14 +274,20 @@ def wer_gate(mp4: Path, timings: dict):
         lo = max(0.0, c["start"] - 0.3) if k == 0 else (caps[k - 1]["end"] + c["start"]) / 2
         hi = c["end"] + 0.6 if k + 1 == len(caps) else (c["end"] + caps[k + 1]["start"]) / 2
         clip = audio[int(lo * 16000):int(hi * 16000)]
-        a, b = asr.transcribe(clip), asr.transcribe(clip, *asr.SECOND)
+        a = asr.transcribe(clip)
         if a["words"]:
             last_end = max(last_end, lo + a["words"][-1][2])
-        bw = both_wrong(c["text"], a["text"], b["text"], pron, accept)
-        rows.append({"text": c["text"], "heard": a["text"], "heard_fw": b["text"], "wer": round(wer_vs_script(c["text"], a["text"], pron)[0], 3),
-                     "wer_fw": round(wer_vs_script(c["text"], b["text"], pron)[0], 3),
-                     "wrong_mlx": list(wrong_words(c["text"], a["text"], pron).values()),
-                     "wrong_fw": list(wrong_words(c["text"], b["text"], pron).values()), "both_wrong": bw})
+        wm = wrong_words(c["text"], a["text"], pron)
+        # v4.2 (cổng nhanh, KHÔNG yếu hơn): a word blocks only when BOTH models mis-hear it, so the second model
+        # (faster-whisper on CPU, ~80 % of G4 time) runs only on sentences the first model already mis-hears.
+        # Unchanged sentences of a re-mix hit the ASR cache (keyed by the audio samples) and cost nothing.
+        b = asr.transcribe(clip, *asr.SECOND) if wm else None
+        bw = both_wrong(c["text"], a["text"], b["text"], pron, accept) if b else []
+        rows.append({"text": c["text"], "heard": a["text"], "heard_fw": b["text"] if b else None,
+                     "wer": round(wer_vs_script(c["text"], a["text"], pron)[0], 3),
+                     "wer_fw": round(wer_vs_script(c["text"], b["text"], pron)[0], 3) if b else None,
+                     "wrong_mlx": list(wm.values()),
+                     "wrong_fw": list(wrong_words(c["text"], b["text"], pron).values()) if b else [], "both_wrong": bw})
     wer_gate.last_word_end = last_end
     return rows
 

@@ -48,6 +48,8 @@ STILL_D = 2         # neighbour frames compared (±2 = ±67 ms)
 STILL_DIFF = 2.5    # mean |grey diff| over the line box: below = the line is not moving
 PHOTO_EDGE_FRAC = 0.20  # ring 24 px around the line: map/stamp/box-label text 0.24-0.39, UI cards <= 0.15
 PHOTO_PAD = 24
+SAME_DIFF = 0.35    # mean |grey diff| (half-res) under which a frame is the same picture as the last OCR'd one
+INK_CLIP = 200      # grey clipped at 200 before that diff: the drifting ruled-paper grid / glow (all > 200) never counts
 MIN_CONF = 0.4      # Vision gives 0.3 to texture guesses (box icons in a photo read '190'); card text reads 0.5-1.0
 OCR_BIN = ROOT / "outputs" / "_cache" / "bin" / "ocr_vision"
 CONFUSABLE = str.maketrans({"З": "3", "з": "3", "О": "0", "о": "0", "O": "0"})
@@ -164,26 +166,79 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
     grey: dict[int, np.ndarray] = {}
     files: dict[int, Path] = {}
     want = set(idx)
-    for r in runs:
-        f0, f1 = r[0], r[-1]
-        fr = grab(mp4, f0, f1 - f0 + 1, crop)
-        for k, f in enumerate(fr):
-            i = f0 + k
+    # v4.2 (cổng nhanh): a sampled frame whose card zone is pixel-identical (mean |diff| < SAME_DIFF) to the last frame
+    # sent to OCR reuses that frame's OCR — a still card is read once, not 15 times a second; OCR runs in parallel
+    rep_of: dict[int, int] = {}
+
+    def same(g1, g2) -> bool:
+        return float(np.abs(np.minimum(g1[::2, ::2], INK_CLIP) - np.minimum(g2[::2, ::2], INK_CLIP)).mean()) < SAME_DIFF
+
+    def grab_span(span):
+        """frames f0..f1 decoded ONCE, streamed (one seek per span, not one per short run: each seek re-decoded from
+        the key frame — 130 s of ffmpeg CPU for tnt02); keeps only the needed frames"""
+        from qa_v38 import FFMPEG
+        f0, f1 = span
+        x, y, w, h = (v - v % 2 for v in crop)
+        cmd = [FFMPEG, "-v", "error", "-ss", f"{f0 / FPS:.3f}", "-t", f"{(f1 - f0 + 1) / FPS:.3f}", "-i", str(mp4), "-vf",
+               f"fps={FPS},crop={w}:{h}:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"]
+        pr = subprocess.Popen(cmd, stdout=subprocess.PIPE)
+        n, g_out, f_out, i = w * h * 3, {}, {}, f0
+        while i <= f1:
+            buf = pr.stdout.read(n)
+            if len(buf) < n:
+                break
             if i in need:
-                grey[i] = f.astype(np.float32).mean(2)
-            if i in want:
-                p = tmp / f"f{i:05d}.png"
-                Image.fromarray(f).save(p)
-                files[i] = p
+                f = np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+                g_out[i] = f.astype(np.float32).mean(2)
+                if i in want:
+                    p = tmp / f"f{i:05d}.bmp"  # uncompressed: PNG encoding was ~10 s; only the OCR'd ones are read
+                    Image.fromarray(f).save(p)
+                    f_out[i] = p
+            i += 1
+        pr.stdout.close()
+        pr.wait()
+        return g_out, f_out
+    # need -> a few long spans (split at big gaps, then into <= 8 pieces for parallel decoding)
+    spans = []
+    for r in runs:
+        if spans and r[0] - spans[-1][1] <= 2 * FPS:
+            spans[-1][1] = r[-1]
+        else:
+            spans.append([r[0], r[-1]])
+    total = sum(b - a + 1 for a, b in spans)
+    piece = max(60, total // 8 + 1)
+    cut = []
+    for a, b in spans:
+        while b - a + 1 > piece:
+            cut.append((a, a + piece - 1))
+            a += piece
+        cut.append((a, b))
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for g_out, f_out in ex.map(grab_span, cut):
+            grey.update(g_out)
+            files.update(f_out)
+    last = None
+    for i in sorted(files):
+        if last is not None and same(grey[i], grey[last]):
+            rep_of[i], files[i] = last, files[last]  # same picture as the last OCR'd frame: reuse its OCR
+        else:
+            rep_of[i] = last = i
     binp = str(_ocr_bin())
     order = sorted(files)
+    reps = sorted({rep_of[i] for i in order})
     ocr: dict[str, list] = {}
-    for k in range(0, len(order), 120):
-        res = subprocess.run([binp, *[str(files[i]) for i in order[k:k + 120]]], stdout=subprocess.PIPE, text=True, check=True).stdout
-        for x in res.splitlines():
-            if x.strip():
-                o = json.loads(x)
-                ocr[o["file"]] = o["lines"]
+
+    def ocr_chunk(chunk):
+        return subprocess.run([binp, *[str(files[i]) for i in chunk]], stdout=subprocess.PIPE, text=True, check=True).stdout
+    n_par = 8
+    chunks = [reps[k::n_par] for k in range(n_par) if reps[k::n_par]]
+    with ThreadPoolExecutor(max_workers=n_par) as ex:
+        for res in ex.map(ocr_chunk, chunks):
+            for x in res.splitlines():
+                if x.strip():
+                    o = json.loads(x)
+                    ocr[o["file"]] = o["lines"]
     bad, stats = [], {"lines_with_numbers": 0, "moving": 0, "photo": 0, "coin": 0, "barcode": 0, "edge": 0, "header": 0, "checked": 0}
     for i in order:
         p = files[i]
@@ -259,7 +314,7 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
         # older runs' frames may sit in the same folder: this list names the frames of THIS run
         (ev / "_this_run.json").write_text(json.dumps(sorted(keep)), encoding="utf-8")
     shutil.rmtree(tmp, ignore_errors=True)
-    return {"pass": not bad, "frames": len(files), "numbers_windows": len(number_starts(scene)), "stats": stats,
+    return {"pass": not bad, "frames": len(files), "ocr_frames": len(reps), "numbers_windows": len(number_starts(scene)), "stats": stats,
             "bad": bad[:40], "n_bad": len(bad), **({"evidence": str(ev)} if keep and keep_evidence else {})}
 
 

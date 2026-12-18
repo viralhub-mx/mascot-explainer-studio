@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 dry_check.py — KIỂM TRƯỚC RENDER (luồng make_episode.py, đề xuất E bước 5). Không render video: chỉ đọc scene.json
-(đã ghép theo giọng thật) + ảnh tĩnh giữa mỗi câu (`build_episode.py --stills`, outputs/<id>/_review/still_XX.jpg).
+(đã ghép theo giọng thật) + 3 khung mỗi câu (v4.2: đầu câu sau khi thẻ vào xong 0,65 s, giữa câu, cuối câu −0,12 s;
+dry_check tự render composition "Review-Frames3" vào outputs/<id>/_review/dry3/; thiếu Node/Remotion thì dùng
+ảnh giữa câu `still_XX.jpg` của `build_episode.py --stills` như trước).
 
 Kiểm (trượt bất kỳ mục nào -> thoát 1, KHÔNG render):
   D1 thời lượng thật 45–60 s (scene.durationSec)
@@ -10,8 +12,8 @@ Kiểm (trượt bất kỳ mục nào -> thoát 1, KHÔNG render):
   D3 ô ảnh: file ảnh có thật, tỉ lệ khai báo khớp ô (slots.precheck, cache hình học ô)
   D4 nền tối phủ rộng (G16 của qa_v4 trên ảnh tĩnh)        D5 lệch tâm (G18 của qa_v4 trên ảnh tĩnh)
   D6 khung chỉ có chữ (G17)                                 D7 ô chờ trống (G19)
-G16–G19 lấy từ scripts/qa_v4.py (chỉ import, không sửa). Ảnh tĩnh là 1 khung/câu nên D4/D5 xét từng khung, không
-xét "liên tục > 0,5 s" như cổng video.
+  D8 (chỉ cảnh báo) thẻ kinetic / question — Opus không được chọn (chữ to không hình)
+G16–G19 lấy từ scripts/qa_v4.py. D4/D5 xét từng khung (3 khung/câu), không xét "liên tục > 0,5 s" như cổng video.
 
   python scripts/dry_check.py episodes/<id>/episode.json [--json out.json]
 """
@@ -56,7 +58,30 @@ def anchors_in_beat(scene: dict) -> list[str]:
     return errs
 
 
-def run(ep_path: Path) -> dict:
+def render_frames3(ep_id: str, n_beats: int) -> list[list[Path]] | None:
+    """3 frames per sentence from the Review-Frames3 composition (one Remotion call, jpeg sequence)"""
+    import shutil
+    import subprocess
+    out = ROOT / "outputs" / ep_id / "_review" / "dry3"
+    out.mkdir(parents=True, exist_ok=True)
+    npx = shutil.which("npx")
+    if not npx:
+        return None
+    r = subprocess.run([npx, "remotion", "render", "src/index.ts", "Review-Frames3", str(out), "--sequence",
+                        "--image-format=jpeg", "--jpeg-quality=85", "--concurrency=6", "--log=error"], cwd=ROOT / "remotion-app",
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    files = sorted([*out.glob("*.jpg"), *out.glob("*.jpeg")])
+    if r.returncode != 0 or len(files) < 3 * n_beats:
+        print(f"[DRY-CHECK] Review-Frames3 render failed ({r.returncode}, {len(files)} frames): {r.stdout[-400:]}")
+        return None
+    files = files[:3 * n_beats]  # same names every run; a longer older run may leave extra files after these
+    return [files[3 * i:3 * i + 3] for i in range(n_beats)]
+
+
+NO_OPUS_TYPES = ("kinetic", "question")  # chữ to trên nền trơn, không hình/icon: QC chê "khung chỉ có chữ"
+
+
+def run(ep_path: Path, frames3: bool = True) -> dict:
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     scene = json.loads((ACTIVE / "scene.json").read_text(encoding="utf-8"))
     if scene.get("id") != ep["id"]:
@@ -82,17 +107,24 @@ def run(ep_path: Path) -> dict:
     res["D3_image_slots"] = {"pass": not missing and not asp, "missing": missing, "aspect": asp, "warn_unseen": unseen}
     errs += [f"D3 thiếu ảnh {m}" for m in missing] + [f"D3 {e}" for e in asp]
     dark, off = [], []
-    if len(stills) != len(scene["beats"]):
-        errs.append(f"D4/D5 có {len(stills)} ảnh tĩnh nhưng {len(scene['beats'])} câu (chạy lại --stills)")
-    for i, (b, img) in enumerate(zip(scene["beats"], stills), 1):
-        fr = zone(img)[None]
-        g16 = qa_v4.g16_dark(fr)
-        if g16["max_frac"] > qa_v4.DARK_MAX_FRAC:
-            dark.append(f"câu {i}: nền tối {g16['max_frac'] * 100:.0f}% vùng thẻ")
-        one = {"beats": [{**b, "start": -10.0, "end": 10.0}]}  # 1 khung ở t=0, xa mọi lần đổi cảnh
-        g18 = qa_v4.g18_centre(fr, one)
-        if g18["max_offset_px"] > qa_v4.CENTRE_MAX_PX:
-            off.append(f"câu {i}: nội dung thẻ lệch tâm {g18['max_offset_px']:.0f}px")
+    per_beat = render_frames3(ep["id"], len(scene["beats"])) if frames3 else None
+    where = ("đầu", "giữa", "cuối")
+    if per_beat is None:
+        if len(stills) != len(scene["beats"]):
+            errs.append(f"D4/D5 có {len(stills)} ảnh tĩnh nhưng {len(scene['beats'])} câu (chạy lại --stills)")
+        per_beat = [[img] for img in stills]
+        where = ("giữa",)
+    res["frames_per_sentence"] = len(per_beat[0]) if per_beat else 0
+    for i, (b, imgs) in enumerate(zip(scene["beats"], per_beat), 1):
+        for w, img in zip(where, imgs):
+            fr = zone(img)[None]
+            g16 = qa_v4.g16_dark(fr)
+            if g16["max_frac"] > qa_v4.DARK_MAX_FRAC:
+                dark.append(f"câu {i} ({w}): nền tối {g16['max_frac'] * 100:.0f}% vùng thẻ")
+            one = {"beats": [{**b, "start": -10.0, "end": 10.0}]}  # 1 khung ở t=0, xa mọi lần đổi cảnh
+            g18 = qa_v4.g18_centre(fr, one)
+            if g18["max_offset_px"] > qa_v4.CENTRE_MAX_PX:
+                off.append(f"câu {i} ({w} câu): nội dung thẻ lệch tâm {g18['max_offset_px']:.0f}px")
     res["D4_dark"] = {"pass": not dark, "errors": dark}
     res["D5_centre"] = {"pass": not off, "errors": off}
     errs += [f"D4 {e}" for e in dark] + [f"D5 {e}" for e in off]
@@ -100,6 +132,10 @@ def run(ep_path: Path) -> dict:
     res["D6_text_only"], res["D7_waiting_slot"] = g17, g19
     errs += [f"D6 khung chỉ có chữ {s['from']}–{s['to']}s ({s['beat']}: {s['sentence'][:40]})" for s in g17["spans"]]
     errs += [f"D7 ô chờ trống {s['card']} ({s['what']}) {s['wait_sec']}s" for s in g19["slots"]]
+    # D8 (cảnh báo): thẻ chỉ có chữ to không hình — Opus không được chọn (spec B2 mục 3); tập cũ vẫn dựng được
+    banned = [f"{b['id']}:{c['type']}" for b in scene["beats"] for c in b["cards"] if c.get("type") in NO_OPUS_TYPES]
+    res["D8_no_opus_types"] = {"pass": not banned, "warn_only": True, "cards": banned}
+    res["warnings"] = [f"D8 thẻ không cho Opus chọn: {', '.join(banned)}"] if banned else []
     res["pass"] = not errs
     res["errors"] = errs
     return res
@@ -109,10 +145,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
     ap.add_argument("--json")
+    ap.add_argument("--one-frame", action="store_true", help="chỉ dùng ảnh giữa câu (still_XX.jpg) như bản cũ")
     a = ap.parse_args()
-    r = run(Path(a.episode_json).resolve())
+    r = run(Path(a.episode_json).resolve(), frames3=not a.one_frame)
     if a.json:
         Path(a.json).write_text(json.dumps(r, ensure_ascii=False, indent=1), encoding="utf-8")
+    for w in r.get("warnings", []):
+        print("[DRY-CHECK] cảnh báo: " + w)
     if r["pass"]:
         print("[DRY-CHECK] QUA — được render")
     else:

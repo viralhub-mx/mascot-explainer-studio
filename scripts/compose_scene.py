@@ -421,6 +421,10 @@ def compose(ep: dict, timings: dict) -> dict:
                 # drawn as dashed placeholder slots instead, so the card is never near-empty either
                 # v4: a pill/label waits for its word too (it says the point of the word; empty space is no placeholder)
                 item["t"] = c["t"] if k_it == 0 and c["type"] not in ("logos", "icons", "pills") else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
+                if k_it == 0 and c["type"] in ("logos", "icons") and item.get("at"):
+                    # v4.2 (G17 tnt01 b09: thẻ logo chỉ có tiêu đề 0,5 s): the first logo/icon may lead its word by
+                    # 0.25 s (G11 allows 0.3 s), so the card is never text-only for 0.5 s at the sentence start
+                    item["t"] = round(max(c["t"], item["t"] - 0.25), 3)
                 mark(item)
                 if c["type"] == "invoice":
                     # v4 (Sếp: hiệu ứng hợp nghĩa): the row being TALKED ABOUT is highlighted (marker under the row);

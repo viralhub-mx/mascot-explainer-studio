@@ -8,8 +8,10 @@ không ô chờ trống"). Gọi từ run_qa.py; chạy riêng:  python scripts/
   G17 text-only khung chỉ có chữ: theo scene.json, khoảng thời gian vùng thẻ chỉ có thẻ chữ (tiêu đề, nhãn, chữ bật,
                 thẻ logo/icon chưa có mục nào hiện) mà không có hình (ảnh, logo, icon, dòng tiền, hoá đơn, bảng tính,
                 CTA…) > 0,5 s -> trượt (chừa 1,2 s cuối video sau câu chót).
-  G18 centre    lệch tâm: mỗi khung, khối nội dung vùng thẻ (điểm ảnh khác màu giấy) có tâm ngang lệch > 40 px khỏi
-                tâm vùng thẻ liên tục > 0,5 s -> trượt (bỏ 0,6 s quanh mỗi lần đổi cảnh: thẻ đang trượt vào).
+  G18 centre    lệch tâm: mỗi khung, mỗi khối nội dung (điểm ảnh khác hẳn màu giấy, tách nhau bởi >= 26 dòng trống, bỏ
+                tiêu đề phần) có tâm ngang lệch > 40 px khỏi tâm vùng thẻ liên tục > 0,5 s -> trượt (bỏ 0,6 s quanh mỗi
+                lần đổi cảnh). v4.2: không phụ thuộc màu hộp (cardTheme) và nền giấy trôi; báo thêm (cảnh báo) khối nội
+                dung lệch dọc > 120 px. Khối rộng được lệch tới 12 % bề rộng của nó (nhãn 2 nút dài ngắn khác nhau).
   G19 waiting   ô chờ trống: theo scene.json, ô giữ chỗ hiện trước nội dung > 0,3 s -> trượt: đầu dòng tiền nét đứt
                 (flow.to chưa tới), ô kết quả "? ? ?" của bảng tính (không có morph), vế so sánh chưa hiện của split
                 compare.
@@ -68,51 +70,77 @@ def g16_dark(fr: np.ndarray) -> dict:
     return {"pass": not bad, "max_frac": round(max(fracs), 3), "limit": DARK_MAX_FRAC, "runs": bad}
 
 
-def card_bands(f: np.ndarray) -> list[tuple[int, int]]:
-    """white card boxes stacked in the zone: rows mostly near-white, grouped (paper rows separate the cards)"""
-    white = (f >= 248).all(2)
-    rows = white.mean(1) > 0.35
-    out, s = [], None
-    for y, r in enumerate(list(rows) + [False]):
-        if r and s is None:
-            s = y
-        elif not r and s is not None:
-            if y - s > 120:  # a card, not the title strip of a split side
-                out.append((s, y))
-            s = None
-    return out
+INK_DIFF = 60      # a pixel far from the paper colour: text, accent/dark fills, borders, photos (grid lines ~15, card
+                   # fills of every cardTheme <= 25: neither counts, so the measure does not depend on the box colour
+                   # or on the drifting paper grid)
+EDGE_PX = 12       # left/right zone edge strips (card side borders) are not content
+GAP_ROWS = 44      # >= 44 empty rows separate two cards (card padding ~24 + zone gap 16 + next padding ~22); inside a card gaps are smaller
+V_CENTRE_WARN_PX = 120
+
+
+def ink_groups(f: np.ndarray) -> tuple[np.ndarray, list[tuple[int, int]]]:
+    ink = np.abs(f.astype(np.int16) - PAPER).max(2) > INK_DIFF
+    ink[:, :EDGE_PX] = False
+    ink[:, -EDGE_PX:] = False
+    rows = ink.sum(1) > 3
+    out, s, gap = [], None, 0
+    for y, r in enumerate(list(rows) + [False] * (GAP_ROWS + 1)):
+        if r:
+            if s is None:
+                s = y
+            gap = 0
+            last = y
+        elif s is not None:
+            gap += 1
+            if gap >= GAP_ROWS:
+                out.append((s, last + 1))
+                s, gap = None, 0
+    return ink, out
 
 
 def g18_centre(fr: np.ndarray, scene: dict) -> dict:
-    """content of each white card (not the numbered header, which is left-aligned by design) centred in its card"""
+    """v4.2 (19/12/2026): content centred in the card zone. Every card spans the zone width (invoice: centred 86 %),
+    so a card's horizontal centre IS the zone centre: per content group (rows of ink separated by >= GAP_ROWS empty
+    rows), the ink's horizontal centre must sit within CENTRE_MAX_PX of the zone centre. The numbered header (first
+    group when the beat opens with a header) is left-aligned by design and skipped. Theme- and background-agnostic
+    (ink = far from the paper colour). Also reports (warning only) how far the content block below the header sits
+    from the vertical centre of the space left for it ("đặt cao chờ pill")."""
     changes = [b["start"] for b in scene["beats"]]
-    offs = []
+    offs, voffs = [], []
     for i, f in enumerate(fr):
         t = i / FPS
         b = next((x for x in scene["beats"] if x["start"] <= t < x["end"]), None)
         if b is None or any(c - 0.1 <= t <= c + 0.6 for c in changes):
             offs.append(0.0)
+            voffs.append(0.0)
             continue
-        bands = card_bands(f)
-        if bands and b["cards"] and b["cards"][0]["type"] == "header":
-            bands = bands[1:]
+        ink, groups = ink_groups(f)
+        top = 0
+        if groups and b["cards"] and b["cards"][0]["type"] == "header":
+            top = groups[0][1]
+            groups = groups[1:]
+        W = f.shape[1]
         worst = 0.0
-        for y0, y1 in bands:
-            box = f[y0:y1].astype(np.int16)
-            wcols = np.where((box >= 248).all(2).mean(0) > 0.3)[0]
-            if len(wcols) < 20:
+        for y0, y1 in groups:
+            cols = np.where(ink[y0:y1].sum(0) > 2)[0]
+            if len(cols) < 20 or y1 - y0 < 24:
                 continue
-            ink = (np.abs(box - 255).max(2) > 60)
-            ink[:, :wcols[0] + 8] = False
-            ink[:, wcols[-1] - 8:] = False
-            cols = np.where(ink.sum(0) > 4)[0]
-            if len(cols) < 20:
-                continue
-            off = (cols[0] + cols[-1]) / 2 - (wcols[0] + wcols[-1]) / 2
-            worst = max(worst, abs(float(off)), key=abs)
+            off = (cols[0] + cols[-1]) / 2 - W / 2
+            # a wide row (labels of two nodes of different length) may sit a little off; a narrow block (one pill,
+            # 2 of 3 boxes) must be centred: excess over max(40 px, 12 % of the block width) counts
+            lim = max(CENTRE_MAX_PX, 0.12 * (cols[-1] - cols[0]))
+            if abs(off) > lim:
+                worst = max(worst, float(off), key=abs)
         offs.append(worst)
-    bad = runs([abs(o) > CENTRE_MAX_PX for o in offs], int(CENTRE_MAX_SEC * FPS))
-    return {"pass": not bad, "max_offset_px": round(max(map(abs, offs)), 1), "limit_px": CENTRE_MAX_PX, "runs": bad}
+        if groups:
+            vy = (groups[0][0] + groups[-1][1]) / 2 - (top + f.shape[0]) / 2
+            voffs.append(float(vy))
+        else:
+            voffs.append(0.0)
+    bad = runs([abs(o) > 0 for o in offs], int(CENTRE_MAX_SEC * FPS))
+    vwarn = runs([abs(o) > V_CENTRE_WARN_PX for o in voffs], int(CENTRE_MAX_SEC * FPS))
+    return {"pass": not bad, "max_offset_px": round(max(map(abs, offs)), 1), "limit_px": CENTRE_MAX_PX, "runs": bad,
+            "vertical_warn_runs": vwarn, "max_vertical_offset_px": round(max(map(abs, voffs)), 1) if voffs else 0.0}
 
 
 def shows_graphic(c: dict, t: float) -> bool:
