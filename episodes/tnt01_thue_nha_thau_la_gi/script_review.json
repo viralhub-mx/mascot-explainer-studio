@@ -1,301 +1,179 @@
 {
- "script_sha": "215fdef84d6e",
- "script": "scripts/v3/ban_A.txt lượt 4 (Sếp 18/12/2026: thêm câu 5, 8, 11 cho ~50 s ở tempo 1,09; câu cũ giữ nguyên chữ). Bản 17 câu: ban_A_v2.txt, sha 0d204357b2f1",
- "writer": "claude (Opus 5.5, phiên driftfish)",
+ "script_sha": "202c45044327",
+ "writer": "coordinator + Sếp (kịch bản v4 Sếp duyệt), claude driftfish dựng",
  "reviewer": "neon (gemini-4-neon-high qua agy, scripts/neon.py nguyên bản qua wrapper đổi nơi lưu)",
  "date": "2026-12-18",
  "verdict": "QUA",
  "rounds": [
-  {
-   "n": 1,
-   "what": "C0 cả 3 bản X/Y/Z (mù)",
-   "verdict": "SUA cả 3",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_20261218-103047.json",
-   "seconds": 269.0
-  },
-  {
-   "n": 2,
-   "what": "C0 bản C v2",
-   "verdict": "QUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v2_20261218-103553.json",
-   "seconds": 147.2
-  },
-  {
-   "n": 3,
-   "what": "C0 bản C v3 (câu 11 Sếp đổi)",
-   "verdict": "QUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v3_20261218-104129.json",
-   "seconds": 141.7,
-   "note": "góp ý câu 6, 13 không chặn — không đổi theo lệnh Sếp"
-  },
-  {
-   "n": 4,
-   "what": "C0 bản C v4 (bỏ câu 13, nhãn Điều 32)",
-   "verdict": "QUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/c0_v4_20261218-110028.json",
-   "seconds": 109.8
-  },
-  {
-   "n": 5,
-   "what": "v3 C0 lượt 1 (ban_A, mù M)",
-   "verdict": "SUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/v3/v3_c0_20261218-112630.json"
-  },
-  {
-   "n": 6,
-   "what": "v3 C0 lượt 2 (ban_A sau sửa)",
-   "verdict": "QUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/v3/v3_c0b_20261218-113006.json",
-   "seconds": 115.8
-  },
-  {
-   "n": 7,
-   "what": "v3 C0 lượt 3 (ban_A Sếp duyệt + sửa câu 5, 17)",
-   "verdict": "QUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/v3_c0c_20261218-113907.json",
-   "seconds": 111.3
-  },
-  {
-   "n": 8,
-   "what": "v3 C0 lượt 4 (ban_A 20 câu, thêm 5/8/11)",
-   "verdict": "QUA",
-   "file": "/Users/ViralHub-Universe/tmp/kte-tnt01/neon/outputs/tnt01/qc/neon/v3_c0d_20261218-114522.json",
-   "seconds": 147.9
-  }
+  "c0_v4 KHONG_QUA (BRIEF cũ)",
+  "c0_v4b KHONG_QUA (4 lỗi câu 10–13, Sếp duyệt sửa)",
+  "c0_v4c QUA"
  ],
+ "neon_file": "outputs/tnt01_thue_nha_thau_la_gi/qc/neon/c0_v4c_20261218-142350.json",
+ "summary": "Cả 20 câu đều đạt 7 tiêu chí soát độc lập: số liệu và khẳng định có căn cứ (F1, F6/E4, E1, E2, E3, Luật GTGT 48/2024/QH15, Thông báo 357/TB-DNL), lập luận sát vận hành thực tế của Meta/TikTok/Canva, phép tính 10 triệu + 10% (1 triệu) = 11 triệu chính xác, đã khắc phục triệt để các lỗi C0 lần 2 (bỏ Google, sửa thành 'thu tiền từ nước ngoài', bỏ câu lặp ý), không chứa từ VieNeu hay đọc sai, lời hứa tập sau và CTA 1/2 khớp BRIEF. Lưu ý bắt buộc khi dựng hình: gắn nhãn 'VÍ DỤ' lên thẻ minh họa 10 triệu -> 11 triệu và không hiển thị logo Google.",
  "sentences": [
   {
-   "n": 1,
-   "text": "Bán online, nhiều shop đang trả tiền ra nước ngoài.",
+   "index": 1,
+   "text": "Chạy quảng cáo Facebook, bạn đang trả thuế nhà thầu mà không biết.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "E1"
-   ]
+   "note": "Hook phù hợp bối cảnh chủ shop/người mới chạy Facebook Ads; các câu 2, 3, 16 đã giới hạn rõ ('thường', 'một phần', trường hợp doanh nghiệp tự nộp thay). Không có từ VieNeu khó đọc."
   },
   {
-   "n": 2,
-   "text": "Quảng cáo Facebook, Google, TikTok, rồi Canva để thiết kế ảnh.",
+   "index": 2,
+   "text": "Chạy mười triệu, hóa đơn thường thành mười một triệu.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "E1",
-    "E2"
-   ]
+   "note": "Đúng thực tế Meta cộng 10% GTGT vào hóa đơn với tài khoản cá nhân/chưa xác thực MST doanh nghiệp (10 triệu + 10% = 11 triệu). Lưu ý dựng hình: bắt buộc gắn nhãn 'VÍ DỤ' trên thẻ hóa đơn/bảng tính."
   },
   {
-   "n": 3,
-   "text": "Thuế nhà thầu là thuế mà Việt Nam thu.",
-   "ok": true,
-   "issues": [
-    "Lưu ý thuật ngữ (không chặn theo DOI_CHIEU_GOC): TT 89/2026 tách 'nhà thầu nước ngoài' (Điều 30) và 'nhà cung cấp nước ngoài' (Điều 31-32); gọi 'thuế nhà thầu' là cách gọi phổ biến, đúng BRIEF_v3."
-   ],
-   "fix": "",
-   "sources": [
-    "F1"
-   ]
-  },
-  {
-   "n": 4,
-   "text": "Thu trên tiền công ty nước ngoài kiếm ở Việt Nam.",
+   "index": 3,
+   "text": "Một triệu đó là một phần của thuế nhà thầu.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "F1"
-   ]
+   "note": "Phép tính khớp (11 - 10 = 1 triệu). Dùng cụm 'một phần của thuế nhà thầu' chính xác vì 1 triệu là phần GTGT (thuế nhà thầu gồm GTGT và TNDN theo F1)."
   },
   {
-   "n": 5,
+   "index": 4,
+   "text": "Nghe chữ nhà thầu, nhiều người tưởng là thuế nhà đất, xây nhà.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "note": "Nêu đúng hiểu nhầm phổ biến của người mới, bám sát BRIEF v4."
+  },
+  {
+   "index": 5,
+   "text": "Không phải đâu, đây không phải thuế nhà đất.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "note": "Phủ định trực tiếp hiểu nhầm ở câu 4, không lặp ý (câu 4 đặt hiểu nhầm, câu 5 bác bỏ). Khớp BRIEF v4."
+  },
+  {
+   "index": 6,
+   "text": "Nhà thầu ở đây là công ty nước ngoài bán dịch vụ cho bạn.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "note": "Cách giải thích đời thường cho người làm Ecom chưa biết gì, đúng trọng tâm BRIEF v4 và phù hợp bối cảnh dịch vụ số xuyên biên giới."
+  },
+  {
+   "index": 7,
+   "text": "Việt Nam thu thuế trên tiền họ kiếm từ Việt Nam.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "note": "Đúng bản chất thuế nhà thầu nước ngoài đánh trên doanh thu phát sinh tại Việt Nam (Thông tư 103/2014/TT-BTC, Luật QLT 38/2019)."
+  },
+  {
+   "index": 8,
    "text": "Gồm hai phần: thuế giá trị gia tăng, và thuế thu nhập doanh nghiệp.",
    "ok": true,
-   "issues": [
-    "Lưu ý từ chuyên ngành & độ dài (không chặn): 14 từ (vượt nhẹ chuẩn 7-12 từ của BRIEF_v3) và dùng 2 thuật ngữ 'thuế giá trị gia tăng', 'thuế thu nhập doanh nghiệp' chưa giải nghĩa cho người chưa biết gì; tuy nhiên đúng nguồn F1 cho đối tượng công ty nước ngoài (tránh lỗi TNCN của cá nhân) và tạo tiền đề logic cho câu 15."
-   ],
+   "issues": [],
    "fix": "",
-   "sources": [
-    "F1"
-   ]
+   "note": "Chính xác theo nguồn F1 (Thông tư 103/2014/TT-BTC) và BRIEF v4. Không nêu tỷ lệ TNDN 5% (tránh F10 đúng yêu cầu)."
   },
   {
-   "n": 6,
-   "text": "Chạy quảng cáo Facebook, tiền đi sang Meta, công ty mẹ của Facebook.",
-   "ok": true,
-   "issues": [
-    "Lưu ý độ dài (không chặn): 13 từ (vượt nhẹ chuẩn 7-12 từ của BRIEF_v3); thông tin Meta là công ty mẹ Facebook đúng kiến thức chung và khớp E1, E2."
-   ],
-   "fix": "",
-   "sources": [
-    "F1",
-    "E1",
-    "E2"
-   ]
-  },
-  {
-   "n": 7,
-   "text": "Meta kiếm tiền từ bạn, nên Việt Nam thu thuế.",
+   "index": 9,
+   "text": "Shop online trả tiền ra nước ngoài rất nhiều.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "F1"
-   ]
+   "note": "Câu dẫn thực tế ngành Ecom, không khẳng định số liệu thiếu nguồn."
   },
   {
-   "n": 8,
-   "text": "Mua gói Canva cũng vậy, Canva kiếm tiền từ bạn.",
+   "index": 10,
+   "text": "Quảng cáo Facebook, TikTok, cả gói Canva thiết kế ảnh.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "F1",
-    "E2"
-   ]
+   "note": "Cả 3 dịch vụ đều thu tiền qua pháp nhân nước ngoài (Meta Platforms Ireland Limited, TikTok Pte. Ltd., Canva Pty Ltd — E1, E2, E3). Đã loại bỏ Google theo C0 lần 2."
   },
   {
-   "n": 9,
-   "text": "Họ không ở Việt Nam, vậy ai đi nộp?",
-   "ok": true,
-   "issues": [
-    "Lưu ý diễn đạt (không chặn): 'Họ không ở Việt Nam' là cách nói giản lược cho pháp nhân nước ngoài thu tiền không có cơ sở thường trú tại Việt Nam."
-   ],
-   "fix": "",
-   "sources": []
-  },
-  {
-   "n": 10,
-   "text": "Các công ty này đã đăng ký nộp thuế ở Việt Nam.",
+   "index": 11,
+   "text": "Các hãng thu tiền từ nước ngoài, vậy ai đi nộp?",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "E1",
-    "E2"
-   ]
+   "note": "Diễn đạt 'thu tiền từ nước ngoài' chính xác về mặt pháp nhân lập hóa đơn xuyên biên giới, khắc phục lỗi cũ (TikTok có pháp nhân tại VN nhưng TikTok Pte. Ltd. Singapore lập hóa đơn TikTok Ads)."
   },
   {
-   "n": 11,
-   "text": "Những công ty nào? Google, TikTok, Meta, cả Canva.",
+   "index": 12,
+   "text": "Meta, TikTok, Canva đã đăng ký nộp thuế ở Việt Nam.",
    "ok": true,
-   "issues": [
-    "Lưu ý đối chiếu gốc (TODO trước khi dựng): Thông báo 357/TB-DNL dẫn qua 2 báo chính thống và bảng kê thứ cấp, bản PDF gốc trên gdt.gov.vn chưa mở trực tiếp; cả 4 tên Google, TikTok, Meta, Canva đều đúng E1, E2 và chỉ nêu đã đăng ký nộp thuế."
-   ],
+   "issues": [],
    "fix": "",
-   "sources": [
-    "E1",
-    "E2"
-   ]
+   "note": "Có nguồn văn bản cơ quan thuế: Thông báo 357/TB-DNL ngày 19/11/2022 của Cục Thuế doanh nghiệp lớn (E1, E2 — META PLATFORMS IRELAND LIMITED, TIKTOK PTE. LTD., Canva Pty Ltd). Chỉ nêu 'đã đăng ký nộp thuế', không nêu mức thuế riêng của TikTok/Canva (đúng BRIEF v4)."
   },
   {
-   "n": 12,
-   "text": "Thường thì Meta cộng thuế vào hóa đơn quảng cáo.",
+   "index": 13,
+   "text": "Meta, công ty mẹ của Facebook, thường cộng thuế vào hóa đơn.",
    "ok": true,
-   "issues": [
-    "Lưu ý đối chiếu gốc (TODO trước khi dựng): F5 dựa trên 3 nguồn thứ cấp (S1-S3), chưa mở được thông báo gốc của Meta. Cách rào 'Thường thì Meta...' đúng tại 18/12/2026, không nói quá sang Google/Canva."
-   ],
+   "issues": [],
    "fix": "",
-   "sources": [
-    "F5"
-   ]
+   "note": "Đúng thực tế vận hành Meta Ads tại Việt Nam; từ 'thường' đảm bảo chính xác vì doanh nghiệp đã xác thực MST trên Meta không bị cộng thuế trên hóa đơn. Khớp BRIEF v4 mục tiêu (3)."
   },
   {
-   "n": 13,
+   "index": 14,
    "text": "Bạn trả hóa đơn, rồi Meta nộp thuế đó cho Việt Nam.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "F5",
-    "TT 89/2026 Điều 31 k1 a"
-   ]
+   "note": "Đúng cơ chế kê khai, nộp trực tiếp qua Cổng thông tin điện tử dành cho nhà cung cấp nước ngoài (E1, Thông tư 80/2021/TT-BTC)."
   },
   {
-   "n": 14,
-   "text": "Chạy mười triệu, trả thêm một triệu, tức mười phần trăm.",
-   "ok": true,
-   "issues": [
-    "Lưu ý đối chiếu gốc (TODO trước khi dựng): Luật GTGT 48/2024 Điều 9 bản Công báo chưa mở được và S1 ghi nhận 1 trả lời đơn lẻ 5% (Thuế cơ sở 6 Hưng Yên); mức 10% khớp 3 nguồn S1-S3 + V4, V6 và đặt đúng ngữ cảnh Meta cộng thuế vào hóa đơn (F5)."
-   ],
-   "fix": "",
-   "sources": [
-    "F5",
-    "F6",
-    "E4"
-   ]
-  },
-  {
-   "n": 15,
-   "text": "Đây mới là một phần của thuế nhà thầu.",
+   "index": 15,
+   "text": "Một triệu cộng thêm chính là mười phần trăm thuế giá trị gia tăng.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": [
-    "F1"
-   ]
+   "note": "Phép tính đúng (10% x 10 triệu = 1 triệu, khớp câu 2-3). Thuế suất GTGT 10% có nguồn E4/F6 (Luật GTGT 48/2024/QH15 hiệu lực 01/07/2025). Khép vòng thông tin với câu 3 và câu 8, không lặp ý."
   },
   {
-   "n": 16,
-   "text": "Có trường hợp, doanh nghiệp bán hàng phải nộp thay.",
+   "index": 16,
+   "text": "Nhưng có trường hợp, doanh nghiệp bán hàng phải nộp thay.",
    "ok": true,
-   "issues": [
-    "Lưu ý phạm vi (không chặn): Điều 32 TT 89/2026 áp dụng cho tổ chức kinh doanh nộp GTGT theo phương pháp khấu trừ; cách rào 'Có trường hợp, doanh nghiệp bán hàng...' là đúng, không nói quá sang hộ/cá nhân hay mọi doanh nghiệp (nên làm rõ điều kiện nộp GTGT khấu trừ ở nhãn hình hoặc tập sau)."
-   ],
+   "issues": [],
    "fix": "",
-   "sources": [
-    "F4",
-    "F2",
-    "TT 89/2026 Điều 32"
-   ]
+   "note": "Đúng thực tế (doanh nghiệp xác thực MST trên Meta phải tự khai nộp thuế nhà thầu thay; hoặc giao dịch với NCCNN chưa đăng ký thuế tại VN). Không đụng quy tắc riêng cho hộ/cá nhân (tránh F11 đúng BRIEF)."
   },
   {
-   "n": 17,
+   "index": 17,
    "text": "Trường hợp nào? Tập sau cú kể rõ.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": []
+   "note": "Lời hứa tập sau hợp lệ: video thuộc Series 'Thuế nhà thầu' tập 1 (tnt01), BRIEF xác nhận mục tiêu (5) và cho phép hứa tập sau."
   },
   {
-   "n": 18,
+   "index": 18,
    "text": "Nhớ nhé: mua dịch vụ nước ngoài, thường kèm thuế nhà thầu.",
    "ok": true,
-   "issues": [
-    "Lưu ý diễn đạt (không chặn): 'mua dịch vụ nước ngoài' hiểu theo ngữ cảnh là dịch vụ của công ty nước ngoài; chữ 'thường' rào đúng, không khẳng định mọi khoản trả ra nước ngoài đều có thuế nhà thầu."
-   ],
+   "issues": [],
    "fix": "",
-   "sources": [
-    "F1",
-    "E1"
-   ]
+   "note": "Câu chốt tổng quát hóa đúng trọng tâm, dùng 'thường' để giữ độ chặt chẽ pháp lý."
   },
   {
-   "n": 19,
+   "index": 19,
    "text": "Shop bạn đang trả tiền cho mấy công ty nước ngoài?",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": []
+   "note": "Câu hỏi tương tác tự nhiên, dẫn thẳng sang CTA câu 20."
   },
   {
-   "n": 20,
+   "index": 20,
    "text": "Bình luận số một nếu một, số hai nếu nhiều hơn.",
    "ok": true,
    "issues": [],
    "fix": "",
-   "sources": []
+   "note": "Khớp đúng CTA bình luận số 1/2 mà Sếp đã chốt trong BRIEF."
   }
  ],
- "loi_chan": [],
- "brief_ok": true,
- "ghi_chu": "Kịch bản M.txt (20 câu) đạt C0 (QUA): không có lỗi chặn, không dùng nguồn bị loại (F8-F13, E5-E8), đã bỏ hoàn toàn lỗi kỳ khai Điều 30 cũ. Ba câu mới (5, 8, 11) đều khớp nguồn: câu 5 đúng F1 cho công ty nước ngoài (chỉ hơi dài 14 từ và chứa 2 thuật ngữ thuế); câu 8 chỉ nêu Canva kiếm tiền từ bạn, không nói Canva cộng thuế vào hóa đơn; câu 11 liệt kê đúng 4 đơn vị đã đăng ký trong E1, E2. Kịch bản tránh được toàn bộ bẫy nói quá (rào 'nhiều shop', 'Thường thì Meta', 'Đây mới là một phần', 'Có trường hợp, doanh nghiệp...', 'thường kèm thuế nhà thầu') và đúng format BRIEF_v3 (không nêu mốc 12/10/2026, hẹn tập sau). Các TODO đối chiếu văn bản gốc trước khi dựng vẫn cần giữ: Luật GTGT 48/2024 Điều 9 bản Công báo, thông báo gốc của Meta trong Trình quản lý quảng cáo và PDF Thông báo 357/TB-DNL.",
  "cta_promise_ok": true,
  "repeated_ideas": [],
- "vieneu_hard_words": [],
- "newcomer_retell": {
-  "neon_medium": "scripts/v3/kelai_neon_luot3.json",
-  "claude_moi": "scripts/v3/kelai_claude_luot3.json",
-  "ket_qua": "cả 2 trả lời đúng 4/4 câu (là gì, ai nộp, liên quan gì, liên quan người bán online)"
- }
+ "vieneu_hard_words": []
 }
