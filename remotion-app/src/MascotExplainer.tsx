@@ -391,7 +391,13 @@ const ImageCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   </div>
 );
 
-const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+/** v4.3 (tnt02 @12 s, stp1a): while only 1–2 steps are shown the boxes are ~200 px tall with one small line — the text
+ *  grows with fewer shown steps (1 step: circle beside a large label), so the box never looks empty */
+const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const shown = (c.items as any[]).filter((st) => growIn(ctx, st.t) > 0).length;
+  const one = shown <= 1;
+  const labelSize = one ? Math.round(F.title * 1.25) : shown === 2 ? F.title : F.label;
+  return (
   <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 12, justifyContent: 'center' }}>
     {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, paddingLeft: 6 }}>{c.title}</div>}
     <div style={{ display: 'flex', alignItems: 'stretch', justifyContent: 'center', gap: 10, flex: 1 }}>
@@ -409,29 +415,32 @@ const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
               flex: g,
               minWidth: 0,
               overflow: 'hidden',
-              padding: '16px 8px',
               textAlign: 'center',
               border: `3px solid ${lit ? col : 'rgba(31,31,31,0.14)'}`,
               opacity: lit ? 1 : 0.35,
               transform: `scale(${lit ? interpolate(pop, [0, 1], [0.9, 1]) : 0.96})`,
               display: 'flex',
-              flexDirection: 'column',
+              flexDirection: one ? 'row' : 'column',
               justifyContent: 'center',
               alignItems: 'center',
-              gap: 10,
+              gap: one ? 22 : 10,
+              padding: one ? '16px 28px' : '16px 8px',
             }}
           >
-            <div style={{ width: 54, height: 54, borderRadius: 99, background: col, color: '#FFF', fontSize: F.heading, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: one ? 72 : 54, height: one ? 72 : 54, flex: '0 0 auto', borderRadius: 99, background: col, color: '#FFF', fontSize: one ? F.title : F.heading, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               {i === 0 ? i + 1 : OP_GLYPH[st.op] ?? st.op}
             </div>
-            {st.value !== undefined && <div style={{ fontSize: F.label, fontWeight: 900, color: C.accent, lineHeight: 1, whiteSpace: 'nowrap' }}>{st.display ?? st.value}</div>}
-            <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{st.label}</div>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: one ? 'flex-start' : 'center', gap: 8, textAlign: one ? 'left' : 'center', minWidth: 0 }}>
+              {st.value !== undefined && <div style={{ fontSize: labelSize, fontWeight: 900, color: C.accent, lineHeight: 1, whiteSpace: 'nowrap' }}>{st.display ?? st.value}</div>}
+              <div style={{ fontSize: labelSize, fontWeight: 900, color: C.ink, lineHeight: 1.15 }}>{st.label}</div>
+            </div>
           </div>
         );
       })}
     </div>
   </div>
-);
+  );
+};
 
 const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const side = (s: any, which: 'left' | 'mid' | 'right') => {
