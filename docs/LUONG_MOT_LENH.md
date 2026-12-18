@@ -9,25 +9,42 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 | # | Bước | Ai / script | Dừng khi |
 |---|---|---|---|
 | 1 | Nghiên cứu: đọc `episodes/_series/<series>/KIEN_THUC.md` + BRIEF/NGUON_GOC các tập trước của series, chỉ tra phần thiếu → `research.json` (sự thật + trích nguyên văn + điều khoản + link, hiểu lầm, góc mở đầu, ví dụ số) + `BRIEF.md`; nối sự thật mới vào `KIEN_THUC.md` | Neon · `scripts/research.py` | Neon lỗi (4 = đăng nhập/hạn mức → báo Sếp) |
-| 2 | Kịch bản + file cảnh `episode.json` (thẻ cảnh có sẵn, `docs/QUY_TAC_HIEU_UNG.md`, lịch sử 5 tập gần nhất) — Opus chỉ được sửa `episodes/<id>/`, tự kiểm bằng `--validate` | Opus (`claude -p --model opus`) | Opus không chạy được → in `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, agent tự sửa rồi `--resume` |
-| 3 | Soát C0 (số liệu, logic, CTA, lặp ý, từ VieNeu khó) → `script_review.json` (`writer` Opus, `reviewer` Neon); trượt → Opus sửa → soát lại | Neon + Opus | trượt 2 vòng → báo Sếp |
-| 4 | Song song: giọng **1 bản/câu** (`voiceTakes: 1`, chỉ đọc lại tối đa 2 lượt câu Whisper nghe sai / lặng giữa câu > 0,55 s / tốc độ lệch > 25 %; tốc độ 1,04×; Ecom, VAT, TikTok chuẩn hoá trước khi so) ‖ ảnh (kho → Pixabay → ảnh AI) → ghép cảnh theo giọng → ảnh tĩnh giữa mỗi câu | `build_episode.py --stills` | > 10 ảnh AI |
-| 5 | **Kiểm trước render** — `scripts/dry_check.py`: D1 thời lượng 45–60 s · D2 neo chữ · D3 ô ảnh (có file, đúng tỉ lệ) · D4 nền tối (G16) · D5 căn giữa (G18) · D6 khung chỉ có chữ (G17) · D7 ô chờ trống (G19). Trượt → **không render**, Opus sửa file cảnh | script + Opus | trượt sau 2 lượt sửa |
-| 6 | Render Full HD + nhạc + cổng máy (`run_qa`) | `build_episode.py --skip-tts` | — |
-| 7 | QC Neon K5 theo `docs/RUBRIC_CHECKER.md`, tối đa 3 lần; lần 2–3 Opus sửa đúng chỗ bị nêu → dựng lại → Neon soi lại các giây đã sửa và chấm toàn video. **Đạt:** ≥ 85, không lỗi chặn, không lỗi số liệu/bản quyền, nhận ra kênh ≥ 8, không lặp ≥ 7, âm thanh & chuyển động ≥ 7, cổng máy qua | Neon + Opus | 3 lần |
+| 2 | Kịch bản + file cảnh `episode.json` — Opus chỉ được sửa `episodes/<id>/`, KHÔNG đọc code dựng cảnh (`remotion-app/src`, `compose_scene.py`); lời dặn tĩnh + **bảng thẻ cảnh `docs/BANG_THE_CANH.md`** + **từ điển phát âm** nằm trong system prompt (cùng nội dung mỗi lượt → cache). Tự kiểm bằng `--validate` = **lint máy trước C0**: 7–12 từ/câu (câu CTA ≤ 14), từ giọng không đọc được (`config/tts_lexicon.json` "avoid", `config/vieneu_hard_words.json`), thẻ cấm (`kinetic`, `question`), mọi số trên thẻ phải có trong `research.json` (trừ thẻ ghi "VÍ DỤ") | Opus (`claude -p --model opus`) | Opus không chạy được → in `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, agent tự sửa rồi `--resume` |
+| 3 | Soát C0 (số liệu, logic, CTA, lặp ý, từ VieNeu khó) → `script_review.json` (`writer` Opus, `reviewer` Neon); trượt → Opus sửa → soát lại. **C0 QUA → KHOÁ LỜI** (`_make/episode.locked.json`): mọi lần sửa sau (kiểm trước render, cổng máy, QC) không được đổi chữ trong `text`; đổi → tự trả về lời khoá (giữ phần sửa bố cục nếu còn hợp lệ). Giọng đọc sai 1 từ → `ttsText` (chỉ chữ đưa vào giọng). Lỗi chỉ sửa được bằng đổi lời → người sửa ghi `episodes/<id>/CAN_DOI_LOI.md`, luồng DỪNG (mã 8), lý do vào BAO_CAO; Sếp duyệt → `--unlock --resume` | Neon + Opus | trượt 2 vòng → báo Sếp |
+| 4 | Song song: giọng **1 bản/câu** (`voiceTakes: 1`; câu k+1 đọc trong lúc chép lời câu k; mô hình Whisper 2 chỉ chạy khi mô hình 1 nghe lệch; đọc lại khi CẢ HAI mô hình nghe sai — kể cả dưới nhạc −12 dB ở 1 vị trí — hoặc lặng giữa câu > 0,55 s / tốc độ lệch > 25 %; cùng 1 từ sai 2 lần đọc → thử cách viết trong từ điển, không có thì ghi "CẦN ĐỔI LỜI" vào `voice_report.json`, không đọc lần 3 vô ích) ‖ ảnh (kho → Pixabay → ảnh AI) → ghép cảnh theo giọng → ảnh tĩnh giữa mỗi câu | `build_episode.py --stills` | > 10 ảnh AI |
+| 5 | **Kiểm trước render** — `scripts/dry_check.py` (D1–D8, Worker B). Trượt → **không render**, **Sonnet** sửa file cảnh (lời khoá) | script + Sonnet | trượt sau 2 lượt sửa |
+| 6 | Render Full HD + nhạc + cổng máy (`run_qa`). **Cổng máy trượt → KHÔNG gọi Neon**: Sonnet sửa theo cổng (lời khoá) → dựng lại, tối đa 2 lượt | `build_episode.py --skip-tts` + Sonnet | cổng vẫn trượt sau 2 lượt → báo, bản ứng viên trong BAO_CAO |
+| 7 | QC Neon K5 (chỉ khi cổng máy qua) theo `docs/RUBRIC_CHECKER.md`, tối đa 3 lần; lần 2–3 Sonnet sửa đúng chỗ bị nêu → dựng lại → Neon soi lại các giây đã sửa và chấm toàn video. **Đạt:** ≥ 85, không lỗi chặn, không lỗi số liệu/bản quyền, nhận ra kênh ≥ 8, không lặp ≥ 7, âm thanh & chuyển động ≥ 7, cổng máy qua | Neon + Sonnet | 3 lần |
 | 8 | Bản điểm cao nhất → `<id>-FINAL.mp4`; báo cáo `outputs/<id>/_make/BAO_CAO.md` (link, điểm, bảng ảnh 1 khung/giây, điểm còn tồn đọng, **KHÔNG ĐĂNG** nếu còn lỗi số liệu/bản quyền) | script | — |
 
-**Trần tạm (mục F):** > 90 phút luồng, > 3 lần QC, > 10 ảnh AI/tập → dừng, báo. Mỗi bước ghi số giây + số lượt gọi AI vào
+**Trần tạm (mục F + spec_A2):** > 90 phút luồng, > 3 lần QC, > 10 ảnh AI/tập, Claude > 7 USD/tập (`VH_CAP_USD`) → dừng, báo. Neon tối đa 2 lượt `agy` cùng lúc trên máy (`VH_NEON_MAX`, `scripts/proc_slot.py`; thử 19/12/2026: 3 lượt nhỏ cùng lúc vẫn chạy bình thường). Mỗi bước ghi số giây + số lượt gọi AI vào
 `outputs/<id>/_make/make_log.json` (và `state.json` để `--resume`).
 
 **Cờ khác**
 - `--resume` — chạy tiếp từ bước dở (giữ thời gian đã dùng). Câu không đổi thì giữ giọng, kết quả kiểm ảnh, ảnh tĩnh (cache).
 - `--writer manual` — không gọi Opus: dừng ở bước cần viết, in việc cần làm.
 - `--no-fix --dry-warn --max-qc 1` — chạy lại một tập cũ bằng cache, không sửa nội dung (kiểm trước render chỉ cảnh báo).
-- `--validate episodes/<id>/episode.json` — kiểm file cảnh (JSON, ghép cảnh với giờ ước lượng, độ dài, câu dài, số ảnh AI).
+- `--validate episodes/<id>/episode.json` — lint máy (bước 2). Tập đã có `fingerprint.json` hoặc lời đã qua C0: lỗi về lời / thẻ cấm chỉ cảnh báo (chạy lại bằng cache vẫn dựng).
+- `--until c0` · `--plan '<json>'` — dùng bởi `make_batch.py` (dừng ở Cổng Boss 1; kế hoạch series hookType/nhạc/bộ thẻ).
+- `--unlock` — bỏ khoá lời khi Sếp duyệt đổi lời. `--qc-on-gate-fail` — vẫn chấm Neon khi cổng trượt (không khuyên dùng).
 
 **Mã thoát:** 0 QC đạt · 1 xong nhưng chưa đạt sau 3 lần · 2 cần người viết · 3 C0 trượt 2 vòng · 4 kiểm trước render trượt ·
-5 vượt trần · 6 lỗi Neon · 7 lỗi dựng.
+5 vượt trần · 6 lỗi Neon · 7 lỗi dựng · 8 cần đổi lời đã khoá (chờ Sếp).
 
 Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus không sửa code trong luồng: lỗi nằm trong code cảnh mẫu
 → ghi `episodes/<id>/LOI_KY_THUAT.md`, báo kỹ thuật.
+
+## Cả lô — `scripts/make_batch.py` (spec_A2 việc 7)
+
+```bash
+VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --series tnt --topics topics.txt   # pha A/B -> Cổng Boss 1
+VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approved                         # pha C + D
+```
+
+- **Pha A/B** (song song `--par 3` tập, Neon ≤ 2 cùng lúc): kế hoạch series (hookType, nhạc, bộ thẻ thân bài — xoay vòng theo
+  `anti_repeat`) → `make_episode.py --until c0 --plan …` → tải trước ảnh (Pixabay + ảnh AI thiếu) → `outputs/_batch/<lô>/CONG_BOSS_1.html`
+  (kịch bản cả lô 1 trang). Thoát 10, chờ Sếp.
+- **Pha C** (dây chuyền): làn dựng chạy `make_episode.py --id <k> --resume` lần lượt; làn giọng thu trước tập k+1 cùng lúc
+  (`build_audio.py --flow`, cùng cache bản đọc `outputs/<k+1>/_work`). VieNeu chỉ 1 tiến trình một lúc (`proc_slot` "tts").
+- **Pha D**: `outputs/_batch/<lô>/TONG_KET.html` — video, bảng ảnh 1 khung/giây, điểm Neon, lỗi còn lại, chi phí, thời gian từng tập.
+- Mỗi tập chạy tiếp riêng được bằng `make_episode.py --id <id> --resume`; chạy lại `make_batch` bỏ qua tập đã xong pha.

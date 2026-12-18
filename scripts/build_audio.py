@@ -234,6 +234,96 @@ def sentence_mode_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_p
     return cands, best, {"keys": [" ".join(x) for x in keys], "clean": clean(best)}
 
 
+# ---------------------------------------------------------------- v5 flow voice (make_episode, Sếp duyệt 19/12/2026)
+# 1 take/sentence; model 2 only when model 1 hears a word wrong; a take is re-read only when BOTH models mis-hear the
+# same word (or the music mix does, or an odd pause/speed); the same word wrong in 2 reads -> the TTS spelling from
+# config/tts_lexicon.json ("fallback") is tried once, else stop re-reading and flag the word for a script change.
+def flow_check(ffmpeg: str, clip: Path, text: str, keys: list[list[str]], pron: dict) -> dict:
+    import asr
+    pcm = pcm16k(ffmpeg, clip)
+    a = asr.transcribe(pcm)
+    wa = list(wrong_words(text, a["text"], pron).values())
+    r = {"hyp": a["text"], "words": a["words"], "hyp2": "", "wer": round(wer_vs_script(text, a["text"], pron)[0], 3), "wer2": 0.0,
+         "cer": round(cer_vs_script(text, a["text"], pron), 3), "miss": missing_keys(text, a["text"], keys, pron), "miss2": [],
+         "wrong": wa, "wrong2": [], "both": [], "asr_calls": 1}
+    if wa:
+        b = asr.transcribe(pcm, *asr.SECOND)
+        r.update(hyp2=b["text"], wer2=round(wer_vs_script(text, b["text"], pron)[0], 3), miss2=missing_keys(text, b["text"], keys, pron),
+                 wrong2=list(wrong_words(text, b["text"], pron).values()), both=both_wrong(text, a["text"], b["text"], pron),
+                 asr_calls=2)
+    return r
+
+
+def music_flow(ffmpeg: str, wav: Path, text: str, pron: dict, spots: int = 1) -> tuple[list, int]:
+    """the take under the music bed at -12 dB, `spots` places of the bed (voice_profile flow_music_spots, 1 since
+    19/12/2026: 3 spots made 2/3 of all ASR calls); model 2 only for a spot model 1 got wrong. The places start at an
+    offset fixed by the sentence text, so different sentences sample different parts of the bed."""
+    import asr
+    bed = _BGM["pcm"]
+    if bed is None:
+        return [], 0
+    v = pcm16k(ffmpeg, wav).astype(np.float64)
+    n = len(v)
+    rv = np.sqrt(np.mean(v ** 2) + 1e-12)
+    loop = np.tile(bed, int(np.ceil(2 * n / len(bed))) + 2).astype(np.float64)
+    bad, calls = [], 0
+    base = int(hashlib.sha1(text.encode("utf-8")).hexdigest()[:8], 16) % len(bed)
+    for j in range(spots):
+        off = (base + j * len(bed) // spots) % len(bed)
+        m = loop[off:off + n]
+        mix = (v + m * (rv / (np.sqrt(np.mean(m ** 2)) + 1e-12)) * 10 ** (-12.0 / 20)).astype(np.float32)
+        a = asr.transcribe(mix)
+        calls += 1
+        if wrong_words(text, a["text"], pron):
+            b = asr.transcribe(mix, *asr.SECOND)
+            calls += 1
+            bad += [w for w in both_wrong(text, a["text"], b["text"], pron) if w not in bad]
+    return bad, calls
+
+
+def flow_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_parts: Path, prof: dict, boost_db: float, pre=None):
+    """pre = Future of take 0 already synthesised by the TTS pipeline thread (or None)"""
+    from vi_text import lexicon_fallback
+    text = ph["text"]
+    keys = sentence_keys(text, ph, pron)
+    tts_text = ph.get("ttsText") or apply_pronunciation(text, pron)
+    max_takes = 1 + int(prof.get("extra_takes_if_bad", 2))
+    hard_cap = max_takes + int(prof.get("flow_lexicon_extra", 2))  # one more read per lexicon spelling, at most this many
+    cands, note, tried = [], "", {tts_text}
+    k = 0
+    while k < max_takes:
+        proc = pre.result() if (k == 0 and pre is not None) else vx.synth(tts_text, k, boost_db)
+        clip = trim_take(ffmpeg, proc, audio_parts / f"trim_{Path(proc).stem}.wav")
+        c = {"take": k, "wav": clip, "dur": get_duration(ffmpeg, clip), "tts_text": tts_text, **flow_check(ffmpeg, clip, text, keys, pron)}
+        c["music_both"], mc = music_flow(ffmpeg, clip, text, pron, int(prof.get("flow_music_spots", 1))) if not c["both"] else ([], 0)
+        c["asr_calls"] += mc
+        c["odd"] = take_oddities(c, prof)
+        cands.append(c)
+        k += 1
+        if not c["both"] and not c["music_both"] and not c["odd"]:
+            break
+        if len(cands) >= 2:  # same word wrong in two reads: re-reading again is useless
+            w0 = set(cands[-2]["both"] + cands[-2]["music_both"])
+            same = [w for w in c["both"] + c["music_both"] if w in w0]
+            if same:
+                alt = lexicon_fallback(text, same, pron, tried) if k < hard_cap else None
+                if alt:
+                    print(f"      [VOICE] '{', '.join(same)}' sai ở 2 lần đọc -> thử cách viết từ điển: {alt}")
+                    tts_text = alt
+                    tried.add(alt)
+                    max_takes = min(hard_cap, max(max_takes, k + 1))
+                    continue
+                note = (f"CẦN ĐỔI LỜI hoặc thêm từ điển: '{', '.join(same)}' sai ở 2 lần đọc"
+                        + (f" (đã thử {len(tried) - 1} cách viết trong từ điển)" if len(tried) > 1 else ""))
+                print(f"      [VOICE] {note}")
+                break
+    rank = lambda c: (len(c["both"]), len(c["music_both"]), len(c.get("odd", [])), len(c["miss"]) + len(c["miss2"]), c["wer"] + c["wer2"], c["cer"])
+    best = min(cands, key=rank)
+    clean = not best["both"] and not best["music_both"] and not best["odd"]
+    return cands, best, {"keys": [" ".join(x) for x in keys], "clean": clean, "note": note, "tts_text": best["tts_text"],
+                         "asr_calls": sum(c["asr_calls"] for c in cands)}
+
+
 def take_oddities(c: dict, prof: dict) -> list[str]:
     """make_episode.py flow (1 take/sentence): a take is re-read when, besides a wrong word, it has an abnormal
     silence inside the sentence (gap between two words > flow_max_gap_sec) or a speed far from the profile
@@ -288,6 +378,26 @@ class Voice:
             self.tts.save(self.tts.infer(tts_full, voice=self.voice), str(raw))
         proc = self.cache / f"whole_{key}_{self.tempo}_{boost_db}.wav"
         self.process(raw, proc, boost_db)
+        return proc
+
+    def synth(self, tts_text: str, k: int, boost_db: float) -> Path:
+        """TTS + tempo/EQ only (no ASR) -> processed wav; cached on disk; safe to call from the TTS pipeline thread"""
+        import threading
+        if not hasattr(Voice, "_tts_lock"):
+            Voice._tts_lock = threading.Lock()
+        sess = f"|{self.session}" if self.session else ""
+        key = hashlib.sha1(f"{tts_text}|{self.voice}|{k}{sess}".encode()).hexdigest()[:12]
+        raw = self.cache / f"{key}_raw.wav"
+        with Voice._tts_lock:
+            if self.fresh or not raw.exists():
+                from proc_slot import slot
+                tmp = raw.with_suffix(".part.wav")
+                with slot("tts"):  # one VieNeu reader on the machine (make_batch: voice lane next to a render lane)
+                    self.tts.save(self.tts.infer(tts_text, voice=self.voice), str(tmp))
+                tmp.replace(raw)
+        proc = self.cache / f"{key}_{self.tempo}_{boost_db}.wav"
+        if self.fresh or not proc.exists():
+            self.process(raw, proc, boost_db)
         return proc
 
     def take(self, tts_text: str, k: int, boost_db: float) -> dict:
@@ -485,16 +595,33 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     clips: dict[tuple[str, int], dict] = {}
     if whole_mode:
         clips = split_whole(ep, vx, pron, audio_parts, ffmpeg)
+    flow = bool(prof.get("flow_strict")) and sentence_mode
+    pre: dict = {}
+    pool = None
+    if flow:  # TTS pipeline: take 0 of every sentence is synthesised ahead while the main thread transcribes
+        from concurrent.futures import ThreadPoolExecutor
+        pool = ThreadPoolExecutor(max_workers=1)
+        for seg in ep["segments"]:
+            for i, ph in enumerate(seg["phrases"]):
+                pre[(seg["id"], i)] = pool.submit(vx.synth, ph.get("ttsText") or apply_pronunciation(ph["text"], pron), 0,
+                                                  seg.get("boost_db", 0.3))
+        vx.pool = pool
+    import time as _time
+    t_voice0, asr_calls = _time.time(), 0
     for seg in ep["segments"]:
         seg_start = cursor
         captions = []
         boost_db = seg.get("boost_db", 0.3)
         for idx, ph in enumerate(seg["phrases"]):
             text = ph["text"]
-            tts_text = apply_pronunciation(text, pron)
+            tts_text = ph.get("ttsText") or apply_pronunciation(text, pron)
             cands = []
             if sentence_mode:
-                cands, best, info = sentence_mode_phrase(ph, vx, pron, ffmpeg, audio_parts, prof, boost_db)
+                if flow:
+                    cands, best, info = flow_phrase(ph, vx, pron, ffmpeg, audio_parts, prof, boost_db, pre.get((seg["id"], idx)))
+                    tts_text, asr_calls = info["tts_text"], asr_calls + info["asr_calls"]
+                else:
+                    cands, best, info = sentence_mode_phrase(ph, vx, pron, ffmpeg, audio_parts, prof, boost_db)
                 words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
                 deviate = not info["clean"]
                 flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
@@ -508,7 +635,8 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
                     "chosen": best["take"], "chosen_index": cands.index(best), "wer": best["wer"], "wer_fw": best["wer2"],
                     "heard": best["hyp"], "heard_fw": best["hyp2"], "both_wrong": best["both"], "word_match": round(matched, 3),
                     "all_takes_deviate": bool(best["both"]), "one_model_wrong": deviate and not best["both"],
-                    "n_takes": len(cands), "odd": best.get("odd", []),
+                    "n_takes": len(cands), "odd": best.get("odd", []), "music_both": best.get("music_both", []),
+                    "note": info.get("note", ""), "clip": str(best["wav"]),
                 })
                 captions.append({
                     "text": text, "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose", "pointing")),
@@ -625,7 +753,13 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
         "mean_wer": round(float(np.mean(wers)), 3), "max_wer": max(wers),
         "phrases_all_takes_deviate": [f"{r['segment']}#{r['phrase']}" for r in report if r["all_takes_deviate"]],
         "phrase_wer_max_gate": prof["phrase_wer_max"],
+        "voice_sec": round(_time.time() - t_voice0, 1), "flow": flow, "asr_calls": asr_calls,
+        "takes_total": sum(r.get("n_takes", len(r["takes"])) for r in report),
+        "sentences_reread": sum(1 for r in report if r.get("n_takes", len(r["takes"])) > 1),
+        "need_script_change": [r["note"] for r in report if r.get("note")],
     }
+    if pool is not None:
+        pool.shutdown(wait=False)
     (work_dir / "voice_report.json").write_text(json.dumps({"summary": summary, "phrases": report}, ensure_ascii=False, indent=2),
                                                 encoding="utf-8")
 
@@ -661,11 +795,30 @@ def main():
     ap.add_argument("episode_json")
     ap.add_argument("--fresh-tts", action="store_true", help="ignore cached takes")
     ap.add_argument("--takes", type=int, help="takes per phrase (default from config/voice_profile.json)")
+    ap.add_argument("--out-dir", help="write voice.mp3/timings/lipsync/beats here (src/ + public/) instead of active_episode "
+                                      "— warms the take/ASR cache for a later build (make_batch voice lane, measurements)")
+    ap.add_argument("--flow", action="store_true", help="force the make_episode voice flow (voiceTakes 1, voiceRetakes 2)")
+    ap.add_argument("--session", help="override voiceSession (a new session = every sentence read fresh; for measuring)")
+    ap.add_argument("--work-dir", help="override outputs/<id>/_work (measurements without touching the episode's takes)")
     a = ap.parse_args()
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
-    build_audio_pack(ep_path, ROOT / "remotion-app" / "src" / "active_episode", ROOT / "remotion-app" / "public" / "active_episode",
-                     ROOT / "outputs" / ep["id"] / "_work", fresh=a.fresh_tts, takes=a.takes)
+    if a.flow or a.session:
+        import tempfile
+        if a.flow:
+            ep.setdefault("voiceTakes", 1)
+            ep.setdefault("voiceRetakes", 2)
+        if a.session:
+            ep["voiceSession"] = a.session
+        tmp = Path(tempfile.mkdtemp(prefix="ep_", dir=str(ROOT / "outputs" / ep["id"]))) / "episode.json"
+        tmp.write_text(json.dumps(ep, ensure_ascii=False), encoding="utf-8")
+        ep_path = tmp
+    if a.out_dir:
+        src, pub = Path(a.out_dir) / "src", Path(a.out_dir) / "public"
+    else:
+        src, pub = ROOT / "remotion-app" / "src" / "active_episode", ROOT / "remotion-app" / "public" / "active_episode"
+    work = Path(a.work_dir) if a.work_dir else ROOT / "outputs" / ep["id"] / "_work"
+    build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
 
 
 if __name__ == "__main__":

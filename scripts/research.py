@@ -127,7 +127,9 @@ def research(topic: str, series: str, ep_id: str, force: bool = False) -> tuple[
     ctx = ("Kiến thức đã có của series (đọc trước): " + ", ".join(p.name for p in flat)) if flat else "Chưa có kiến thức series."
     prompt = PROMPT.format(topic=topic, series=series, series_ctx=ctx, today=date.today().strftime("%d/%m/%Y"))
     t0 = time.time()
-    code, r = neon.run(ep_id, "research", prompt, flat, timeout=1500)
+    from proc_slot import slot
+    with slot("neon"):  # ≤ VH_NEON_MAX (2) agy calls on the machine at once (make_batch.py)
+        code, r = neon.run(ep_id, "research", prompt, flat, timeout=1500)
     print(f"[RESEARCH] Neon exit {code}, {time.time() - t0:.0f} s -> {r['stem']}.json")
     if code != 0:
         if code == 4:

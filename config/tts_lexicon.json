@@ -1,0 +1,78 @@
+{
+  "_doc": "Từ điển phát âm cho giọng VieNeu 'Hải Đăng' (luồng make_episode, Sếp duyệt 19/12/2026). Mỗi mục: word (chữ trong lời), match (regex Python trên lời gốc, không phân biệt hoa thường), when: 'always' = luôn viết lại khi đưa TTS | 'fallback' = chỉ dùng khi 2 lần đọc cùng sai chữ này | 'avoid' = không có cách viết nào sửa được: người viết phải đổi lời (lint chặn); tts = cách viết thay đưa TTS (chuỗi, hoặc danh sách: thử lần lượt, mỗi cách 1 lần đọc) (phụ đề, mốc chữ, chấm WER vẫn dùng chữ gốc); use_instead = gợi ý đổi lời; evidence = bằng chứng đo (pron_test.py, 3 bản, faster-whisper medium). Các alias chép lời (Ecom/VAT/TikTok...) nằm ở config/pronunciation_vi.json asr_alias, luôn áp khi so chữ.",
+  "entries": [
+    {
+      "word": "Tính (đầu câu)",
+      "match": "^\\s*Tính\\b",
+      "when": "fallback",
+      "tts": [
+        "tính",
+        "Tính,"
+      ],
+      "heard": [
+        "Tinh",
+        "Tình"
+      ],
+      "use_instead": [
+        "Phải tính …",
+        "Cần tính …",
+        "Công ty tính …"
+      ],
+      "evidence": "19/12/2026 pron_test 'Tính thuế lúc thanh toán…': gốc [0.273, 0, 0.182], viết thường [0.091, 0.091, 0.364], 'TÍNH' 3/3 nghe 'Tình', '... Tính' [0.273, 0, 0.273], 'Tính thuế,' [0.364, 0, 0.091] — không cách viết nào ổn; tnt02 câu 15 cả 3 bản trượt G4; 19/12/2026 thử chữ đệm rồi cắt (test_lead, 4 bản, 2 mô hình): gốc 2/4 sạch, 'Rồi, tính' 2/4, 'Vậy tính' 0/4, 'Công ty tính' 2–3/4, 'Họ tính' 1/4 — không cách nào ổn định, mỗi lần đọc ~50 % sạch; đo giọng tnt02 lần 1 câu 15 sạch ngay bản đầu, lần 2 trượt 2 bản. Điều phối 19/12: dùng từ điển trước (thử lần lượt các cách viết, mỗi cách 1 lần đọc), hết cách vẫn sai mới CAN_DOI_LOI; lint chỉ cảnh báo"
+    },
+    {
+      "word": "shop",
+      "match": "\\bshop\\b(?!\\s*,)",
+      "when": "fallback",
+      "tts": "Shop,",
+      "heard": [
+        "sóc",
+        "sắp",
+        "sốc"
+      ],
+      "use_instead": [
+        "người bán",
+        "cửa hàng"
+      ],
+      "evidence": "19/12/2026 pron_test 'Nhiều chủ shop mừng thầm…': gốc nghe 'shop' 1/3 bản ('sắp' 2/3); 'chủ Shop, mừng thầm' 3/3 nghe đúng 'shop'; 'sốp' 1/3, 'shóp' 0/3. tnt02 câu 2 G4 trượt 'shop'->'sóc'"
+    },
+    {
+      "word": "TikTok",
+      "match": "\\bTikTok\\b",
+      "when": "info",
+      "tts": null,
+      "heard": [
+        "tích tóc",
+        "tik tok",
+        "tíc tóc"
+      ],
+      "evidence": "đọc đúng; asr_alias quy các cách chép về 'tiktok' (pronunciation_vi.json)"
+    },
+    {
+      "word": "Ecom",
+      "match": "\\bEcom\\b",
+      "when": "info",
+      "tts": null,
+      "heard": [
+        "i com",
+        "e com",
+        "ê com"
+      ],
+      "evidence": "asr_alias quy về 'ecom' (pronunciation_vi.json, 18/12/2026); chưa đo riêng giọng"
+    },
+    {
+      "word": "VAT",
+      "match": "\\bVAT\\b",
+      "when": "info",
+      "tts": null,
+      "heard": [
+        "vát",
+        "vê a tê"
+      ],
+      "use_instead": [
+        "thuế giá trị gia tăng"
+      ],
+      "evidence": "asr_alias quy về 'vat'; kênh đọc đủ 'thuế giá trị gia tăng' (tnt01, tnt02)"
+    }
+  ]
+}

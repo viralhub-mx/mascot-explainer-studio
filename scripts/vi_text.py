@@ -34,6 +34,30 @@ def load_pron(path: Path = PRON_PATH) -> dict:
     return d
 
 
+LEXICON_PATH = ROOT / "config" / "tts_lexicon.json"
+
+
+def load_lexicon() -> list[dict]:
+    """config/tts_lexicon.json entries (when: always | fallback | avoid | info)"""
+    if not LEXICON_PATH.exists():
+        return []
+    return [e for e in json.loads(LEXICON_PATH.read_text(encoding="utf-8")).get("entries", []) if e.get("match")]
+
+
+def _tts_list(e: dict) -> list[str]:
+    t = e.get("tts")
+    return [x for x in (t if isinstance(t, list) else [t]) if x]
+
+
+def _lex_apply(text: str, entries: list[dict], pick: int = 0) -> str:
+    out = text
+    for e in entries:
+        alts = _tts_list(e)
+        if alts:
+            out = re.sub(e["match"], nfc(alts[min(pick, len(alts) - 1)]), out, flags=re.IGNORECASE)
+    return out
+
+
 def apply_pronunciation(text: str, pron: dict | None = None) -> str:
     """Whole-word, case-insensitive rewrite of words VieNeu tends to misread (TTS input only)."""
     pron = pron or load_pron()
@@ -42,7 +66,31 @@ def apply_pronunciation(text: str, pron: dict | None = None) -> str:
         if src.startswith("_"):
             continue
         out = re.sub(rf"(?<!\w){re.escape(nfc(src))}(?!\w)", nfc(dst), out, flags=re.IGNORECASE)
-    return out
+    return _lex_apply(out, [e for e in load_lexicon() if e.get("when") == "always"])
+
+
+def lexicon_fallback(text: str, words: list[str], pron: dict | None = None, tried: set | None = None) -> str | None:
+    """next TTS text to try for a sentence whose words `words` were wrong in two reads: the lexicon entries
+    (when 'fallback', or 'avoid' with spellings to try) matching those words, alternative k = k-th spelling in
+    "tts" (a string or a list, tried in order); None when every spelling was tried or the lexicon has nothing"""
+    ws = {nfc(w).lower() for w in words}
+    hit = [e for e in load_lexicon() if e.get("when") in ("fallback", "avoid") and _tts_list(e)
+           and (nfc(e["word"]).lower().split(" (")[0] in ws or any(w in nfc(e["word"]).lower() for w in ws))
+           and re.search(e["match"], nfc(text), flags=re.IGNORECASE)]
+    if not hit:
+        return None
+    tried = tried or set()
+    base = apply_pronunciation(text, pron)
+    for k in range(max(len(_tts_list(e)) for e in hit)):
+        alt = _lex_apply(base, hit, pick=k)
+        if alt not in tried and alt != base:
+            return alt
+    return None
+
+
+def lexicon_hits(text: str) -> list[dict]:
+    """entries whose pattern occurs in a spoken line (lint: 'avoid' blocks, 'fallback' warns)"""
+    return [e for e in load_lexicon() if e.get("when") in ("avoid", "fallback") and re.search(e["match"], nfc(text), flags=re.IGNORECASE)]
 
 
 def _read_0_99(n: int, colloquial: bool) -> list[list[str]]:
