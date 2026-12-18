@@ -223,7 +223,7 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 |---|---|---|
 | Ken Burns (zoom 1,04→1,14 + trượt nhẹ trong `kenBurnsSec` 7 s) | tự động cho mọi ảnh `cover` | mọi ảnh tĩnh — không ảnh nào đứng im |
 | Khung ảnh trượt vào (ngang ±150 px, nghiêng 2,5°) + *whoosh* | tự động cho thẻ `image` | mở cảnh bằng ảnh |
-| Số lăn kiểu đồng hồ đo (`rollSec` 0,6 s) + *ting* khi chốt | tự động cho mọi `value` (stat, bigstat, split, strike, beforeafter…) | mọi con số. Khung chụp giữa chừng chỉ thấy **nửa chữ số bị cắt** (vị trí cuộn bị giữ 25–75 % giữa hai số), không bao giờ một số sai rõ ràng; từ `t + rollSec` hiện đúng giá trị cuối |
+| Số lăn kiểu đồng hồ đo (`rollSec` 0,6 s) + *ting* khi chốt | tự động cho mọi `value` (stat, bigstat, split, strike, beforeafter…) | mọi con số. Khung chụp giữa chừng chỉ thấy **nửa chữ số bị cắt** (vị trí cuộn bị giữ 42–58 % giữa hai số), không bao giờ một số sai rõ ràng; từ `t + rollSec` hiện đúng giá trị cuối |
 | Chữ bật từng từ | tự động: nhãn `bigstat`, chữ `question`, tiêu đề thẻ động hoạ | câu then chốt |
 | Phụ đề: từ nảy đúng lúc giọng đọc tới; chữ `hl` có **vệt marker** vẽ dần | tự động (mốc từng chữ của giọng) | mọi câu |
 | Khoanh đỏ vẽ dần quanh số | `"circle": {"at": "hai mươi mốt phần trăm"}` trên `stat` / `bigstat` | con số sốc, cần soi |

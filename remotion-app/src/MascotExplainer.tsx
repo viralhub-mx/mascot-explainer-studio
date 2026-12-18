@@ -141,7 +141,7 @@ const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t
 };
 
 /** v3.9 odometer: each digit column scrolls through 0-9 and lands on its final digit, left column first.
- *  While a column moves its scroll offset is kept 25-75 % between two digits, so ANY frame grab mid-roll shows two
+ *  While a column moves its scroll offset is kept 42-58 % between two digits, so ANY frame grab mid-roll shows two
  *  half digits cut by the mask — never a clean wrong number. From t + ROLL_SEC the plain final value is drawn. */
 const Odometer: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, ctx }) => {
   const chars = value.split('');
@@ -160,8 +160,8 @@ const Odometer: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, 
         if (k < 1) {
           const fl = Math.floor(pos);
           const fr = pos - fl;
-          if (fr < 0.25) pos = fl + 0.25;
-          else if (fr > 0.75) pos = fl + 0.75;
+          // v3.9 r2: 25-75 % still showed 3/4 of a digit (a frame read "20.111đ"); 42-58 % = always two half digits
+          pos = fl + 0.42 + 0.16 * fr;
         } else pos = d;
         const off = ((pos % 10) + 10) % 10;
         return (
@@ -728,9 +728,9 @@ const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
     const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
     const x = x0 + (x1 - x0) * e;
     const y = yA - 4 * lift * e * (1 - e);
-    const sc = 0.7 + 0.5 * Math.sin(Math.PI * e);
+    const sc = 0.85 + 0.35 * Math.sin(Math.PI * e);
     coinEls.push(
-      <div key={j} style={{ position: 'absolute', left: x - 30, top: y - 30, width: 60, height: 60, borderRadius: 99, background: 'radial-gradient(circle at 35% 30%, #FFE9A6, #E9B43A 60%, #B9851E)', border: '3px solid #9C6E12', color: '#7A520A', fontSize: F.label, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sc}) rotate(${e * 360}deg)`, boxShadow: '0 6px 12px rgba(0,0,0,0.25)', zIndex: 4 }}>
+      <div key={j} style={{ position: 'absolute', left: x - 30, top: y - 30, width: 60, height: 60, borderRadius: 99, background: 'radial-gradient(circle at 35% 30%, #FFE9A6, #E9B43A 60%, #B9851E)', border: '3px solid #9C6E12', color: '#7A520A', fontSize: F.title, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sc}) rotate(${e * 360}deg)`, boxShadow: '0 6px 12px rgba(0,0,0,0.25)', zIndex: 4 }}>
         {c.coinSymbol ?? '$'}
       </div>,
     );
@@ -772,13 +772,14 @@ const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const size = items.length <= 2 ? 190 : items.length === 3 ? 170 : 140;
   return (
     <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 20px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
-      {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
+      {/* title drawn at once: a card that opens a scene must be opaque from its first frame (G12) */}
+      {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center' }}>{c.title}</div>}
       <div style={{ display: 'flex', gap: 26, justifyContent: 'center', alignItems: 'flex-start', flexWrap: 'wrap' }}>
         {items.map((it, i) => {
           const f = ctx.frame - Math.round(it.t * ctx.fps);
           const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 190 } }) : 0;
           return (
-            <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 140 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(${(1 - p) * (i % 2 ? 18 : -18)}deg) scale(${interpolate(p, [0, 1], [0.5, 1])})` }}>
+            <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 60 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(${(1 - p) * (i % 2 ? 12 : -12)}deg) scale(${interpolate(p, [0, 1], [0.8, 1])})` }}>
               <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} />
             </div>
           );
