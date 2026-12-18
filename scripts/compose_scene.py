@@ -41,6 +41,11 @@ SFX = {
     "type": ("sfx/data-tick.wav", 0.30), "send": ("sfx/click-button-firm.wav", 0.40), "heart": ("sfx/sfx_ding.wav", 0.36),
     "money": ("sfx/sfx_money.wav", 0.34), "strike": ("sfx/boom-hit-soft.wav", 0.36), "bars": ("sfx/move-spring.wav", 0.32),
     "beforeafter": ("sfx/move-spring.wav", 0.32), "bar_threshold": ("sfx/move-spring.wav", 0.32), "calc": ("sfx/move-spring.wav", 0.32),
+    # v3.9 motion kit: one sound per KIND of movement (reference file = loudness the new files are matched to)
+    "whoosh": ("sfx/move-zoom-in.wav", 0.30), "coin": ("sfx/sfx_money.wav", 0.26), "ting": ("sfx/sfx_ding.wav", 0.26),
+    "stamp": ("sfx/boom-hit-soft.wav", 0.40), "popw": ("sfx/appear-poof.wav", 0.28),
+    "flow": ("sfx/move-zoom-in.wav", 0.30), "logos": ("sfx/move-zoom-in.wav", 0.30), "invoice": ("sfx/move-zoom-in.wav", 0.30),
+    "icons": ("sfx/appear-poof.wav", 0.28), "mark": ("sfx/move-zoom-in.wav", 0.22),
 }
 # v3.8 (from the upstream repo): every cue picks from a POOL of similar sounds, rotating with a seed from the
 # episode id and never playing the same file twice in a row. Each file is loudness-matched to the v3 sound of
@@ -51,10 +56,17 @@ SFX_POOLS = {
     "impact": ["sfx/boom-hit-soft.wav", "sfx/boom-drop-soft.wav", "sfx/boom-hit-medium.wav"],
     "chime": ["sfx/sfx_ding.wav", "sfx/sfx_money.wav", "sfx/appear-dissolve.wav"],
     "click": ["sfx/click-button-soft.wav", "sfx/click-button-medium.wav", "sfx/click-clip-soft.wav"],
+    "whoosh": ["sfx/whoosh_1.wav", "sfx/whoosh_2.wav"],
+    "coin": ["sfx/coin_1.wav", "sfx/coin_2.wav"],
+    "ting": ["sfx/ting_1.wav", "sfx/ting_2.wav"],
+    "stamp": ["sfx/stamp_1.wav", "sfx/stamp_2.wav"],
+    "popw": ["sfx/pop_1.wav", "sfx/pop_2.wav", "sfx/appear-poof.wav"],
 }
 SFX_POOL_OF = {"header": "slide", "split": "slide", "steps": "slide", "cta": "slide", "bars": "slide", "beforeafter": "slide",
                "bar_threshold": "slide", "calc": "slide", "boxes": "slide", "image": "slide", "stat": "pop", "question": "pop", "bigstat": "impact", "vs": "impact",
-               "strike": "impact", "heart": "chime", "money": "chime", "item": "click", "send": "click"}  # type/pills: fixed tick
+               "strike": "impact", "heart": "chime", "money": "chime", "item": "click", "send": "click",
+               "whoosh": "whoosh", "flow": "whoosh", "logos": "whoosh", "invoice": "whoosh", "mark": "whoosh", "coin": "coin",
+               "ting": "ting", "stamp": "stamp", "popw": "popw", "icons": "popw"}  # type/pills: fixed tick
 ENTER_ANIMS = ["pop_up", "slide_left", "slide_right", "zoom_slam", "flip_card", "drop_in"]
 
 
@@ -120,7 +132,11 @@ def follow_text(ep: dict) -> str:
 
 
 CARD_TYPES = ("header", "stat", "bigstat", "image", "steps", "split", "question", "boxes", "pills", "vs", "cta",
-              "strike", "bars", "beforeafter", "bar_threshold", "calc")
+              "strike", "bars", "beforeafter", "bar_threshold", "calc", "flow", "logos", "invoice", "icons")
+# v3.9: cards that are a picture / logo / icon / motion graphic (Sếp: "mỗi câu có ảnh/logo/icon/động hoạ")
+VISUAL_TYPES = ("image", "flow", "logos", "invoice", "icons")
+# cards that never stand still while on screen (Ken Burns photo, coins loop, floating logos/icons)
+LIVE_TYPES = ("flow", "logos", "icons", "invoice", "cta")  # cta: typing cursor + beating heart
 BIG_TYPES = ("bigstat", "image", "stat", "bars", "beforeafter", "strike", "bar_threshold", "calc")  # cards that fill the middle of a twist scene
 OPS = {"+": lambda a, b: a + b, "−": lambda a, b: a - b, "-": lambda a, b: a - b, "×": lambda a, b: a * b,
        "x": lambda a, b: a * b, "÷": lambda a, b: a / b}
@@ -182,6 +198,12 @@ class ComposeError(Exception):
 RULE_WARNINGS: list[str] = []
 
 
+def warn(msg: str) -> None:
+    """v3.9 motion/picture checks: always a warning (never blocks, even with VH_STRICT_RULES)"""
+    RULE_WARNINGS.append(msg)
+    print(f"[RULE WARN] {msg}")
+
+
 def rule(msg: str) -> None:
     if os.environ.get("VH_STRICT_RULES") == "1":
         raise ComposeError(msg)
@@ -229,6 +251,28 @@ def has_image(c: dict) -> bool:
                 or (c["type"] == "beforeafter" and (c["before"].get("image") or c["after"].get("image"))))
 
 
+def is_visual(c: dict) -> bool:
+    if c["type"] in VISUAL_TYPES or has_image(c):
+        return True
+    if c["type"] == "header" and c.get("icon"):
+        return True
+    return c["type"] == "split" and any(c[sd].get(k) for sd in ("left", "right") for k in ("logo", "icon"))
+
+
+def motion_times(c: dict) -> list[float]:
+    """every moment this card starts a new movement (appear, item, VS, stamp, circle, coins ...)"""
+    ts = [c["t"]] + [c[k] for k in ("vsT", "newT", "afterT", "resultT", "noteT", "amountT", "coinT", "totalT", "typeT", "sendT",
+                                    "heartT", "followT") if c.get(k) is not None]
+    ts += [it["t"] for it in c.get("items", [])] + [it["markT"] for it in c.get("items", []) if it.get("markT") is not None]
+    for sd in ("left", "right", "from", "to"):
+        if isinstance(c.get(sd), dict) and c[sd].get("t") is not None:
+            ts.append(c[sd]["t"])
+    for k in ("stamp", "circle"):
+        if isinstance(c.get(k), dict) and c[k].get("t") is not None:
+            ts.append(c[k]["t"])
+    return ts
+
+
 def card_last_time(c: dict) -> float:
     ts = [c["t"]] + [x for x in (c.get("vsT"), c.get("followT"), c.get("newT"), c.get("afterT")) if x is not None]
     for k in ("items",):
@@ -238,7 +282,33 @@ def card_last_time(c: dict) -> float:
     return max(ts)
 
 
+def motion_warnings(beats: list[dict], tm: dict) -> None:
+    """v3.9 (Sếp 18/12/2026, warnings only): (a) every sentence starts >= 1 new movement in the card zone;
+    (b) the card zone never stands still > staticMaxSec (a photo with Ken Burns, coins, floating logos count as moving);
+    (c) sentences whose cards are text only (no photo/logo/icon/motion graphic) <= textOnlyMaxFrac of all sentences."""
+    still_max = float(tm.get("staticMaxSec", 1.5))
+    text_only = []
+    for b in beats:
+        cards = [c for c in b["cards"] if c["type"] != "vs"]
+        if not any(is_visual(c) for c in cards):
+            text_only.append(b["id"])
+        ev = sorted(t for c in b["cards"] for t in motion_times(c) if b["start"] - 1e-6 <= t < b["end"])
+        if not ev:
+            warn(f"{b['id']}: no new movement in this sentence (add an item/stamp/circle/photo/logo)")
+        if any(c["type"] in LIVE_TYPES or has_image(c) for c in cards):
+            continue
+        pts = [b["start"]] + ev + [b["end"]]
+        gap = max(y - x for x, y in zip(pts, pts[1:]))
+        if gap > still_max:
+            warn(f"{b['id']}: card zone stands still {gap:.1f}s > {still_max}s (add a photo, motion graphic or timed item)")
+    lim = float(tm.get("textOnlyMaxFrac", 0.25))
+    if beats and len(text_only) > lim * len(beats):
+        warn(f"text-only sentences {len(text_only)}/{len(beats)} > {lim:.0%}: {text_only} — give them a photo/logo/icon/motion graphic")
+
+
 def compose(ep: dict, timings: dict) -> dict:
+    from pixabay_media import fill_src
+    fill_src(ep)  # "pixabay" slots without "src" -> episodes/<id>/px_<query>_<aspect>.jpg
     pron = load_pron()
     tm = TOKENS["timing"]
     if ep.get("schema") != 2:
@@ -312,10 +382,24 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["t"] = round(start + stagger * tm["staggerSec"], 3)
                 stagger += 1
             mark(c)
+            gap_it = {"logos": 0.22, "icons": 0.18, "invoice": 0.3}.get(c["type"], 0.0)  # v3.9 one-by-one entrance
             for k_it, item in enumerate(c.get("items", [])):
                 # an un-anchored first item is on with its card (no greyed-out empty row); an anchored item waits for its word
-                item["t"] = max(c["t"], at(item.get("at"), c["t"], w))
+                item["t"] = max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
                 mark(item)
+                if c["type"] == "invoice" and item.get("mark"):
+                    item["markT"] = max(item["t"] + 0.3, at(item.get("markAt"), item["t"] + 0.35, w))
+            if c["type"] == "flow":
+                for sd in ("from", "to"):
+                    if not isinstance(c.get(sd), dict):
+                        raise ComposeError(f"{w}: flow needs 'from' and 'to' nodes")
+                    c[sd]["t"] = max(c["t"], at(c[sd].get("at"), c["t"] + (0.25 if sd == "to" else 0), w))
+                c["coinT"] = round(max(c["from"]["t"], c["to"]["t"]) + 0.35, 3)
+                c["amountT"] = max(c["coinT"], at(c.get("amountAt"), c["coinT"] + 0.4, w))
+                if c.get("note"):
+                    c["noteT"] = max(c["amountT"], at(c.get("noteAt"), c["amountT"] + 0.5, w))
+            if c["type"] == "invoice" and c.get("total"):
+                c["totalT"] = max(c["items"][-1]["t"] + 0.3 if c.get("items") else c["t"], at(c.get("totalAt"), (c["items"][-1]["t"] if c.get("items") else c["t"]) + 0.5, w))
             if c["type"] == "steps":
                 check_steps(c, w)
             if c["type"] == "bars":
@@ -372,6 +456,11 @@ def compose(ep: dict, timings: dict) -> dict:
                 for side in ("left", "right"):
                     if c[side].get("image"):
                         c[side]["image"] = image_meta(c[side]["image"], f"{w}.{side}")
+            roll = float(tm.get("rollSec", 0))
+            if isinstance(c.get("circle"), dict):
+                c["circle"]["t"] = max(c["t"] + roll, at(c["circle"].get("at"), c["t"] + roll + 0.1, w))
+            if isinstance(c.get("stamp"), dict):
+                c["stamp"]["t"] = max(c["t"] + 0.3, at(c["stamp"].get("at"), max(motion_times(c)) + 0.35, w))
             if c.get("image"):
                 c["image"] = image_meta(c["image"], w)
             if c["type"] == "cta":
@@ -381,7 +470,8 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["followT"] = max(c["heartT"] + 0.3, at(c.get("followAt"), c["heartT"] + 1.2, w))
                 c["followText"] = follow_text(ep)
             # cards that are a whole comparison/number block fill the zone too (no half-empty zone under a split)
-            c["grow"] = c.get("grow", 1 if has_image(c) or c["type"] in ("split", "bars", "strike", "beforeafter", "bar_threshold", "calc") else 0)
+            c["grow"] = c.get("grow", 1 if has_image(c) or c["type"] in ("split", "bars", "strike", "beforeafter", "bar_threshold", "calc",
+                                                                         "flow", "logos", "invoice") else 0)
             known[key] = c
             built.append(c)
         if "cards" in ph:
@@ -446,7 +536,10 @@ def compose(ep: dict, timings: dict) -> dict:
             if c["key"] in seen:
                 continue
             seen.add(c["key"])
-            if c["type"] != "vs":
+            roll = float(tm.get("rollSec", 0))
+            if c["type"] == "image" or (c["type"] == "split" and has_image(c)):
+                sfx.append((c["t"], "whoosh"))  # v3.9: a photo frame slides in -> whoosh
+            elif c["type"] != "vs":
                 sfx.append((c["t"], c["type"]))
             else:
                 sfx.append((c["t"], "vs"))
@@ -455,7 +548,19 @@ def compose(ep: dict, timings: dict) -> dict:
                 shakes.append(c["t"])
             for it in c.get("items", []):
                 if it["t"] > c["t"] + 0.05:
-                    sfx.append((it["t"], "item"))
+                    sfx.append((it["t"], "popw" if c["type"] in ("logos", "icons") else "item"))
+                if it.get("markT") is not None:
+                    sfx.append((it["markT"], "mark"))
+            if c["type"] == "flow":
+                sfx.append((c["to"]["t"], "popw"))
+                for j in range(int(c.get("coins", 3))):  # first round of coins only (the loop goes on silently)
+                    sfx.append((c["coinT"] + j * 1.5 / max(1, int(c.get("coins", 3))), "coin"))
+                sfx.append((c["amountT"], "ting"))
+            if isinstance(c.get("circle"), dict):
+                sfx.append((c["circle"]["t"], "mark"))
+            if isinstance(c.get("stamp"), dict):
+                sfx.append((c["stamp"]["t"], "stamp"))
+                shakes.append(c["stamp"]["t"])
             if c["type"] == "split":
                 sfx.append((c["right"]["t"], "image"))
                 if c.get("vsT"):
@@ -471,7 +576,10 @@ def compose(ep: dict, timings: dict) -> dict:
             if c["type"] == "beforeafter":
                 sfx.append((c["afterT"], "item"))
             if c["type"] in ("stat", "bigstat"):
-                sfx.append((c["t"] + tm["countUpSec"], "money"))
+                if roll > 0 and re.search(r"\d", str(c.get("value", ""))):
+                    sfx.append((c["t"] + roll, "ting"))  # v3.9: the rolling number locks on its value
+                elif roll <= 0:
+                    sfx.append((c["t"] + tm["countUpSec"], "money"))
             slots = []
             if c.get("image"):
                 slots.append((c["key"], c["image"], c["t"]))
@@ -502,6 +610,7 @@ def compose(ep: dict, timings: dict) -> dict:
             f, v = pick(kind)
             dedup.append({"t": round(t, 3), "file": f, "vol": v})
             last = t
+    motion_warnings(beats, tm)
     for b in beats:
         for c in b["cards"]:
             c.pop("_beat", None)

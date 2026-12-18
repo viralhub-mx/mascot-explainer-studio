@@ -47,6 +47,18 @@ const C = TOK.color;
 const Z = TOK.zone;
 const COUNT_SEC = Math.max(0, Math.min(0.3, TOK.timing.countUpSec));
 const COUNT_FROM = Math.max(0.8, (TOK.timing as any).countFromFrac ?? 0.85);
+// v3.9 motion kit (Sếp 18/12/2026 "quá đơn điệu"): every value ROLLS like an odometer to its final value; a frame
+// caught mid-roll shows digits half-way between two rows (never a clean wrong number — see Odometer)
+const ROLL_SEC = Math.max(0, Math.min(1.2, (TOK.timing as any).rollSec ?? 0));
+const KB_SEC = (TOK.timing as any).kenBurnsSec ?? 7; // Ken Burns: slow zoom + pan over this many seconds
+const RED = '#D9412E';
+const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
+const hash = (s: string) => {
+  let a = 7;
+  for (let i = 0; i < s.length; i++) a = (a * 31 + s.charCodeAt(i)) >>> 0;
+  return a;
+};
+const easeOut = (k: number) => 1 - Math.pow(1 - clamp01(k), 3);
 
 const TONE: Record<Tone, string> = { accent: C.accent, blue: C.blue, green: C.green, dark: C.dark, light: C.card };
 const POSE_FILE_MAP: Record<OwlPose, string> = {
@@ -114,6 +126,7 @@ const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t
   const f = ctx.frame - Math.round(t * ctx.fps);
   const bounce = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 8, stiffness: 260 } }) : 0;
   const pop: React.CSSProperties = { display: 'inline-block', whiteSpace: 'nowrap', transform: `scale(${interpolate(bounce, [0, 1], [1.35, 1])})` };
+  if (pv && ROLL_SEC > 0 && f >= 0 && ctx.sec < t + ROLL_SEC) return <Odometer value={value} t={t} ctx={ctx} />;
   if (!pv || !countsUp(pv)) return <span style={pop}>{value}</span>;
   const k = interpolate(ctx.sec, [t, t + COUNT_SEC], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
   const eased = COUNT_FROM + (1 - COUNT_FROM) * (1 - Math.pow(1 - k, 3));
@@ -126,6 +139,92 @@ const CountValue: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t
     </span>
   );
 };
+
+/** v3.9 odometer: each digit column scrolls through 0-9 and lands on its final digit, left column first.
+ *  While a column moves its scroll offset is kept 25-75 % between two digits, so ANY frame grab mid-roll shows two
+ *  half digits cut by the mask — never a clean wrong number. From t + ROLL_SEC the plain final value is drawn. */
+const Odometer: React.FC<{ value: string; t: number; ctx: Ctx }> = ({ value, t, ctx }) => {
+  const chars = value.split('');
+  const digitIdx = chars.map((ch, i) => (/\d/.test(ch) ? i : -1)).filter((i) => i >= 0);
+  const n = digitIdx.length;
+  return (
+    <span style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>
+      {chars.map((ch, i) => {
+        const di = digitIdx.indexOf(i);
+        if (di < 0) return <span key={i}>{ch}</span>;
+        const d = Number(ch);
+        const end = ROLL_SEC * (0.55 + 0.45 * (n > 1 ? di / (n - 1) : 1));
+        const k = clamp01((ctx.sec - t) / end);
+        const spins = 1 + (n - 1 - di);
+        let pos = d + 10 * spins * (1 - easeOut(k));
+        if (k < 1) {
+          const fl = Math.floor(pos);
+          const fr = pos - fl;
+          if (fr < 0.25) pos = fl + 0.25;
+          else if (fr > 0.75) pos = fl + 0.75;
+        } else pos = d;
+        const off = ((pos % 10) + 10) % 10;
+        return (
+          <span key={i} style={{ position: 'relative', display: 'inline-block', overflow: 'hidden', height: '1.1em', lineHeight: '1.1em', verticalAlign: 'bottom' }}>
+            <span style={{ visibility: 'hidden' }}>{ch}</span>
+            <span style={{ position: 'absolute', left: 0, right: 0, top: 0, transform: `translateY(${-off * 1.1}em)`, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((x, j) => (
+                <span key={j} style={{ height: '1.1em', lineHeight: '1.1em' }}>
+                  {x}
+                </span>
+              ))}
+            </span>
+          </span>
+        );
+      })}
+    </span>
+  );
+};
+
+/** v3.9 hand-drawn red ellipse around a value ("khoanh đỏ"), drawn in 0.45 s from t */
+const CircleMark: React.FC<{ t: number; ctx: Ctx; inset?: string }> = ({ t, ctx, inset = '-16% -9%' }) => {
+  const k = easeOut((ctx.sec - t) / 0.45);
+  if (ctx.sec < t) return null;
+  return (
+    <div style={{ position: 'absolute', inset, pointerEvents: 'none', zIndex: 5 }}>
+    <svg viewBox="0 0 200 100" preserveAspectRatio="none" style={{ width: '100%', height: '100%', overflow: 'visible', display: 'block' }}>
+      <path d="M 18 58 C 10 20, 70 6, 112 8 C 168 10, 196 34, 190 58 C 184 86, 120 96, 80 92 C 34 88, 4 72, 22 40" fill="none" stroke={RED} strokeWidth={5.5} strokeLinecap="round" pathLength={100} strokeDasharray={100} strokeDashoffset={100 * (1 - k)} vectorEffect="non-scaling-stroke" />
+    </svg>
+    </div>
+  );
+};
+
+/** v3.9 stamp ("tem đóng dấu"): slams from 2.4x to 1x, slightly rotated, at the card's top-right corner */
+const Stamp: React.FC<{ s: any; ctx: Ctx }> = ({ s, ctx }) => {
+  const f = ctx.frame - Math.round(s.t * ctx.fps);
+  if (f < 0) return null;
+  const p = spring({ frame: f, fps: ctx.fps, config: { damping: 12, stiffness: 260 } });
+  const col = s.tone === 'green' ? C.green : RED;
+  return (
+    <div style={{ position: 'absolute', top: -18, right: -10, zIndex: 20, transform: `rotate(${-10 + (1 - p) * -8}deg) scale(${interpolate(p, [0, 1], [2.4, 1])})`, transformOrigin: 'center' }}>
+      <div style={{ border: `5px solid ${col}`, color: col, background: 'rgba(255,255,255,0.92)', borderRadius: 12, padding: '6px 18px', fontSize: F.label, fontWeight: 900, letterSpacing: 1.5, whiteSpace: 'nowrap', boxShadow: '0 6px 14px rgba(0,0,0,0.12)' }}>
+        {s.text}
+      </div>
+    </div>
+  );
+};
+
+/** v3.9 headline that pops in word by word (0.07 s apart) from t */
+const WordPop: React.FC<{ text: string; t: number; ctx: Ctx; step?: number }> = ({ text, t, ctx, step = 0.07 }) => (
+  <>
+    {String(text)
+      .split(' ')
+      .map((w, i) => {
+        const f = ctx.frame - Math.round((t + i * step) * ctx.fps);
+        const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 10, stiffness: 260 } }) : 0;
+        return (
+          <span key={i} style={{ display: 'inline-block', visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 18}px) scale(${interpolate(p, [0, 1], [0.6, 1])})`, marginRight: '0.26em' }}>
+            {w}
+          </span>
+        );
+      })}
+  </>
+);
 
 /** steps connector: drawn from the declared operation, never hard-coded */
 const OP_GLYPH: Record<string, string> = { '+': '+', '−': '−', '-': '−', '×': '×', x: '×', '÷': '÷', '=': '=', '→': '→' };
@@ -152,21 +251,30 @@ const Pill: React.FC<{ text: string; tone?: Tone; outline?: boolean; style?: Rea
 );
 
 /** Image slot: fills its box; cover when the picture matches the slot aspect, else contain on the picture's own edge tone. */
-const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: string; radius?: number; style?: React.CSSProperties }> = ({
+const ImageSlot: React.FC<{ img: SceneImage; slotId: string; ctx: Ctx; badge?: string; radius?: number; style?: React.CSSProperties; t?: number }> = ({
   img,
   slotId,
   ctx,
   badge,
   radius = 16,
   style,
+  t = 0,
 }) => {
   const debug = ctx.debugSlot === slotId;
+  // v3.9 Ken Burns: every still photo zooms 1.04 -> 1.14 and pans a little (direction seeded by the slot id),
+  // only for `cover` pictures (a `contain` picture keeps its whole frame on screen)
+  const h = hash(slotId);
+  const kb = clamp01((ctx.sec - t) / KB_SEC);
+  const kbOn = img.fitResolved === 'cover' && !debug;
+  const kbScale = kbOn ? 1.04 + 0.1 * kb : 1;
+  const kbX = kbOn ? (h % 2 ? 1 : -1) * 2.2 * kb : 0;
+  const kbY = kbOn ? ((h >> 1) % 2 ? 1 : -1) * 1.4 * kb : 0;
   return (
     <div style={{ position: 'relative', flex: 1, minHeight: 0, borderRadius: radius, overflow: 'hidden', background: debug ? '#FF00FF' : img.bg, ...style }}>
       {!debug && (
         <Img
           src={staticFile(img.src)}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: img.fitResolved, objectPosition: 'center' }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: img.fitResolved, objectPosition: 'center', transform: `translate(${kbX}%, ${kbY}%) scale(${kbScale})` }}
         />
       )}
       {badge && !debug && (
@@ -184,7 +292,7 @@ const HeaderCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
       {c.num && <div style={{ fontSize: F.num, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -2 }}>{c.num}</div>}
       {c.icon && (
-        <div style={{ width: 72, height: 72, borderRadius: 18, background: '#FAF7F2', border: `2.5px solid ${C.ink}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon, flexShrink: 0 }}>
+        <div style={{ width: 72, height: 72, borderRadius: 18, background: '#FAF7F2', border: `2.5px solid ${C.ink}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon, flexShrink: 0, transform: `translateY(${-Math.abs(Math.sin((ctx.sec - c.t) * 2.6)) * 8}px)` }}>
           {c.icon}
         </div>
       )}
@@ -203,8 +311,9 @@ const StatCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   return (
     <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 26px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 22 }}>
-        <div style={{ fontSize: F.stat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -3 }}>
+        <div style={{ position: 'relative', fontSize: F.stat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -3 }}>
           <CountValue value={c.value} t={c.t} ctx={ctx} />
+          {c.circle && <CircleMark t={(c.circle as any).t} ctx={ctx} />}
         </div>
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 10 }}>
           {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: fg, lineHeight: 1.1 }}>{c.title}</div>}
@@ -218,7 +327,7 @@ const StatCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
           )}
         </div>
       </div>
-      {c.image && <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} />}
+      {c.image && <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} t={c.t} />}
     </div>
   );
 };
@@ -243,9 +352,10 @@ const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
         gap: 8,
       }}
     >
-      {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, letterSpacing: 0.5 }}>{c.label}</div>}
-      <div style={{ fontSize: F.bigstat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -5, transform: `scale(${interpolate(punch, [0, 1], [1.25, 1])})` }}>
+      {c.label && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, letterSpacing: 0.5 }}><WordPop text={c.label} t={c.t} ctx={ctx} /></div>}
+      <div style={{ position: 'relative', fontSize: F.bigstat, fontWeight: 900, color: C.accent, lineHeight: 1, letterSpacing: -5, transform: `scale(${interpolate(punch, [0, 1], [1.25, 1])})` }}>
         <CountValue value={c.value} t={c.t} ctx={ctx} />
+        {c.circle && <CircleMark t={(c.circle as any).t} ctx={ctx} />}
       </div>
       {c.sub && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3 }}>{c.sub}</div>}
     </div>
@@ -254,7 +364,7 @@ const BigStatView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 
 const ImageCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   <div style={{ ...cardStyle, background: C.dark, padding: 12, borderRadius: 24, height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column' }}>
-    <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} />
+    <ImageSlot img={c.image as SceneImage} slotId={c.key} ctx={ctx} badge={c.badge} t={c.t} />
   </div>
 );
 
@@ -329,7 +439,7 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
         )}
         {s.logo && (
           // v3.8 (upstream): a logo on a dark side sits in a white rounded box so a dark logo never disappears
-          <div style={{ alignSelf: s.image ? 'flex-start' : 'center', ...(dark ? { background: '#FFFFFF', borderRadius: 14, padding: 8 } : {}) }}>
+          <div style={{ alignSelf: s.image ? 'flex-start' : 'center', transform: `translateY(${Math.sin(ctx.sec * 2.4 + (which === 'left' ? 0 : 1.6)) * 4}px)`, ...(dark ? { background: '#FFFFFF', borderRadius: 14, padding: 8 } : {}) }}>
             <Img src={staticFile(s.logo)} style={{ height: s.image ? 56 : 110, width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
           </div>
         )}
@@ -345,7 +455,7 @@ const SplitView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
             {ln}
           </div>
         ))}
-        {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${which}`} ctx={ctx} radius={14} />}
+        {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${which}`} ctx={ctx} radius={14} t={s.t} />}
         {s.pill && (
           <div>
             <Pill text={s.pill} tone={dark ? 'accent' : 'green'} />
@@ -384,7 +494,8 @@ const VsBadge: React.FC<{ ctx: Ctx; t: number; text?: string; style?: React.CSSP
         justifyContent: 'center',
         zIndex: 10,
         boxShadow: '0 8px 18px rgba(0,0,0,0.16)',
-        transform: `scale(${interpolate(p, [0, 1], [2.2, 1])}) rotate(${interpolate(p, [0, 1], [-25, 0])}deg)`,
+        // v3.9: after landing the badge shakes (decaying wobble), then keeps a slow pulse
+        transform: `scale(${interpolate(p, [0, 1], [2.2, 1]) + 0.04 * Math.sin(f * 0.25)}) rotate(${interpolate(p, [0, 1], [-25, 0]) + 9 * Math.sin(f * 1.1) * Math.exp(-f / 10)}deg)`,
         opacity: 1,
         ...style,
       }}
@@ -494,7 +605,7 @@ const BeforeAfterView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const box = (s: any, after: boolean, t: number) => (
     <div style={{ ...cardStyle, flex: 1, minWidth: 0, padding: 20, display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center', textAlign: 'center', boxSizing: 'border-box', border: `4px solid ${after ? C.green : 'rgba(31,31,31,0.25)'}`, ...appear(ctx, t, 12, 200) }}>
       <span style={{ fontSize: F.label, fontWeight: 900, color: after ? C.green : C.inkSub, letterSpacing: 0.5 }}>{s.tag ?? (after ? 'SAU' : 'TRƯỚC')}</span>
-      {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${after ? 'after' : 'before'}`} ctx={ctx} radius={14} style={{ width: '100%' }} />}
+      {s.image && <ImageSlot img={s.image as SceneImage} slotId={`${c.key}.${after ? 'after' : 'before'}`} ctx={ctx} radius={14} style={{ width: '100%' }} t={t} />}
       {s.value && <div style={{ fontSize: F.num, fontWeight: 900, color: after ? C.accent : C.ink, lineHeight: 1, whiteSpace: 'nowrap' }}><CountValue value={String(s.value)} t={t} ctx={ctx} /></div>}
       {s.label && <div style={{ fontSize: F.body, fontWeight: 800, color: C.ink, lineHeight: 1.2 }}>{s.label}</div>}
     </div>
@@ -511,10 +622,10 @@ const BeforeAfterView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   );
 };
 
-const QuestionView: React.FC<{ c: SceneCard }> = ({ c }) => (
+const QuestionView: React.FC<{ c: SceneCard; ctx?: Ctx }> = ({ c, ctx }) => (
   <div style={{ background: C.dark, borderRadius: 28, padding: '26px 30px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 12 }}>
     {c.eyebrow && <div style={{ fontSize: F.label, fontWeight: 800, color: C.accent, letterSpacing: 1 }}>{c.eyebrow}</div>}
-    <div style={{ fontSize: F.title, fontWeight: 900, color: '#FFFFFF', lineHeight: 1.2 }}>{c.text}</div>
+    <div style={{ fontSize: F.title, fontWeight: 900, color: '#FFFFFF', lineHeight: 1.2 }}>{ctx ? <WordPop text={c.text} t={c.t} ctx={ctx} /> : c.text}</div>
   </div>
 );
 
@@ -586,6 +697,147 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   );
 };
 
+// ---------- v3.9 explainer motion graphics ----------
+/** a node of a flow / a logo tile: logo (svg/png in public) on a white rounded tile, or an emoji/icon tile */
+const Node: React.FC<{ n: any; size: number; dark?: boolean }> = ({ n, size, dark }) => (
+  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+    <div style={{ width: size, height: size, borderRadius: size * 0.24, background: '#FFFFFF', border: `3px solid ${dark ? 'rgba(255,255,255,0.2)' : 'rgba(31,31,31,0.12)'}`, boxShadow: '0 8px 20px rgba(0,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxSizing: 'border-box', padding: n.logo ? size * 0.16 : 0 }}>
+      {n.logo ? <Img src={staticFile(n.logo)} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <span style={{ fontSize: F.icon * (size / 110), lineHeight: 1 }}>{n.icon}</span>}
+    </div>
+    {n.label && <div style={{ fontSize: F.label, fontWeight: 900, color: dark ? '#FFFFFF' : C.ink, textAlign: 'center', lineHeight: 1.15, maxWidth: size * 1.9 }}>{n.label}</div>}
+  </div>
+);
+
+/** flow: money moves A -> B — coins fly along an arc in a loop, the amount pill pops on the arrow (amountT) */
+const FlowView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const dark = c.tone !== 'light';
+  const W = 984;
+  const nodeSize = 150;
+  const x0 = 150;
+  const x1 = W - 150;
+  const yA = 120;
+  const lift = 90;
+  const arrow = easeOut((ctx.sec - c.t - 0.15) / 0.5);
+  const coins = Number(c.coins ?? 3);
+  const period = 1.5;
+  const coinEls = [];
+  for (let j = 0; j < coins; j++) {
+    const tj = ctx.sec - (c.coinT ?? c.t + 0.5) - j * (period / coins);
+    if (tj < 0) continue;
+    const u = (tj % period) / period;
+    const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const x = x0 + (x1 - x0) * e;
+    const y = yA - 4 * lift * e * (1 - e);
+    const sc = 0.7 + 0.5 * Math.sin(Math.PI * e);
+    coinEls.push(
+      <div key={j} style={{ position: 'absolute', left: x - 30, top: y - 30, width: 60, height: 60, borderRadius: 99, background: 'radial-gradient(circle at 35% 30%, #FFE9A6, #E9B43A 60%, #B9851E)', border: '3px solid #9C6E12', color: '#7A520A', fontSize: F.label, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${sc}) rotate(${e * 360}deg)`, boxShadow: '0 6px 12px rgba(0,0,0,0.25)', zIndex: 4 }}>
+        {c.coinSymbol ?? '$'}
+      </div>,
+    );
+  }
+  const pop = (t: number) => {
+    const f = ctx.frame - Math.round(t * ctx.fps);
+    return f < 0 ? { visibility: 'hidden' as const } : { transform: `scale(${interpolate(spring({ frame: f, fps: ctx.fps, config: { damping: 9, stiffness: 240 } }), [0, 1], [0.4, 1])})` };
+  };
+  return (
+    <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 0', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 10, overflow: 'hidden' }}>
+      {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center', padding: '0 24px' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
+      <div style={{ position: 'relative', width: W, height: 300 }}>
+        <svg width={W} height={300} style={{ position: 'absolute', inset: 0 }}>
+          <path d={`M ${x0 + 70} ${yA - 30} Q ${W / 2} ${yA - 2 * lift - 20} ${x1 - 70} ${yA - 30}`} fill="none" stroke={C.accent} strokeWidth={6} strokeDasharray="14 12" strokeDashoffset={-ctx.sec * 40} pathLength={undefined} opacity={arrow} />
+          <polygon points={`${x1 - 62},${yA - 46} ${x1 - 40},${yA - 24} ${x1 - 72},${yA - 18}`} fill={C.accent} opacity={arrow} />
+        </svg>
+        <div style={{ position: 'absolute', left: x0 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.from.t ?? c.t) }}>
+          <Node n={c.from} size={nodeSize} dark={dark} />
+        </div>
+        <div style={{ position: 'absolute', left: x1 - nodeSize / 2, top: yA - nodeSize / 2 + 40, ...pop(c.to.t ?? c.t) }}>
+          <Node n={c.to} size={nodeSize} dark={dark} />
+        </div>
+        {coinEls}
+        {c.amount && (
+          <div style={{ position: 'absolute', left: 0, right: 0, top: yA - lift - 40, display: 'flex', justifyContent: 'center', zIndex: 6, ...pop(c.amountT ?? c.t) }}>
+            <Pill text={c.amount} tone="accent" />
+          </div>
+        )}
+      </div>
+      {c.note && <div style={{ fontSize: F.body, fontWeight: 800, color: dark ? '#E4E4E7' : C.inkSub, textAlign: 'center', padding: '0 28px', lineHeight: 1.25, ...appear(ctx, c.noteT ?? c.t + 0.6) }}>{c.note}</div>}
+    </div>
+  );
+};
+
+/** logos: real brand logos fly in one by one (spring from below with a small turn), then float gently */
+const LogosView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
+  const dark = c.tone === 'dark';
+  const items = c.items as any[];
+  const size = items.length <= 2 ? 190 : items.length === 3 ? 170 : 140;
+  return (
+    <div style={{ ...cardStyle, background: dark ? C.dark : C.card, padding: '22px 20px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 20 }}>
+      {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: dark ? C.accent : C.ink, textAlign: 'center' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
+      <div style={{ display: 'flex', gap: 26, justifyContent: 'center', alignItems: 'flex-start', flexWrap: 'wrap' }}>
+        {items.map((it, i) => {
+          const f = ctx.frame - Math.round(it.t * ctx.fps);
+          const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 11, stiffness: 190 } }) : 0;
+          return (
+            <div key={i} style={{ visibility: f >= 0 ? 'visible' : 'hidden', transform: `translateY(${(1 - p) * 140 + Math.sin(ctx.sec * 2.2 + i * 1.3) * 5}px) rotate(${(1 - p) * (i % 2 ? 18 : -18)}deg) scale(${interpolate(p, [0, 1], [0.5, 1])})` }}>
+              <Node n={{ logo: it.logo, icon: it.icon, label: it.name }} size={size} dark={dark} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/** invoice: a paper receipt; rows print one by one, a row with "mark" gets a red ellipse drawn round it */
+const InvoiceView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ height: '100%', display: 'flex', justifyContent: 'center' }}>
+    <div style={{ ...cardStyle, width: '82%', borderRadius: '18px 18px 4px 4px', padding: '26px 34px 34px', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: 14, background: '#FFFEFB', position: 'relative', transform: `rotate(${-1.2 + Math.sin(ctx.sec * 0.9) * 0.4}deg)` }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: `3px dashed rgba(31,31,31,0.25)`, paddingBottom: 12 }}>
+        <span style={{ fontSize: F.heading, fontWeight: 900, color: C.ink }}>{c.title ?? 'HOÁ ĐƠN'}</span>
+        {c.seller && <span style={{ fontSize: F.label, fontWeight: 800, color: C.inkSub }}>{c.seller}</span>}
+      </div>
+      {(c.items as any[]).map((r, i) => {
+        const shown = ctx.sec >= r.t;
+        const k = easeOut((ctx.sec - r.t) / 0.25);
+        return (
+          <div key={i} style={{ position: 'relative', display: 'flex', justifyContent: 'space-between', gap: 16, fontSize: F.body, fontWeight: r.mark ? 900 : 700, color: r.mark ? RED : C.ink, visibility: shown ? 'visible' : 'hidden', clipPath: `inset(0 ${100 - 100 * k}% 0 0)` }}>
+            <span>{r.label}</span>
+            <span style={{ whiteSpace: 'nowrap' }}>{r.value}</span>
+            {r.mark && <CircleMark t={r.markT ?? r.t + 0.3} ctx={ctx} inset="-30% -5%" />}
+          </div>
+        );
+      })}
+      {c.total && (
+        <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: `3px solid ${C.ink}`, paddingTop: 12, fontSize: F.heading, fontWeight: 900, color: C.ink, ...appear(ctx, c.totalT ?? c.t + 0.8) }}>
+          <span>{c.total.label}</span>
+          <span style={{ color: C.accent, whiteSpace: 'nowrap' }}>{c.total.value}</span>
+        </div>
+      )}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: -14, height: 16, background: 'linear-gradient(-45deg, transparent 8px, #FFFEFB 0) 0 0 / 16px 16px repeat-x, linear-gradient(45deg, transparent 8px, #FFFEFB 0) 0 0 / 16px 16px repeat-x' }} />
+    </div>
+  </div>
+);
+
+/** icons: emoji/icon tiles pop in with a bounce, then bob gently (staggered) */
+const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
+  <div style={{ ...cardStyle, padding: '22px 18px', height: '100%', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 16 }}>
+    {c.title && <div style={{ fontSize: F.heading, fontWeight: 900, color: C.ink, textAlign: 'center' }}><WordPop text={c.title} t={c.t} ctx={ctx} /></div>}
+    <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'flex-start', gap: 12 }}>
+      {(c.items as any[]).map((it, i) => {
+        const f = ctx.frame - Math.round(it.t * ctx.fps);
+        const p = f >= 0 ? spring({ frame: f, fps: ctx.fps, config: { damping: 7, stiffness: 230 } }) : 0;
+        const col = TONE[(it.tone as Tone) || (['accent', 'green', 'blue'] as Tone[])[i % 3]];
+        return (
+          <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, visibility: f >= 0 ? 'visible' : 'hidden', transform: `scale(${p}) translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
+            <div style={{ width: 120, height: 120, borderRadius: 30, background: col, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon * 1.5, boxShadow: '0 8px 18px rgba(0,0,0,0.15)' }}>{it.icon}</div>
+            <div style={{ fontSize: F.label, fontWeight: 900, color: C.ink, textAlign: 'center', lineHeight: 1.15 }}>{it.label}</div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
 const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   switch (c.type) {
     case 'header':
@@ -601,7 +853,7 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
     case 'split':
       return <SplitView c={c} ctx={ctx} />;
     case 'question':
-      return <QuestionView c={c} />;
+      return <QuestionView c={c} ctx={ctx} />;
     case 'boxes':
       return <BoxesView c={c} ctx={ctx} />;
     case 'pills':
@@ -618,6 +870,14 @@ const CardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
       return <BarThresholdView c={c} ctx={ctx} />;
     case 'calc':
       return <CalcView c={c} ctx={ctx} />;
+    case 'flow':
+      return <FlowView c={c} ctx={ctx} />;
+    case 'logos':
+      return <LogosView c={c} ctx={ctx} />;
+    case 'invoice':
+      return <InvoiceView c={c} ctx={ctx} />;
+    case 'icons':
+      return <IconsView c={c} ctx={ctx} />;
     default:
       return null;
   }
@@ -652,6 +912,14 @@ const stageTransform = (ctx: Ctx, enter?: { anim: EnterAnim; t: number }): strin
   }
 };
 
+/** v3.9: a photo frame slides in from the side (direction seeded by the key), opaque from its first frame (G12) */
+const slideIn = (ctx: Ctx, t: number, key: string): React.CSSProperties => {
+  const f = ctx.frame - Math.round(t * ctx.fps);
+  if (f < 0) return { opacity: 0, visibility: 'hidden' };
+  const p = spring({ frame: f, fps: ctx.fps, config: { damping: 15, stiffness: 170 } });
+  return { opacity: 1, transform: `translateX(${interpolate(p, [0, 1], [hash(key) % 2 ? 150 : -150, 0])}px) rotate(${interpolate(p, [0, 1], [hash(key) % 2 ? 2.5 : -2.5, 0])}deg)` };
+};
+
 const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
   const anyGrow = beat.cards.some((c) => c.type !== 'vs' && c.grow > 0);
   return (
@@ -667,14 +935,54 @@ const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx }> = ({ beat, ctx }) => {
         const flex = anyGrow ? (c.grow > 0 ? `${c.grow} 1 0px` : '0 0 auto') : '1 1 auto';
         const isContainer = ['steps', 'split', 'boxes', 'pills'].includes(c.type);
         return (
-          <div key={c.key} data-card={c.key} style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', ...(isContainer ? {} : appear(ctx, c.t, 14, 190)) }}>
+          <div key={c.key} data-card={c.key} style={{ flex, minHeight: 0, display: 'flex', flexDirection: 'column', position: 'relative', ...(isContainer ? {} : c.type === 'image' ? slideIn(ctx, c.t, c.key) : appear(ctx, c.t, 14, 190)) }}>
             <div style={{ flex: 1, minHeight: 0 }}>
               <CardView c={c} ctx={ctx} />
             </div>
+            {c.stamp && <Stamp s={c.stamp} ctx={ctx} />}
           </div>
         );
       })}
     </div>
+  );
+};
+
+/** v3.9 caption: every word bounces when it is SPOKEN (voice word times), highlighted words get a marker stroke
+ *  drawn under them from left to right. All words are on screen from the sentence start (nothing to read is hidden). */
+const AnimatedCaption: React.FC<{ cap: SceneBeat['caption']; ctx: Ctx }> = ({ cap, ctx }) => {
+  const toks = cap.text.split(' ');
+  const lower = cap.text.toLowerCase();
+  const spans: Array<[number, number]> = [];
+  for (const h of cap.hl || []) {
+    const hh = h.toLowerCase();
+    let i = lower.indexOf(hh);
+    while (h && i >= 0) {
+      spans.push([i, i + hh.length]);
+      i = lower.indexOf(hh, i + hh.length);
+    }
+  }
+  const words = cap.words || [];
+  let pos = 0;
+  return (
+    <>
+      {toks.map((tk, i) => {
+        const a = pos;
+        pos += tk.length + 1;
+        const hl = spans.some(([s, e]) => a < e && a + tk.length > s);
+        const w = words.length === toks.length ? words[i] : words[Math.min(words.length - 1, Math.floor((i * words.length) / toks.length))];
+        const ts = w ? w.start : cap.start;
+        const f = ctx.frame - Math.round(ts * ctx.fps);
+        const bounce = f >= 0 && f < 12 ? Math.sin((f / 12) * Math.PI) * 0.09 : 0;
+        const mk = hl ? easeOut((ctx.sec - ts) / 0.3) : 0;
+        return (
+          <React.Fragment key={i}>
+            <span style={{ display: 'inline-block', marginRight: i < toks.length - 1 ? '0.27em' : 0, color: hl ? C.accent : C.ink, transform: `translateY(${-bounce * 40}px) scale(${1 + bounce})`, backgroundImage: hl ? 'linear-gradient(rgba(204,107,73,0.26), rgba(204,107,73,0.26))' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: '0 88%', backgroundSize: `${mk * 100}% 34%`, borderRadius: 6 }}>
+              {tk}
+            </span>
+          </React.Fragment>
+        );
+      })}
+    </>
   );
 };
 
@@ -767,7 +1075,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
       <CardStack beat={beat} ctx={ctx} />
 
       <div style={{ position: 'absolute', top: S.top, left: S.left, right: S.right, height: S.height, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
-        <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{renderHighlightedCaption(cap.text, cap.hl)}</div>
+        <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{ROLL_SEC > 0 ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)}</div>
       </div>
 
       <div style={{ position: 'absolute', top: M.top, left: 0, right: 0, height: M.height, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>

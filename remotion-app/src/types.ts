@@ -29,7 +29,12 @@ export type Tone = 'accent' | 'blue' | 'green' | 'dark' | 'light';
 export type Anchor = string | undefined;
 
 export interface ImageSpec {
-  src: string; // path under remotion-app/public
+  src?: string; // path under remotion-app/public (derived from "pixabay" when missing)
+  /** v3.9: REAL photo — Pixabay search words (English works best); scripts/pixabay_media.py fetches, crops to
+   *  `aspect`, picks a cream/terracotta tone and writes credits.json. AI drawing only when Pixabay has nothing. */
+  pixabay?: string;
+  pixabayAlt?: string[]; // fallback queries
+  focus?: 'center' | 'top' | 'bottom' | 'left' | 'right'; // where the crop keeps the photo
   aspect: string; // declared slot aspect "W:H" (checked against the rendered slot)
   fit?: 'auto' | 'cover' | 'contain';
   meaning?: string; // what the image must show (for AI drawing + AI image check)
@@ -40,6 +45,10 @@ export interface ImageSpec {
 interface CardBase {
   key?: string; // same key in a later phrase = same card, no re-entry animation
   at?: Anchor;
+  /** v3.9: stamp slammed on the card's top-right corner at its anchor (default: after the card's last element) */
+  stamp?: { text: string; at?: Anchor; tone?: 'red' | 'green' };
+  /** v3.9 (stat / bigstat): red ellipse drawn round the value at its anchor */
+  circle?: { at?: Anchor };
   grow?: number; // share of free height (default: image-bearing cards 1, others 0)
 }
 
@@ -180,9 +189,49 @@ export interface CtaCard extends CardBase {
   followAt?: Anchor;
 }
 
+/** v3.9 motion graphics ----------------------------------------------------------------------------- */
+export interface FlowNode { label?: string; logo?: string; icon?: string; at?: Anchor }
+/** money / data flows A -> B: coins fly along a dashed arc in a loop; amount pill pops at amountAt */
+export interface FlowCard extends CardBase {
+  type: 'flow';
+  title?: string;
+  from: FlowNode;
+  to: FlowNode;
+  amount?: string;
+  amountAt?: Anchor;
+  coins?: number; // default 3
+  coinSymbol?: string; // default "$"
+  note?: string;
+  noteAt?: Anchor;
+  tone?: 'dark' | 'light';
+}
+/** real brand logos (remotion-app/public/logos, scripts/fetch_logo.py brand ...) fly in one by one */
+export interface LogosCard extends CardBase {
+  type: 'logos';
+  title?: string;
+  items: Array<{ logo?: string; icon?: string; name?: string; at?: Anchor }>;
+  tone?: 'dark' | 'light';
+}
+/** paper invoice; rows print in order, a "mark" row gets a red ellipse */
+export interface InvoiceCard extends CardBase {
+  type: 'invoice';
+  title?: string;
+  seller?: string;
+  items: Array<{ label: string; value: string; mark?: boolean; at?: Anchor; markAt?: Anchor }>;
+  total?: { label: string; value: string };
+  totalAt?: Anchor;
+}
+/** icon tiles that pop with a bounce */
+export interface IconsCard extends CardBase {
+  type: 'icons';
+  title?: string;
+  items: Array<{ icon: string; label: string; tone?: Tone; at?: Anchor }>;
+}
+
 export type CardSpec =
   | HeaderCard | StatCard | BigStatCard | ImageCard | StepsCard | SplitCard
-  | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard | StrikeCard | BarsCard | BeforeAfterCard | BarThresholdCard | CalcCard;
+  | QuestionCard | BoxesCard | PillsCard | VsCard | CtaCard | StrikeCard | BarsCard | BeforeAfterCard | BarThresholdCard | CalcCard
+  | FlowCard | LogosCard | InvoiceCard | IconsCard;
 
 export interface PhraseSpec {
   text: string;
@@ -220,6 +269,7 @@ export interface EpisodeConfig {
 
 // ---------------- scene.json (generated, do not edit) ----------------
 export interface SceneImage extends ImageSpec {
+  src: string;
   w: number;
   h: number;
   fitResolved: 'cover' | 'contain';
