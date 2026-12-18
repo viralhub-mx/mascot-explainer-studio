@@ -1,0 +1,15 @@
+# NGUỒN GỐC v3 — góc Ecom (bổ sung cho NGUON_GOC.md; F1–F13 giữ nguyên)
+Lập 18/12/2026 11:24–11:27, Claude. Chuẩn: văn bản gốc hoặc ≥2 nguồn thứ cấp uy tín. Cột "Loại" ghi rõ.
+
+| Mã | Sự thật | Căn cứ / nguồn | Loại | Dùng |
+|---|---|---|---|---|
+| E1 | Từ 21/3/2022 Tổng cục Thuế mở Cổng thông tin để nhà cung cấp nước ngoài tự đăng ký, kê khai, nộp thuế trực tiếp; Google, Meta (Facebook), Microsoft, TikTok, Netflix, Apple đã đăng ký, khai, nộp qua Cổng. | Thông báo 357/TB-DNL ngày 19/11/2022 của Cục Thuế doanh nghiệp lớn (danh sách 39 nhà cung cấp, căn cứ Luật QLT 38/2019, NĐ 126/2020, TT 80/2021); Báo Chính phủ 21/11/2022 [V1]; Báo Đầu tư 21/11/2022 [V2] | văn bản cơ quan thuế (qua 2 báo chính thống) | CÓ |
+| E2 | Tên pháp nhân đã đăng ký thuế: Google Asia Pacific Pte Ltd; TIKTOK PTE. LTD.; META PLATFORMS IRELAND LIMITED; Canva Pty Ltd. | Thông báo 357/TB-DNL (bảng kê) [V1][V2 — PDF DSNCC]; bảng 180 nhà cung cấp tới 17/9/2025 [V3] | văn bản cơ quan thuế + 1 thứ cấp | CÓ (Canva: chỉ nói "đã đăng ký nộp thuế") |
+| E3 | TikTok Pte. Ltd. đăng ký thuế tại VN và khai thuế cho TikTok Ads với khách có quốc gia lập hóa đơn là Việt Nam; người dùng nhập Tax ID trong TikTok Ads Manager. | leadup.vn [V4]; tcc-agency.com [V5] (trích thông báo TikTok) | 2 thứ cấp | Có thể (kịch bản chỉ dùng "đã đăng ký" — E1) |
+| E4 | Thuế GTGT quảng cáo trực tuyến của nhà cung cấp nước ngoài = 10% từ 01/7/2025 (trước 5%). | Luật GTGT 48/2024 (như F6); abstractvietnam.com [V6]; leadup.vn [V4] | ≥2 thứ cấp | như F6 |
+| E5 | OpenAI, L.L.C. đăng ký thuế 01/8/2025; Amazon (nhiều pháp nhân, 2023–2025); ByteDance Pte. Ltd. 21/4/2023 (CapCut không có tên riêng). | chỉ [V3] | 1 thứ cấp | **KHÔNG — TODO(Sếp)** |
+| E6 | Temu, Shein, Amazon (nhà quản lý sàn nước ngoài) phải tự đăng ký, khai, nộp thuế qua Cổng nhà cung cấp nước ngoài; Temu đăng ký thuế 4/9/2024. | 1 bài tổng hợp từ phát biểu Tổng cục Thuế (kết quả tìm kiếm); Bộ Công Thương yêu cầu Temu, Shein đăng ký hoạt động 11/2024 (Tuổi Trẻ, VnEconomy, VTV) — đó là đăng ký TMĐT, không phải thuế | 1 nguồn về thuế | **KHÔNG — TODO(Sếp)** |
+| E7 | Phí sàn Shopee/TikTok Shop/Lazada: pháp nhân nào thu (VN hay nước ngoài)? | Shopee Edu nói phí chịu GTGT 8% (Shopee VN); một nguồn khác nêu Shopee International XI Private Limited là nhà cung cấp nước ngoài → mâu thuẫn | mâu thuẫn | **KHÔNG — TODO(Sếp)** |
+| E8 | Shopify | không thấy trong danh sách đã đọc | — | **KHÔNG** |
+
+Nguồn: [V1] https://baochinhphu.vn/cong-bo-danh-sach-39-nha-cung-cap-nuoc-ngoai-dang-ky-thue-tai-viet-nam-102221121145056807.htm · [V2] https://baodautu.vn/cong-bo-danh-sach-nha-cung-cap-nuoc-ngoai-dang-ky-thue-tai-viet-nam-d178359.html · [V3] https://beyondvn.com/cac-nha-cung-cap-nuoc-ngoai-da-dang-ky-nop-thue-tai-viet-nam/ · [V4] https://www.leadup.vn/thue-tiktok-ads-10-hoa-don-viet-nam-20207 · [V5] https://tcc-agency.com/thue-tiktok-ads-la-gi/ · [V6] https://abstractvietnam.com/thue-vat-quang-cao-moi-2025/ · Thông báo 357/TB-DNL bản PDF (gdt.gov.vn, Thongbao_357_TB-DNL.pdf) — chưa mở trực tiếp.

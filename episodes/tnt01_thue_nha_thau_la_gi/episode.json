@@ -1,516 +1,568 @@
 {
-  "schema": 2,
-  "id": "tnt01_thue_nha_thau_la_gi",
-  "channelName": "KIẾN THỨC ECOM",
-  "channelHandle": "",
-  "channelTagline": "Bán hàng thực chiến",
-  "voice": "Hải Đăng",
-  "voiceTempo": 0.98,
-  "voiceSession": "2026-12-18-tnt01a",
-  "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
-  "signTextLines": [
-    "Đến lượt",
-    "bạn!"
-  ],
-  "validNumbers": [
-    "10.000.000đ",
-    "1.000.000đ",
-    "11.000.000đ",
-    "10%",
-    "12/10/2026",
-    "89/2026",
-    "1",
-    "2",
-    "1.500",
-    "1 triệu",
-    "11 triệu",
-    "12/10",
-    "2026",
-    "32"
-  ],
-  "segments": [
+ "schema": 2,
+ "id": "tnt01_thue_nha_thau_la_gi",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "voiceTempo": 1.09,
+ "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3",
+ "signTextLines": [
+  "Đến lượt",
+  "bạn!"
+ ],
+ "voiceSession": "2026-12-18-tnt01v3",
+ "validNumbers": [
+  "10.000.000đ",
+  "1.000.000đ",
+  "+1.000.000đ",
+  "11.000.000đ",
+  "10%",
+  "+10%",
+  "10",
+  "1",
+  "2",
+  "1.500"
+ ],
+ "segments": [
+  {
+   "id": "s01_tra_ra_nuoc_ngoai",
+   "pose": "pointing",
+   "pause": 0.45,
+   "boost_db": 0.4,
+   "phrases": [
     {
-      "id": "s01_hoa_don",
-      "pose": "magnifier",
-      "pause": 0.45,
-      "boost_db": 0.4,
-      "phrases": [
-        {
-          "text": "Mười triệu tiền quảng cáo, cộng thêm một triệu tiền thuế.",
-          "hl": [
-            "một triệu tiền thuế"
-          ],
-          "pose": "magnifier",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "calc",
-              "title": "VÍ DỤ · HÓA ĐƠN QUẢNG CÁO",
-              "items": [
-                {
-                  "label": "Tiền quảng cáo",
-                  "value": "10.000.000đ"
-                },
-                {
-                  "label": "Thuế cộng thêm 10%",
-                  "value": "1.000.000đ",
-                  "at": "cộng thêm",
-                  "highlight": true
-                }
-              ],
-              "resultLabel": "TỔNG TRẢ",
-              "resultValue": "11.000.000đ",
-              "resultAt": "tiền thuế"
-            }
-          ]
-        },
-        {
-          "text": "Khoản thuế một triệu này nay có thể đổi người nộp.",
-          "hl": [
-            "đổi người nộp"
-          ],
-          "pose": "shocked",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "bigstat",
-              "label": "KHOẢN THUẾ NÀY",
-              "value": "1 triệu",
-              "sub": "nay có thể đổi người nộp",
-              "tone": "accent"
-            },
-            {
-              "type": "pills",
-              "items": [
-                {
-                  "text": "META NỘP HAY BẠN NỘP?",
-                  "tone": "dark",
-                  "at": "đổi người nộp"
-                }
-              ]
-            }
-          ]
-        }
-      ]
+     "text": "Bán online, nhiều shop đang trả tiền ra nước ngoài.",
+     "hl": [
+      "trả tiền ra nước ngoài"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "SHOP ONLINE TRẢ TIỀN",
+       "from": {
+        "icon": "🇻🇳",
+        "label": "Shop online Việt Nam"
+       },
+       "to": {
+        "icon": "🌏",
+        "label": "Công ty nước ngoài",
+        "at": "nước ngoài"
+       },
+       "coinSymbol": "đ"
+      }
+     ]
     },
     {
-      "id": "s02_la_gi",
-      "pose": "book",
-      "pause": 0.45,
-      "boost_db": 0.3,
-      "phrases": [
+     "text": "Quảng cáo Facebook, Google, TikTok, rồi Canva để thiết kế ảnh.",
+     "hl": [
+      "Facebook, Google, TikTok",
+      "Canva"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "logos",
+       "title": "SHOP ĐANG TRẢ TIỀN CHO",
+       "items": [
         {
-          "text": "Nó nằm trong thuế nhà thầu, nghe lạ nhưng rất gần.",
-          "hl": [
-            "thuế nhà thầu"
-          ],
-          "pose": "book",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "header",
-              "title": "THUẾ NHÀ THẦU",
-              "subtitle": "gồm 2 phần thuế",
-              "pill": "NGHE LẠ MÀ GẦN",
-              "pillTone": "accent"
-            },
-            {
-              "type": "boxes",
-              "items": [
-                {
-                  "label": "PHẦN 1",
-                  "title": "Thuế giá trị gia tăng",
-                  "tone": "accent"
-                },
-                {
-                  "label": "PHẦN 2",
-                  "title": "Thuế thu nhập doanh nghiệp",
-                  "tone": "blue",
-                  "at": "rất gần"
-                }
-              ]
-            }
-          ]
+         "logo": "logos/facebook.svg",
+         "name": "Facebook",
+         "at": "Facebook"
         },
         {
-          "text": "Bạn trả tiền cho công ty nước ngoài, ví dụ Meta.",
-          "hl": [
-            "công ty nước ngoài"
-          ],
-          "pose": "pointing",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "split",
-              "vs": false,
-              "divider": "TRẢ TIỀN CHO",
-              "left": {
-                "lines": [
-                  "Bạn",
-                  "ở Việt Nam"
-                ],
-                "tone": "light",
-                "pill": "NGƯỜI TRẢ"
-              },
-              "right": {
-                "logo": "episodes/tnt01_thue_nha_thau_la_gi/logo_meta.svg",
-                "lines": [
-                  "Công ty",
-                  "nước ngoài"
-                ],
-                "tone": "light",
-                "pill": "NGƯỜI NHẬN"
-              }
-            }
-          ]
+         "logo": "logos/google.svg",
+         "name": "Google",
+         "at": "Google"
         },
         {
-          "text": "Nhà nước thu thuế trên khoản tiền họ kiếm từ Việt Nam.",
-          "hl": [
-            "kiếm từ Việt Nam"
-          ],
-          "pose": "gavel",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "bigstat",
-              "label": "NHÀ NƯỚC VIỆT NAM",
-              "value": "THU THUẾ",
-              "sub": "trên tiền công ty nước ngoài kiếm từ Việt Nam",
-              "tone": "accent"
-            }
-          ]
+         "logo": "logos/tiktok.svg",
+         "name": "TikTok",
+         "at": "TikTok"
         },
         {
-          "text": "Họ không ở đây, nên bên Việt Nam trả tiền nộp thay.",
-          "hl": [
-            "nộp thay"
-          ],
-          "pose": "pointing",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "split",
-              "vs": false,
-              "divider": "NÊN",
-              "left": {
-                "lines": [
-                  "Bên nước ngoài",
-                  "ở xa"
-                ],
-                "tone": "dark",
-                "pill": "KHÔNG Ở ĐÂY"
-              },
-              "right": {
-                "lines": [
-                  "Bên Việt Nam",
-                  "trả tiền"
-                ],
-                "tone": "light",
-                "pill": "NỘP THAY"
-              }
-            },
-            {
-              "type": "pills",
-              "items": [
-                {
-                  "text": "THÔNG TƯ 89/2026 · ĐIỀU 32",
-                  "tone": "dark",
-                  "at": "nộp thay"
-                }
-              ]
-            }
-          ]
+         "logo": "logos/canva.svg",
+         "name": "Canva",
+         "at": "Canva"
         }
-      ]
-    },
-    {
-      "id": "s03_truoc_day",
-      "pose": "book",
-      "pause": 0.45,
-      "boost_db": 0.3,
-      "phrases": [
-        {
-          "text": "Trước đây, hóa đơn Facebook đã cộng sẵn phần thuế này.",
-          "hl": [
-            "cộng sẵn phần thuế"
-          ],
-          "pose": "book",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "image",
-              "image": {
-                "src": "episodes/tnt01_thue_nha_thau_la_gi/s07_hoa_don.jpg",
-                "aspect": "131:100",
-                "meaning": "tờ hóa đơn thanh toán tiền quảng cáo in trên giấy, có một dòng thuế cộng thêm tô màu cam, các dòng chữ là thanh xám trơn, bên cạnh máy tính bỏ túi và laptop",
-                "forbid": [
-                  "người",
-                  "bàn tay",
-                  "ngón tay",
-                  "chữ tiếng Anh",
-                  "chữ đọc được",
-                  "logo",
-                  "watermark",
-                  "biểu đồ",
-                  "tiền mặt"
-                ],
-                "draw": "A laptop on a light wooden desk showing a clean invoice layout: a few grey placeholder text bars, one row highlighted in orange with a plus sign and a coin icon representing added tax, total line at the bottom; no readable text, no people, soft daylight, cream and terracotta palette"
-              },
-              "badge": "TRƯỚC 12/10/2026"
-            }
-          ]
-        },
-        {
-          "text": "Meta thu của bạn, rồi Meta tự nộp.",
-          "hl": [
-            "Meta tự nộp"
-          ],
-          "pose": "pointing",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "header",
-              "title": "META THU HỘ THUẾ",
-              "subtitle": "trước 12/10/2026"
-            },
-            {
-              "type": "steps",
-              "items": [
-                {
-                  "label": "Bạn trả tiền",
-                  "tone": "blue"
-                },
-                {
-                  "op": "→",
-                  "label": "Meta thu cả thuế",
-                  "tone": "blue",
-                  "at": "Meta thu"
-                },
-                {
-                  "op": "→",
-                  "label": "Meta tự nộp",
-                  "tone": "accent",
-                  "at": "tự nộp"
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s04_tu_12_10",
-      "pose": "warning",
-      "pause": 0.45,
-      "boost_db": 0.4,
-      "phrases": [
-        {
-          "text": "Từ mười hai tháng mười năm hai không hai sáu, đã khác.",
-          "hl": [
-            "đã khác"
-          ],
-          "pose": "warning",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "bigstat",
-              "label": "MỐC THAY ĐỔI · NĂM 2026",
-              "value": "12/10",
-              "sub": "Meta đổi cách tính thuế quảng cáo",
-              "tone": "accent"
-            }
-          ]
-        },
-        {
-          "text": "Doanh nghiệp xác thực mã số thuế với Meta, trả mười triệu.",
-          "hl": [
-            "xác thực mã số thuế"
-          ],
-          "pose": "magnifier",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "beforeafter",
-              "title": "DOANH NGHIỆP ĐÃ XÁC THỰC VỚI META",
-              "before": {
-                "tag": "TRƯỚC",
-                "value": "11.000.000đ",
-                "label": "hóa đơn Meta"
-              },
-              "after": {
-                "tag": "NAY",
-                "value": "10.000.000đ",
-                "label": "hóa đơn Meta"
-              },
-              "afterAt": "mười triệu"
-            }
-          ]
-        },
-        {
-          "text": "Nhìn thì rẻ hơn, nhưng khoản thuế đó không biến mất.",
-          "hl": [
-            "không biến mất"
-          ],
-          "pose": "shocked",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "strike",
-              "label": "HÓA ĐƠN",
-              "old": "RẺ HƠN",
-              "new": "VẪN CÒN",
-              "sub": "khoản thuế chỉ đổi người nộp",
-              "newAt": "không biến mất"
-            }
-          ]
-        },
-        {
-          "text": "Doanh nghiệp phải tự khai và nộp phần thuế này thay Meta.",
-          "hl": [
-            "tự khai và nộp"
-          ],
-          "pose": "gavel",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "image",
-              "image": {
-                "src": "episodes/tnt01_thue_nha_thau_la_gi/s12_tu_khai.jpg",
-                "aspect": "131:100",
-                "meaning": "bàn làm việc với laptop mở màn hình biểu mẫu kê khai trống (ô nhập là thanh xám), bên cạnh con dấu và tập giấy tờ",
-                "forbid": [
-                  "người",
-                  "bàn tay",
-                  "ngón tay",
-                  "chữ tiếng Anh",
-                  "chữ đọc được",
-                  "logo",
-                  "watermark"
-                ],
-                "draw": "A tidy office desk: an open laptop showing a blank tax declaration form made of grey input boxes and a submit button shape, a red company stamp and a small stack of papers beside it; no readable text, no people, soft daylight, cream and terracotta palette"
-              },
-              "badge": "TỰ KHAI · TỰ NỘP"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "s05_chua_xac_thuc",
-      "pose": "pointing",
-      "pause": 0.45,
-      "boost_db": 0.3,
-      "phrases": [
-        {
-          "text": "Chưa xác thực mã số thuế, vẫn trả mười một triệu.",
-          "hl": [
-            "vẫn trả mười một triệu"
-          ],
-          "pose": "pointing",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "bigstat",
-              "label": "CHƯA XÁC THỰC MÃ SỐ THUẾ",
-              "value": "11 triệu",
-              "sub": "Meta vẫn cộng thuế vào hóa đơn"
-            }
-          ]
-        },
-        {
-          "text": "Thuế nhà thầu còn một phần nữa, cú để tập sau.",
-          "hl": [
-            "còn một phần nữa"
-          ],
-          "pose": "eureka",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "image",
-              "image": {
-                "src": "episodes/tnt01_thue_nha_thau_la_gi/s15_ho_so.jpg",
-                "aspect": "131:100",
-                "meaning": "một bìa hồ sơ giấy kraft đóng kín, buộc dây, nhãn trắng trống, để dành mở ở tập sau",
-                "forbid": [
-                  "người",
-                  "bàn tay",
-                  "ngón tay",
-                  "chữ tiếng Anh",
-                  "chữ đọc được",
-                  "logo",
-                  "watermark"
-                ],
-                "draw": "A closed paper document folder with a blank label tag lying on a cream desk, next to a large orange paper question mark cut-out; no readable text, no people, soft daylight, cream and terracotta palette"
-              },
-              "badge": "TẬP SAU: PHẦN THUẾ CÒN LẠI"
-            }
-          ],
-          "extraTakes": 9
-        }
-      ]
-    },
-    {
-      "id": "s06_cta",
-      "pose": "curious",
-      "pause": 0.45,
-      "boost_db": 0.4,
-      "phrases": [
-        {
-          "text": "Shop bạn trả tiền quảng cáo đứng tên doanh nghiệp không?",
-          "hl": [
-            "đứng tên doanh nghiệp"
-          ],
-          "pose": "curious",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "bigstat",
-              "label": "TIỀN QUẢNG CÁO ĐỨNG TÊN",
-              "value": "?",
-              "sub": "doanh nghiệp hay không?"
-            },
-            {
-              "type": "boxes",
-              "items": [
-                {
-                  "label": "1",
-                  "title": "Doanh nghiệp",
-                  "tone": "accent",
-                  "at": "doanh nghiệp"
-                },
-                {
-                  "label": "2",
-                  "title": "Không",
-                  "tone": "blue",
-                  "at": "không"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "text": "Bình luận số một nếu có, số hai nếu không.",
-          "hl": [
-            "số một",
-            "số hai"
-          ],
-          "pose": "sign",
-          "pauseAfter": 0.2,
-          "cards": [
-            {
-              "type": "cta",
-              "commentSample": "1 · 2",
-              "promptPill": "bình luận số 1 hoặc 2 bên dưới",
-              "question": "Shop bạn trả tiền quảng cáo đứng tên doanh nghiệp không?",
-              "heartTarget": 1500,
-              "typeAt": "số một",
-              "heartAt": "số hai",
-              "followAt": "nếu không"
-            }
-          ]
-        }
-      ]
+       ]
+      }
+     ]
     }
-  ]
+   ]
+  },
+  {
+   "id": "s02_la_gi",
+   "pose": "pointing",
+   "pause": 0.45,
+   "boost_db": 0.3,
+   "phrases": [
+    {
+     "text": "Thuế nhà thầu là thuế mà Việt Nam thu.",
+     "hl": [
+      "Thuế nhà thầu"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "icons",
+       "title": "THUẾ NHÀ THẦU",
+       "items": [
+        {
+         "icon": "🏛️",
+         "label": "Việt Nam thu",
+         "at": "Việt Nam thu"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Thu trên tiền công ty nước ngoài kiếm ở Việt Nam.",
+     "hl": [
+      "công ty nước ngoài",
+      "kiếm ở Việt Nam"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "THU TRÊN TIỀN NÀY",
+       "from": {
+        "icon": "🇻🇳",
+        "label": "Tiền kiếm ở Việt Nam",
+        "at": "kiếm ở Việt Nam"
+       },
+       "to": {
+        "icon": "🌏",
+        "label": "Công ty nước ngoài",
+        "at": "công ty nước ngoài"
+       },
+       "coinSymbol": "đ",
+       "note": "Việt Nam thu thuế trên khoản này",
+       "noteAt": "kiếm ở Việt Nam"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03_meta",
+   "pose": "pointing",
+   "pause": 0.45,
+   "boost_db": 0.3,
+   "phrases": [
+    {
+     "text": "Chạy quảng cáo Facebook, tiền đi sang Meta, công ty mẹ của Facebook.",
+     "hl": [
+      "Meta",
+      "công ty mẹ"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "CHẠY QUẢNG CÁO FACEBOOK",
+       "from": {
+        "logo": "logos/facebook.svg",
+        "label": "Quảng cáo Facebook"
+       },
+       "to": {
+        "logo": "logos/meta.svg",
+        "label": "Meta",
+        "at": "sang Meta"
+       },
+       "coinSymbol": "đ",
+       "note": "Meta = công ty mẹ của Facebook",
+       "noteAt": "công ty mẹ"
+      }
+     ]
+    },
+    {
+     "text": "Meta kiếm tiền từ bạn, nên Việt Nam thu thuế.",
+     "hl": [
+      "kiếm tiền từ bạn",
+      "Việt Nam thu thuế"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "META KIẾM TIỀN TỪ BẠN",
+       "from": {
+        "icon": "🛍️",
+        "label": "Shop của bạn"
+       },
+       "to": {
+        "logo": "logos/meta.svg",
+        "label": "Meta"
+       },
+       "coinSymbol": "đ"
+      }
+     ]
+    },
+    {
+     "text": "Họ không ở Việt Nam, vậy ai đi nộp?",
+     "hl": [
+      "ai đi nộp"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "type": "stat",
+       "title": "META KHÔNG Ở VIỆT NAM",
+       "value": "?",
+       "label": "AI ĐI NỘP THUẾ?",
+       "image": {
+        "pixabay": "globe on desk",
+        "pixabayAlt": [
+         "world globe",
+         "earth globe model"
+        ],
+        "aspect": "16:10",
+        "meaning": "quả địa cầu: công ty ở nước ngoài, không ở Việt Nam",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       },
+       "circle": {
+        "at": "ai đi nộp"
+       }
+      }
+     ],
+     "pauseAfter": 0.25
+    }
+   ]
+  },
+  {
+   "id": "s04_meta_nop",
+   "pose": "magnifier",
+   "pause": 0.45,
+   "boost_db": 0.4,
+   "phrases": [
+    {
+     "text": "Các công ty này đã đăng ký nộp thuế ở Việt Nam.",
+     "hl": [
+      "đã đăng ký nộp thuế"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "logos",
+       "title": "ĐÃ ĐĂNG KÝ NỘP THUẾ Ở VIỆT NAM",
+       "items": [
+        {
+         "logo": "logos/meta.svg",
+         "name": "Meta"
+        },
+        {
+         "logo": "logos/google.svg",
+         "name": "Google"
+        },
+        {
+         "logo": "logos/tiktok.svg",
+         "name": "TikTok"
+        },
+        {
+         "logo": "logos/canva.svg",
+         "name": "Canva"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Thường thì Meta cộng thuế vào hóa đơn quảng cáo.",
+     "hl": [
+      "cộng thuế vào hóa đơn"
+     ],
+     "pose": "magnifier",
+     "cards": [
+      {
+       "type": "invoice",
+       "key": "hoa_don",
+       "title": "HÓA ĐƠN QUẢNG CÁO",
+       "seller": "Meta",
+       "items": [
+        {
+         "label": "Tiền quảng cáo",
+         "value": "10.000.000đ"
+        },
+        {
+         "label": "Thuế",
+         "value": "+1.000.000đ",
+         "mark": true,
+         "at": "cộng thuế",
+         "markAt": "hóa đơn"
+        }
+       ],
+       "total": {
+        "label": "Bạn trả",
+        "value": "11.000.000đ"
+       },
+       "totalAt": "quảng cáo"
+      }
+     ]
+    },
+    {
+     "text": "Bạn trả hóa đơn, rồi Meta nộp thuế đó cho Việt Nam.",
+     "hl": [
+      "Meta nộp thuế đó"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "AI NỘP THUẾ?",
+       "from": {
+        "logo": "logos/meta.svg",
+        "label": "Meta"
+       },
+       "to": {
+        "icon": "🏛️",
+        "label": "Thuế Việt Nam",
+        "at": "cho Việt Nam"
+       },
+       "amount": "1.000.000đ",
+       "amountAt": "nộp thuế đó",
+       "coinSymbol": "đ",
+       "note": "Bạn trả hóa đơn → Meta nộp",
+       "noteAt": "trả hóa đơn"
+      }
+     ]
+    },
+    {
+     "text": "Chạy mười triệu, trả thêm một triệu, tức mười phần trăm.",
+     "hl": [
+      "mười triệu",
+      "một triệu",
+      "mười phần trăm"
+     ],
+     "pose": "magnifier",
+     "cards": [
+      {
+       "type": "beforeafter",
+       "title": "VÍ DỤ CHẠY 10 TRIỆU",
+       "before": {
+        "tag": "CHẠY",
+        "label": "Tiền quảng cáo",
+        "value": "10.000.000đ"
+       },
+       "after": {
+        "tag": "TRẢ",
+        "label": "Có thuế",
+        "value": "11.000.000đ"
+       },
+       "afterAt": "một triệu",
+       "stamp": {
+        "text": "+10%",
+        "at": "mười phần trăm",
+        "tone": "red"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05_nop_thay",
+   "pose": "warning",
+   "pause": 0.45,
+   "boost_db": 0.3,
+   "phrases": [
+    {
+     "text": "Đây mới là một phần của thuế nhà thầu.",
+     "hl": [
+      "một phần"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "icons",
+       "title": "THUẾ NHÀ THẦU",
+       "items": [
+        {
+         "icon": "🧾",
+         "label": "Công ty nước ngoài tự nộp"
+        },
+        {
+         "icon": "❓",
+         "label": "Phần còn lại",
+         "at": "một phần"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Có trường hợp, doanh nghiệp bán hàng phải nộp thay.",
+     "hl": [
+      "doanh nghiệp bán hàng",
+      "nộp thay"
+     ],
+     "pose": "warning",
+     "cards": [
+      {
+       "type": "flow",
+       "title": "CÓ TRƯỜNG HỢP",
+       "from": {
+        "icon": "🏪",
+        "label": "Doanh nghiệp bán hàng",
+        "at": "doanh nghiệp"
+       },
+       "to": {
+        "icon": "🏛️",
+        "label": "Thuế Việt Nam"
+       },
+       "coinSymbol": "đ",
+       "stamp": {
+        "text": "NỘP THAY",
+        "at": "nộp thay",
+        "tone": "red"
+       }
+      }
+     ]
+    },
+    {
+     "text": "Trường hợp nào? Tập sau cú kể rõ.",
+     "hl": [
+      "Trường hợp nào",
+      "Tập sau"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "type": "stat",
+       "title": "DOANH NGHIỆP NỘP THAY",
+       "value": "?",
+       "label": "TRƯỜNG HỢP NÀO?",
+       "image": {
+        "pixabay": "magnifying glass documents",
+        "pixabayAlt": [
+         "magnifier paper",
+         "magnifying glass on papers"
+        ],
+        "aspect": "16:10",
+        "meaning": "kính lúp trên giấy tờ: soi xem trường hợp nào phải nộp thay",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       },
+       "pills": [
+        "TẬP SAU"
+       ],
+       "circle": {
+        "at": "Tập sau"
+       }
+      }
+     ],
+     "pauseAfter": 0.25
+    }
+   ]
+  },
+  {
+   "id": "s06_cta",
+   "pose": "pointing",
+   "pause": 0.45,
+   "boost_db": 0.4,
+   "phrases": [
+    {
+     "text": "Nhớ nhé: mua dịch vụ nước ngoài, thường kèm thuế nhà thầu.",
+     "hl": [
+      "dịch vụ nước ngoài",
+      "thuế nhà thầu"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "type": "logos",
+       "title": "MUA DỊCH VỤ NƯỚC NGOÀI",
+       "items": [
+        {
+         "logo": "logos/facebook.svg",
+         "name": "Facebook"
+        },
+        {
+         "logo": "logos/google.svg",
+         "name": "Google"
+        },
+        {
+         "logo": "logos/tiktok.svg",
+         "name": "TikTok"
+        },
+        {
+         "logo": "logos/canva.svg",
+         "name": "Canva"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Shop bạn đang trả tiền cho mấy công ty nước ngoài?",
+     "hl": [
+      "mấy công ty nước ngoài"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "type": "image",
+       "image": {
+        "pixabay": "online shop desk laptop parcels",
+        "pixabayAlt": [
+         "laptop cardboard boxes desk",
+         "home office laptop packages"
+        ],
+        "aspect": "16:10",
+        "meaning": "bàn làm việc của một shop bán online: laptop và vài hộp hàng chờ gửi",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       },
+       "badge": "MẤY CÔNG TY?"
+      }
+     ]
+    },
+    {
+     "text": "Bình luận số một nếu một, số hai nếu nhiều hơn.",
+     "hl": [
+      "số một",
+      "số hai"
+     ],
+     "pose": "sign",
+     "cards": [
+      {
+       "type": "cta",
+       "commentSample": "1 · 2",
+       "promptPill": "bình luận số 1 hoặc 2 bên dưới",
+       "question": "Shop bạn trả tiền cho mấy công ty nước ngoài?",
+       "heartTarget": 1500,
+       "typeAt": "số một",
+       "heartAt": "số hai",
+       "followAt": "nhiều hơn"
+      }
+     ]
+    }
+   ]
+  }
+ ]
 }
