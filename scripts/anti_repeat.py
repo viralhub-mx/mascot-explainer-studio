@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""
+anti_repeat.py — "dấu vân tay" từng tập + cổng CHỐNG LẶP (đề xuất KTE mục A, Sếp duyệt 18/12/2026).
+
+Mỗi tập ghi episodes/<id>/fingerprint.json:
+  hook_type    kiểu mở đầu: cau_hoi | hieu_lam | con_so | tinh_huong  (episode.json "hookType")
+  bgm          bài nhạc nền (episode.json "bgmFile")
+  body_scenes  cảnh thân bài (bỏ phần mở đầu và phần kết): mỗi thẻ chính (khác header/pills) = 1 cảnh,
+               mã "cảnh mẫu:biến thể" = "<type>:<variant>" (card "variant" | "template", mặc định "a")
+  transitions  kiểu chuyển cảnh theo thứ tự (scene.json beats[].enter.anim)
+  media        ảnh / video minh hoạ: src, kind (photo | video | logo | law_doc | ui | ai), id (nhà cung cấp:id
+               hoặc sha1 nội dung — cùng 1 ảnh gốc cắt 2 tỉ lệ vẫn là 1 ảnh)
+
+Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
+  R1 kiểu mở đầu không trùng 2 tập liền trước
+  R2 bài nhạc không trùng 2 tập liền trước (chỉ cảnh báo khi remotion-app/public/bgm có < 3 bài)
+  R3 độ trùng cảnh thân bài = số cảnh thân bài của tập mới có mã cảnh mẫu:biến thể xuất hiện ở tập cũ / số cảnh thân
+     bài tập mới; <= 50 % với TỪNG tập trong 5 tập gần nhất (<= 65 % khi thư viện cảnh mẫu còn < 12 cảnh × 2 biến thể)
+  R4 ảnh / video minh hoạ không dùng lại trong 10 tập gần nhất (logo, ảnh văn bản luật, ảnh giao diện được dùng lại)
+  R5 không quá 2 lần liền cùng kiểu chuyển cảnh trong 1 tập (layout "sections": slide_left cố định khi đổi phần không tính)
+
+Dùng trong code (trước render — Worker A / make_episode):
+  from anti_repeat import fingerprint_from, check
+  fp = fingerprint_from(episode_dict, scene_dict)          # scene = scene.json đã compose (chưa cần render)
+  r = check(fp)                                            # {"pass": bool, "rules": {...}, "fails": [...]}
+CLI:
+  python scripts/anti_repeat.py check <episode_id> [--scene path/scene.json]     # in kết quả, exit 1 nếu trượt
+  python scripts/anti_repeat.py write <episode_id> [--scene ...] [--hook ...] [--made-at ...] [--transitions a,b,..]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+EPISODES = ROOT / "episodes"
+PUBLIC = ROOT / "remotion-app" / "public"
+HOOK_TYPES = ("cau_hoi", "hieu_lam", "con_so", "tinh_huong")
+REUSABLE_KINDS = {"logo", "law_doc", "ui"}
+SECTION_ENTER = "slide_left"               # compose_scene: fixed part-change entrance of the "sections" layout
+BGM_DIR = PUBLIC / "bgm"
+BGM_MIN_FOR_RULE = 3                       # R2 only blocks once >= 3 approved tracks exist (else it can never pass)
+NOT_SCENES = {"header", "pills"}           # chrome of a scene, not a scene template
+MEDIA_KEYS = ("src", "video", "videoSrc")  # "logo" is collected as kind=logo
+LIMITS = {"hook_prev": 2, "bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
+          "small_lib_templates": 12 * 2, "media_window": 10, "transition_run_max": 2}
+
+
+# ---------------------------------------------------------------- fingerprint
+def _sha1(p: Path) -> str:
+    return hashlib.sha1(p.read_bytes()).hexdigest()[:16] if p.exists() else ""
+
+
+def _beat_segment(beat_id: str) -> str:
+    """beat ids are b<NN>_<segment id>_<k> (compose_scene)"""
+    m = re.fullmatch(r"b\d+_(.+)_\d+", beat_id)
+    return m.group(1) if m else beat_id
+
+
+def _credits(ep_id: str) -> dict:
+    out = {}
+    for p in (EPISODES / ep_id / "credits.json",):
+        if p.exists():
+            d = json.loads(p.read_text(encoding="utf-8"))
+            for x in d.get("images", []) + d.get("videos", []):
+                out[x["src"]] = x
+    return out
+
+
+def media_kind(src: str, credit: dict | None = None) -> str:
+    """photo | video | logo | law_doc | ui | ai. Library entry (assets/LIBRARY.json) wins, then credits, then path."""
+    try:
+        from asset_library import lookup
+        e = lookup(src)
+        if e and e.get("kind"):
+            return e["kind"]
+    except Exception:
+        pass
+    if credit and credit.get("kind"):
+        return credit["kind"]
+    s = src.lower()
+    if s.startswith("logos/") or "/logo_" in s or s.split("/")[-1].startswith("logo_"):
+        return "logo"
+    if s.endswith((".mp4", ".webm", ".mov")):
+        return "video"
+    if (PUBLIC / src).with_suffix(".prompt.txt").exists():
+        return "ai"
+    return "photo"
+
+
+def media_id(src: str, credit: dict | None = None) -> str:
+    if credit and credit.get("provider") and credit.get("id"):
+        return f"{credit['provider']}:{credit['id']}"
+    return "sha1:" + _sha1(PUBLIC / src)
+
+
+def _walk_media(o, out: list):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in MEDIA_KEYS and isinstance(v, str) and "." in v:
+                out.append(v)
+            elif k == "logo" and isinstance(v, str) and "." in v:
+                out.append(v)
+            else:
+                _walk_media(v, out)
+    elif isinstance(o, list):
+        for v in o:
+            _walk_media(v, out)
+
+
+def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hook_type: str | None = None,
+                     transitions: list[str] | None = None) -> dict:
+    """Fingerprint of one episode from its episode.json + composed scene.json (no render needed)."""
+    ep_id = episode.get("id") or scene.get("id")
+    beats = scene.get("beats", [])
+    segs = list(dict.fromkeys(_beat_segment(b["id"]) for b in beats))
+    opening, ending = (segs[0], segs[-1]) if len(segs) >= 3 else ("", "")
+    body, seen = [], set()
+    for b in beats:
+        if _beat_segment(b["id"]) in (opening, ending):
+            continue
+        for c in b.get("cards", []):
+            if c.get("type") in NOT_SCENES or c.get("type") == "cta" or c["key"] in seen:
+                continue
+            seen.add(c["key"])
+            body.append(f"{c['type']}:{c.get('variant') or c.get('template') or 'a'}")
+    # layout "sections" (luật v4 Sếp): mọi lần đổi phần compose ép slide_left = nhận diện cố định của kênh, không phải
+    # kiểu chuyển cảnh xoay vòng -> không tính vào R5 (chỉ tính hiệu ứng vào cảnh được chọn thật)
+    sections = episode.get("layout") == "sections"
+    tr = transitions if transitions is not None else [b["enter"]["anim"] for b in scene.get("beats", [])
+                                                    if isinstance(b.get("enter"), dict) and b["enter"].get("anim")
+                                                    and not (sections and b["enter"]["anim"] == SECTION_ENTER)]
+    cred = _credits(ep_id)
+    srcs: list[str] = []
+    for b in scene.get("beats", []):
+        _walk_media(b.get("cards", []), srcs)
+    media, seen_src = [], set()
+    for s in srcs:
+        if s in seen_src or s.startswith("mascot/"):
+            continue
+        seen_src.add(s)
+        c = cred.get(s)
+        media.append({"src": s, "kind": media_kind(s, c), "id": media_id(s, c)})
+    return {"schema": 1, "id": ep_id, "made_at": made_at or datetime.now().strftime("%Y-%m-%dT%H:%M"),
+            "hook_type": hook_type or episode.get("hookType"), "bgm": episode.get("bgmFile"),
+            "opening_segment": opening, "ending_segment": ending, "body_scenes": body, "transitions": tr, "media": media}
+
+
+# ---------------------------------------------------------------- library of previous episodes
+def all_fingerprints() -> list[dict]:
+    out = []
+    for p in sorted(EPISODES.glob("*/fingerprint.json")):
+        try:
+            out.append(json.loads(p.read_text(encoding="utf-8")))
+        except (OSError, json.JSONDecodeError):
+            pass
+    return sorted(out, key=lambda f: (f.get("made_at", ""), f.get("id", "")))
+
+
+def previous(fp: dict, fps: list[dict] | None = None) -> list[dict]:
+    """episodes made before fp, most recent first (the episode itself excluded)"""
+    fps = all_fingerprints() if fps is None else fps
+    prev = [f for f in fps if f.get("id") != fp.get("id") and f.get("made_at", "") <= fp.get("made_at", "9999")]
+    return sorted(prev, key=lambda f: (f.get("made_at", ""), f.get("id", "")), reverse=True)
+
+
+def template_count() -> int:
+    """distinct scene templates × variants known so far (assets/SCENE_LIBRARY.json if Worker A ships one, else what
+    the fingerprints have used)"""
+    lib = ROOT / "assets" / "SCENE_LIBRARY.json"
+    if lib.exists():
+        try:
+            d = json.loads(lib.read_text(encoding="utf-8"))
+            items = d.get("scenes", d) if isinstance(d, dict) else d
+            n = sum(max(1, len(s.get("variants", []))) for s in (items.values() if isinstance(items, dict) else items) if isinstance(s, dict))
+            if n:
+                return n
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    return len({s for f in all_fingerprints() for s in f.get("body_scenes", [])})
+
+
+# ---------------------------------------------------------------- rules
+def check(fp: dict, fps: list[dict] | None = None) -> dict:
+    prev = previous(fp, fps)
+    L = LIMITS
+    rules, fails = {}, []
+    # R1 hook
+    last = [p.get("hook_type") for p in prev[:L["hook_prev"]]]
+    if not fp.get("hook_type"):
+        rules["R1_hook"] = {"pass": False, "detail": f"thiếu hookType trong episode.json (một trong {HOOK_TYPES})"}
+    else:
+        ok = fp["hook_type"] not in last
+        rules["R1_hook"] = {"pass": ok, "hook_type": fp["hook_type"], "previous_2": last}
+    # R2 bgm
+    lastb = [p.get("bgm") for p in prev[:L["bgm_prev"]]]
+    n_bgm = len([p for p in BGM_DIR.glob("*") if p.suffix.lower() in (".mp3", ".m4a", ".wav", ".ogg")]) if BGM_DIR.exists() else 0
+    same = fp.get("bgm") in lastb
+    rules["R2_bgm"] = {"pass": not same or n_bgm < BGM_MIN_FOR_RULE, "bgm": fp.get("bgm"), "previous_2": lastb, "tracks_in_library": n_bgm,
+                       **({"warning": f"trùng bài nhạc nhưng kho chỉ có {n_bgm} bài (< {BGM_MIN_FOR_RULE}): chỉ cảnh báo tới khi Sếp duyệt thêm bài"}
+                          if same and n_bgm < BGM_MIN_FOR_RULE else {})}
+    # R3 body-scene overlap
+    n_lib = template_count()
+    cap = L["overlap_max_small_lib"] if n_lib < L["small_lib_templates"] else L["overlap_max"]
+    body = fp.get("body_scenes", [])
+    rows = []
+    for p in prev[:L["overlap_window"]]:
+        old = set(p.get("body_scenes", []))
+        same = [s for s in body if s in old]
+        ratio = len(same) / len(body) if body else 0.0
+        rows.append({"vs": p["id"], "overlap": round(ratio, 3), "same": sorted(set(same)), "pass": ratio <= cap + 1e-9})
+    rules["R3_body_overlap"] = {"pass": all(r["pass"] for r in rows), "cap": cap, "library_templates": n_lib,
+                                "body_scenes": len(body), "vs": rows}
+    # R4 media reuse
+    window = prev[:L["media_window"]]
+    used = {}
+    for p in window:
+        for m in p.get("media", []):
+            if m.get("kind") not in REUSABLE_KINDS:
+                used.setdefault(m["id"], p["id"])
+    reused = [{"src": m["src"], "kind": m["kind"], "used_in": used[m["id"]]} for m in fp.get("media", [])
+              if m.get("kind") not in REUSABLE_KINDS and m["id"] in used]
+    rules["R4_media_reuse"] = {"pass": not reused, "window": len(window), "reused": reused}
+    # R5 transition runs
+    tr, runs, k = fp.get("transitions", []), [], 0
+    while k < len(tr):
+        j = k
+        while j + 1 < len(tr) and tr[j + 1] == tr[k]:
+            j += 1
+        if j - k + 1 > L["transition_run_max"]:
+            runs.append({"anim": tr[k], "times_in_a_row": j - k + 1, "from_index": k})
+        k = j + 1
+    rules["R5_transition_runs"] = {"pass": not runs, "max_in_a_row": L["transition_run_max"], "runs": runs, "sequence": tr}
+    fails = [k for k, r in rules.items() if not r["pass"]]
+    return {"pass": not fails, "id": fp.get("id"), "compared_with": [p["id"] for p in prev], "fails": fails, "rules": rules}
+
+
+def write(fp: dict) -> Path:
+    p = EPISODES / fp["id"] / "fingerprint.json"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(fp, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return p
+
+
+def load_pair(ep_id: str, scene_path: str | None) -> tuple[dict, dict]:
+    ep = json.loads((EPISODES / ep_id / "episode.json").read_text(encoding="utf-8-sig"))
+    sp = Path(scene_path) if scene_path else ROOT / "remotion-app" / "src" / "active_episode" / "scene.json"
+    scene = json.loads(sp.read_text(encoding="utf-8"))
+    if scene.get("id") != ep_id:
+        raise SystemExit(f"scene {sp} is for {scene.get('id')}, not {ep_id} (pass --scene)")
+    return ep, scene
+
+
+def gate_for_run_qa(ep_id: str | None, scene: dict) -> dict:
+    """run_qa gate: fingerprint of the rendered scene vs earlier episodes (does not write)"""
+    if not ep_id or not (EPISODES / ep_id / "episode.json").exists():
+        return {"pass": True, "detail": "no episode.json -> skipped"}
+    ep = json.loads((EPISODES / ep_id / "episode.json").read_text(encoding="utf-8-sig"))
+    old = EPISODES / ep_id / "fingerprint.json"
+    made_at = json.loads(old.read_text(encoding="utf-8")).get("made_at") if old.exists() else None
+    hook = json.loads(old.read_text(encoding="utf-8")).get("hook_type") if old.exists() else None
+    fp = fingerprint_from(ep, scene, made_at=made_at, hook_type=ep.get("hookType") or hook)
+    r = check(fp)
+    return {"pass": r["pass"], "fails": r["fails"], "compared_with": r["compared_with"],
+            "rules": {k: {kk: vv for kk, vv in v.items() if kk != "sequence"} for k, v in r["rules"].items()}}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=("check", "write", "show"))
+    ap.add_argument("episode_id")
+    ap.add_argument("--scene")
+    ap.add_argument("--hook", choices=HOOK_TYPES)
+    ap.add_argument("--made-at")
+    ap.add_argument("--transitions", help="comma list (for old episodes whose scene.json has no enter anims)")
+    a = ap.parse_args()
+    if a.cmd == "show":
+        print((EPISODES / a.episode_id / "fingerprint.json").read_text(encoding="utf-8"))
+        return
+    ep, scene = load_pair(a.episode_id, a.scene)
+    old = EPISODES / a.episode_id / "fingerprint.json"
+    prev = json.loads(old.read_text(encoding="utf-8")) if old.exists() else {}
+    fp = fingerprint_from(ep, scene, made_at=a.made_at or prev.get("made_at"), hook_type=a.hook or prev.get("hook_type"),
+                          transitions=a.transitions.split(",") if a.transitions else None)
+    if a.cmd == "write":
+        print(f"[anti_repeat] wrote {write(fp)}")
+    r = check(fp)
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+    sys.exit(0 if r["pass"] else 1)
+
+
+if __name__ == "__main__":
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    main()

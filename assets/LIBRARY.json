@@ -1,0 +1,1726 @@
+{
+ "schema": 1,
+ "_doc": "Kho ảnh/video/logo kênh Kiến thức Ecom. Sinh bởi scripts/asset_library.py build; sửa tay: thêm 'tags_manual' và '_manual': {\"kind\": true, ...} để build sau giữ lại.",
+ "sources_policy": {
+  "_doc": "Đề xuất KTE mục C (Sếp duyệt 18/12/2026). Thứ tự ưu tiên khi luồng tự động lấy ảnh cho 1 ô.",
+  "order": [
+   {
+    "rank": 1,
+    "source": "kho tự chụp giao diện thật (kind=ui)",
+    "auto": true,
+    "rule": "chụp sẵn 1 lần trên tài khoản kênh, che dữ liệu cá nhân + nội dung bên thứ ba; luồng tự động chỉ lấy từ kho"
+   },
+   {
+    "rank": 2,
+    "source": "văn bản luật, biểu mẫu nhà nước (kind=law_doc) từ vbpl.vn, chinhphu.vn, gdt.gov.vn",
+    "auto": true,
+    "rule": "văn bản QPPL không được bảo hộ (Điều 15 Luật SHTT); không lấy ảnh báo, đồ hoạ, bài viết trên trang chính phủ"
+   },
+   {
+    "rank": 3,
+    "source": "Pixabay (API, PIXABAY_API_KEY)",
+    "auto": true,
+    "license": "Pixabay Content License",
+    "license_url": "https://pixabay.com/service/license-summary/",
+    "rule": "tránh mặt người rõ, nhãn hiệu lọt khung"
+   },
+   {
+    "rank": 3,
+    "source": "Pexels (API, cần PEXELS_API_KEY — hiện CHƯA có: bỏ qua êm)",
+    "auto": true,
+    "license": "Pexels License",
+    "license_url": "https://www.pexels.com/license/"
+   },
+   {
+    "rank": 3,
+    "source": "Unsplash",
+    "auto": false,
+    "rule": "tải tay vào kho rồi chạy build",
+    "license_url": "https://unsplash.com/license"
+   },
+   {
+    "rank": 4,
+    "source": "Mixkit (video ngắn)",
+    "auto": false,
+    "rule": "chỉ video 'Free License'; tải tay vào kho trước",
+    "license_url": "https://mixkit.co/license/"
+   },
+   {
+    "rank": 5,
+    "source": "Wikimedia Commons",
+    "auto": false,
+    "rule": "chỉ CC0 hoặc CC-BY (ghi tên ảnh, tác giả, link, giấy phép, có chỉnh sửa không — ở mô tả + khung nguồn cuối video); KHÔNG nhận CC-BY-SA, CC-BY-ND, CC-NC, GFDL, file chỉ ghi 'public domain in the US'"
+   },
+   {
+    "rank": 6,
+    "source": "logo từ trang nhận diện chính thức của hãng (kind=logo)",
+    "auto": true,
+    "rule": "chỉ để gọi tên đúng hãng; không biến dạng, không ngụ ý hợp tác, không đặt cạnh nhận định chưa kiểm"
+   },
+   {
+    "rank": 7,
+    "source": "ảnh AI (gen_image.py, kind=ai)",
+    "auto": true,
+    "rule": "không giả hoá đơn, văn bản luật, người thật; bật nhãn 'nội dung AI' khi ảnh trông như thật. TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router"
+   }
+  ],
+  "never": [
+   "Google Images",
+   "Pinterest",
+   "cắt từ video kênh khác"
+  ],
+  "reuse": "ảnh/video minh hoạ (photo, video, ai) không dùng lại trong 10 tập gần nhất; logo, law_doc, ui được dùng lại (scripts/anti_repeat.py R4)"
+ },
+ "items": [
+  {
+   "file": "ep02_assets/law_book_gavel.jpg",
+   "kind": "photo",
+   "tags": [
+    "law",
+    "book",
+    "gavel"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:d5ac52dce09313d7",
+   "used_in": [],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "ep02_assets/tax_coins_desk.jpg",
+   "kind": "photo",
+   "tags": [
+    "tax",
+    "coins",
+    "desk"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:3fcb3e6a84f24cb6",
+   "used_in": [],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_accessories_set_161x100.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "accessories",
+    "set"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:d69ff8be49be5e4f",
+   "derived_from": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_accessories_set_212x100.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "accessories",
+    "set"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:d69ff8be49be5e4f",
+   "derived_from": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_accessories_set_6x7.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "accessories",
+    "set"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:d69ff8be49be5e4f",
+   "derived_from": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_accessories_set_88x100.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "accessories",
+    "set"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:d69ff8be49be5e4f",
+   "derived_from": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_claw_clip_16x10.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "claw",
+    "clip"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:5f27672c775cb10c",
+   "derived_from": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_claw_clip_6x7.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "claw",
+    "clip"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:5f27672c775cb10c",
+   "derived_from": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_motion_demo/px_hair_claw_clip_87x100.jpg",
+   "kind": "ai",
+   "tags": [
+    "hair",
+    "claw",
+    "clip"
+   ],
+   "source": {
+    "provider": "ai-fallback"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:5f27672c775cb10c",
+   "derived_from": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s01_mon_re.jpg",
+   "kind": "photo",
+   "tags": [
+    "mon",
+    "re",
+    "hang",
+    "khoang",
+    "nghin",
+    "dong",
+    "ban",
+    "le",
+    "vi",
+    "du",
+    "kep",
+    "toc",
+    "phu",
+    "kien",
+    "nho",
+    "goi"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:5f27672c775cb10c",
+   "used_in": [
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s02_mon_dat.jpg",
+   "kind": "photo",
+   "tags": [
+    "mon",
+    "dat"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:21967e0d242ffc14",
+   "used_in": [
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s04_bang_phi.jpg",
+   "kind": "ai",
+   "tags": [
+    "bang",
+    "phi",
+    "doi",
+    "soat",
+    "sao",
+    "ke",
+    "tien",
+    "hang",
+    "nguoi",
+    "ban",
+    "laptop",
+    "hoac",
+    "dien",
+    "thoai",
+    "dong",
+    "bi",
+    "tru",
+    "dau",
+    "mau",
+    "cam",
+    "thuc",
+    "nhan",
+    "nho",
+    "di"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:88adac31f54079c8",
+   "used_in": [
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s04_doi_soat.jpg",
+   "kind": "photo",
+   "tags": [
+    "doi",
+    "soat"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:58886bb7613cdbe6",
+   "used_in": [],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s05_may_tinh.jpg",
+   "kind": "photo",
+   "tags": [
+    "may",
+    "tinh",
+    "bo",
+    "tui",
+    "hoa",
+    "don",
+    "so",
+    "ghi",
+    "de",
+    "phi",
+    "hang",
+    "nho"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:11064719fcca4b2e",
+   "used_in": [
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s06_ba_goi_le.jpg",
+   "kind": "photo",
+   "tags": [
+    "ba",
+    "goi",
+    "le"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:58dca168d54be305",
+   "used_in": [
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s06_combo.jpg",
+   "kind": "photo",
+   "tags": [
+    "combo",
+    "ba",
+    "mon",
+    "nho",
+    "dong",
+    "chung",
+    "hop",
+    "duy",
+    "nhat",
+    "don"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:d69ff8be49be5e4f",
+   "used_in": [
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/ep02_phi_san_don_re/s08_chia_phi.jpg",
+   "kind": "ai",
+   "tags": [
+    "chia",
+    "phi",
+    "khoan",
+    "ba",
+    "dong",
+    "xu",
+    "deu",
+    "dung",
+    "mon",
+    "hop",
+    "combo",
+    "canh",
+    "truoc",
+    "kep",
+    "cang",
+    "hong",
+    "van",
+    "da",
+    "chun",
+    "buoc",
+    "toc",
+    "vai",
+    "kem",
+    "hoa",
+    "nhi",
+    "guong",
+    "cam",
+    "tay",
+    "vien",
+    "luon",
+    "song",
+    "nam",
+    "chung",
+    "moi"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:d7e69c65ec3d5726",
+   "used_in": [
+    "ep02_motion_demo",
+    "ep02_phi_san_don_re"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep03_xac_thuc_nguoi_ban/s01_tien_ve.jpg",
+   "kind": "ai",
+   "tags": [
+    "tien",
+    "ve",
+    "dien",
+    "thoai",
+    "dat",
+    "ban",
+    "man",
+    "hinh",
+    "hien",
+    "thong",
+    "bao",
+    "ngan",
+    "hang",
+    "vua",
+    "nhan",
+    "bieu",
+    "tuong",
+    "vao",
+    "dong",
+    "chu",
+    "thanh",
+    "xam",
+    "tron",
+    "ben",
+    "canh",
+    "vai",
+    "goi",
+    "online"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:4fe0b0b6d152a97b",
+   "used_in": [
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep03_xac_thuc_nguoi_ban/s06_xac_thuc.jpg",
+   "kind": "ai",
+   "tags": [
+    "xac",
+    "thuc",
+    "dien",
+    "thoai",
+    "gia",
+    "man",
+    "hinh",
+    "giao",
+    "danh",
+    "tinh",
+    "bieu",
+    "tuong",
+    "can",
+    "cuoc",
+    "dau",
+    "tich",
+    "xanh",
+    "lon",
+    "dong",
+    "chu",
+    "chi",
+    "thanh",
+    "xam",
+    "tron"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:142eaa6f2a0fb7b9",
+   "used_in": [
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep03_xac_thuc_nguoi_ban/s08_livestream.jpg",
+   "kind": "ai",
+   "tags": [
+    "livestream",
+    "ban",
+    "hang",
+    "nguoi",
+    "dien",
+    "thoai",
+    "chan",
+    "may",
+    "den",
+    "vong",
+    "tron",
+    "dang",
+    "bat",
+    "vai",
+    "san",
+    "pham",
+    "bay",
+    "phia",
+    "truoc"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:4be1dc81d030acb9",
+   "used_in": [
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep03_xac_thuc_nguoi_ban/s11_giay_to.jpg",
+   "kind": "ai",
+   "tags": [
+    "giay",
+    "tap",
+    "ho",
+    "so",
+    "kinh",
+    "doanh",
+    "con",
+    "dau",
+    "tron",
+    "dat",
+    "canh",
+    "hop",
+    "san",
+    "pham",
+    "chu",
+    "mo",
+    "doc"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:718003119cab7d27",
+   "used_in": [
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/ep03_xac_thuc_nguoi_ban/s12_hang_loi.jpg",
+   "kind": "ai",
+   "tags": [
+    "hang",
+    "loi",
+    "hop",
+    "carton",
+    "bi",
+    "mop",
+    "meo",
+    "rach",
+    "goc",
+    "san",
+    "pham",
+    "ben",
+    "nut",
+    "vo",
+    "dat",
+    "ban",
+    "dong",
+    "goi"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:169231b7a946e7ae",
+   "used_in": [
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/ai_construction_4x5.jpg",
+   "kind": "ai",
+   "tags": [
+    "construction",
+    "cong",
+    "truong",
+    "dang",
+    "xay",
+    "toa",
+    "nha",
+    "gian",
+    "giao",
+    "bao",
+    "quanh",
+    "khung",
+    "be",
+    "tong",
+    "can",
+    "cau",
+    "thap",
+    "cao",
+    "ro",
+    "rang",
+    "troi",
+    "xanh",
+    "nguoi",
+    "chu"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:a84a5834c63bdd30",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/ai_pack_16x9.jpg",
+   "kind": "ai",
+   "tags": [
+    "pack",
+    "vai",
+    "hop",
+    "carton",
+    "dan",
+    "bang",
+    "keo",
+    "nau",
+    "gui",
+    "ban",
+    "dong",
+    "goi",
+    "shop",
+    "online",
+    "tron",
+    "nhan",
+    "ma",
+    "vach",
+    "chu",
+    "hay",
+    "so",
+    "tong",
+    "kem",
+    "am"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:e04ba0b03a58ad61",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/ai_shop_16x9.jpg",
+   "kind": "ai",
+   "tags": [
+    "shop",
+    "ban",
+    "lam",
+    "viec",
+    "online",
+    "laptop",
+    "mo",
+    "man",
+    "hinh",
+    "chi",
+    "mang",
+    "mau",
+    "tron",
+    "chu",
+    "ben",
+    "canh",
+    "vai",
+    "hop",
+    "carton",
+    "dan",
+    "bang",
+    "keo",
+    "nau",
+    "tong",
+    "kem",
+    "am"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:a2aa56d97b19e925",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/ai_sodo_4x5.jpg",
+   "kind": "ai",
+   "tags": [
+    "sodo",
+    "cuon",
+    "giay",
+    "chung",
+    "nhan",
+    "quyen",
+    "su",
+    "dung",
+    "dat",
+    "so",
+    "bia",
+    "sam",
+    "nam",
+    "ban",
+    "go",
+    "quoc",
+    "huy",
+    "vang",
+    "mo",
+    "chu",
+    "doc",
+    "nguoi"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:2f01a2b4c70d0aae",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/ai_stamp_16x9.jpg",
+   "kind": "ai",
+   "tags": [
+    "stamp",
+    "con",
+    "dau",
+    "go",
+    "can",
+    "nau",
+    "dat",
+    "xap",
+    "giay",
+    "trang",
+    "tron",
+    "vet",
+    "muc",
+    "chu",
+    "so",
+    "tong",
+    "kem",
+    "am"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:05a84903ff326860",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/logo_meta.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "meta"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "attribution_required": false,
+   "identity": "sha1:8d42e59692b8b8d5",
+   "used_in": [],
+   "note": "logo hãng: chỉ để gọi tên đúng hãng (nominative use), không chỉnh sửa",
+   "usable": false
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_cardboard_boxes_packing_16x9.jpg",
+   "kind": "photo",
+   "tags": [
+    "cardboard",
+    "boxes",
+    "packing",
+    "parcels",
+    "packages",
+    "swollen",
+    "box",
+    "storage",
+    "warehouse",
+    "stack",
+    "packaging",
+    "logistics",
+    "shipping",
+    "moving",
+    "consumers",
+    "transparency",
+    "container",
+    "delivery",
+    "cargo",
+    "business",
+    "industry",
+    "brown",
+    "parcel",
+    "supply",
+    "chain",
+    "commercial",
+    "handle",
+    "care",
+    "piles",
+    "wholesale",
+    "trade",
+    "office"
+   ],
+   "source": {
+    "provider": "pixabay",
+    "id": 10172907,
+    "url": "https://pixabay.com/photos/swollen-box-storage-warehouse-10172907/",
+    "author": "TungArt7"
+   },
+   "license": "Pixabay Content License",
+   "license_url": "https://pixabay.com/service/license-summary/",
+   "attribution_required": false,
+   "identity": "pixabay:10172907",
+   "used_in": []
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_construction_site_crane_4x5.jpg",
+   "kind": "ai",
+   "tags": [
+    "construction",
+    "site",
+    "crane",
+    "cong",
+    "truong",
+    "xay",
+    "nha"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:677d02ec69f82321",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_globe_on_desk_16x10.jpg",
+   "kind": "ai",
+   "tags": [
+    "globe",
+    "desk",
+    "qua",
+    "dia",
+    "cau",
+    "cong",
+    "ty",
+    "nuoc",
+    "ngoai",
+    "viet",
+    "nam"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:462c8d33a17e64e9",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_house_exterior_4x5.jpg",
+   "kind": "ai",
+   "tags": [
+    "house",
+    "exterior",
+    "ngoi",
+    "nha"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:003b5e81f718eb01",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_laptop_marketing_analytics_16x9.jpg",
+   "kind": "ai",
+   "tags": [
+    "laptop",
+    "marketing",
+    "analytics",
+    "chay",
+    "quang",
+    "cao",
+    "xem",
+    "bieu"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:949ee65612e10c46",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_laptop_on_desk_16x9.jpg",
+   "kind": "ai",
+   "tags": [
+    "laptop",
+    "desk",
+    "ban",
+    "lam",
+    "viec",
+    "nguoi",
+    "hang",
+    "online",
+    "chay",
+    "quang",
+    "cao"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:cc75edc0ae24fe5c",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_magnifying_glass_documents_16x10.jpg",
+   "kind": "photo",
+   "tags": [
+    "magnifying",
+    "glass",
+    "documents",
+    "journal",
+    "detail",
+    "job",
+    "audit"
+   ],
+   "source": {
+    "provider": "pixabay",
+    "id": 4490044,
+    "url": "https://pixabay.com/photos/magnifying-glass-journal-detail-job-4490044/",
+    "author": "kaosnoff"
+   },
+   "license": "Pixabay Content License",
+   "license_url": "https://pixabay.com/service/license-summary/",
+   "attribution_required": false,
+   "identity": "pixabay:4490044",
+   "used_in": []
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_online_shop_desk_laptop_parcels_131x100.jpg",
+   "kind": "photo",
+   "tags": [
+    "online",
+    "shop",
+    "desk",
+    "laptop",
+    "parcels",
+    "delivery",
+    "boxes",
+    "shopping",
+    "business",
+    "concept",
+    "idea",
+    "icon",
+    "box",
+    "commerce",
+    "cargo",
+    "shipping",
+    "market",
+    "selling",
+    "purchase"
+   ],
+   "source": {
+    "provider": "pixabay",
+    "id": 5585969,
+    "url": "https://pixabay.com/photos/delivery-boxes-laptop-5585969/",
+    "author": "Mediamodifier"
+   },
+   "license": "Pixabay Content License",
+   "license_url": "https://pixabay.com/service/license-summary/",
+   "attribution_required": false,
+   "identity": "pixabay:5585969",
+   "used_in": []
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_online_shop_desk_laptop_parcels_16x10.jpg",
+   "kind": "photo",
+   "tags": [
+    "online",
+    "shop",
+    "desk",
+    "laptop",
+    "parcels",
+    "delivery",
+    "boxes",
+    "shopping",
+    "business",
+    "concept",
+    "idea",
+    "icon",
+    "box",
+    "commerce",
+    "cargo",
+    "shipping",
+    "market",
+    "selling",
+    "purchase"
+   ],
+   "source": {
+    "provider": "pixabay",
+    "id": 5585969,
+    "url": "https://pixabay.com/photos/delivery-boxes-laptop-5585969/",
+    "author": "Mediamodifier"
+   },
+   "license": "Pixabay Content License",
+   "license_url": "https://pixabay.com/service/license-summary/",
+   "attribution_required": false,
+   "identity": "pixabay:5585969",
+   "used_in": []
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_online_shopping_parcels_laptop_16x9.jpg",
+   "kind": "photo",
+   "tags": [
+    "online",
+    "shopping",
+    "parcels",
+    "laptop",
+    "amazon",
+    "shop",
+    "commerce",
+    "buy",
+    "internet",
+    "cart",
+    "web",
+    "business",
+    "purchasing",
+    "trade",
+    "sale",
+    "were"
+   ],
+   "source": {
+    "provider": "pixabay",
+    "id": 4532460,
+    "url": "https://pixabay.com/photos/online-shopping-amazon-shop-4532460/",
+    "author": "Preis_King"
+   },
+   "license": "Pixabay Content License",
+   "license_url": "https://pixabay.com/service/license-summary/",
+   "attribution_required": false,
+   "identity": "pixabay:4532460",
+   "used_in": []
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_plain_globe_16x9.jpg",
+   "kind": "ai",
+   "tags": [
+    "plain",
+    "globe",
+    "qua",
+    "dia",
+    "cau",
+    "tron",
+    "tien",
+    "di",
+    "ra",
+    "nuoc",
+    "ngoai"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:da51332648d90a95",
+   "used_in": [],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/px_rubber_stamp_documents_16x9.jpg",
+   "kind": "photo",
+   "tags": [
+    "rubber",
+    "stamp",
+    "documents",
+    "top",
+    "secret",
+    "classified",
+    "confidential",
+    "document",
+    "seal",
+    "imprint",
+    "red",
+    "paper",
+    "security",
+    "restricted",
+    "private",
+    "official",
+    "confidentiality",
+    "clearance",
+    "mark",
+    "archive",
+    "copy",
+    "space"
+   ],
+   "source": {
+    "provider": "pixabay",
+    "id": 3037639,
+    "url": "https://pixabay.com/photos/secret-top-stamp-spy-army-3037639/",
+    "author": "TayebMEZAHDIA"
+   },
+   "license": "Pixabay Content License",
+   "license_url": "https://pixabay.com/service/license-summary/",
+   "attribution_required": false,
+   "identity": "pixabay:3037639",
+   "used_in": []
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/s07_hoa_don.jpg",
+   "kind": "photo",
+   "tags": [
+    "hoa",
+    "don",
+    "thanh",
+    "toan",
+    "tien",
+    "quang",
+    "cao",
+    "giay",
+    "dong",
+    "thue",
+    "cong",
+    "them",
+    "mau",
+    "cam",
+    "chu",
+    "xam",
+    "tron",
+    "ben",
+    "canh",
+    "may",
+    "tinh",
+    "bo",
+    "tui",
+    "laptop"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:cfd72fd5d31eb6d9",
+   "used_in": [],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/s12_tu_khai.jpg",
+   "kind": "photo",
+   "tags": [
+    "tu",
+    "khai",
+    "ban",
+    "lam",
+    "viec",
+    "laptop",
+    "mo",
+    "man",
+    "hinh",
+    "bieu",
+    "mau",
+    "ke",
+    "nhap",
+    "thanh",
+    "xam",
+    "ben",
+    "canh",
+    "con",
+    "dau",
+    "tap",
+    "giay"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:a1369bc80c1aa0aa",
+   "used_in": [],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "episodes/tnt01_thue_nha_thau_la_gi/s15_ho_so.jpg",
+   "kind": "photo",
+   "tags": [
+    "ho",
+    "so",
+    "bia",
+    "giay",
+    "kraft",
+    "dong",
+    "kin",
+    "buoc",
+    "day",
+    "nhan",
+    "trang",
+    "de",
+    "danh",
+    "mo",
+    "tap",
+    "sau"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:7cfab1e325e34323",
+   "used_in": [],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "logos/canva.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "canva"
+   ],
+   "source": {
+    "provider": "svgl",
+    "id": "svgl:canva.svg",
+    "url": "https://svgl.app/library/canva.svg"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "svgl:svgl:canva.svg",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "logos/facebook.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "facebook"
+   ],
+   "source": {
+    "provider": "svgl",
+    "id": "svgl:facebook-icon.svg",
+    "url": "https://svgl.app/library/facebook-icon.svg"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "svgl:svgl:facebook-icon.svg",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "logos/google.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "google"
+   ],
+   "source": {
+    "provider": "svgl",
+    "id": "svgl:google.svg",
+    "url": "https://svgl.app/library/google.svg"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "svgl:svgl:google.svg",
+   "used_in": [],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "logos/lazada.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "lazada"
+   ],
+   "source": {
+    "provider": "commons",
+    "id": "commons:Lazada (2019).svg",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Lazada%20%282019%29.svg"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "commons:commons:Lazada (2019).svg",
+   "used_in": [],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "logos/meta.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "meta"
+   ],
+   "source": {
+    "provider": "svgl",
+    "id": "svgl:meta.svg",
+    "url": "https://svgl.app/library/meta.svg"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "svgl:svgl:meta.svg",
+   "used_in": [
+    "tnt01_thue_nha_thau_la_gi",
+    "tnt02_khi_nao_tu_nop_thay"
+   ],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "logos/shopee.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "shopee"
+   ],
+   "source": {
+    "provider": "iconify",
+    "id": "iconify:thesvg-color:shopee",
+    "url": "https://api.iconify.design/thesvg-color/shopee.svg?height=256"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "iconify:iconify:thesvg-color:shopee",
+   "used_in": [
+    "ep02_motion_demo"
+   ],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "logos/tiktok.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "tiktok"
+   ],
+   "source": {
+    "provider": "svgl",
+    "id": "svgl:tiktok-icon-light.svg",
+    "url": "https://svgl.app/library/tiktok-icon-light.svg"
+   },
+   "license": "nhãn hiệu của chủ sở hữu — dùng để gọi tên (nominative use), không chỉnh sửa",
+   "attribution_required": false,
+   "identity": "svgl:svgl:tiktok-icon-light.svg",
+   "used_in": [
+    "ep02_motion_demo",
+    "tnt01_thue_nha_thau_la_gi"
+   ],
+   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+  },
+  {
+   "file": "sample_assets/logo_shopee.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "shopee"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "attribution_required": false,
+   "identity": "sha1:8dac5cbd0a78fc72",
+   "used_in": [
+    "ep01_ecom_4_pillars",
+    "ep02_phi_san_don_re",
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "logo hãng: chỉ để gọi tên đúng hãng (nominative use), không chỉnh sửa",
+   "usable": false
+  },
+  {
+   "file": "sample_assets/logo_tiktok.svg",
+   "kind": "logo",
+   "tags": [
+    "logo",
+    "tiktok"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "attribution_required": false,
+   "identity": "sha1:2e85340d651194ef",
+   "used_in": [
+    "ep01_ecom_4_pillars",
+    "ep02_phi_san_don_re",
+    "ep03_xac_thuc_nguoi_ban"
+   ],
+   "note": "logo hãng: chỉ để gọi tên đúng hãng (nominative use), không chỉnh sửa",
+   "usable": false
+  },
+  {
+   "file": "sample_assets/profit_calc.jpg",
+   "kind": "ai",
+   "tags": [
+    "profit",
+    "calc",
+    "tinh",
+    "toan",
+    "loi",
+    "nhuan",
+    "may",
+    "so",
+    "sach",
+    "tien"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:f49c2fbc9a3f35e2",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "sample_assets/s1_store_phone.jpg",
+   "kind": "ai",
+   "tags": [
+    "store",
+    "phone",
+    "ban",
+    "thu",
+    "luong",
+    "hang",
+    "nho",
+    "theo",
+    "doi",
+    "don",
+    "dien",
+    "thoai",
+    "ve",
+    "test",
+    "lo",
+    "toan",
+    "vai",
+    "hop",
+    "de",
+    "roi",
+    "moi",
+    "nhap"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:39de9a15c1def8ea",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "sample_assets/s1_system_laptop.jpg",
+   "kind": "ai",
+   "tags": [
+    "system",
+    "laptop",
+    "goc",
+    "lam",
+    "viec",
+    "nguoi",
+    "ban",
+    "hang",
+    "online",
+    "chuan",
+    "bi",
+    "chon",
+    "nen",
+    "tang"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:0425f20eaf956520",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "sample_assets/s3_accessory_bright.jpg",
+   "kind": "ai",
+   "tags": [
+    "accessory",
+    "bright",
+    "anh",
+    "san",
+    "pham",
+    "chup",
+    "that",
+    "sang",
+    "ro",
+    "net",
+    "nhu",
+    "trang",
+    "ban",
+    "hang"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:75e4bbf1c6db9b68",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "sample_assets/s3_overstock_boxes.jpg",
+   "kind": "ai",
+   "tags": [
+    "overstock",
+    "boxes",
+    "kho",
+    "chat",
+    "day",
+    "thung",
+    "hang",
+    "ton",
+    "ve",
+    "om",
+    "lon",
+    "chon",
+    "von"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:d9e01031211425bb",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  },
+  {
+   "file": "sample_assets/san_online_app.jpg",
+   "kind": "photo",
+   "tags": [
+    "san",
+    "online",
+    "app",
+    "dien",
+    "thoai",
+    "mo",
+    "ung",
+    "dung",
+    "mua",
+    "sam",
+    "ve",
+    "ban",
+    "phep",
+    "so",
+    "sanh"
+   ],
+   "source": {
+    "provider": "unknown"
+   },
+   "identity": "sha1:1caf7b4d36df1a61",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ",
+   "usable": false
+  },
+  {
+   "file": "sample_assets/shop_mat_pho.jpg",
+   "kind": "ai",
+   "tags": [
+    "shop",
+    "mat",
+    "pho",
+    "hang",
+    "ve",
+    "ban",
+    "offline",
+    "ton",
+    "von",
+    "phep",
+    "so",
+    "sanh",
+    "tien",
+    "le"
+   ],
+   "source": {
+    "provider": "ai",
+    "model": "cx/gpt-image-2.6-sunburst"
+   },
+   "license": "ảnh AI tự tạo (gen_image.py qua 9router)",
+   "attribution_required": false,
+   "identity": "sha1:5c0b3756fb2c72c8",
+   "used_in": [
+    "ep01_ecom_4_pillars"
+   ],
+   "note": "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
+  }
+ ]
+}

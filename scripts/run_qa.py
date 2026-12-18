@@ -27,6 +27,9 @@ Gates
   warnings      W_orphan_words (caption last line a lone short word), W_duplicate_images (same file in 2+ scenes).
   G16-G19       (qa_v4.py, chặn) nền tối phủ > 10 % vùng thẻ > 0,5 s · khung chỉ có chữ > 0,5 s · nội dung thẻ lệch
                 tâm > 40 px > 0,5 s · ô chờ trống (dòng tiền nét đứt, '? ? ?', vế so sánh) > 0,3 s.
+  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: kiểu mở đầu + bài nhạc khác 2 tập liền trước, trùng
+                cảnh thân bài <= 50 % (65 % khi thư viện nhỏ) với 5 tập gần, ảnh không dùng lại trong 10 tập, chuyển cảnh
+                không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
   G7 loudness   integrated loudness -14.5 LUFS +- 1.0.
   G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
@@ -86,6 +89,9 @@ CORE_GATES = {
     "8 bố cục v4 (nền tối ≤ 10 %, không khung chỉ chữ > 0,5 s, căn giữa, ô chờ ≤ 0,3 s)":
         ("G16_dark_background", "G17_text_only_frame", "G18_off_centre", "G19_waiting_slot"),
 }
+ANTI_REPEAT_BLOCKING = False  # G20 chống lặp: cảnh báo tới khi Sếp bật (xem scripts/anti_repeat.py)
+if ANTI_REPEAT_BLOCKING:
+    CORE_GATES["9 chống lặp (mở đầu, nhạc, cảnh thân bài, ảnh, chuyển cảnh)"] = ("G20_anti_repeat",)
 W, H = 1080, 1920
 
 
@@ -430,6 +436,11 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from qa_v4 import run as qa_v4_run
     gates.update(qa_v4_run(mp4, scene))
     lap("G12/G13/G2d chuyển cảnh, đuôi âm, dải follow")
+    # v4.1 (đề xuất KTE mục A, Sếp duyệt 18/12/2026): chống lặp với các tập trước (scripts/anti_repeat.py) — CHỈ CẢNH BÁO
+    # ở run_qa (sau render); luồng make_episode gọi anti_repeat.check() TRƯỚC render. Bật chặn: ANTI_REPEAT_BLOCKING = True
+    from anti_repeat import gate_for_run_qa
+    gates["G20_anti_repeat"] = gate_for_run_qa(ep_id, scene)
+    lap("G20 chống lặp (dấu vân tay)")
     g10 = g10_visual(mp4, scene, qc)
     lap("G10 hình khớp câu (AI, song song)")
     (qc / "g10_visual.json").write_text(json.dumps(g10, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -450,6 +461,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     gates["core_gates"] = {"pass": True, "blocking": False, "six": {name: all(gates[k]["pass"] for k in ks if k in gates)
                                                                   for name, ks in CORE_GATES.items()}}
     passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))
+    if passed and ep_id:
+        # the episode is final: record its fingerprint for the next episodes' anti-repeat checks
+        from anti_repeat import fingerprint_from, write as fp_write
+        fpp = ROOT / "episodes" / ep_id / "fingerprint.json"
+        old_fp = json.loads(fpp.read_text(encoding="utf-8")) if fpp.exists() else {}
+        if ep:
+            fp_write(fingerprint_from(ep, scene, made_at=old_fp.get("made_at"), hook_type=ep.get("hookType") or old_fp.get("hook_type")))
     warnings = [k for k, g in gates.items() if not g.get("blocking", True) and not g["pass"]]
     report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "timing": tim, "warnings": warnings, "gates": gates,
               "sheets": {"contact_1s": sheet_1s, "phone_390": phone_sheet, "contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
