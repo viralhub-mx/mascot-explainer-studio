@@ -57,11 +57,34 @@ def font(size: int):
     return ImageFont.load_default()
 
 
+_VDUR: dict = {}
+
+
+def video_dur(mp4: Path) -> float:
+    """duration of the VIDEO stream (the audio can run a little longer: a seek past the last frame returns nothing)"""
+    k = str(mp4)
+    if k not in _VDUR:
+        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration",
+                              "-of", "default=nw=1:nk=1", str(mp4)], stdout=subprocess.PIPE, text=True).stdout.strip()
+        try:
+            _VDUR[k] = float(out)
+        except ValueError:
+            _VDUR[k] = float("inf")
+    return _VDUR[k]
+
+
 def grab(mp4: Path, t: float, width: int | None = None) -> Image.Image:
+    """one frame at t; t is clamped to the last frame of the video, and a seek where ffmpeg returns nothing steps back
+    one frame at a time (up to 0.5 s) instead of crashing the whole QA run"""
     vf = ["-vf", f"scale={width}:-2:flags=area"] if width else []
-    raw = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{t:.3f}", "-i", str(mp4), "-frames:v", "1", *vf, "-f", "image2pipe",
-                          "-vcodec", "png", "-"], stdout=subprocess.PIPE, check=True).stdout
-    return Image.open(io.BytesIO(raw)).convert("RGB")
+    t = max(0.0, min(t, video_dur(mp4) - 1 / 30))
+    for back in range(16):
+        tt = max(0.0, t - back / 30)
+        raw = subprocess.run([FFMPEG, "-v", "error", "-ss", f"{tt:.3f}", "-i", str(mp4), "-frames:v", "1", *vf, "-f", "image2pipe",
+                              "-vcodec", "png", "-"], stdout=subprocess.PIPE).stdout
+        if raw:
+            return Image.open(io.BytesIO(raw)).convert("RGB")
+    raise RuntimeError(f"ffmpeg returned no frame near {t:.2f}s of {mp4.name}")
 
 
 # ---------------- G9 ----------------
