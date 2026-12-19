@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-neon.py — gọi Neon (gemini-4-neon-high qua `agy --print`) làm NGƯỜI KIỂM, trả JSON.
+neon.py — gọi Neon (gemini-4-neon-*, mức theo từng bước — STEP_MODELS — qua `agy --print`) làm NGƯỜI KIỂM, trả JSON.
 
 "Claude làm, Neon kiểm" (docs/QUY_TRINH_CHUAN.md mục 1b). Neon chỉ thấy các file được đưa vào thư mục tạm
 (chấm mù: KHÔNG đưa kết quả/điểm của bên kia vào).
@@ -30,7 +30,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
-MODEL = "gemini-4-neon-high"
+MODEL = "gemini-4-neon-high"  # mặc định khi gọi tay (--model đổi được); các bước của luồng dùng model_for(<bước>)
+# Đợt 3 (Sếp chốt 20/12/2026): mỗi bước 1 biến cấu hình riêng. Tên model kiểm bằng `agy models`.
+STEP_MODELS = {
+    "topics": ("VH_NEON_MODEL_TOPICS", "gemini-4-neon-medium"),      # tìm chủ đề (topics.py)
+    "research": ("VH_NEON_MODEL_RESEARCH", "gemini-4-neon-medium"),  # nghiên cứu chủ đề (research.py)
+    "c0": ("VH_NEON_MODEL_C0", "gemini-4-neon-medium"),              # soát kịch bản C0 (make_episode.py)
+    "qc": ("VH_NEON_MODEL_QC", "gemini-4-neon-medium"),              # chấm video K5 (make_episode.py)
+}
+
+
+def model_for(step: str) -> str:
+    env, default = STEP_MODELS[step]
+    return os.environ.get(env) or default
 AUTH_PAT = re.compile(r"login|log in|sign in|signin|unauthori|unauthenti|keychain|quota|rate.?limit|resource.?exhausted|"
                       r"429|credential|not logged|đăng nhập|hạn mức", re.I)
 
@@ -58,7 +70,8 @@ def extract_json(text: str):
 
 
 def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 1500,
-        schema: str | None = None, add_json_tail: bool = True) -> tuple[int, dict]:
+        schema: str | None = None, add_json_tail: bool = True, model: str | None = None) -> tuple[int, dict]:
+    model = model or MODEL
     ep_id = Path(ep_id).name  # accept episodes/<id> too
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
     work = VH_HOME / "tmp" / "neon" / ep_id / f"{name}_{ts}"
@@ -72,7 +85,7 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
     stem = out_dir / f"{name}_{ts}"
     Path(f"{stem}.prompt.txt").write_text(full, encoding="utf-8")
 
-    cmd = ["agy", "--model", MODEL, "--add-dir", str(work), "--print-timeout", f"{timeout}s",
+    cmd = ["agy", "--model", model, "--add-dir", str(work), "--print-timeout", f"{timeout}s",
            "--output-format", "json"]
     if schema:
         cmd += ["--json-schema", schema]
@@ -90,7 +103,7 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
     raw = extract_json(so) if so else None
     resp_text = raw.get("response", "") if isinstance(raw, dict) else ""
     status = raw.get("status") if isinstance(raw, dict) else None
-    meta = {"id": ep_id, "name": name, "model": MODEL, "seconds": secs, "returncode": rc, "status": status,
+    meta = {"id": ep_id, "name": name, "model": model, "seconds": secs, "returncode": rc, "status": status,
             "files": [f.name for f in files], "workdir": str(work),
             "usage": raw.get("usage") if isinstance(raw, dict) else None,
             "agy_duration_seconds": raw.get("duration_seconds") if isinstance(raw, dict) else None}
@@ -120,13 +133,15 @@ def main():
     ap.add_argument("--timeout", type=int, default=1500)
     ap.add_argument("--json-schema", default=None)
     ap.add_argument("--no-json-tail", action="store_true")
+    ap.add_argument("--model", default=None, help=f"model agy (mặc định {MODEL}); bước của luồng: " + ", ".join(
+        f"{k}={model_for(k)} (${v[0]})" for k, v in STEP_MODELS.items()))
     a = ap.parse_args()
     prompt = a.prompt if a.prompt is not None else Path(a.prompt_file).read_text(encoding="utf-8")
     files = [Path(f).resolve() for f in a.file]
     for f in files:
         if not f.is_file():
             sys.exit(f"không thấy file: {f}")
-    code, r = run(a.id, a.name, prompt, files, a.timeout, a.json_schema, not a.no_json_tail)
+    code, r = run(a.id, a.name, prompt, files, a.timeout, a.json_schema, not a.no_json_tail, a.model)
     print(f"[NEON] {a.name}: exit {code}, {r['seconds']} s -> {r['stem']}.json")
     if code == 4:
         print("[NEON] LỖI ĐĂNG NHẬP/HẠN MỨC — nguyên văn:\n" + r["meta"].get("error_verbatim", ""), file=sys.stderr)

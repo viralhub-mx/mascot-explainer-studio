@@ -7,11 +7,14 @@ make_episode.py — MỘT LỆNH CẢ LUỒNG làm 1 tập (đề xuất tối �
   python scripts/make_episode.py --validate episodes/<id>/episode.json          (Opus/agent tự kiểm file cảnh, không dựng)
 
 Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json; --resume bỏ qua bước đã xong):
+  0 topics     (lệnh riêng, trước luồng) scripts/topics.py — Neon Med tìm ≥ 10 chủ đề tin ecom quốc tế, Opus Med chọn 3
+               -> outputs/_topics/<ts>/CHU_DE.md + topics.txt; dừng chờ Sếp duyệt rồi make_batch.py --topics … (tới --until c0)
   1 research   scripts/research.py — Neon đọc nguồn chính thống -> research.json + BRIEF.md (bỏ qua nếu đã có)
-  2 write      Opus (`claude -p --model opus`, chỉ được sửa episodes/<id>/) viết episode.json theo thẻ nghiên cứu, luật
+  2 write      Opus (`claude -p --model opus --effort medium`, chỉ được sửa episodes/<id>/) viết episode.json theo thẻ nghiên cứu, luật
                docs/QUY_TAC_HIEU_UNG.md, lịch sử 5 tập gần nhất (anti_repetition_log.json + dấu vân tay nếu có);
                tự kiểm bằng --validate. Không gọi được Opus (hoặc --writer manual) -> DỪNG, in hướng dẫn, chạy lại --resume.
-  3 c0         Neon soát kịch bản (script_review.py) -> script_review.json; trượt -> Opus sửa -> soát lại (tối đa 2 vòng)
+  3 c0         Neon soát kịch bản (script_review.py + 4 điểm hook/người mới/khán giả/CTA nhóm) -> script_review.json;
+               trượt -> Opus sửa -> soát lại (tối đa 3 vòng)
   4 stills     build_episode.py --stills: giọng (1 bản/câu, chỉ đọc lại câu lệch) || ảnh (kho -> Pixabay -> AI) song song,
                ghép cảnh theo giọng, ảnh tĩnh giữa mỗi câu
   5 dry        dry_check.py — kiểm trước render (thời lượng 45–60 s, neo chữ, ô ảnh, nền tối, căn giữa, khung chỉ chữ,
@@ -20,8 +23,11 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   7 qc         Neon K5 chấm video theo docs/RUBRIC_CHECKER.md, tối đa 3 lần (lần 2–3: Opus sửa chỗ bị nêu -> dựng lại
                -> chấm lại, nhắc Neon soi các giây đã sửa); giữ bản điểm cao nhất
   8 report     outputs/<id>/_make/BAO_CAO.md: đường dẫn FINAL, điểm, bảng ảnh 1 khung/giây, điểm còn tồn đọng
+Mức model (Đợt 3, Sếp chốt 20/12/2026): Neon Med cho nghiên cứu / C0 / chấm K5 — mỗi bước 1 biến (VH_NEON_MODEL_RESEARCH,
+VH_NEON_MODEL_C0, VH_NEON_MODEL_QC; mặc định gemini-4-neon-medium, xem scripts/neon.py STEP_MODELS); Claude luôn --effort medium
+(VH_CLAUDE_EFFORT đổi được): Opus viết + sửa sau C0, Sonnet sửa sau kiểm trước render / cổng máy / QC.
 Trần tạm (mục F): > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG, báo.
-Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 2 vòng
+Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
 """
 import argparse
@@ -44,6 +50,8 @@ OPUS_TIMEOUT = 1500
 BANNED_CARDS = ("kinetic", "question")  # Worker B 19/12/2026 (types.ts, dry_check D8)
 CAP_GATE_FIX = 2  # Sonnet fix + rebuild rounds when machine gates fail (no Neon)
 CAP_USD = float(os.environ.get("VH_CAP_USD", "7"))  # spec_A2 việc 6: Claude ≤ 7 USD/tập
+CAP_C0 = 3  # Đợt 3: C0 Neon Med tối đa 3 vòng
+CLAUDE_EFFORT = os.environ.get("VH_CLAUDE_EFFORT", "medium")  # Đợt 3: Opus + Sonnet --effort medium
 
 
 # ---------------------------------------------------------------- state / log
@@ -313,7 +321,19 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - Dáng cú ("pose") khớp nghĩa câu: khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
   khuyên làm -> thumbsup; lỗ vốn -> sad; thành công -> celebrate. Không lặp 1 dáng quá 3 câu liền.
-- Câu cuối: CTA bình luận 2 lựa chọn (thẻ cta / pose sign). Hook 2 giây đầu gây tò mò bằng nỗi đau/số liệu thật.
+
+KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Đợt 3, Sếp duyệt 20/12/2026 — C0 chấm cả 4 điểm này):
+- Khán giả: người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), doanh nghiệp xuyên biên giới,
+  game/app, SaaS, doanh nghiệp kinh doanh quốc tế. Ví dụ, sàn, tiền theo Mỹ (đô la Mỹ, đọc "đô"). KHÔNG lấy ví dụ Shopee /
+  TikTok Shop Việt Nam / chợ, shop trong nước.
+- Hook: 1–2 câu đầu CỰC MẠNH — nỗi đau cụ thể (mất tiền, bị khoá tài khoản, bị phạt) hoặc con số bất ngờ CÓ NGUỒN — đủ để người
+  xem ở lại tới hết. Không chào hỏi, không giới thiệu kênh, không mở bằng câu chung chung.
+- Người mới cũng hiểu: thuật ngữ nào (tiếng Anh hay tiếng Việt chuyên ngành) cũng giải thích bằng lời thường ngay trong câu đó
+  hoặc câu kế; có ít nhất 1 ví dụ thật (tình huống người bán cụ thể, số tiền minh hoạ ghi "VÍ DỤ" trên thẻ).
+- CTA cuối: mời vào nhóm ở bình luận để được hỏi đáp miễn phí về thuế, LLC Mỹ (thẻ cta, pose sign). KHÔNG đọc tên nhóm, không
+  hứa điều kênh không làm được. Ví dụ ý: "Hỏi miễn phí về thuế, LLC Mỹ: vào nhóm ở bình luận." Thẻ cta: "promptPill"
+  "vào nhóm ở bình luận", "commentSample" 1 câu hỏi mẫu ngắn về thuế/LLC (không phải "1 · 2"), "question" là lời mời;
+  typeAt/heartAt/followAt neo vào chữ trong câu CTA.
 
 TỪ GIỌNG KHÔNG ĐỌC ĐƯỢC / HAY ĐỌC SAI (đo thật; `--validate` chặn các từ "CẤM"):
 {lexicon}
@@ -400,14 +420,15 @@ def call_opus(r: Run, task: str, name: str, model: str = "opus") -> tuple[bool, 
         return False, "writer=manual"
     sysf = writer_system_file()
     prompt = episode_text(r) + "\n\n# VIỆC LẦN NÀY\n" + task
-    (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf.relative_to(ROOT)} · model {model} -->\n" + prompt, encoding="utf-8")
+    (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf.relative_to(ROOT)} · model {model} · effort {CLAUDE_EFFORT} -->\n"
+                                                 + prompt, encoding="utf-8")
     allowed = ["Read", "Glob", "Grep", f"Write(episodes/{r.id}/**)", f"Edit(episodes/{r.id}/**)",
                f"Write(/{r.ep_dir}/**)", f"Edit(/{r.ep_dir}/**)",  # "//abs/path": absolute form of the same folder
                "Bash(.venv/bin/python scripts/make_episode.py --validate:*)", "Bash(.venv/bin/python scripts/script_lint.py:*)",
                "Bash(.venv/bin/python scripts/asset_library.py find:*)", "Bash(.venv/bin/python scripts/anti_repeat.py check:*)"]
     denied = ["Read(remotion-app/src/**)", f"Read(/{ROOT}/remotion-app/src/**)", "Read(scripts/compose_scene.py)",
               f"Read(/{ROOT}/scripts/compose_scene.py)", "Grep(remotion-app/src/**)", "WebFetch", "WebSearch", "Task", "Agent"]
-    cmd = ["claude", "-p", "--model", model, "--output-format", "json", "--append-system-prompt-file", str(sysf),
+    cmd = ["claude", "-p", "--model", model, "--effort", CLAUDE_EFFORT, "--output-format", "json", "--append-system-prompt-file", str(sysf),
            "--exclude-dynamic-system-prompt-sections", "--allowedTools", *allowed, "--disallowedTools", *denied]
     t0 = time.time()
     r.s["ai_calls"]["opus"] += 1
@@ -425,7 +446,7 @@ def call_opus(r: Run, task: str, name: str, model: str = "opus") -> tuple[bool, 
         text, ok, cost = (p.stdout or "")[-2000:] + (p.stderr or "")[-2000:], False, None
     r.s.setdefault("opus_cost_usd", 0.0)
     r.s["opus_cost_usd"] = round(r.s["opus_cost_usd"] + (cost or 0.0), 3)
-    r.s.setdefault("claude_calls", []).append({"name": name, "model": model, "sec": round(time.time() - t0), "usd": cost,
+    r.s.setdefault("claude_calls", []).append({"name": name, "model": model, "effort": CLAUDE_EFFORT, "sec": round(time.time() - t0), "usd": cost,
                                                "turns": (res.get("num_turns") if isinstance(locals().get("res"), dict) else None),
                                                "cache_read": usage.get("cache_read_input_tokens"),
                                                "cache_write": usage.get("cache_creation_input_tokens")})
@@ -515,12 +536,13 @@ def enforce_lock(r: Run, name: str, text: str, t_start: float):
 
 
 # ---------------------------------------------------------------- Neon
-def neon_call(r: Run, name: str, prompt: str, files: list[Path], timeout: int = 1500) -> dict:
+def neon_call(r: Run, name: str, prompt: str, files: list[Path], timeout: int = 1500, step: str = "qc") -> dict:
+    """step: key of neon.STEP_MODELS (c0 | qc) -> model of that step (Đợt 3: mỗi bước 1 biến cấu hình)"""
     import neon
     from proc_slot import slot
     r.s["ai_calls"]["neon"] += 1
     with slot("neon"):  # ≤ VH_NEON_MAX (2) agy calls on the machine at once (make_batch.py runs episodes in parallel)
-        code, res = neon.run(r.id, name, prompt, files, timeout=timeout)
+        code, res = neon.run(r.id, name, prompt, files, timeout=timeout, model=neon.model_for(step))
     if code != 0:
         msg = res["meta"].get("error_verbatim", "")[-1500:]
         stop(r, 6, f"Neon '{name}' thoát {code}" + (" (đăng nhập/hạn mức agy — báo Sếp, không lách)" if code == 4 else ""), msg)
@@ -533,8 +555,18 @@ Trả về JSON:
 {"verdict": "QUA" | "KHONG_QUA", "summary": "...",
  "sentences": [{"n": 1, "text": "...", "ok": true, "issues": ["..."], "fix": "câu đề xuất nếu lỗi", "sources": ["mã nguồn"]}],
  "cta_promise_ok": true, "repeated_ideas": [], "vieneu_hard_words": []}
-"verdict" là "QUA" chỉ khi mọi câu ok. Lỗi văn phong nhỏ không phải lỗi; lỗi là: số/khẳng định không có nguồn, sai luật,
-sai logic ngoài đời, phép tính sai, lời hứa CTA không làm được, lặp ý, từ VieNeu khó."""
+"verdict" là "QUA" chỉ khi mọi câu ok VÀ cả 4 mục "bon_diem" đạt. Lỗi văn phong nhỏ không phải lỗi; lỗi là: số/khẳng định
+không có nguồn, sai luật, sai logic ngoài đời, phép tính sai, lời hứa CTA không làm được, lặp ý, từ VieNeu khó.
+
+Chấm thêm 4 điểm (Đợt 3, Sếp duyệt) — mỗi mục {"ok": true|false, "ly_do": "...", "cau": [số câu liên quan]}:
+- "hook": 1–2 câu đầu là hook cực mạnh (nỗi đau cụ thể hoặc con số bất ngờ có nguồn), giữ người xem tới hết; không chào hỏi,
+  không mở chung chung.
+- "nguoi_moi_hieu": người mới cũng hiểu — thuật ngữ nào cũng được giải thích bằng lời thường; có ít nhất 1 ví dụ thật.
+- "khan_gia": đúng khán giả người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), DN xuyên biên
+  giới, game/app, SaaS; ví dụ, sàn, tiền theo Mỹ; KHÔNG ví dụ Shopee / TikTok Shop Việt Nam.
+- "cta_nhom": câu cuối mời vào nhóm ở bình luận để được hỏi đáp miễn phí về thuế, LLC Mỹ; KHÔNG đọc tên nhóm.
+Thêm vào JSON: "bon_diem": {"hook": {...}, "nguoi_moi_hieu": {...}, "khan_gia": {...}, "cta_nhom": {...}}"""
+BON_DIEM = ("hook", "nguoi_moi_hieu", "khan_gia", "cta_nhom")
 
 
 def c0(r: Run) -> dict:
@@ -542,14 +574,19 @@ def c0(r: Run) -> dict:
     prompt = make_prompt(r.ep_json).split("## Trả kết quả")[0] + C0_FORMAT
     files = [p for p in (r.ep_dir / "BRIEF.md", r.ep_dir / "research.json", ROOT / "docs" / "VIENEU_TU_KHO.md") if p.exists()]
     files += [p for p in r.ep_dir.glob("NGUON_GOC*.md")]
-    res = neon_call(r, "c0", prompt, files, timeout=900)
+    import neon
+    res = neon_call(r, "c0", prompt, files, timeout=900, step="c0")
     v = res["parsed"] or {}
-    review = {"script_sha": script_sha(r.ep_json), "writer": "claude-opus (make_episode.py)", "reviewer": "neon (gemini-4-neon-high, make_episode.py)",
+    bd = v.get("bon_diem") or {}
+    review = {"script_sha": script_sha(r.ep_json), "writer": "claude-opus (make_episode.py)",
+              "reviewer": f"neon ({neon.model_for('c0')}, make_episode.py)", "bon_diem": bd,
               "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA" if v.get("verdict") == "QUA" else "KHONG_QUA",
               "neon_file": str(Path(res["stem"] + ".json").relative_to(ROOT)), "summary": v.get("summary", ""),
               "sentences": v.get("sentences", []), "cta_promise_ok": v.get("cta_promise_ok"),
               "repeated_ideas": v.get("repeated_ideas", []), "vieneu_hard_words": v.get("vieneu_hard_words", [])}
     if review["verdict"] == "QUA" and any(not s.get("ok", True) for s in review["sentences"]):
+        review["verdict"] = "KHONG_QUA"
+    if review["verdict"] == "QUA" and any(not (bd.get(k) or {}).get("ok") for k in BON_DIEM):  # missing = not checked = fail
         review["verdict"] = "KHONG_QUA"
     (r.ep_dir / "script_review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
     return review
@@ -560,7 +597,10 @@ def c0_issues(rv: dict) -> str:
     return "\n".join(f"- câu {s.get('n') or s.get('index')}: «{s.get('text')}» — {'; '.join(s.get('issues', []))}"
                      + (f" → đề xuất: {s['fix']}" if s.get("fix") else "") for s in bad) + \
         (f"\n- lặp ý: {rv['repeated_ideas']}" if rv.get("repeated_ideas") else "") + \
-        (f"\n- từ VieNeu khó: {rv['vieneu_hard_words']}" if rv.get("vieneu_hard_words") else "")
+        (f"\n- từ VieNeu khó: {rv['vieneu_hard_words']}" if rv.get("vieneu_hard_words") else "") + \
+        "".join(f"\n- {k} chưa đạt: {(rv.get('bon_diem') or {}).get(k, {}).get('ly_do', '(người soát không chấm mục này)')}"
+                + (f" (câu {(rv.get('bon_diem') or {}).get(k, {}).get('cau')})" if (rv.get('bon_diem') or {}).get(k, {}).get('cau') else "")
+                for k in BON_DIEM if not ((rv.get("bon_diem") or {}).get(k) or {}).get("ok"))
 
 
 K5_PROMPT = """Bạn là NGƯỜI CHẤM ĐỘC LẬP (Checker) video linh vật 9:16 tiếng Việt của kênh "Kiến thức Ecom" — tập {id}. Bạn chỉ chấm, không sửa.
@@ -609,7 +649,7 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool) -> dict:
         extra += (f"\nĐây là LẦN CHẤM {n}. Lần trước {prev.get('diem')} điểm với các lỗi dưới đây; người làm đã sửa. Soi KỸ các giây đó "
                   f"(± 2 s) xem đã hết lỗi chưa, rồi chấm lại toàn video:\n" +
                   "\n".join(f"  - {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}" for x in prev.get("issues", [])) + "\n")
-    res = neon_call(r, f"k5_r{n}", K5_PROMPT.format(id=r.id, extra=extra), [f for f in files if f.exists()], timeout=1500)
+    res = neon_call(r, f"k5_r{n}", K5_PROMPT.format(id=r.id, extra=extra), [f for f in files if f.exists()], timeout=1500, step="qc")
     v = res["parsed"] or {}
     rounds = r.out / "rounds"
     rounds.mkdir(exist_ok=True)
@@ -684,7 +724,7 @@ def stills_and_dry(r: Run, fix_left: list):
 
 
 def ensure_c0(r: Run):
-    """script review QUA for the CURRENT words; at most 2 Neon rounds per change of words"""
+    """script review QUA for the CURRENT words; at most CAP_C0 (3) Neon rounds per change of words"""
     from script_review import check
     ok, msg = check(r.ep_json)
     if ok:
@@ -694,7 +734,7 @@ def ensure_c0(r: Run):
         shutil.copy2(r.mk / "episode.locked.json", r.ep_json)
         print("[MAKE] lời khác bản đã khoá mà không có --unlock -> trả về bản khoá")
         return
-    for rnd in (1, 2):
+    for rnd in range(1, CAP_C0 + 1):
         r.cap_time()
         t0 = time.time()
         rv = c0(r)
@@ -702,8 +742,8 @@ def ensure_c0(r: Run):
         if rv["verdict"] == "QUA":
             lock_words(r)
             return
-        if rnd == 2:
-            stop(r, 3, "C0 vẫn trượt sau 2 vòng — báo Sếp", c0_issues(rv))
+        if rnd == CAP_C0:
+            stop(r, 3, f"C0 vẫn trượt sau {CAP_C0} vòng — báo Sếp", c0_issues(rv))
         t0 = time.time()
         writer(r, "Người soát độc lập (C0) báo các lỗi dưới đây. Sửa lời câu bị nêu (và thẻ hình theo câu đó) trong episode.json; "
                   "nếu thiếu nguồn thì bỏ/đổi khẳng định cho khớp BRIEF:\n" + c0_issues(rv), f"c0_fix{rnd}")
