@@ -54,7 +54,8 @@ game/app, SaaS. Ví dụ, sàn và tiền tính theo Mỹ ("đô"). Không lấy
 | Nghiên cứu, C0 soát kịch bản, chấm K5 | **Neon Med** (`gemini-4-neon-medium` qua CLI `agy`) | Biến: `VH_NEON_MODEL_RESEARCH`, `VH_NEON_MODEL_C0`, `VH_NEON_MODEL_QC`. QC đạt khi **≥ 85 điểm và 0 lỗi chặn**, tối đa **3 lần chấm**. C0 tối đa 3 vòng |
 | Viết, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.5 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
 | Ảnh AI, nhìn ảnh | 9router (`gpt-image-2.6-sunburst` vẽ, `gpt-6.2-sol` nhìn) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
-| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`) |
+| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
+| Render | Remotion 4 | 1 tập render một lúc (`VH_RENDER_SLOTS`); mỗi tập thư mục riêng `outputs/<id>/_active/` |
 
 Trần mỗi tập: Claude **7 USD** (`VH_CAP_USD`), 90 phút luồng, 3 lần QC, 10 ảnh AI. Vượt trần thì luồng dừng (mã 5).
 Khi lời đã khoá (có `script_sha` đã duyệt), lỗi chỉ sửa được bằng đổi lời **không** tốn lượt sửa: luồng ghi vào báo cáo

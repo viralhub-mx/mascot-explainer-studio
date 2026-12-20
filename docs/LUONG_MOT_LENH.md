@@ -114,3 +114,19 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approved      
   (`build_audio.py --flow`, cùng cache bản đọc `outputs/<k+1>/_work`). VieNeu chỉ 1 tiến trình một lúc (`proc_slot` "tts").
 - **Pha D**: `outputs/_batch/<lô>/TONG_KET.html` — video, bảng ảnh 1 khung/giây, điểm Neon, lỗi còn lại, chi phí, thời gian từng tập.
 - Mỗi tập chạy tiếp riêng được bằng `make_episode.py --id <id> --resume`; chạy lại `make_batch` bỏ qua tập đã xong pha.
+
+## Chạy 2–3 tập cùng lúc (PR #3, 20/12/2026)
+
+- **Thư mục làm việc riêng mỗi tập:** cảnh/giọng/nhép mỏ của tập `<id>` nằm ở `outputs/<id>/_active/`
+  (`scene.json`, `timings.json`, `lipsync.json`, `beats.json`, `remotion_props.json`) và `remotion-app/public/active/<id>/voice.mp3`.
+  Remotion đọc qua `--props=outputs/<id>/_active/remotion_props.json` — **không còn ghi vào `src/active_episode/` chung**
+  (thư mục cũ chỉ còn cho Remotion Studio xem tay; tập cũ được chép sang thư mục mới khi dựng lại, không xoá gì).
+  Mã: `scripts/active.py`. Biến `VH_ACTIVE_EP` do script tự đặt.
+- **Khoá render:** `proc_slot "render"` — tối đa `VH_RENDER_SLOTS` (mặc định **1**) tập render + trộn nhạc + cổng QA cùng lúc;
+  tập khác chờ, log ghi "chờ khoá render". Ảnh tĩnh `--stills`, ảnh, nghiên cứu, viết vẫn chạy song song.
+- **Giọng:** cả khâu giọng 1 tập nằm trong `proc_slot "voice"` (1 tập/lúc) → giọng mỗi tập đọc liền 1 phiên, không xen tập khác.
+- **Lô:** `make_batch.py --approved --build-par 2` (hoặc `VH_BUILD_PAR`, trần = `VH_SLOTS`, mặc định 3) chạy pha C 2 tập
+  song song; `--build-par 1` = dây chuyền cũ (làn giọng thu trước tập k+1). Khi song song, `VH_VISION_PAR` chia đều cho các tập.
+- **Cổng QA song song:** `run_qa.py` chạy G4 (chép lời), G10 (AI nhìn) và tờ soát ở luồng phụ; `VH_QA_PAR=0` = nối tiếp như cũ.
+- **Nhìn ảnh lỗi = không nhận ảnh:** khi 9router nhìn ảnh lỗi (429/503), ảnh **bị loại** thay vì nhận "chưa chấm",
+  và nhóm từ khoá không bị ghi "đã trượt" (lần sau tìm lại).
