@@ -331,8 +331,11 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
   "author": "...", "license": "<giấy phép / cơ sở dùng, BẮT BUỘC>"}} cho logo thật, ảnh giao diện thật, ảnh trang chính thức;
   Wikimedia Commons máy tự tìm bằng từ khoá (chỉ CC0/PD/CC BY/BY-SA, tự ghi credit) -> ảnh AI chỉ khi không có cách khác:
   "src": "episodes/<id>/ai_<ten>_<4x5|16x9|1x1>.jpg" + "draw" (tả 1 cảnh chụp thật, 1 vật chính) — TỐI ĐA {cap_ai} ảnh AI.
-  "subject" = MỘT vật chính đơn giản ảnh kho chụp được (vd "một hộp carton dán băng keo"), KHÔNG gộp 3–4 món vào 1 ô
-  (tnt04: "len đan + gốm + vòng hạt" -> 0/40 ảnh qua). Từ khoá ngắn 2–3 từ tiếng Anh tìm ra nhiều ảnh hơn.
+  "subject" = MỘT vật chính đơn giản ảnh kho chụp được (vd "một hộp carton"), KHÔNG ghi bối cảnh / chất liệu / đạo cụ
+  ("trên bàn gỗ", "buộc dây gai") và KHÔNG gộp 3–4 món vào 1 ô: người chấm ảnh đòi đủ từng chi tiết trong subject
+  (tnt04: 0/8 ô có ảnh thật; chỉ nới subject -> 3/8 qua). Điều cấm để ở "forbid". Từ khoá ngắn 2–3 từ tiếng Anh.
+  Logo thật lấy bằng scripts/fetch_logo.py và PHẢI commit vào remotion-app/public/logos/ (+ credits.json), không để
+  chỉ trên 1 máy/worktree (tnt04b: lần dựng đầu hỏng vì thiếu logos/etsy.svg).
   Mọi ô ảnh có "aspect", "meaning", "forbid" (người, bàn tay, khuôn mặt, chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
 - Dáng cú ("pose") khớp nghĩa câu: khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
@@ -489,6 +492,11 @@ def manual_stop(r: Run, task: str, name: str):
          f"  .venv/bin/python scripts/make_episode.py --id {r.id} --resume")
 
 
+# validate errors that live in the SPOKEN WORDS: after the word lock nobody may fix them in a layout pass, so they must not
+# cost an extra "_fix" Opus call (tnt04b: 3 wasted fix passes on «đều» + a 13-word approved sentence, ~0,5 USD)
+WORD_ERRORS = ("câu ngoài 7–12 từ", "từ VieNeu hay đọc sai", "độ dài ước lượng")
+
+
 def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
     """one writer call + one fix pass with the exact --validate errors (same model). After the word lock (C0 QUA) a
     change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json."""
@@ -497,10 +505,12 @@ def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
     ok, text = call_opus(r, task, name, model)
     if not ok:
         manual_stop(r, task, name)
-    errs = [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")]
-    if errs:  # one more pass with the exact errors
+    def hard_errs():
+        return [e for e in validate(r.ep_json) if not e.startswith("cảnh báo") and not (locked and e.startswith(WORD_ERRORS))]
+    errs = hard_errs()
+    if errs:  # one more pass with the exact errors (after the lock: layout errors only)
         ok, _ = call_opus(r, "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs), name + "_fix", model)
-        errs = [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")]
+        errs = hard_errs()
         if errs and not locked:
             manual_stop(r, "Sửa các lỗi sau trong episode.json:\n- " + "\n- ".join(errs), name + "_fix")
     if locked:

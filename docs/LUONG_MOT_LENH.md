@@ -70,6 +70,29 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus không sửa code trong luồng: lỗi nằm trong code cảnh mẫu
 → ghi `episodes/<id>/LOI_KY_THUAT.md`, báo kỹ thuật.
 
+## Bài học tập chuẩn "Bán Etsy từ Việt Nam" (Sếp chấm 9/10, 20/12/2026) — luật cho các tập sau
+
+Tập này (dựng bằng luồng Opus mọi khâu + ảnh nhiều nguồn + lọc văn phong) là **mốc chất lượng**: Neon 96/100, 48 s, 17 câu,
+34 phút luồng, Claude ~2,4 USD. Video và file tập KHÔNG nằm trong repo; các luật rút ra:
+
+1. **Giọng lời:** 17 câu khẩu ngữ, xưng "bạn", câu 7–12 từ, số tròn ("cỡ 15%", "tầm 21 đô"), mở bằng câu hỏi nỗi đau
+   ("Ở Việt Nam mà bán hàng cho khách Mỹ được không?"), CTA mời vào nhóm ở bình luận. Đây là ví dụ giọng chuẩn trong
+   `config/ai_style_patterns.json` → `good_example` (bước 2b dùng làm mẫu).
+2. **Ảnh thật:** `subject` chỉ 1 vật chính, không bối cảnh/chất liệu/đạo cụ — người chấm ảnh đòi đủ từng chi tiết
+   (subject chi tiết: 0/8 ô có ảnh thật; nới subject: 3/8 qua). Điều cấm để ở `forbid`. Nới subject → bộ đệm "đã trượt"
+   tự hết hiệu lực (khoá theo subject); muốn thử lại cùng subject: `VH_IMG_RETRY=1`.
+3. **Logo thật** (`scripts/fetch_logo.py`) phải **commit** vào `remotion-app/public/logos/` + `credits.json`; chỉ để trên
+   1 worktree thì máy/worktree khác dựng sẽ 404.
+4. **Từ C0 nghi giọng đọc sai** (vd «đều»): không đổi lời đã duyệt — thử bằng `scripts/pron_test.py`, ghi kết quả vào
+   `episodes/<id>/NGUON_GOC_THU_GIONG.md` (C0 đọc mọi `NGUON_GOC*.md`); đọc đúng ≥ 8/9 bản thì giữ lời.
+5. **Cổng G4 trượt ngẫu nhiên theo lượt đọc:** dùng lại `ttsText` đã qua G4 ở lần dựng trước; tên riêng bị chép sai
+   (vd "Etsy bền" → "SCBN") thì thêm `asr_alias` trong `config/pronunciation_vi.json`, không đổi lời.
+6. **Lời đã khoá:** lỗi `--validate` nằm ở lời (độ dài câu, từ VieNeu khó) không còn bắt Opus thêm lượt `_fix`
+   (`WORD_ERRORS` trong `make_episode.py`) — trước đây tốn ~0,5 USD/tập vô ích.
+7. **CTA:** không hiện số tim mặc định (số bịa); chỉ hiện khi file cảnh khai `heartTarget` thật.
+8. **Điểm Neon còn trừ (làm tốt hơn ở tập sau):** câu cuối cần 1 điểm nhấn hình riêng; vùng thẻ không đứng yên > 1,5 s
+   (thêm mục bật giữa đoạn); `TODO(Sếp)`: renderer còn `fontSize: 38` viết cứng (cảnh báo G2_fonts) — sửa qua PR code cảnh.
+
 ## Cả lô — `scripts/make_batch.py` (spec_A2 việc 7)
 
 ```bash
