@@ -759,9 +759,9 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const typed = Math.round(interpolate(sec, [c.typeT!, c.sendT! - 0.35], [0, full.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   const cursorOn = Math.floor(frame / 10) % 2 === 0;
   const sendScale = interpolate(sec, [c.sendT!, c.sendT! + 0.12, c.sendT! + 0.25], [1, 0.86, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const target = Number(c.heartTarget || 1500);
-  // the heart count is a number on screen: it shows the declared value only (G9), the heart keeps beating instead
-  const hearts = target;
+  // 20/12/2026 (tnt04: "♥ 1.500" was invented — the group never had 1,500 members): no default count. A number shows
+  // only when the scene file gives a real heartTarget (> 0, checked by G9 against validNumbers); otherwise the heart beats alone
+  const hearts = Number(c.heartTarget) > 0 ? Number(c.heartTarget) : null;
   const beat = sec >= c.heartT! ? 1 + Math.abs(Math.sin((sec - c.heartT!) * 10.5)) * 0.22 : 1;
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'stretch', justifyContent: 'space-between' }}>
@@ -784,7 +784,9 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
         <div style={{ fontSize: F.title, fontWeight: 900, color: C.ink, lineHeight: 1.25 }}>{c.question}</div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, ...appear(ctx, c.heartT!, 12, 220) }}>
           <span style={{ fontSize: F.stat * 0.6, color: C.accent, display: 'inline-block', transform: `scale(${beat})` }}>♥</span>
-          <span style={{ fontSize: F.stat * 0.6, fontWeight: 900, color: C.accent, minWidth: 190, textAlign: 'left' }}>{hearts.toLocaleString('vi-VN')}</span>
+          {hearts !== null && (
+            <span style={{ fontSize: F.stat * 0.6, fontWeight: 900, color: C.accent, minWidth: 190, textAlign: 'left' }}>{hearts.toLocaleString('vi-VN')}</span>
+          )}
         </div>
         {c.heartNote && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3, ...appear(ctx, c.heartT! + 0.2) }}>{c.heartNote}</div>}
       </div>

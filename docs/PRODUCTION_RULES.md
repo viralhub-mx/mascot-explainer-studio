@@ -16,7 +16,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - Vùng thẻ nên phủ ≥ `35%` nội dung thật (VS lẻ, 1 pill không tính); dưới ngưỡng quá `0.5 giây` thì G1 **cảnh báo** (không chặn), Checker xem và chấm.
 
 3. **Chuyển động bắt mắt (Không hiện cứng cả cụm):**
-   - Số liệu quan trọng dùng **Number Counter** chạy động, số kèm đơn vị trong **một khối** (`21%`, `3.000đ`, `7,5%`, `♥ 0 → 1.500`).
+   - Số liệu quan trọng dùng **Number Counter** chạy động, số kèm đơn vị trong **một khối** (`21%`, `3.000đ`, `7,5%`) — số tim CTA chỉ hiện khi file cảnh khai `heartTarget` thật.
    - Nút đối đầu **`VS`** chỉ hiện khi **cả hai vế** đã lên, giáng mạnh kèm rung camera nhẹ (`±7px` trong 8 khung).
    - Các bước tuần tự (`1 · 2 · 3 · 4`) và hộp (`boxes`) dựng dần theo lời đọc: chỉ hiện ô đã tới, các ô đang hiện luôn **căn giữa hàng** và trượt mượt sang khi ô mới vào (v4.2, thay cho hàng mờ sẵn). Số lớn (`bigstat`/`strike`/`stat`) căn giữa dọc, chữ dài tự thu nhỏ, chừa chỗ cho dấu dưới (`ệ`, `ộ`).
    - Không cho Opus chọn thẻ chỉ có chữ to không hình: `kinetic`, `question` (`dry_check` D8 cảnh báo).
