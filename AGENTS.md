@@ -18,6 +18,7 @@
   - Dùng kho công thức mở đầu & luật khử văn AI tại `docs/VIRAL_HOOKS_AND_HUMANIZER.md` để viết nhanh **3 phương án** khác đòn tâm lý *(Nỗi đau · Đảo ngược niềm tin · So sánh số liệu trực diện)*.
   - Chạy `python scripts/script_lint.py <file_kich_ban.txt>` ước lượng độ dài video theo tốc độ đọc **đo thật** của giọng VieNeu (`config/voice_profile.json`, ~4,73 từ/giây ở tốc độ 1,04 (v3.9, nhanh hơn 5 %); mục tiêu `45–55 giây` — độ dài thật được đo lại sau khi đọc, ngoài khung thì dừng), câu ngắn dễ đọc (`≤ 22 từ`), 0 từ sáo mùi văn AI.
   - Chọn **1 bản Vô địch (`≥ 85/100`)** trình người dùng duyệt trước khi dựng.
+  - Luồng một lệnh (item 37, Sếp chốt 20/12/2026): `make_episode.py` viết **lời thuyết minh** trước (Opus Med → lọc văn phong → C0 Neon trên lời) → `episodes/<id>/narration.md` → dừng chờ Sếp duyệt lời (`--approve-narration`, khoá sha) — **cổng Sếp duy nhất**; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, lệch 1 chữ là chặn. Chi tiết `docs/LUONG_MOT_LENH.md`.
 - **Khâu 3–5 — Giọng, ảnh, dựng, cổng tự động, chấm độc lập:** làm theo `docs/QUY_TRINH_CHUAN.md` (mục 1–6):
   - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.
   - Ảnh: `scripts/gen_image.py` (ảnh AI theo ý câu + điều cấm + tỷ lệ ô); 0% người, 0% watermark, 0% chữ tiếng Anh. Linh vật: bộ 6 dáng trong `remotion-app/public/mascot/` (đổi linh vật: `docs/CUSTOM_MASCOT_GUIDE.md`).

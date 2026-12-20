@@ -3,7 +3,8 @@
 make_episode.py — MỘT LỆNH CẢ LUỒNG làm 1 tập (đề xuất tối ưu luồng "Kiến thức Ecom", mục E–F, Sếp duyệt 18/12/2026).
 
   python scripts/make_episode.py --topic '<chủ đề>' --series tnt --id tnt02_xxx [--resume]
-  python scripts/make_episode.py --id <id> --resume                              (tập đã có episode.json: chạy lại bằng cache)
+  python scripts/make_episode.py --id <id> --resume                              (chạy tiếp / tập đã có episode.json: cache)
+  python scripts/make_episode.py --id <id> --approve-narration --by '<tên>'      (Sếp duyệt lời -> khoá sha; rồi --resume)
   python scripts/make_episode.py --validate examples/tnt04b_ban_etsy_tu_viet_nam/episode.json   (tập mẫu trong repo, xem docs/DNA.md)
   python scripts/make_episode.py --validate episodes/<id>/episode.json          (Opus/agent tự kiểm file cảnh, không dựng)
 
@@ -11,7 +12,17 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   0 topics     (lệnh riêng, trước luồng) scripts/topics.py — Neon Med tìm ≥ 10 chủ đề tin ecom quốc tế, Opus Med chọn 3
                -> outputs/_topics/<ts>/CHU_DE.md + topics.txt; dừng chờ Sếp duyệt rồi make_batch.py --topics … (tới --until c0)
   1 research   scripts/research.py — Neon đọc nguồn chính thống -> research.json + BRIEF.md (bỏ qua nếu đã có)
-  2 write      Opus (`claude -p --model opus --effort medium`, chỉ được sửa episodes/<id>/) viết episode.json theo thẻ nghiên cứu, luật
+  1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.5 Med viết lời đọc
+               liền mạch hook -> thân -> CTA (chưa chia cảnh, chưa thẻ, chưa ảnh; giữ mọi luật viết docs/DNA.md) -> lint máy
+               -> lọc văn phong AI (2b) -> Neon Med C0 trên lời (≤ 3 vòng, Opus Med sửa giữa vòng) -> episodes/<id>/narration.md
+               (lời + nguồn từng số liệu + thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt = CỔNG SẾP DUY NHẤT.
+               Duyệt: `make_episode.py --id <id> --approve-narration --by '<tên>'` (ghi sha vào narration.lock.json) rồi --resume.
+               Sửa lời sau khi khoá (narration.md / narration.json) -> khoá mất hiệu lực, chạy lại bước 1b, duyệt lại.
+  2 script     (luồng lời) Opus Med chia câu/cảnh, gắn thẻ, ảnh, hiệu ứng từ LỜI ĐÃ KHOÁ; máy so khớp chữ 100 % với lời khoá
+               (bỏ qua khoảng trắng / xuống dòng) — lệch là CHẶN (mã 11), không tự sửa lời; C0 nhẹ bằng máy (số trên thẻ có
+               nguồn) thay cho Neon C0 -> khoá lời -> đi thẳng sang giọng, ảnh, render, chấm (không có cổng duyệt kịch bản).
+               Tập cũ đã có episode.json mà không có narration.json chạy luồng cũ (2 write -> 2b -> 3 c0).
+  2 write      (luồng cũ) Opus (`claude -p --model opus --effort medium`, chỉ được sửa episodes/<id>/) viết episode.json theo thẻ nghiên cứu, luật
                docs/QUY_TAC_HIEU_UNG.md, lịch sử 5 tập gần nhất (anti_repetition_log.json + dấu vân tay nếu có);
                tự kiểm bằng --validate. Không gọi được Opus (hoặc --writer manual) -> DỪNG, in hướng dẫn, chạy lại --resume.
   2b style     LỌC VĂN PHONG AI (scripts/ai_style.py, Sếp chốt 20/12/2026) sau mỗi lần Opus viết/sửa lời, TRƯỚC C0 và trước
@@ -34,6 +45,7 @@ render / cổng máy / QC (Sếp chốt 20/12/2026 sau tnt04: KHÔNG dùng Sonne
 Trần tạm (mục F): > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG, báo.
 Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
+       · 8 cần đổi lời đã khoá · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời đã khoá / C0 nhẹ trượt
 """
 import argparse
 import hashlib
@@ -48,6 +60,8 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
+
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").exists() else sys.executable
 CAP_MIN, CAP_QC, CAP_AI_IMG = 90, 3, 10
@@ -169,6 +183,11 @@ def validate(ep_path: Path) -> list[str]:
         except Exception as e:  # noqa: BLE001
             errs.append(f"cảnh báo: anti_repeat lỗi {type(e).__name__}: {e}")
     lines = [ph["text"] for seg in ep.get("segments", []) for ph in seg.get("phrases", [])]
+    lk = nr.load_lock(ep_path.parent)  # luồng lời: phrases[].text phải là lời đã khoá, đúng từng chữ
+    if lk:
+        mm = nr.mismatch(lk.get("cau") or [], lines)
+        if mm:
+            errs.append(mm)
     lint = lint_script("\n".join(lines))
     est = lint.get("estimated_duration_sec")
     errs += [f"cảnh báo: script_lint — {x}" for x in lint.get("issues", []) if "Qua ngan" not in x and "Qua dai" not in x]
@@ -319,7 +338,7 @@ def script_sha(ep_path: Path) -> str:
 
 
 # ---------------------------------------------------------------- Opus writer
-WRITER_STATIC = """Bạn là NGƯỜI VIẾT kịch bản + file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16,
+WRITER_HEAD = """Bạn là NGƯỜI VIẾT kịch bản + file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16,
 giọng VieNeu "Hải Đăng" 1,04×, linh vật cú luật sư). Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao (chủ yếu
 `episode.json`). KHÔNG sửa code, docs, config. KHÔNG đọc code dựng cảnh (`remotion-app/src/**`, `scripts/compose_scene.py`):
 mọi loại thẻ và trường đã có ở BẢNG THẺ CẢNH bên dưới. Không bịa số liệu: mọi con số/khẳng định phải có mã nguồn trong
@@ -350,7 +369,10 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - Dáng cú ("pose") khớp nghĩa câu: khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
   khuyên làm -> thumbsup; lỗ vốn -> sad; thành công -> celebrate. Không lặp 1 dáng quá 3 câu liền.
+"""
 
+# luật viết lời — dùng chung cho bước lời thuyết minh (NARRATION_STATIC) và bước kịch bản (WRITER_STATIC)
+WRITING_RULES = """
 VĂN PHONG (Sếp chốt 20/12/2026): viết như người Việt nói chuyện với bạn (khẩu ngữ: nhé, luôn, cỡ, tầm; xưng "bạn"). KHÔNG mở câu
 bằng "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,", "Hãy cùng", "Bạn có biết"; không "Không chỉ… mà còn", "Điều quan trọng là",
 "Tóm lại", "X là hệ thống/nền tảng…", liệt kê kiểu thẻ "X: a, b, c"; không "vô cùng", "cực kỳ quan trọng", "hành trình",
@@ -386,7 +408,9 @@ KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Đợt 3, Sếp duyệt 20/12/2026 — C
 
 TỪ GIỌNG KHÔNG ĐỌC ĐƯỢC / HAY ĐỌC SAI (đo thật; `--validate` chặn các từ "CẤM"):
 {lexicon}
+"""
 
+WRITER_TAIL = """
 Tự kiểm: `.venv/bin/python scripts/make_episode.py --validate episodes/<id>/episode.json` — sửa tới khi không còn lỗi (dòng
 "cảnh báo:" nên sửa nếu hợp lý). Kiểm này gồm: JSON, ghép cảnh, chống lặp, độ dài, 7–12 từ/câu, từ cấm, số trên màn phải có
 trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ước lượng giây, số ảnh AI).
@@ -394,6 +418,7 @@ trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ư
 # BẢNG THẺ CẢNH
 {cards}
 """
+WRITER_STATIC = WRITER_HEAD + WRITING_RULES + WRITER_TAIL
 
 WRITER_EPISODE = """# TẬP: `{id}` — thư mục `episodes/{id}/`, "id": "{id}", "voiceSession": "{session}".
 Đọc trước: `episodes/{id}/BRIEF.md`, `episodes/{id}/research.json`; khi cần: `docs/QUY_TAC_HIEU_UNG.md` (luật hiệu ứng theo nghĩa),
@@ -463,16 +488,18 @@ def history_text() -> str:
     return txt
 
 
-def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL) -> tuple[bool, str]:
+def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL, system_file: Path | None = None,
+              no_tools: bool = False, prefix: str | None = None) -> tuple[bool, str]:
     """headless Claude Opus 5.5 for every step (writing, C0 fixes, fixes after dry check / gates / QC), cwd = repo,
     may only touch episodes/<id>/ (+ run --validate / script_lint / kho ảnh). Static rules + card sheet go in the
-    system prompt (same bytes every call -> prompt cache); the episode part + task go in the message. Returns (ok, text)."""
+    system prompt (same bytes every call -> prompt cache); the episode part + task go in the message. Returns (ok, text).
+    Narration step: system_file = narration rules, no_tools (everything is in the message), prefix replaces the episode part."""
     if os.environ.get("VH_WRITER") == "manual" or not shutil.which("claude"):
         return False, "writer=manual"
     if "sonnet" in model.lower():  # Sếp chốt 20/12/2026: không Sonnet ở bất kỳ khâu nào
         raise ValueError(f"model {model!r} bị cấm — make_episode chỉ gọi Opus ({CLAUDE_MODEL})")
-    sysf = writer_system_file()
-    prompt = episode_text(r) + "\n\n# VIỆC LẦN NÀY\n" + task
+    sysf = system_file or writer_system_file()
+    prompt = (episode_text(r) if prefix is None else prefix) + "\n\n# VIỆC LẦN NÀY\n" + task
     (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf.relative_to(ROOT)} · model {model} · effort {CLAUDE_EFFORT} -->\n"
                                                  + prompt, encoding="utf-8")
     allowed = ["Read", "Glob", "Grep", f"Write(episodes/{r.id}/**)", f"Edit(episodes/{r.id}/**)",
@@ -482,7 +509,8 @@ def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL) -> tuple[
     denied = ["Read(remotion-app/src/**)", f"Read(/{ROOT}/remotion-app/src/**)", "Read(scripts/compose_scene.py)",
               f"Read(/{ROOT}/scripts/compose_scene.py)", "Grep(remotion-app/src/**)", "WebFetch", "WebSearch", "Task", "Agent"]
     cmd = ["claude", "-p", "--model", model, "--effort", CLAUDE_EFFORT, "--output-format", "json", "--append-system-prompt-file", str(sysf),
-           "--exclude-dynamic-system-prompt-sections", "--allowedTools", *allowed, "--disallowedTools", *denied]
+           "--exclude-dynamic-system-prompt-sections"]
+    cmd += ["--tools", "", "--no-session-persistence"] if no_tools else ["--allowedTools", *allowed, "--disallowedTools", *denied]
     t0 = time.time()
     r.s["ai_calls"]["opus"] += 1
     try:
@@ -524,7 +552,7 @@ def manual_stop(r: Run, task: str, name: str):
 # "lời đã khoá, chỉ báo cho Sếp" and costs no Opus fix pass (tnt04b: 3 wasted fix passes on «đều» + a 13-word approved
 # sentence, ~0,5 USD). Pronunciation stays fixable (ttsText is not part of script_sha) -> G4 / "đọc sai" are NOT word errors.
 LOCKED_TAG = "lời đã khoá, chỉ báo cho Sếp"
-WORD_ERRORS = ("câu ngoài 7–12 từ", "từ VieNeu hay đọc sai", "độ dài ước lượng")  # validate()
+WORD_ERRORS = ("câu ngoài 7–12 từ", "từ VieNeu hay đọc sai", "độ dài ước lượng", nr.MISMATCH_TAG)  # validate()
 _WORD_ERR_RE = re.compile(r"^câu \d+: giọng không đọc được")  # validate(): lexicon word the voice cannot say
 DRY_WORD_ERRORS = ("D1 ",)  # dry_check D1 = video length, set by the locked words + voice (no layout fix)
 # Neon K5 item about the words: tagged "phan": "loi" by the K5 prompt, or (older answers) asks to rewrite the words
@@ -589,6 +617,9 @@ def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
     if errs:  # one more pass with the exact errors (after the lock: layout errors only)
         ok, _ = call_opus(r, "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs), name + "_fix", model)
         errs = hard_errs()
+        mm = [e for e in errs if e.startswith(nr.MISMATCH_TAG)]
+        if mm and not locked:  # luồng lời: kịch bản lệch lời đã khoá -> chặn, không ai tự sửa lời
+            stop(r, 11, f"bước {name}: episode.json lệch lời thuyết minh đã khoá — CHẶN, không tự sửa lời", "\n".join(mm))
         if errs and not locked:
             manual_stop(r, "Sửa các lỗi sau trong episode.json:\n- " + "\n- ".join(errs), name + "_fix")
     if locked:
@@ -643,8 +674,11 @@ def enforce_lock(r: Run, name: str, text: str, t_start: float):
         why = req.read_text(encoding="utf-8")[:2000]
         r.s["word_change_needed"] = {"step": name, "why": why}
         r.save()
+        how = (f"Sếp duyệt đổi lời -> sửa khối lời trong episodes/{r.id}/narration.md rồi chạy lại --resume (bước lời: lọc văn "
+               "phong + C0 lại, Sếp duyệt lại; kịch bản tự cập nhật theo lời khoá mới)." if nr.load(r.ep_dir) is not None else
+               "Sếp/điều phối duyệt đổi lời -> sửa episode.json rồi chạy lại với --unlock --resume.")
         stop(r, 8, f"bước {name}: người sửa báo lỗi chỉ sửa được bằng đổi lời đã khoá — KHÔNG tự chạy lại C0 + thu giọng",
-             f"Lý do ({req}):\n{why}\nSếp/điều phối duyệt đổi lời -> sửa episode.json rồi chạy lại với --unlock --resume.")
+             f"Lý do ({req}):\n{why}\n{how}")
 
 
 # ---------------------------------------------------------------- Neon
@@ -691,20 +725,8 @@ def c0(r: Run) -> dict:
     prompt = make_prompt(r.ep_json).split("## Trả kết quả")[0] + C0_FORMAT
     files = [p for p in (r.ep_dir / "BRIEF.md", r.ep_dir / "research.json", ROOT / "docs" / "VIENEU_TU_KHO.md") if p.exists()]
     files += [p for p in r.ep_dir.glob("NGUON_GOC*.md")]
-    import neon
     res = neon_call(r, "c0", prompt, files, timeout=900, step="c0")
-    v = res["parsed"] or {}
-    bd = v.get("bon_diem") or {}
-    review = {"script_sha": script_sha(r.ep_json), "writer": "claude-opus (make_episode.py)",
-              "reviewer": f"neon ({neon.model_for('c0')}, make_episode.py)", "bon_diem": bd,
-              "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA" if v.get("verdict") == "QUA" else "KHONG_QUA",
-              "neon_file": str(Path(res["stem"] + ".json").relative_to(ROOT)), "summary": v.get("summary", ""),
-              "sentences": v.get("sentences", []), "cta_promise_ok": v.get("cta_promise_ok"),
-              "repeated_ideas": v.get("repeated_ideas", []), "vieneu_hard_words": v.get("vieneu_hard_words", [])}
-    if review["verdict"] == "QUA" and any(not s.get("ok", True) for s in review["sentences"]):
-        review["verdict"] = "KHONG_QUA"
-    if review["verdict"] == "QUA" and any(not (bd.get(k) or {}).get("ok") for k in BON_DIEM):  # missing = not checked = fail
-        review["verdict"] = "KHONG_QUA"
+    review = {"script_sha": script_sha(r.ep_json), **_c0_review(res["parsed"] or {}, res, "claude-opus (make_episode.py)")}
     (r.ep_dir / "script_review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
     return review
 
@@ -859,13 +881,7 @@ def style_filter(r: Run):
     runs = r.s.setdefault("style_runs", [])
     hard = lambda: {e for e in validate(r.ep_json) if not e.startswith("cảnh báo")}  # noqa: E731
     rep = ai_style.run(r.ep_json, r.mk, validate_fn=hard, tag=str(len(runs) + 1))
-    o = rep.get("opus") or {}
-    if o.get("sec") is not None:
-        r.s["ai_calls"]["opus"] += 1
-        r.s["opus_cost_usd"] = round(r.s.get("opus_cost_usd", 0.0) + (o.get("usd") or 0.0), 3)
-        r.s.setdefault("claude_calls", []).append({"name": f"style{len(runs) + 1}", "model": CLAUDE_MODEL, "effort": "medium",
-                                                   "sec": o.get("sec"), "usd": o.get("usd"), "turns": o.get("turns"),
-                                                   "cache_read": o.get("cache_read"), "cache_write": o.get("cache_write")})
+    _account_claude(r, f"style{len(runs) + 1}", rep.get("opus") or {})
     runs.append({"before": sha, "applied": len(rep["applied"]), "rejected": len(rep["rejected"]),
                  "hits_before": len(rep["hits_before"]), "hits_after": len(rep["hits_after"]), "error": rep.get("error")})
     r.s["style_sha"] = script_sha(r.ep_json)
@@ -879,6 +895,20 @@ def style_filter(r: Run):
 def ensure_c0(r: Run):
     """script review QUA for the CURRENT words; at most CAP_C0 (3) Neon rounds per change of words"""
     from script_review import check
+    if nr.load(r.ep_dir) is not None and r.ep_json.exists():  # luồng lời: lời đã qua lọc + Neon C0 ở bước 1b -> C0 nhẹ bằng máy
+        if check(r.ep_json)[0]:
+            lock_words(r)
+            return
+        if r.s.get("locked_sha"):
+            shutil.copy2(r.mk / "episode.locked.json", r.ep_json)
+            print("[MAKE] lời khác bản đã khoá -> trả về bản khoá")
+            return
+        errs = script_c0(r)
+        if errs:
+            stop(r, 11, "C0 nhẹ (kịch bản từ lời đã khoá) trượt — không tự sửa lời", "\n".join(errs))
+        write_script_review(r)
+        lock_words(r)
+        return
     style_filter(r)  # lọc văn phong AI trước C0 / khoá lời (no-op when the words were already filtered or are locked)
     ok, msg = check(r.ep_json)
     if ok:
@@ -970,6 +1000,426 @@ def qc_fix(r: Run, q: dict) -> bool:
     return True
 
 
+# ---------------------------------------------------------------- 1b LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026)
+NARRATION_HEAD = """Bạn là NGƯỜI VIẾT LỜI THUYẾT MINH cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, ~50 giây,
+giọng VieNeu "Hải Đăng" 1,04×, linh vật cú luật sư). Bước này CHỈ viết LỜI ĐỌC liền mạch: hook -> thân -> lời mời (CTA).
+CHƯA chia cảnh, CHƯA thẻ, CHƯA ảnh, CHƯA hiệu ứng: bước sau làm từ lời Sếp đã duyệt và KHÔNG được đổi chữ nào, nên lời phải
+đứng được một mình — người xem chỉ nghe cũng hiểu. Bỏ qua mọi chỉ dẫn về thẻ / ảnh / dáng cú trong luật bên dưới.
+Không bịa số liệu: mọi con số / khẳng định phải có mã nguồn trong research.json / BRIEF.md (gửi kèm trong tin nhắn); điều gì
+nằm ở mục "khong_duoc_noi" thì không nói. Số minh hoạ phải nói rõ là ví dụ trong lời ("ví dụ bạn bán áo hai lăm đô…").
+Số đọc bằng chữ ("mười lăm phần trăm", "hai mốt đô").
+"""
+
+NARRATION_TAIL = """
+ĐẦU RA — trả về DUY NHẤT một khối JSON (không markdown, không lời dẫn):
+{"hookType": "cau_hoi | hieu_lam | con_so | tinh_huong",
+ "parts": [{"part": "hook", "cau": ["câu 1", "câu 2"]}, {"part": "than", "cau": ["…"]}, {"part": "cta", "cau": ["…"]}],
+ "nguon": [{"cau": <số thứ tự câu tính trên cả bài, từ 1>, "so": "<con số / khẳng định của câu, viết bằng chữ số>",
+            "ma": "<mã nguồn trong research.json, vd R3>", "ghi_chu": "<trích ngắn / phép tính nếu là số quy tròn>"}],
+ "ghi_chu": "<1 câu: góc mở đầu đã chọn và vì sao>"}
+- Mỗi phần tử "cau" là MỘT câu đọc, 7–12 từ (câu cuối ≤ 14), có dấu câu cuối. Tổng 15–17 câu, ~50 giây. "cta" tối đa 2 câu.
+- Mọi câu có số liệu / khẳng định sự thật đều có dòng trong "nguon" (một câu nhiều số -> nhiều dòng).
+- Khi được giao SỬA: trả lại TOÀN BỘ JSON (cả câu không đổi), chỉ sửa chỗ được nêu.
+"""
+NARRATION_WRITE = ("Viết LỜI THUYẾT MINH MỚI cho chủ đề trên. Trước khi viết, chọn 1 góc mở đầu ở research.json (khác kiểu hook "
+                   "của các tập gần đây ở mục LỊCH SỬ). Câu 1 LUÔN là câu hỏi người mới thắc mắc, viết như câu nói (luật 1, C0 đánh "
+                   "trượt nếu không): kiểu mở đầu tình huống / con số / hiểu lầm nằm TRONG câu hỏi đó; câu 2 trả lời ngay. "
+                   "Chỉ dùng số có trích nguyên văn trong research.json.")
+NARRATION_C0_NOTE = """
+## Đây là LỜI THUYẾT MINH (bước 1 — chưa chia cảnh, chưa có thẻ / ảnh)
+Soát LỜI như các mục trên; chỗ nào nói "số trên màn hình" thì áp vào số trong lời. Phần: hook = câu {hook}, thân = câu {than},
+lời mời = câu {cta}. Bảng nguồn người viết khai cho từng số liệu — đối chiếu với research.json / BRIEF.md (số không có
+trong nguồn, hoặc mã nguồn không nói điều đó, là LỖI):
+{nguon}
+"""
+
+
+def narration_system_file() -> Path:
+    txt = NARRATION_HEAD + WRITING_RULES.replace("{lexicon}", lexicon_text()) + NARRATION_TAIL
+    f = ROOT / "outputs" / "_cache" / f"narration_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    if not f.exists():
+        f.write_text(txt, encoding="utf-8")
+    return f
+
+
+def narration_context(r: "Run") -> str:
+    """everything the narration writer needs, in the message (no tools: 1 turn): topic, plan, hook history, BRIEF, research"""
+    hist = []
+    for p in sorted((ROOT / "episodes").glob("*/fingerprint.json"), key=lambda q: q.stat().st_mtime)[-5:]:
+        try:
+            f = json.loads(p.read_text(encoding="utf-8"))
+            hist.append({"id": f.get("id"), "hook_type": f.get("hook_type"), "mo_dau": f.get("opening_segment")})
+        except Exception:  # noqa: BLE001
+            pass
+    arl = ROOT / "anti_repetition_log.json"
+    if arl.exists():
+        try:
+            for e in json.loads(arl.read_text(encoding="utf-8")).get("recent_episodes", [])[:5]:
+                hist.append({"id": e.get("id"), "hook_type": e.get("hook_type"), "cta_type": e.get("cta_type")})
+        except Exception:  # noqa: BLE001
+            pass
+    plan = r.s.get("plan")
+    out = [f"# TẬP `{r.id}` — chủ đề: {r.s.get('topic') or '(xem BRIEF.md)'}"]
+    if plan:
+        out.append("KẾ HOẠCH SERIES (make_batch.py — giữ đúng kiểu mở đầu): " + json.dumps(
+            {k: plan.get(k) for k in ("hookType", "hook_hint")}, ensure_ascii=False))
+    out.append("LỊCH SỬ (KHÔNG lặp kiểu mở đầu / lời mời của các tập này): " + json.dumps(hist, ensure_ascii=False)[:3000])
+    for name in ("BRIEF.md", "research.json"):
+        p = r.ep_dir / name
+        if p.exists():
+            out.append(f"\n## {name}\n" + p.read_text(encoding="utf-8")[:40000])
+    return "\n".join(out)
+
+
+def narration_manual_stop(r: "Run", task: str, name: str, why: str = "Opus không chạy được"):
+    f = r.mk / f"VIEC_CAN_VIET_{name}.md"
+    f.write_text(narration_system_file().read_text(encoding="utf-8") + "\n\n" + narration_context(r) + "\n\n# VIỆC\n" + task
+                 + f"\n\nGhi kết quả (đúng mẫu JSON ở trên) vào episodes/{r.id}/narration.json rồi chạy lại --resume.", encoding="utf-8")
+    stop(r, 2, f"cần người viết lời ({why}) — bước {name}",
+         f"Làm theo {f}, rồi chạy lại:\n  .venv/bin/python scripts/make_episode.py --id {r.id} --resume")
+
+
+def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) -> dict:
+    """Opus 5.5 Med writes / fixes the narration; returns the cleaned narration dict (stops 2 when no usable JSON)"""
+    if current:
+        task += "\n\nLỜI HIỆN TẠI (JSON, sửa trên bản này):\n" + json.dumps(
+            {k: current.get(k) for k in ("hookType", "parts", "nguon", "ghi_chu")}, ensure_ascii=False, indent=1)
+    ok, text = call_opus(r, task, name, system_file=narration_system_file(), no_tools=True, prefix=narration_context(r))
+    if not ok:
+        narration_manual_stop(r, task, name)
+    from neon import extract_json
+    d = extract_json(text)
+    if not isinstance(d, dict) or not d.get("parts"):
+        narration_manual_stop(r, task, name, "Opus không trả JSON lời đúng mẫu")
+    d = nr.clean(d)
+    d.update({"id": r.id, "topic": r.s.get("topic") or (current or {}).get("topic"),
+              "writer": f"claude {CLAUDE_MODEL} --effort {CLAUDE_EFFORT} (make_episode.py {name})"})
+    if current and current.get("edits"):
+        d["edits"] = current["edits"]
+    return d
+
+
+def narration_lint(r: "Run", nar: dict) -> list[str]:
+    """machine lint of the narration (same rules as --validate on the words) + parts, CTA ≤ 2 sentences, sources"""
+    from script_lint import lint_script
+    lines = nr.sentences(nar)
+    pseudo = {"segments": [{"phrases": [{"text": t} for t in lines]}]}
+    lint = lint_script("\n".join(lines))
+    errs = lint_words(pseudo, lines, lint)
+    est = lint.get("estimated_duration_sec")
+    if est is not None and not (45 <= float(est) <= 60):
+        errs.append(f"độ dài ước lượng {float(est):.1f} s ngoài 45–60 s ({len(lines)} câu)")
+    if not 15 <= len(lines) <= 17:
+        errs.append(f"cảnh báo: {len(lines)} câu (chuẩn 15–17)")
+    names = [p["part"] for p in nar.get("parts", [])]
+    if names != list(nr.PARTS):
+        errs.append(f"lời cần đủ 3 phần theo thứ tự hook -> than -> cta (đang có: {', '.join(names) or 'không có'})")
+    cta = next((p for p in nar.get("parts", []) if p["part"] == "cta"), None)
+    if cta and len(cta["cau"]) > 2:
+        errs.append(f"lời mời cuối {len(cta['cau'])} câu > 2 (luật 8 docs/DNA.md)")
+    errs += lint_numbers(pseudo, r.ep_dir)  # no cards yet: only the spoken-number warnings
+    try:
+        from ai_style import scan as style_scan
+        errs += [f"cảnh báo: văn phong AI câu {h['cau']}: «{h['match']}» — {h['why']}" for h in style_scan(lines)]
+    except Exception:  # noqa: BLE001
+        pass
+    rj = r.ep_dir / "research.json"
+    if rj.exists():
+        research = rj.read_text(encoding="utf-8")
+        src_digits, codes = set(_digits(research)), set(re.findall(r'"ma"\s*:\s*"([^"]+)"', research))
+        for x in nar.get("nguon", []):
+            n = x.get("cau")
+            if not isinstance(n, int) or not 1 <= n <= len(lines):
+                errs.append(f"nguồn «{x.get('so')}»: số câu {n!r} ngoài lời (1–{len(lines)})")
+            if x.get("ma") and codes and not all(m.strip() in codes for m in re.split(r"[,;/ ]+", str(x["ma"])) if m.strip()):
+                errs.append(f"nguồn câu {n}: mã «{x['ma']}» không có trong research.json")
+            for d in _digits(str(x.get("so", ""))):
+                base = d.split(".")[0] if d.endswith(".0") else d
+                if len(base) > 1 and base not in src_digits:
+                    errs.append(f"nguồn câu {n}: số «{d}» («{x.get('so')}») không có trong research.json — dùng số có nguồn")
+    return errs
+
+
+def _account_claude(r: "Run", name: str, o: dict):
+    """cost of a Claude call made outside call_opus (ai_style) -> state, like call_opus does"""
+    if o.get("sec") is None:
+        return
+    r.s["ai_calls"]["opus"] += 1
+    r.s["opus_cost_usd"] = round(r.s.get("opus_cost_usd", 0.0) + (o.get("usd") or 0.0), 3)
+    r.s.setdefault("claude_calls", []).append({"name": name, "model": CLAUDE_MODEL, "effort": "medium", "sec": o.get("sec"),
+                                               "usd": o.get("usd"), "turns": o.get("turns"), "cache_read": o.get("cache_read"),
+                                               "cache_write": o.get("cache_write")})
+
+
+def narration_style(r: "Run", nar: dict) -> dict:
+    """2b lọc văn phong AI on the narration (once per narration sha), through a scratch episode file (1 segment = 1 part)"""
+    sha = nr.narration_sha(nar)
+    if r.s.get("narration_style_sha") == sha or os.environ.get("VH_WRITER") == "manual":
+        return nar
+    import ai_style
+    t0 = time.time()
+    runs = r.s.setdefault("narration_style_runs", [])
+    tag = f"_loi{len(runs) + 1}"
+    pf = r.mk / "narration_ep.json"
+    pf.write_text(json.dumps({"id": r.id, "segments": [{"part": p["part"], "phrases": [{"text": c} for c in p["cau"]]}
+                                                       for p in nar["parts"]]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    rep = ai_style.run(pf, r.mk, validate_fn=None, tag=tag)
+    new = json.loads(pf.read_text(encoding="utf-8"))
+    nar = dict(nar)
+    nar["parts"] = [{"part": p["part"], "cau": [nr.norm(ph["text"]) for ph in seg["phrases"]]}
+                    for p, seg in zip(nar["parts"], new["segments"])]
+    _account_claude(r, f"style{tag}", rep.get("opus") or {})
+    runs.append({"before": sha, "applied": len(rep["applied"]), "rejected": len(rep["rejected"]),
+                 "hits_before": len(rep["hits_before"]), "hits_after": len(rep["hits_after"]), "error": rep.get("error")})
+    r.s["narration_style_sha"] = nr.narration_sha(nar)
+    r.step("1b lọc văn phong AI trên lời (máy + Opus)", time.time() - t0,
+           f"{len(rep['hits_before'])} mẫu máy, sửa {len(rep['applied'])} câu, từ chối {len(rep['rejected'])}, còn {len(rep['hits_after'])} mẫu"
+           + (f", LỖI Opus: {rep['error'][:80]}" if rep.get("error") else ""))
+    if r.s.get("opus_cost_usd", 0) > CAP_USD:
+        stop(r, 5, f"chi phí Claude ~${r.s['opus_cost_usd']:.2f} > trần ${CAP_USD}/tập")
+    return nar
+
+
+def _c0_review(v: dict, res: dict, writer_name: str) -> dict:
+    """Neon C0 answer -> phiếu (verdict QUA only when every sentence ok and the 4 bon_diem items pass)"""
+    import neon
+    bd = v.get("bon_diem") or {}
+    review = {"writer": writer_name, "reviewer": f"neon ({neon.model_for('c0')}, make_episode.py)", "bon_diem": bd,
+              "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA" if v.get("verdict") == "QUA" else "KHONG_QUA",
+              "neon_file": str(Path(res["stem"] + ".json").relative_to(ROOT)), "summary": v.get("summary", ""),
+              "sentences": v.get("sentences", []), "cta_promise_ok": v.get("cta_promise_ok"),
+              "repeated_ideas": v.get("repeated_ideas", []), "vieneu_hard_words": v.get("vieneu_hard_words", [])}
+    if review["verdict"] == "QUA" and any(not s.get("ok", True) for s in review["sentences"]):
+        review["verdict"] = "KHONG_QUA"
+    if review["verdict"] == "QUA" and any(not (bd.get(k) or {}).get("ok") for k in BON_DIEM):  # missing = not checked = fail
+        review["verdict"] = "KHONG_QUA"
+    return review
+
+
+def narration_c0(r: "Run", nar: dict, rnd: int) -> dict:
+    """Neon Med C0 on the narration (one sentence per line, episodes/<id>/scripts/narration.txt) -> narration_review.json"""
+    from script_review import make_prompt
+    nr.save(r.ep_dir, nar)
+    idx, n = {}, 0
+    for p in nar["parts"]:
+        idx[p["part"]] = f"{n + 1}–{n + len(p['cau'])}" if len(p["cau"]) > 1 else str(n + 1)
+        n += len(p["cau"])
+    nguon = "\n".join(f"- câu {x.get('cau')}: «{x.get('so')}» — {x.get('ma')}" + (f" ({x['ghi_chu']})" if x.get("ghi_chu") else "")
+                      for x in nar.get("nguon", [])) or "- (người viết không khai số liệu nào)"
+    prompt = (make_prompt(nr.paths(r.ep_dir)["txt"]).split("## Trả kết quả")[0]
+              + NARRATION_C0_NOTE.format(hook=idx.get("hook", "-"), than=idx.get("than", "-"), cta=idx.get("cta", "-"), nguon=nguon)
+              + C0_FORMAT)
+    files = [p for p in (r.ep_dir / "BRIEF.md", r.ep_dir / "research.json", ROOT / "docs" / "VIENEU_TU_KHO.md") if p.exists()]
+    files += [p for p in r.ep_dir.glob("NGUON_GOC*.md")]
+    res = neon_call(r, f"c0_loi{rnd}", prompt, files, timeout=900, step="c0")
+    sha = nr.narration_sha(nar)
+    review = {"narration_sha": sha, "script_sha": sha, **_c0_review(res["parsed"] or {}, res, "claude-opus (make_episode.py narration)")}
+    nr.paths(r.ep_dir)["review"].write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
+    return review
+
+
+def _nar_account(r: "Run", base: dict):
+    """add this run's narration cost / time since `base` to state["narration"] (shown in narration.md and BAO_CAO)"""
+    acc = r.s.setdefault("narration", {"usd": 0.0, "opus": 0, "neon": 0, "sec": 0.0})
+    acc["usd"] = round(acc["usd"] + r.s.get("opus_cost_usd", 0.0) - base["usd"], 3)
+    acc["opus"] += r.s["ai_calls"]["opus"] - base["opus"]
+    acc["neon"] += r.s["ai_calls"]["neon"] - base["neon"]
+    acc["sec"] = round(acc["sec"] + time.time() - base["t"], 1)
+    base.update({"usd": r.s.get("opus_cost_usd", 0.0), "opus": r.s["ai_calls"]["opus"], "neon": r.s["ai_calls"]["neon"], "t": time.time()})
+    r.save()
+
+
+def narration_cmds(ep_id: str) -> dict:
+    return {"cmd_approve": f"VH_MODE=run .venv/bin/python scripts/make_episode.py --id {ep_id} --approve-narration --by '<tên người duyệt>'",
+            "cmd_resume": f"VH_MODE=run .venv/bin/python scripts/make_episode.py --id {ep_id} --resume"}
+
+
+def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list | None = None) -> Path:
+    from script_lint import lint_script
+    _nar_account(r, base)
+    nr.save(r.ep_dir, nar)
+    lines = nr.sentences(nar)
+    rvp = nr.paths(r.ep_dir)["review"]
+    rv = json.loads(rvp.read_text(encoding="utf-8")) if rvp.exists() else None
+    if rv and rv.get("narration_sha") != nr.narration_sha(nar):
+        rv = None
+    sr = (r.s.get("narration_style_runs") or [None])[-1]
+    acc = r.s.get("narration", {})
+    info = {"status": status, "est_sec": lint_script("\n".join(lines)).get("estimated_duration_sec"),
+            "words": sum(len(t.split()) for t in lines), "review": rv, "errors": errors, "lock": nr.lock_valid(r.ep_dir),
+            "style": (f"{len(r.s.get('narration_style_runs', []))} lượt, lượt cuối sửa {sr['applied']} câu, còn {sr['hits_after']} mẫu máy "
+                      f"(outputs/{r.id}/_make/LOC_VAN_PHONG.md)") if sr else "",
+            "cost": (f"Claude Opus 5.5 Med ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon Med {acc.get('neon', 0)} lượt · "
+                     f"{acc.get('sec', 0) / 60:.1f} phút"), **narration_cmds(r.id)}
+    md = nr.paths(r.ep_dir)["md"]
+    md.write_text(nr.to_md(nar, info), encoding="utf-8")
+    return md
+
+
+def narration_step(r: "Run"):
+    """1b: write -> lint -> style filter -> Neon C0 (≤ 3 rounds) -> narration.md -> STOP (9) until Sếp locks the narration.
+    Returns only when the current narration is locked (narration.lock.json sha == narration sha)."""
+    base = {"usd": r.s.get("opus_cost_usd", 0.0), "opus": r.s["ai_calls"]["opus"], "neon": r.s["ai_calls"]["neon"], "t": time.time()}
+    nar = nr.load(r.ep_dir)
+    if nar:
+        nar, changed = nr.adopt_md(r.ep_dir, nar)
+        if changed:
+            nr.save(r.ep_dir, nar)
+            print("[MAKE] lấy lời đã sửa tay trong narration.md -> lọc văn phong + C0 lại")
+    lk = nr.load_lock(r.ep_dir)
+    if lk and nar and lk.get("sha") != nr.narration_sha(nar):
+        dst = nr.void_lock(r.ep_dir)
+        r.s.setdefault("narration_voids", []).append({"at": datetime.now().isoformat(timespec="seconds"), "old_sha": lk.get("sha"),
+                                                      "kept": str(dst)})
+        print(f"[MAKE] lời đã đổi sau khi khoá (sha {lk.get('sha')} -> {nr.narration_sha(nar)}): khoá cũ mất hiệu lực "
+              f"({dst.name}) -> quay lại bước lời, Sếp duyệt lại")
+    if nar and nr.lock_valid(r.ep_dir):
+        narration_export(r, nar, base, "ĐÃ KHOÁ — kịch bản chạy tự động")
+        return
+    def hard(n):
+        return [e for e in narration_lint(r, n) if not e.startswith("cảnh báo")]
+    if nar is None:
+        r.cap_time()
+        t0 = time.time()
+        nar = opus_narration(r, NARRATION_WRITE, "loi_viet")
+        nr.save(r.ep_dir, nar)
+        r.step("1b lời thuyết minh (Opus)", time.time() - t0, f"{len(nr.sentences(nar))} câu")
+
+    def fix_lint(nar, name):
+        errs = hard(nar)
+        if errs:
+            t0 = time.time()
+            nar = opus_narration(r, "Lời còn lỗi kiểm máy, sửa hết (giữ ý, giữ số có nguồn):\n- " + "\n- ".join(errs), name, current=nar)
+            nr.save(r.ep_dir, nar)
+            r.step(f"1b Opus sửa lỗi máy trên lời ({name})", time.time() - t0)
+            errs = hard(nar)
+            if errs:
+                md = narration_export(r, nar, base, "LỖI MÁY — cần người sửa lời", errs)
+                stop(r, 2, "lời thuyết minh còn lỗi kiểm máy sau 1 lượt Opus sửa", "\n".join(errs) + f"\nSửa ở {md} rồi chạy lại --resume.")
+        return nar
+
+    nar = fix_lint(nar, "loi_sua_may")
+    for rnd in range(1, CAP_C0 + 1):
+        nar = narration_style(r, nar)
+        nr.save(r.ep_dir, nar)
+        if nr.review_ok(r.ep_dir, nar):
+            break
+        r.cap_time()
+        t0 = time.time()
+        rv = narration_c0(r, nar, rnd)
+        r.step(f"1b C0 soát lời (Neon) vòng {rnd}", time.time() - t0, rv["verdict"])
+        if rv["verdict"] == "QUA":
+            break
+        if rnd == CAP_C0:
+            md = narration_export(r, nar, base, f"C0 TRƯỢT {CAP_C0} VÒNG — báo Sếp")
+            stop(r, 3, f"C0 trên lời vẫn trượt sau {CAP_C0} vòng — báo Sếp ({md})", c0_issues(rv))
+        t0 = time.time()
+        nar = opus_narration(r, "Người soát độc lập (C0) báo các lỗi dưới đây. Sửa đúng câu bị nêu (giữ nguyên câu ok); thiếu nguồn "
+                                "thì bỏ / đổi khẳng định cho khớp research.json, cập nhật \"nguon\":\n" + c0_issues(rv),
+                             f"loi_c0_sua{rnd}", current=nar)
+        nr.save(r.ep_dir, nar)
+        r.step(f"1b Opus sửa lời theo C0 vòng {rnd}", time.time() - t0)
+        nar = fix_lint(nar, f"loi_c0_sua{rnd}_may")
+    md = narration_export(r, nar, base, "CHỜ SẾP DUYỆT")
+    c = narration_cmds(r.id)
+    stop(r, 9, f"chờ Sếp duyệt lời thuyết minh — {md}",
+         f"Sếp đồng ý:\n  {c['cmd_approve']}\n  {c['cmd_resume']}\nMuốn sửa: sửa khối lời trong {md.name} rồi chạy lại --resume "
+         "(lọc văn phong + C0 lại, rồi duyệt lại).")
+
+
+# ---------------------------------------------------------------- 2 KỊCH BẢN từ lời đã khoá (chia cảnh, thẻ, ảnh, hiệu ứng)
+SCRIPT_TASK = """{head}
+LỜI THUYẾT MINH ĐÃ KHOÁ (Sếp duyệt, sha {sha}; `episodes/{id}/narration.json`):
+{loi}
+
+- phrases[].text: chép NGUYÊN VĂN từng câu trên, đúng thứ tự, mỗi câu = 1 phrase. KHÔNG thêm, bớt, đổi chữ hay dấu nào. Máy so khớp
+  chữ 100 % với lời khoá (bỏ qua khoảng trắng / xuống dòng) và CHẶN nếu lệch — `--validate` báo «lời lệch bản khoá».
+  Giọng đọc sai 1 từ -> thêm "ttsText" cho câu đó, không đổi "text". Thấy câu nào không dựng được nếu không đổi lời: KHÔNG đổi,
+  ghi `episodes/{id}/CAN_DOI_LOI.md` (câu số mấy, vì sao, lời đề xuất).
+- Việc của bước này: chia phần (segment mở bằng thẻ "header" 01..04), gắn thẻ màn hình, ảnh, mốc "at", dáng cú, hiệu ứng;
+  "hookType": "{hook}".
+- Số trên thẻ phải khớp lời và nguồn: chỉ dùng số trong bảng nguồn / research.json; số minh hoạ -> thẻ ghi "VÍ DỤ".
+BẢNG NGUỒN của lời:
+{nguon}"""
+
+
+def _locked_lines(lk: dict, nar: dict | None) -> str:
+    out, n = [], 0
+    for p in (nar or {}).get("parts") or [{"part": "than", "cau": lk.get("cau", [])}]:
+        out.append(f"[{p['part']}]")
+        for c in p["cau"]:
+            n += 1
+            out.append(f"{n}. {c}")
+    return "\n".join(out)
+
+
+def ep_lines(ep_json: Path) -> list[str]:
+    ep = json.loads(ep_json.read_text(encoding="utf-8-sig"))
+    return [ph.get("text", "") for seg in ep.get("segments", []) for ph in seg.get("phrases", [])]
+
+
+def script_step(r: "Run") -> str:
+    """Opus Med turns the LOCKED narration into episode.json; the words must match letter for letter (else stop 11)"""
+    lk = nr.lock_valid(r.ep_dir)
+    if not lk:  # never reached through main() (narration_step stops first); guard for direct callers
+        stop(r, 9, "lời thuyết minh chưa khoá (hoặc đã đổi sau khi khoá) — bước kịch bản không chạy",
+             "Duyệt lời: " + narration_cmds(r.id)["cmd_approve"])
+    if r.ep_json.exists():
+        try:
+            if not nr.mismatch(lk["cau"], ep_lines(r.ep_json)):
+                return "dùng lại episode.json (khớp lời khoá)"
+        except Exception:  # noqa: BLE001
+            pass
+    nar = nr.load(r.ep_dir) or {}
+    nguon = "\n".join(f"- câu {x.get('cau')}: «{x.get('so')}» — {x.get('ma')}" for x in nar.get("nguon", [])) or "- (không có)"
+    if r.ep_json.exists():  # Sếp re-approved a changed narration after episode.json was written: that approval also unlocks the words
+        if r.s.get("locked_sha"):
+            r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
+            r.save()
+        head, how = (f"Lời thuyết minh đã đổi và Sếp duyệt lại. CẬP NHẬT `episodes/{r.id}/episode.json`: thay lời bằng lời khoá mới, "
+                     "sửa thẻ/ảnh/mốc theo lời mới, giữ phần còn hợp."), "cập nhật theo lời khoá mới"
+    else:
+        head, how = f"Viết MỚI `episodes/{r.id}/episode.json` (file cảnh) từ lời thuyết minh đã khoá.", "viết mới"
+    task = SCRIPT_TASK.format(head=head, sha=lk["sha"], id=r.id, loi=_locked_lines(lk, nar), hook=nar.get("hookType") or "", nguon=nguon)
+    writer(r, task, "script")
+    mm = nr.mismatch(lk["cau"], ep_lines(r.ep_json))
+    if mm:
+        stop(r, 11, "kịch bản lệch lời thuyết minh đã khoá — CHẶN, không tự sửa lời", mm)
+    return how
+
+
+def script_c0(r: "Run") -> list[str]:
+    """C0 nhẹ (máy) cho kịch bản làm từ lời khoá: chữ khớp 100 % lời khoá + số trên thẻ có nguồn (research.json / VÍ DỤ).
+    Lời đã qua Neon C0 ở bước 1b, nên không gọi Neon lại."""
+    lk = nr.lock_valid(r.ep_dir)
+    if not lk:
+        return ["lời thuyết minh chưa khoá hoặc đã đổi sau khi khoá — quay lại bước lời, Sếp duyệt lại"]
+    ep = json.loads(r.ep_json.read_text(encoding="utf-8-sig"))
+    errs = []
+    mm = nr.mismatch(lk["cau"], ep_lines(r.ep_json))
+    if mm:
+        errs.append(mm)
+    errs += [e for e in lint_numbers(ep, r.ep_dir) if not e.startswith("cảnh báo")]
+    return errs
+
+
+def write_script_review(r: "Run"):
+    """script_review.json for build_episode.py's C0 check: inherited from the narration review + the machine light C0"""
+    lk = nr.lock_valid(r.ep_dir)
+    rvp = nr.paths(r.ep_dir)["review"]
+    nrv = json.loads(rvp.read_text(encoding="utf-8")) if rvp.exists() else {}
+    lines = ep_lines(r.ep_json)
+    review = {"script_sha": script_sha(r.ep_json), "narration_sha": lk["sha"], "writer": "claude-opus (make_episode.py script)",
+              "reviewer": f"{nrv.get('reviewer', 'neon')} trên lời đã khoá + máy so khớp lời / số trên thẻ (make_episode.py script_c0)",
+              "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA", "bon_diem": nrv.get("bon_diem", {}),
+              "summary": f"kịch bản làm từ lời thuyết minh đã khoá sha {lk['sha']} ({lk.get('approved_by')}); C0 Neon trên lời: "
+                         f"{nrv.get('neon_file', '-')}; C0 nhẹ máy: chữ khớp 100 %, số trên thẻ có nguồn",
+              "sentences": [{"n": i, "text": t, "ok": True, "issues": []} for i, t in enumerate(lines, 1)],
+              "cta_promise_ok": nrv.get("cta_promise_ok"), "repeated_ideas": [], "vieneu_hard_words": []}
+    (r.ep_dir / "script_review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 # ---------------------------------------------------------------- report
 def write_report(r: Run, stopped: str = ""):
     qcs = r.s.get("qc", [])
@@ -979,6 +1429,12 @@ def write_report(r: Run, stopped: str = ""):
          + (f" (~${r.s.get('opus_cost_usd', 0):.2f})" if r.s.get("opus_cost_usd") else "")]
     if stopped:
         L.append(f"- **DỪNG:** {stopped}")
+    nar = nr.load(r.ep_dir)
+    if nar is not None:
+        lk, acc = nr.lock_valid(r.ep_dir), r.s.get("narration") or {}
+        L.append(f"- Lời thuyết minh: file://{nr.paths(r.ep_dir)['md']} · sha {nr.narration_sha(nar)} · "
+                 + (f"ĐÃ KHOÁ ({lk.get('approved_by')}, {lk.get('approved_at')})" if lk else "CHƯA KHOÁ — chờ Sếp duyệt")
+                 + f" · bước lời ~${acc.get('usd', 0):.2f}, Neon {acc.get('neon', 0)} lượt, {acc.get('sec', 0) / 60:.1f} phút")
     if r.s.get("word_change_needed"):
         w = r.s["word_change_needed"]
         L += [f"- **CẦN ĐỔI LỜI (lời đã khoá sau C0, chờ Sếp/điều phối duyệt):** bước {w['step']}", "", "```", w["why"], "```"]
@@ -1045,7 +1501,11 @@ def main():
     ap.add_argument("--no-fix", action="store_true", help="không gọi Opus sửa (chạy lại tập cũ bằng cache): QC 1 lần rồi báo")
     ap.add_argument("--qc-on-gate-fail", action="store_true", help="vẫn gọi Neon khi cổng máy trượt (mặc định: sửa + dựng lại trước)")
     ap.add_argument("--unlock", action="store_true", help="bỏ khoá lời (Sếp/điều phối đã duyệt đổi lời): C0 + thu giọng lại")
-    ap.add_argument("--until", choices=["c0", "stills"], help="dừng sau bước này (make_batch.py pha A/B: Cổng Boss 1)")
+    ap.add_argument("--until", choices=["narration", "c0", "stills"],
+                    help="dừng sau bước này (make_batch.py pha A: narration = tới cổng duyệt lời)")
+    ap.add_argument("--approve-narration", action="store_true",
+                    help="Sếp duyệt lời thuyết minh: khoá sha vào episodes/<id>/narration.lock.json (rồi chạy --resume)")
+    ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời (kèm --approve-narration)")
     ap.add_argument("--plan", help="JSON kế hoạch series cho tập (make_batch.py: hookType, bgm, bộ cảnh)")
     ap.add_argument("--dry-warn", action="store_true", help="kiểm trước render chỉ cảnh báo (chỉ dùng kèm --no-fix cho tập cũ)")
     a = ap.parse_args()
@@ -1059,6 +1519,12 @@ def main():
         ap.error("--id là bắt buộc")
     if not os.environ.get("VH_MODE"):
         sys.exit("[MAKE] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
+    if a.approve_narration:
+        ok, msg = nr.approve(ROOT / "episodes" / a.id, a.by)
+        print(("[MAKE] DUYỆT LỜI: " if ok else "[MAKE] KHÔNG KHOÁ ĐƯỢC LỜI: ") + msg)
+        if ok:
+            print(f"[MAKE] chạy tiếp (kịch bản tự động -> giọng, ảnh, render, chấm):\n  {narration_cmds(a.id)['cmd_resume']}")
+        sys.exit(0 if ok else 9)
     if a.cap_min:
         os.environ["VH_CAP_MIN"] = str(a.cap_min)
     if a.writer == "manual":
@@ -1071,6 +1537,8 @@ def main():
         print("[MAKE] --unlock: bỏ khoá lời — lời mới phải qua C0 lại, giọng thu lại")
     if a.plan:
         r.s["plan"] = json.loads(a.plan)
+    if a.topic:
+        r.s["topic"] = a.topic
     r.save()
     if a.no_fix:
         os.environ["VH_WRITER"] = "manual"  # any writer step stops with instructions instead of editing
@@ -1101,23 +1569,36 @@ def main():
         r.done("research")
     r.cap_time()
 
-    # 2 write
-    if not r.is_done("write"):
+    # 1b lời thuyết minh -> cổng Sếp duyệt lời (duy nhất) -> 2 kịch bản từ lời khoá (item 37). Tập cũ (episode.json, không
+    # narration.json) chạy luồng cũ: 2 write -> 2b lọc văn phong -> 3 C0 Neon.
+    if nr.load(r.ep_dir) is not None or not r.ep_json.exists():
+        narration_step(r)  # DỪNG (9) tới khi Sếp khoá lời
+        if a.until == "narration":
+            write_report(r, stopped="dừng theo --until narration (lời đã khoá)")
+            sys.exit(0)
+        r.cap_time()
         t0 = time.time()
-        if r.ep_json.exists():
-            errs = [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")]
-            if errs and a.no_fix:
-                print("[VALIDATE] (--no-fix, chỉ báo):\n- " + "\n- ".join(errs))
-            elif errs:
-                writer(r, "episode.json đã có nhưng còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs), "write_fix")
-            r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0, "dùng lại episode.json có sẵn")
-        else:
-            writer(r, f"Viết MỚI `episodes/{a.id}/episode.json` cho chủ đề: {a.topic or '(xem BRIEF.md)'}.\n"
-                      "Trước khi viết, chọn 1 trong các góc mở đầu ở research.json (khác kiểu hook 5 tập gần nhất). "
-                      "Kiểm lại từng đoạn trích số liệu trong research.json: chỉ dùng số có trích nguyên văn.", "write")
-            r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0)
+        how = script_step(r)
+        r.step("2 kịch bản từ lời đã khoá (Opus): chia cảnh, thẻ, ảnh, hiệu ứng", time.time() - t0, how)
         r.done("write")
-    r.cap_time()
+    else:
+        # 2 write (luồng cũ)
+        if not r.is_done("write"):
+            t0 = time.time()
+            if r.ep_json.exists():
+                errs = [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")]
+                if errs and a.no_fix:
+                    print("[VALIDATE] (--no-fix, chỉ báo):\n- " + "\n- ".join(errs))
+                elif errs:
+                    writer(r, "episode.json đã có nhưng còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs), "write_fix")
+                r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0, "dùng lại episode.json có sẵn")
+            else:
+                writer(r, f"Viết MỚI `episodes/{a.id}/episode.json` cho chủ đề: {a.topic or '(xem BRIEF.md)'}.\n"
+                          "Trước khi viết, chọn 1 trong các góc mở đầu ở research.json (khác kiểu hook 5 tập gần nhất). "
+                          "Kiểm lại từng đoạn trích số liệu trong research.json: chỉ dùng số có trích nguyên văn.", "write")
+                r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0)
+            r.done("write")
+        r.cap_time()
 
     # 3 C0
     ensure_c0(r)

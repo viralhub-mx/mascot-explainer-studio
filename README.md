@@ -67,13 +67,22 @@ VH_MODE=edit .venv/bin/python scripts/make_episode.py --validate examples/tnt04b
 export VH_MODE=run
 # (tuỳ) tìm chủ đề: Neon tìm ≥ 10 chủ đề, Opus chọn 3 -> Sếp duyệt
 .venv/bin/python scripts/topics.py
-# 1 lệnh cả luồng: nghiên cứu -> viết -> lọc văn phong -> C0 -> giọng + ảnh -> kiểm trước render -> render + cổng -> Neon chấm
+# bước 1: nghiên cứu -> LỜI THUYẾT MINH (Opus) -> lọc văn phong AI -> C0 trên lời (Neon) -> episodes/<id>/narration.md
+#         rồi DỪNG (mã 9) chờ Sếp duyệt lời — cổng Sếp duy nhất
 .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series tnt --id tnt05_<ten_ngan>
+# Sếp đồng ý lời -> khoá sha của lời, rồi chạy tiếp tự động: kịch bản (chia cảnh, thẻ, ảnh; máy so khớp chữ 100 % với lời
+# khoá) -> giọng + ảnh -> kiểm trước render -> render + cổng -> Neon chấm
+.venv/bin/python scripts/make_episode.py --id tnt05_<ten_ngan> --approve-narration --by '<tên người duyệt>'
+.venv/bin/python scripts/make_episode.py --id tnt05_<ten_ngan> --resume
 # dừng giữa chừng (Opus/Neon lỗi, vượt trần) -> sửa theo hướng dẫn in ra rồi chạy tiếp
 .venv/bin/python scripts/make_episode.py --id tnt05_<ten_ngan> --resume
 ```
 
-- Dừng ở cổng Sếp: `--until c0` (duyệt kịch bản) hoặc `--until stills` (duyệt ảnh tĩnh + MP3).
+- **Lời thuyết minh trước, kịch bản sau** (item 37, Sếp chốt 20/12/2026): `narration.md` có lời đọc liền, từng câu, nguồn của
+  từng số liệu, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
+  (lời qua lọc văn phong + C0 lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
+- Sau khi khoá lời không có cổng duyệt kịch bản. Kịch bản lệch lời khoá dù 1 chữ là luồng dừng (mã 11), không ai tự sửa lời.
+- Tuỳ chọn dừng thêm: `--until narration` (tới khi lời khoá), `--until c0` (sau kịch bản), `--until stills` (ảnh tĩnh + MP3).
 - Kết quả: `outputs/<id>/<id>-FINAL.mp4`, tờ soát `outputs/<id>/qc/qc_contact_30.jpg`, báo cáo `outputs/<id>/_make/BAO_CAO.md`.
 - Bắt đầu tập mới từ tập mẫu: chép `examples/tnt04b_ban_etsy_tu_viet_nam/` thành `episodes/<id_moi>/`, đổi `"id"` cho khớp
   tên thư mục, viết lại lời và nguồn.
@@ -84,6 +93,7 @@ export VH_MODE=run
 | | Số đo |
 |---|---|
 | Thời gian luồng | **34 phút** (dùng lại nghiên cứu + lời đã duyệt). Tập làm từ đầu: cộng thêm nghiên cứu và viết, khoảng 10–15 phút |
+| Bước lời (tới cổng duyệt lời) | **7,7 phút**, Opus ~2,1 USD (8 lượt), Neon 3 lượt C0 — chạy thật 20/12/2026, chủ đề sales tax (`docs/LUONG_MOT_LENH.md`) |
 | Claude (Opus 5.5 Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** (trần 7 USD) |
 | Neon | 4 lượt (C0 2 vòng, QC 2 lần), chấm 96/100 |
 | Giọng | ~3 phút lần đầu, các lần sau dùng bộ đệm |
