@@ -65,6 +65,8 @@ CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026 (sau tnt04): mọi khâu dùng 
 class Run:
     def __init__(self, ep_id: str, resume: bool):
         self.id = ep_id
+        import active
+        active.use(ep_id)  # thư mục làm việc riêng của tập (chạy 2–3 tập cùng lúc không đè nhau) — tiến trình con kế thừa
         self.ep_dir = ROOT / "episodes" / ep_id
         self.ep_json = self.ep_dir / "episode.json"
         self.out = ROOT / "outputs" / ep_id
@@ -922,7 +924,7 @@ GATE_HINTS = """Gợi ý theo cổng: G4 (cả 2 mô hình nghe sai 1 từ) -> t
 mục CẤM thì ghi CAN_DOI_LOI.md. G16 nền tối -> bỏ tone dark. G17 khung chỉ chữ -> thêm thẻ hình hiện ngay đầu câu.
 G18 lệch tâm -> mục đầu của thẻ dựng dần hiện ngay, các mục sau cách ≤ 1,5 s (hoặc đổi sang thẻ không dựng dần). G19 ô chờ trống
 -> bỏ ô kết quả chờ (calc dùng morphFrom / đổi sang invoice). G15 số sai -> số trên thẻ khớp lời + validNumbers. Mốc giây ở
-`outputs/{id}/_work/timing.json` / `remotion-app/src/active_episode/timings.json`; ảnh 1 khung/giây `outputs/{id}/qc/qc_contact_1s.jpg`."""
+`outputs/{id}/_work/timing.json` / `outputs/{id}/_active/timings.json`; ảnh 1 khung/giây `outputs/{id}/qc/qc_contact_1s.jpg`."""
 
 
 def gate_fix(r: Run) -> bool:
@@ -1048,6 +1050,8 @@ def main():
     ap.add_argument("--dry-warn", action="store_true", help="kiểm trước render chỉ cảnh báo (chỉ dùng kèm --no-fix cho tập cũ)")
     a = ap.parse_args()
     if a.validate:
+        import active
+        active.use(Path(a.validate).resolve().parent.name)
         errs = validate(Path(a.validate).resolve())
         print("[VALIDATE] " + ("OK" if not errs else f"{len(errs)} lỗi:\n- " + "\n- ".join(errs)))
         sys.exit(1 if any(not e.startswith("cảnh báo") for e in errs) else 0)

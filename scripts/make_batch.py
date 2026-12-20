@@ -14,7 +14,10 @@ Pha A/B (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX
   scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until c0 --plan <kế hoạch>` (nghiên cứu + viết + lint + C0)
   -> tải trước ảnh (kho -> Pixabay -> ảnh AI còn thiếu) -> outputs/_batch/<lô>/CONG_BOSS_1.html: kịch bản cả lô 1 trang.
   Dừng (thoát 10) chờ Sếp duyệt. Sếp sửa lời thì sửa thẳng episodes/<id>/episode.json rồi chạy pha C (lời đổi -> C0 lại).
-Pha C (dây chuyền): 1 làn dựng chạy `make_episode.py --id <k> --resume` lần lượt từng tập (render, cổng máy, Neon QC);
+Pha C (Sếp duyệt 20/12/2026: 2–3 tập cùng lúc): `--build-par N` (mặc định 2, tối đa VH_SLOTS=3) tập chạy
+  `make_episode.py --id <k> --resume` cùng lúc; mỗi tập thư mục làm việc riêng (scripts/active.py), tối đa 1 render
+  (khoá "render"), giọng 1 tập một lúc trong 1 phiên (khoá "voice"). `--build-par 1` = dây chuyền cũ:
+  1 làn dựng chạy `make_episode.py --id <k> --resume` lần lượt từng tập (render, cổng máy, Neon QC);
   song song 1 làn giọng thu trước giọng tập k+1 (`build_audio.py --flow`, cùng thư mục bản đọc outputs/<k+1>/_work, nên
   khi làn dựng tới tập k+1 thì giọng đã có sẵn trong cache). Đọc VieNeu chỉ 1 tiến trình một lúc (proc_slot "tts").
 Pha D: outputs/_batch/<lô>/TONG_KET.html — mỗi tập: video, bảng ảnh 1 khung/giây, điểm Neon, lỗi còn lại, chi phí, thời gian.
@@ -214,8 +217,37 @@ def voice_warm(b: Batch, e: dict):
     b.log(f"{e['id']}: làn giọng xong rc {rc} sau {sec:.0f} s")
 
 
-def phase_c(b: Batch, only: set[str] | None):
+def build_one(b: Batch, e: dict):
+    e["phase"] = "building"
+    b.save()
+    b.log(f"{e['id']}: làn dựng bắt đầu")
+    rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
+    e["c_rc"], e["c_sec"] = rc, round(sec)
+    e["phase"] = "done" if rc in (0, 1) else "c_failed"
+    b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
+
+
+def build_lanes(requested: int | None) -> int:
+    """số tập dựng cùng lúc: --build-par, mặc định VH_BUILD_PAR hoặc 2; không quá VH_SLOTS (máy 3 slot, gồm cả render)"""
+    slots = int(os.environ.get("VH_SLOTS", "3"))
+    want = requested if requested is not None else int(os.environ.get("VH_BUILD_PAR", "2"))
+    return max(1, min(want, slots))
+
+
+def phase_c(b: Batch, only: set[str] | None, par: int = 1):
+    """par > 1: `par` tập chạy make_episode cùng lúc. Mỗi tập có thư mục làm việc riêng (scripts/active.py), nên không
+    đè file nhau; máy tự xếp hàng ở 3 khoá: "render" (render + nhạc + cổng QA, tối đa VH_RENDER_SLOTS = 1), "voice"
+    (cả khâu giọng của 1 tập trong 1 phiên, 1 tập một lúc) và "neon" (≤ VH_NEON_MAX). par = 1: 1 làn dựng + làn giọng thu
+    trước tập kế (như cũ)."""
     eps = [e for e in b.s["episodes"] if e.get("phase") in ("gate1", "c_failed", "building") and (not only or e["id"] in only)]
+    if par > 1:
+        # 9router giới hạn tốc độ model nhìn ảnh (20/12/2026: 2 tập × 8 lượt cùng lúc -> 429 "rate limit", reset ~4 phút):
+        # chia đều số lượt nhìn cho các tập đang chạy, trừ khi đã đặt VH_VISION_PAR
+        os.environ.setdefault("VH_VISION_PAR", str(max(2, 8 // par)))
+        b.log(f"pha C: {len(eps)} tập, {par} tập cùng lúc (render ≤ {os.environ.get('VH_RENDER_SLOTS', '1')}, giọng 1 tập/lúc)")
+        with ThreadPoolExecutor(max_workers=par) as pool:
+            list(pool.map(lambda e: build_one(b, e), eps))
+        return
     warm: dict[str, threading.Thread] = {}
 
     def start_warm(e):
@@ -235,13 +267,7 @@ def phase_c(b: Batch, only: set[str] | None):
             warm[e["id"]].join()  # its own voice first (the build would redo it anyway)
         if i + 1 < len(eps):
             start_warm(eps[i + 1])  # k+1 records while k renders + QC
-        e["phase"] = "building"
-        b.save()
-        b.log(f"{e['id']}: làn dựng bắt đầu")
-        rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
-        e["c_rc"], e["c_sec"] = rc, round(sec)
-        e["phase"] = "done" if rc in (0, 1) else "c_failed"
-        b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
+        build_one(b, e)
     for t in warm.values():
         t.join()
 
@@ -291,6 +317,7 @@ def main():
     ap.add_argument("--par", type=int, default=3, help="số tập chạy pha A/B cùng lúc (Neon vẫn ≤ VH_NEON_MAX)")
     ap.add_argument("--approved", action="store_true", help="Sếp đã duyệt Cổng Boss 1 -> pha C + D")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
+    ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
@@ -319,7 +346,7 @@ def main():
         page = gate1_page(b)
         b.log(f"CỔNG BOSS 1: {page}")
         sys.exit(10)
-    phase_c(b, set(a.only.split(",")) if a.only else None)
+    phase_c(b, set(a.only.split(",")) if a.only else None, build_lanes(a.build_par))
     page = report_page(b)
     b.log(f"TỔNG KẾT: {page}")
     sys.exit(0 if all(e.get("c_rc") == 0 for e in b.s["episodes"] if e.get("phase") == "done") else 1)

@@ -322,9 +322,14 @@ def _nr_key() -> str:
     return ""
 
 
+VISION_ERRORS = [0]  # lượt nhìn lỗi (mạng / 9router rate limit) trong tiến trình này
+_VERR_LOCK = threading.Lock()
+
+
 def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = "", cache_id: str | None = None) -> tuple[bool, str]:
     """AI look at the CROPPED candidate: right meaning, no people / body parts, no readable text, nothing forbidden.
-    No key / model down -> (True, 'unchecked') — the in-slot check (image_check.py, G8) still runs later.
+    No key -> (True, 'unchecked') — the in-slot check (image_check.py, G8) still runs later. Model down / rate limited
+    -> (False, ...): a picture nobody looked at is never taken (20/12/2026).
     cache_id (source url + crop) -> the verdict is remembered in outputs/_cache/px_vision/."""
     import base64
     key = _nr_key()
@@ -350,8 +355,14 @@ def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = ""
         with VISION_SEM, urllib.request.urlopen(req, timeout=T_VISION) as r:
             txt = json.load(r)["choices"][0]["message"]["content"]
         v = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
-    except Exception as e:
-        return True, f"unchecked ({type(e).__name__})"
+    except Exception as e:  # noqa: BLE001
+        # 20/12/2026 (chạy 2 tập cùng lúc): 9router trả 503/429 "rate limit" cho model nhìn -> trước đây ảnh được NHẬN mà
+        # chưa ai nhìn ("unchecked") và lọt ảnh lệch ý (máy quẹt thẻ cho "thẻ ngân hàng"). Giờ: chưa nhìn được = KHÔNG nhận,
+        # không nhớ phán quyết, và nhóm từ khoá không bị ghi "đã trượt" (pick() xem VISION_ERRORS).
+        with _VERR_LOCK:
+            VISION_ERRORS[0] += 1
+        code = getattr(e, "code", "")
+        return False, f"chưa nhìn được ({type(e).__name__} {code}) — không nhận ảnh chưa chấm"
     fb = " ".join(spec.get("forbid") or []).lower()
     bad = (not v.get("matches")) or (not v.get("main_subject")) or v.get("forbidden") or (v.get("people") and ("người" in fb or "tay" in fb)) or \
           (v.get("text") and ("chữ" in fb or "logo" in fb))
@@ -548,6 +559,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
             ctx.log(f"[PHOTO] {words!r}: Pixabay/Pexels đã trượt hết ở lần trước (bộ đệm) -> nguồn kế")
         else:
             finished, screened = True, False  # "no hit" is remembered only after real vision verdicts
+            verr0 = VISION_ERRORS[0]
             for q in [spec["pixabay"]] + list(spec.get("pixabayAlt", [])):
                 if ctx.late():
                     finished = False
@@ -561,7 +573,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
                 ok = _screen(ctx, spec, words, cands)
                 if ok:
                     return ok, "pixabay/pexels"
-            if finished and screened and not ctx.late():
+            if finished and screened and not ctx.late() and VISION_ERRORS[0] == verr0:
                 vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
     # 3a official web picture given by the writer
     ws = spec.get("webSrc") or {}
@@ -585,6 +597,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
             # Commons full-text search ANDs every word: long stock phrases often find nothing -> also the alt phrases
             qs = [str(cq)] + ([] if spec.get("wikimedia") else list(spec.get("pixabayAlt", [])))
             screened = False
+            verr0 = VISION_ERRORS[0]
             for q in qs[:3]:
                 if ctx.late():
                     break
@@ -593,7 +606,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
                 ok = _screen(ctx, spec, words, cands)
                 if ok:
                     return ok, "wikimedia"
-            if screened and not ctx.late():
+            if screened and not ctx.late() and VISION_ERRORS[0] == verr0:
                 vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
     return [], ("hết giờ" if ctx.late() else "không ảnh nào qua")
 

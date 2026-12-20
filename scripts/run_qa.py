@@ -59,6 +59,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active  # noqa: E402  thư mục riêng của tập đang dựng
 from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
 from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
                     lipsync_strip, orphan_words)
@@ -293,10 +294,10 @@ def wer_gate(mp4: Path, timings: dict):
     return rows
 
 
-def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0) -> dict:
+def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0, voice: Path | None = None) -> dict:
     """silence between two sentences, measured on the clean voice track (voice.mp3): longest run of 10 ms frames
     below peak-38 dB around the caption boundary; every boundary must be >= min_pause"""
-    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(APP / "public" / "active_episode" / "voice.mp3"), "-ac", "1", "-ar", "16000",
+    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(voice or active.pub_dir() / "voice.mp3"), "-ac", "1", "-ar", "16000",
                           "-f", "f32le", "-"], stdout=subprocess.PIPE, check=True).stdout
     pcm = np.frombuffer(raw, np.float32)
     n = len(pcm) // 160
@@ -390,8 +391,9 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     # chữ cuối). VH_QA_PAR=0 -> chạy nối tiếp như cũ (so sánh / gỡ lỗi).
     par = os.environ.get("VH_QA_PAR", "1") != "0"
     pool = ThreadPoolExecutor(max_workers=3 if par else 1)
-    timings = json.loads((APP / "src" / "active_episode" / "timings.json").read_text(encoding="utf-8"))
-    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    act_src, act_pub = active.src_dir(ep_id), active.pub_dir(ep_id)  # thư mục riêng của tập (scripts/active.py)
+    timings = json.loads((act_src / "timings.json").read_text(encoding="utf-8"))
+    scene = json.loads((act_src / "scene.json").read_text(encoding="utf-8"))
 
     def g4_job():
         rows = wer_gate(mp4, timings)
@@ -439,7 +441,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         mean = float(np.mean([r["wer"] for r in rows]))
         worst = max(rows, key=lambda r: r["wer"])
         bad = [{"text": r["text"], "both_wrong": r["both_wrong"], "mlx": r["heard"], "fw": r["heard_fw"]} for r in rows if r["both_wrong"]]
-        pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)))
+        pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)), voice=act_pub / "voice.mp3")
         gates["G4_voice_wer"] = {"pass": not bad and pz["pass"] and worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
                                  "both_models_wrong": bad, "pauses": pz,
                                  "one_model_wrong": [{"text": r["text"][:40], "mlx": r["wrong_mlx"], "fw": r["wrong_fw"]}
@@ -462,7 +464,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         t0 = _time.time()
     # G5 beak pairs
     # v3.8: 12 poses are registered; the 6 base poses + every pose THIS episode uses must pass, others are only listed
-    scene0 = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    scene0 = scene
     used = {b["caption"]["pose"] for b in scene0["beats"]}
     pairs = check_dir(APP / "public" / "mascot", qc / "qc_mascot_pairs.jpg")
     must = [r for r in pairs if r["pose"] in BASE_POSES or r["pose"].split("_", 1)[1] in used]
@@ -482,7 +484,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
                               "failed": [r["pose"] for r in must if not core[r["pose"]][0]],
                               "changed_px": {p: v[1] for p, v in core.items()}, "poses_used": sorted(used),
                               "warn_small_sprite": [f"{r['pose']}: {r.get('reason')}" for r in pairs if not r.get("ok")]}
-    lc = json.loads((APP / "src" / "active_episode" / "lipsync.json").read_text(encoding="utf-8"))["mouthCues"]
+    lc = json.loads((act_src / "lipsync.json").read_text(encoding="utf-8"))["mouthCues"]
     gates["G5b_lipsync"] = g5b_lipsync(lc)
     gates["G5c_pose_context"] = g5c_pose(scene0)
     lipsync_strip(mp4, qc / "qc_lipsync_strip_2s.jpg")

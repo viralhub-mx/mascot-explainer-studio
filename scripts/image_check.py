@@ -56,13 +56,14 @@ Trả lời CHỈ bằng JSON, không thêm chữ nào khác:
 
 
 def render_probe(out_dir: Path) -> list[Path]:
+    import active
     # v4 fix (same as slots.render_probe): fresh sub-folder per render — stale frames with a shorter padded name
     # ("element-0.png" next to "element-00.png") shifted every slot onto another slot's frame
     import time
     out_dir = out_dir / f"r{int(time.time() * 1000)}"
     out_dir.mkdir(parents=True, exist_ok=True)
     cmd = ["npx", "remotion", "render", "src/index.ts", "Slot-Probe", str(out_dir), "--sequence", "--image-format=png",
-           "--concurrency=2", "--log=error"]
+           "--concurrency=2", "--log=error", *active.props_args()]
     print("[PROBE] rendering Slot-Probe frames...")
     subprocess.run(cmd, cwd=APP, check=True)
     return sorted(out_dir.glob("*.png"))
@@ -116,7 +117,8 @@ def check_once(ep_id: str, model: str) -> list[dict]:
     import vh_cache
     from concurrent.futures import ThreadPoolExecutor
     from slots import geometry, layout_sig, renderer_sig
-    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    import active
+    scene = json.loads((active.src_dir(ep_id) / "scene.json").read_text(encoding="utf-8"))
     if scene["id"] != ep_id:
         sys.exit(f"scene.json is for {scene['id']}, not {ep_id} — run compose_scene.py first")
     qc = ROOT / "outputs" / ep_id / "qc"
