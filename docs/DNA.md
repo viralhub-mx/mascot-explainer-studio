@@ -1,0 +1,66 @@
+# DNA.md — Dạng video, phong cách chuẩn và luật viết của kênh "Kiến thức Ecom"
+
+Repo này là **bộ DNA**: mang sang máy khác là làm được video cùng dạng, cùng phong cách. Repo **không** chứa lịch sử
+các tập (thư mục tập, video, giọng, ảnh đã tải hoặc vẽ cho tập, vòng chấm, log, bộ đệm). Tập mẫu tối giản để học và test:
+`examples/tnt04b_ban_etsy_tu_viet_nam/` (Sếp chấm 9/10, Neon 96/100, 48 s, 17 câu). Thư mục này chỉ có kịch bản,
+storyboard `episode.json` và nguồn `BRIEF.md` / `research.json`, không có media.
+
+Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình) → file này (dạng, phong cách, luật viết) →
+`docs/LUONG_MOT_LENH.md` (lệnh một luồng). Nguồn số cho bố cục và màu là `remotion-app/src/design_tokens.json`.
+
+## 1. Dạng video
+
+| Mục | Chuẩn |
+|---|---|
+| Khung | Dọc 9:16, 1080×1920, Full HD; h264, yuv420p, màu `bt709`; độ to **-14,5 LUFS** (cổng G6, G7) |
+| Bố cục | 3 tầng kiểu Facebook Reels: trên thoáng ~15 %, giữa là cụm thẻ, dưới là phụ đề + linh vật (layout `"sections"`, mỗi phần mở bằng thẻ `header` "01".."04") |
+| Độ dài | **~50 s** (cổng 45–60 s), **15–17 câu**, mỗi câu **7–12 từ** (câu CTA cuối ≤ 14), 1 ý chính/câu |
+| Linh vật | **Cú luật sư** vẽ tay 2D: 12 dáng × 2 trạng thái mỏ = **24 ảnh** ở `remotion-app/public/mascot/` (curious, shocked, pointing, magnifier, eureka, sign, warning, gavel, book, thumbsup, sad, celebrate). Nhép mỏ theo độ to giọng (librosa RMS). Dáng khớp nghĩa câu (cổng G5c): khẳng định → pointing (CẤM curious), câu hỏi → curious, đối lập gây sốc → shocked, soi số → magnifier, giải pháp → eureka, kêu gọi bình luận → sign, cảnh báo → warning, chốt luật → gavel, trích luật → book, khuyên làm → thumbsup, lỗ vốn → sad, thành công → celebrate |
+| Nền | Giấy kem kẻ ô `#F5F1E8`, **trôi nhẹ** (`bgMotion` trong design tokens) |
+| Hộp thẻ | Kem chuyển `#FFF9F0 → #FBEDE6` (gradient 170°), màu nhấn cam đất `#CC6B49` |
+| Chữ | **Be Vietnam Pro** (`remotion-app/public/fonts/`, giấy phép OFL). Cỡ chữ chỉ lấy từ design tokens (thân ≥ 34, nhãn ≥ 30), không viết số `fontSize` thẳng trong TSX (cổng G2_fonts) |
+| Chuyển động | Thẻ dựng dần theo chữ đang đọc (`"at"` neo vào chữ trong giọng). Rung/giật chỉ **1–2 lần mỗi video**. Vùng thẻ không đứng yên quá 1,5 s |
+| Âm thanh | Giọng **VieNeu "Hải Đăng"**, tốc độ **1,04×**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), `pauseAfter` **0,15–0,25 s** giữa các câu. Nhạc **piano đã duyệt** (`remotion-app/public/bgm/bgm_pixabay_chill_piano.mp3`) khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), tự hạ khi có giọng. SFX CC0 ở `public/sfx/` theo nghĩa câu |
+| Hình minh hoạ | Ưu tiên **ảnh thật / logo thật**. Thứ tự nguồn: kho kênh → Pixabay/Pexels → web chính thức (`webSrc`, bắt buộc ghi giấy phép) / Wikimedia (CC0, CC BY) → ảnh AI (9router, tối đa 10/tập). `subject` của ô ảnh chỉ ghi **1 vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) dùng **biểu đồ / bảng / thẻ icon**, không dùng ảnh stock. 0 người, 0 bàn tay, 0 chữ tiếng Anh, 0 watermark |
+| Logo | Logo thật lấy bằng `scripts/fetch_logo.py`, **commit** vào `remotion-app/public/logos/` cùng `credits.json` |
+| CTA | Mời vào nhóm ở bình luận. Không đọc tên nhóm. Không hiện số tim bịa (chỉ hiện khi file cảnh khai `heartTarget` thật) |
+
+## 2. Luật viết kịch bản (Sếp duyệt 20/12/2026)
+
+Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scripts/make_episode.py`) và trong prompt C0 (`C0_FORMAT`).
+
+1. Hook là câu người mới thắc mắc, viết như câu nói; câu 2 trả lời ngay.
+2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,"; cấm định nghĩa kiểu sách, liệt kê kiểu thẻ.
+3. Giải thích thuật ngữ bằng việc người xem phải làm, không định nghĩa.
+4. Mạch theo thứ tự làm thật, nối tự nhiên ("Đầu tiên…", "Xong thì…", "Có đơn thì…", "Nên…").
+5. Số trong lời đọc tròn, dễ nhớ, quy ra tiền thật; số chi tiết chỉ để trên màn hình / caption.
+6. Chỉ nói ý đã kiểm trên nguồn chính thức, soát cả phí ẩn; không bịa số ở đâu, kể cả số trên màn hình.
+7. Rủi ro nói nhẹ mà cụ thể, không doạ.
+8. Lời mời cuối tối đa 2 câu: lợi ích + "vào nhóm ở bình luận", "có cao thủ chỉ / giải đáp"; mỗi video một câu khác; không đọc tên nhóm.
+9. 15–17 câu, mỗi câu 7–12 từ, ~50 giây, 1 ý chính.
+10. Không hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
+11. Caption giọng nói chuyện, vài ý có 👉, kết bằng lời mời vào nhóm, 5 hashtag. *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
+
+C0 đánh **trượt** câu vi phạm luật 1, 6, 8, 10. Vi phạm luật 2–5, 7 chỉ được ghi vào `issues` để sửa, không đánh trượt.
+**Luôn có bước lọc văn phong AI trước C0** (bước 2b, `scripts/ai_style.py` + `config/ai_style_patterns.json`). Lời chỉ khoá sau bước này.
+
+Khán giả: người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), doanh nghiệp xuyên biên giới,
+game/app, SaaS. Ví dụ, sàn và tiền tính theo Mỹ ("đô"). Không lấy ví dụ Shopee hay TikTok Shop Việt Nam.
+
+## 3. Luồng model và trần
+
+| Bước | Model | Ghi chú |
+|---|---|---|
+| Nghiên cứu, C0 soát kịch bản, chấm K5 | **Neon Med** (`gemini-4-neon-medium` qua CLI `agy`) | Biến: `VH_NEON_MODEL_RESEARCH`, `VH_NEON_MODEL_C0`, `VH_NEON_MODEL_QC`. QC đạt khi **≥ 85 điểm và 0 lỗi chặn**, tối đa **3 lần chấm**. C0 tối đa 3 vòng |
+| Viết, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.5 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
+| Ảnh AI, nhìn ảnh | 9router (`gpt-image-2.6-sunburst` vẽ, `gpt-6.2-sol` nhìn) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
+| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`) |
+
+Trần mỗi tập: Claude **7 USD** (`VH_CAP_USD`), 90 phút luồng, 3 lần QC, 10 ảnh AI. Vượt trần thì luồng dừng (mã 5).
+Khi lời đã khoá (có `script_sha` đã duyệt), lỗi chỉ sửa được bằng đổi lời **không** tốn lượt sửa: luồng ghi vào báo cáo
+mục "lời đã khoá, chỉ báo cho Sếp".
+
+## 4. Cổng kiểm (chặn FINAL)
+
+6 cổng ĐẠT/LOẠI (kỹ thuật phát sóng, nhép mỏ, cặp mỏ, dáng khớp câu, không trùng ảnh, giọng đúng chữ) cùng các cổng G1–G20
+của `scripts/run_qa.py`. Chi tiết ở `docs/QUY_TRINH_CHUAN.md` mục 3 và `docs/RUBRIC_CHECKER.md` (rubric Neon chấm).

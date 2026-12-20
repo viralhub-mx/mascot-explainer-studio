@@ -3,7 +3,8 @@
 make_episode.py — MỘT LỆNH CẢ LUỒNG làm 1 tập (đề xuất tối ưu luồng "Kiến thức Ecom", mục E–F, Sếp duyệt 18/12/2026).
 
   python scripts/make_episode.py --topic '<chủ đề>' --series tnt --id tnt02_xxx [--resume]
-  python scripts/make_episode.py --id tnt01_thue_nha_thau_la_gi --resume        (tập đã có episode.json: chạy lại bằng cache)
+  python scripts/make_episode.py --id <id> --resume                              (tập đã có episode.json: chạy lại bằng cache)
+  python scripts/make_episode.py --validate examples/tnt04b_ban_etsy_tu_viet_nam/episode.json   (tập mẫu trong repo, xem docs/DNA.md)
   python scripts/make_episode.py --validate episodes/<id>/episode.json          (Opus/agent tự kiểm file cảnh, không dựng)
 
 Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json; --resume bỏ qua bước đã xong):
@@ -323,10 +324,11 @@ mọi loại thẻ và trường đã có ở BẢNG THẺ CẢNH bên dưới. 
 `episodes/<id>/BRIEF.md` / `research.json`; điều gì nằm ở mục "KHÔNG được nói" thì không nói. Số minh hoạ -> trên thẻ ghi "VÍ DỤ".
 
 Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
-- Giữ nguyên các trường kênh như mẫu `episodes/tnt01_thue_nha_thau_la_gi/episode.json` (chỉ đọc PHẦN ĐẦU file mẫu để lấy các
+- Giữ nguyên các trường kênh như mẫu `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập chuẩn Sếp chấm 9/10; chỉ đọc PHẦN ĐẦU file mẫu để lấy các
   trường kênh): schema 2, layout "sections", channelName, channelTagline, voice "Hải Đăng", voiceTempo 1.04, bgmFile,
   signTextLines, tailHoldSec 1.5. Đặt "voiceTakes": 1, "voiceRetakes": 2, "validNumbers": [mọi chuỗi số hiện trên màn hình].
-- Thời lượng 45–60 s: ~17–22 câu, MỖI CÂU 7–12 TỪ (câu CTA cuối ≤ 14), ~4,7 từ/giây. Số đọc bằng chữ ("mười phần trăm").
+- Thời lượng ~50 s (cổng 45–60 s): 15–17 câu, MỖI CÂU 7–12 TỪ (câu CTA cuối ≤ 14), 1 ý chính/câu, ~4,7 từ/giây, pauseAfter
+  0,15–0,25 s. Số đọc bằng chữ ("mười phần trăm").
 - Mỗi phần (segment) mở bằng thẻ "header" num "01".."04", tiêu đề trung tính KHÔNG lộ đáp án; trong 1 phần chỉ dựng dần.
 - Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) -> thẻ dữ liệu, không ảnh stock. Ảnh chỉ cho đồ vật cụ thể; mỗi ảnh dùng 1 lần.
   Ảnh phải CHÂN THỰC, RÕ (Sếp chốt 20/12/2026). Thứ tự nguồn: kho kênh (lệnh tìm ở dưới) -> "pixabay": "<từ khoá tiếng Anh>"
@@ -352,6 +354,20 @@ bằng "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,", "Hãy cùng", "B
 "Tóm lại", "X là hệ thống/nền tảng…", liệt kê kiểu thẻ "X: a, b, c"; không "vô cùng", "cực kỳ quan trọng", "hành trình",
 "bí quyết", "chìa khoá" (đủ danh sách: config/ai_style_patterns.json). Sau mỗi lần bạn viết/sửa lời, bước 2b lọc văn phong
 (máy + Opus) chạy trước C0 và có thể viết lại câu.
+
+LUẬT VIẾT KỊCH BẢN — DNA của kênh (Sếp duyệt 20/12/2026, đủ ở docs/DNA.md; C0 soát các luật này):
+1. Hook là câu người mới thắc mắc, viết như câu nói (vd "Ở Việt Nam mà bán hàng cho khách Mỹ được không?"); câu 2 trả lời ngay.
+2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,";
+   cấm định nghĩa kiểu sách, liệt kê kiểu thẻ.
+3. Giải thích thuật ngữ bằng VIỆC người xem phải làm, không định nghĩa ("LLC là pháp nhân…" -> "Bạn lập 1 công ty nhỏ ở Mỹ…").
+4. Mạch theo thứ tự làm thật, nối tự nhiên: "Đầu tiên…", "Xong thì…", "Có đơn thì…", "Nên…".
+5. Số trong lời đọc tròn, dễ nhớ, quy ra tiền thật ("tầm 21 đô", "cỡ 15%"); số chi tiết chỉ để trên màn hình / caption.
+6. Chỉ nói ý đã kiểm trên nguồn chính thức (BRIEF / research.json), soát cả phí ẩn; KHÔNG bịa số ở đâu, kể cả số trên màn hình.
+7. Rủi ro nói nhẹ mà cụ thể, không doạ.
+8. Lời mời cuối tối đa 2 câu: lợi ích + "vào nhóm ở bình luận", "có cao thủ chỉ / giải đáp"; mỗi video một câu khác; không đọc
+   tên nhóm.
+9. 15–17 câu, mỗi câu 7–12 từ, ~50 giây, 1 ý chính.
+10. KHÔNG hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
 
 KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Đợt 3, Sếp duyệt 20/12/2026 — C0 chấm cả 4 điểm này):
 - Khán giả: người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), doanh nghiệp xuyên biên giới,
@@ -651,6 +667,11 @@ Trả về JSON:
  "cta_promise_ok": true, "repeated_ideas": [], "vieneu_hard_words": []}
 "verdict" là "QUA" chỉ khi mọi câu ok VÀ cả 4 mục "bon_diem" đạt. Lỗi văn phong nhỏ không phải lỗi; lỗi là: số/khẳng định
 không có nguồn, sai luật, sai logic ngoài đời, phép tính sai, lời hứa CTA không làm được, lặp ý, từ VieNeu khó.
+Luật viết DNA của kênh (docs/DNA.md, Sếp duyệt 20/12/2026) — câu vi phạm các mục sau là LỖI ("ok": false):
+hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả); số trên màn hình hay trong lời không có nguồn; lời mời cuối quá
+2 câu hoặc đọc tên nhóm; câu 1 không phải câu hỏi người mới thắc mắc hoặc câu 2 không trả lời nó. Các mục sau chỉ ghi vào
+"issues" (KHÔNG đánh trượt): mở câu "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,"; định nghĩa kiểu sách; số lẻ khó nhớ trong lời
+đọc (nên tròn, quy ra tiền thật); rủi ro nói kiểu doạ; mạch không theo thứ tự làm thật.
 
 Chấm thêm 4 điểm (Đợt 3, Sếp duyệt) — mỗi mục {"ok": true|false, "ly_do": "...", "cau": [số câu liên quan]}:
 - "hook": 1–2 câu đầu là hook cực mạnh (nỗi đau cụ thể hoặc con số bất ngờ có nguồn), giữ người xem tới hết; không chào hỏi,

@@ -157,7 +157,7 @@ Tờ cho người chấm (không phải cổng): **`qc/qc_contact_1s.jpg` (mỗi
 
 ## 4. Viết `episode.json` (schema 2)
 
-Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_ecom_4_pillars/episode.json`. Kiểu dữ liệu: `remotion-app/src/types.ts`.
+Mẫu đầy đủ: `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập chuẩn, Sếp chấm 9/10; thư mục tập `episodes/<id>/` không nằm trong git — xem `docs/DNA.md`). Kiểu dữ liệu: `remotion-app/src/types.ts`.
 
 ```jsonc
 { "schema": 2, "id": "ep03_x", "channelName": "KIẾN THỨC ECOM", "channelHandle": "", "channelTagline": "kiến thức bán hàng thực chiến",
@@ -292,7 +292,7 @@ Thời gian mỗi khâu in cuối lượt chạy (bảng "THỜI GIAN TỪNG KH�
 Mã thoát `build_episode.py`: 0 có FINAL · 1 trượt 1 trong 6 cổng · 2 lỗi dữ liệu (chữ neo không có trong lời đọc, thiếu ảnh/`aspect`, loại thẻ lạ) · 6 kịch bản chưa được soát (C0). Luật hình, ô ảnh lệch tỷ lệ, độ dài 45–55 s, ảnh trượt kiểm: **chỉ cảnh báo** (thoát 2/3/4 như cũ khi đặt `VH_STRICT_RULES=1`).
 Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`. Từ khó đọc: `docs/VIENEU_TU_KHO.md`.
 
-**Tập mẫu:** `episodes/ep01_ecom_4_pillars` là **tập mẫu nội bộ, không đăng** (`"internalSample": true`) — dùng thử mẫu dựng; CTA nói "tập sau", số 200 triệu ghi "VÍ DỤ".
+**Tập mẫu (cũ, không còn trong git):** `episodes/ep01_ecom_4_pillars` là **tập mẫu nội bộ, không đăng** (`"internalSample": true`) — dùng thử mẫu dựng; CTA nói "tập sau", số 200 triệu ghi "VÍ DỤ".
 
 **Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm. Mỗi mục mới phải thử bằng
 `cd scripts && ../.venv/bin/python pron_test.py "câu gốc" "câu viết lại" --takes 3` và chỉ giữ khi hạ WER trên cả 3 bản (kết quả ghi vào `_tests`). Ví dụ đã thử: viết "Sốp pi / Tích tóc Sốp" làm **tệ hơn** (nghe thành "Soapy"), đã bỏ; "Thủ phạm, là" (thêm ngắt) sửa được "Thu phạm".

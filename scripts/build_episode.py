@@ -259,6 +259,19 @@ class Timer:
         print(f"  {'TỔNG (wall)':<34} {self.time() - self.t0:7.1f} s")
 
 
+def ensure_active_template(active_src: Path) -> list[str]:
+    """fresh clone: active_episode/ is not in git (data of the episode being built) -> copy the empty template files so
+    Remotion / tsc compile before the first build overwrites them. Never overwrites an existing file."""
+    tpl = ROOT / "remotion-app" / "src" / "active_episode.template"
+    active_src.mkdir(parents=True, exist_ok=True)
+    made = []
+    for f in sorted(tpl.glob("*.json")):
+        if not (active_src / f.name).exists():
+            shutil.copy2(f, active_src / f.name)
+            made.append(f.name)
+    return made
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
@@ -290,6 +303,7 @@ def main():
     work_dir = out_dir / "_work"
     for d in (active_src, active_pub, work_dir):
         d.mkdir(parents=True, exist_ok=True)
+    ensure_active_template(active_src)
     final_mp4 = out_dir / f"{ep_id}-FINAL.mp4"
     T = Timer(work_dir / "timing.json")
     cand = work_dir / f"{ep_id}-candidate.mp4"
