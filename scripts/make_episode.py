@@ -38,6 +38,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -191,6 +192,8 @@ def validate(ep_path: Path) -> list[str]:
     errs += [e if e.startswith("cảnh báo") or not (c0_ok or old_ep) else "cảnh báo: (lời đã qua C0) " + e
              for e in lint_words(ep, lines, lint)]
     errs += lint_numbers(ep, ep_path.parent)
+    from subject_rule import subject_issues  # "subject" chỉ 1 vật chính (Sếp duyệt 20/12/2026, tnt04b): cảnh báo, máy tự rút gọn
+    errs += subject_issues(ep)
     n_ai = len(ai_images(ep))
     if n_ai > CAP_AI_IMG:
         errs.append(f"{n_ai} ảnh AI > trần {CAP_AI_IMG}/tập — thay bằng thẻ dữ liệu / ảnh kho / Pixabay")
@@ -334,6 +337,9 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
   "subject" = MỘT vật chính đơn giản ảnh kho chụp được (vd "một hộp carton"), KHÔNG ghi bối cảnh / chất liệu / đạo cụ
   ("trên bàn gỗ", "buộc dây gai") và KHÔNG gộp 3–4 món vào 1 ô: người chấm ảnh đòi đủ từng chi tiết trong subject
   (tnt04: 0/8 ô có ảnh thật; chỉ nới subject -> 3/8 qua). Điều cấm để ở "forbid". Từ khoá ngắn 2–3 từ tiếng Anh.
+  ĐÚNG: "nến thơm", "một hộp carton", "thẻ ngân hàng". SAI: "nến thơm trên bàn gỗ buộc dây gai", "len đan + gốm + vòng hạt".
+  Tối đa 5 từ, không dấu phẩy / "+" / "trên" / "với" / "đặt" / "buộc"...: máy cắt bỏ phần sau các chữ đó khi tìm + chấm ảnh
+  (scripts/subject_rule.py) và --validate cảnh báo.
   Logo thật lấy bằng scripts/fetch_logo.py và PHẢI commit vào remotion-app/public/logos/ (+ credits.json), không để
   chỉ trên 1 máy/worktree (tnt04b: lần dựng đầu hỏng vì thiếu logos/etsy.svg).
   Mọi ô ảnh có "aspect", "meaning", "forbid" (người, bàn tay, khuôn mặt, chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
@@ -379,8 +385,10 @@ CTA): {history}
 
 LOCKED_NOTE = """
 LỜI ĐÃ KHOÁ (C0 đã QUA): KHÔNG đổi chữ nào trong "text" của các câu. Chỉ sửa thẻ/ảnh/mốc/dáng/hiệu ứng. Nếu một từ giọng đọc
-sai, thêm "ttsText" cho câu đó (cách viết chỉ đưa vào giọng, theo bảng từ điển ở trên; phụ đề vẫn dùng "text"). Nếu lỗi CHỈ sửa
-được bằng cách đổi lời: KHÔNG sửa lời, ghi lý do vào `episodes/{id}/CAN_DOI_LOI.md` (câu số mấy, vì sao, lời đề xuất) rồi dừng."""
+sai, thêm "ttsText" cho câu đó (cách viết chỉ đưa vào giọng, theo bảng từ điển ở trên; phụ đề vẫn dùng "text"). Lỗi thuộc LỜI mà
+máy nhận ra (độ dài câu/video, từ VieNeu khó, Neon chê lời) đã được LỌC KHỎI việc này và ghi vào báo cáo cho Sếp — đừng tìm cách
+sửa chúng. Nếu một lỗi được giao CHỈ sửa được bằng cách đổi lời: KHÔNG sửa lời, ghi lý do vào `episodes/{id}/CAN_DOI_LOI.md`
+(câu số mấy, vì sao, lời đề xuất) rồi dừng."""
 
 
 def lexicon_text() -> str:
@@ -492,9 +500,61 @@ def manual_stop(r: Run, task: str, name: str):
          f"  .venv/bin/python scripts/make_episode.py --id {r.id} --resume")
 
 
-# validate errors that live in the SPOKEN WORDS: after the word lock nobody may fix them in a layout pass, so they must not
-# cost an extra "_fix" Opus call (tnt04b: 3 wasted fix passes on «đều» + a 13-word approved sentence, ~0,5 USD)
-WORD_ERRORS = ("câu ngoài 7–12 từ", "từ VieNeu hay đọc sai", "độ dài ước lượng")
+# ---------------------------------------------------------------- errors that live in the LOCKED WORDS (Sếp duyệt 20/12/2026)
+# After the word lock (script_sha approved by C0) nobody may change phrases[].text in a layout pass, so an error that only a word
+# change can fix is NOT blocking for dry_fix / gate_fix / qc_fix (nor the writer's own "_fix" pass): it goes to BAO_CAO as
+# "lời đã khoá, chỉ báo cho Sếp" and costs no Opus fix pass (tnt04b: 3 wasted fix passes on «đều» + a 13-word approved
+# sentence, ~0,5 USD). Pronunciation stays fixable (ttsText is not part of script_sha) -> G4 / "đọc sai" are NOT word errors.
+LOCKED_TAG = "lời đã khoá, chỉ báo cho Sếp"
+WORD_ERRORS = ("câu ngoài 7–12 từ", "từ VieNeu hay đọc sai", "độ dài ước lượng")  # validate()
+_WORD_ERR_RE = re.compile(r"^câu \d+: giọng không đọc được")  # validate(): lexicon word the voice cannot say
+DRY_WORD_ERRORS = ("D1 ",)  # dry_check D1 = video length, set by the locked words + voice (no layout fix)
+# Neon K5 item about the words: tagged "phan": "loi" by the K5 prompt, or (older answers) asks to rewrite the words
+_QC_WORD_RE = re.compile(r"(đổi|sửa|viết lại|rút gọn|rút ngắn|bỏ bớt|cắt bớt|thay)\s+(chữ\s+)?(trong\s+)?(lời|câu thoại|lời thoại|lời đọc|kịch bản)"
+                         r"|lời (đọc|thoại) (quá )?(dài|lặp|sai|khó hiểu|chung chung)|kịch bản (dài|lặp|sai)", re.IGNORECASE)
+_QC_VOICE_RE = re.compile(r"ttsText|retake|đọc lại|phát âm|ngữ điệu|nhép|phụ đề|thẻ|pill|ảnh|khung", re.IGNORECASE)
+
+
+def is_word_error(e: str) -> bool:
+    return e.startswith(WORD_ERRORS) or bool(_WORD_ERR_RE.match(e))
+
+
+def is_word_dry(e: str) -> bool:
+    return e.startswith(DRY_WORD_ERRORS)
+
+
+def is_word_gate(name: str, g: dict) -> bool:
+    """G3_length out of the 45–60 s range (the tail hold alone is a layout fix) — the only gate set by the words alone"""
+    if name != "G3_length":
+        return False
+    rng, dur = g.get("range") or [], g.get("duration")
+    return len(rng) == 2 and dur is not None and not (rng[0] <= dur <= rng[1])
+
+
+def is_word_qc(x: dict) -> bool:
+    if str(x.get("phan", "")).strip().lower() in ("loi", "lời"):
+        return True
+    if x.get("phan"):  # tagged hinh / am_thanh by Neon
+        return False
+    t = f"{x.get('loi') or x.get('mo_ta') or ''} {x.get('de_xuat') or ''}"
+    return bool(_QC_WORD_RE.search(t)) and not _QC_VOICE_RE.search(t)
+
+
+def locked_split(r: "Run", step: str, items: list, is_word) -> list:
+    """locked words: drop the word items from what a fixer must fix, remember them for BAO_CAO; unlocked: unchanged"""
+    if not r.s.get("locked_sha"):
+        return list(items)
+    word = [x for x in items if is_word(x)]
+    if word:
+        notes = r.s.setdefault("locked_word_notes", [])
+        for x in word:
+            txt = x if isinstance(x, str) else (f"{x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
+                                                + (f" → {x['de_xuat']}" if x.get("de_xuat") else ""))
+            if not any(n["text"] == txt for n in notes):
+                notes.append({"step": step, "text": txt})
+        r.save()
+        print(f"[MAKE] {step}: {len(word)} lỗi thuộc lời — {LOCKED_TAG} (không tốn lượt sửa)")
+    return [x for x in items if not is_word(x)]
 
 
 def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
@@ -506,7 +566,7 @@ def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
     if not ok:
         manual_stop(r, task, name)
     def hard_errs():
-        return [e for e in validate(r.ep_json) if not e.startswith("cảnh báo") and not (locked and e.startswith(WORD_ERRORS))]
+        return locked_split(r, name, [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")], is_word_error)
     errs = hard_errs()
     if errs:  # one more pass with the exact errors (after the lock: layout errors only)
         ok, _ = call_opus(r, "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs), name + "_fix", model)
@@ -654,12 +714,14 @@ hoặc ô chờ trống; hình lạc ý câu; nền tối phủ rộng. Ghi GIÂ
 linh vật nhất quán), không lặp (không rập khuôn tập trước / trong tập), âm thanh & chuyển động.
 
 Trả về JSON:
-{{"ket_luan": "ĐẠT" | "TRƯỢT", "diem": <0-100>, "loi_chan": [{{"ma": "X?", "giay": <s>, "mo_ta": "..."}}],
+{{"ket_luan": "ĐẠT" | "TRƯỢT", "diem": <0-100>, "loi_chan": [{{"ma": "X?", "giay": <s>, "mo_ta": "...", "phan": "hinh|am_thanh|loi"}}],
  "diem_phan": {{"1": <x/15>, "2": <x/15>, "3": <x/20>, "4": <x/15>, "5": <x/10>, "6": <x/10>, "7": <x/5>, "8": <x/5>, "9": <x/5>}},
  "muc_phu": {{"nhan_ra_kenh": <0-10>, "khong_lap": <0-10>, "am_thanh_chuyen_dong": <0-10>}},
  "loi_so_lieu_ban_quyen": [{{"giay": <s>, "mo_ta": "..."}}],
  "hieu_ung_tung_cau": [{{"cau": <n>, "hop_nghia": true|false, "ghi_chu": "..."}}],
- "loi_can_sua": [{{"giay": <s>, "cau": <n>, "loi": "...", "de_xuat": "..."}}]}}
+ "loi_can_sua": [{{"giay": <s>, "cau": <n>, "loi": "...", "de_xuat": "...", "phan": "hinh|am_thanh|loi"}}]}}
+"phan" của mỗi lỗi: "loi" CHỈ khi phải đổi chữ trong lời đọc (phrases[].text) mới hết lỗi; phát âm / ngữ điệu / nhịp đọc là
+"am_thanh" (sửa bằng cách viết cho giọng đọc); thẻ, ảnh, chữ trên màn, chuyển động là "hinh".
 """
 
 
@@ -691,7 +753,7 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool) -> dict:
     shutil.copy2(mp4, keep)
     if (qcd / "qc_contact_1s.jpg").exists():
         shutil.copy2(qcd / "qc_contact_1s.jpg", rounds / f"r{n}_contact_1s.jpg")
-    issues = [*({"giay": x.get("giay"), "loi": f"[{x.get('ma')}] {x.get('mo_ta')}"} for x in v.get("loi_chan", [])),
+    issues = [*({"giay": x.get("giay"), "loi": f"[{x.get('ma')}] {x.get('mo_ta')}", "phan": x.get("phan")} for x in v.get("loi_chan", [])),
               *({"giay": x.get("giay"), "loi": "[số liệu/bản quyền] " + str(x.get("mo_ta"))} for x in v.get("loi_so_lieu_ban_quyen", [])),
               *v.get("loi_can_sua", [])]
     entry = {"round": n, "diem": v.get("diem"), "ket_luan": v.get("ket_luan"), "muc_phu": v.get("muc_phu"), "gates_ok": gates_ok,
@@ -745,13 +807,17 @@ def stills_and_dry(r: Run, fix_left: list):
             print("[DRY-CHECK] TRƯỢT nhưng --dry-warn (chạy lại tập cũ, không sửa nội dung) -> vẫn render:\n  " + "\n  ".join(res["errors"]))
             r.s.setdefault("dry_warn_errors", res["errors"])
             return
-        print("[DRY-CHECK] TRƯỢT — không render:\n  " + "\n  ".join(res["errors"]))
+        errors = locked_split(r, "dry", res["errors"], is_word_dry)
+        if not errors:  # only errors of the locked words left: not blocking (reported to Sếp), render
+            print("[DRY-CHECK] chỉ còn lỗi thuộc lời đã khoá -> vẫn render (ghi báo cáo cho Sếp)")
+            return
+        print("[DRY-CHECK] TRƯỢT — không render:\n  " + "\n  ".join(errors))
         if not fix_left:
-            stop(r, 4, "kiểm trước render trượt sau 2 lượt sửa", "\n".join(res["errors"]))
+            stop(r, 4, "kiểm trước render trượt sau 2 lượt sửa", "\n".join(errors))
         fix_left.pop()
         t0 = time.time()
         writer(r, "Kiểm trước render (ảnh tĩnh từng câu ở outputs/{0}/_review/still_XX.jpg, lưới stills_grid.jpg) báo lỗi; "
-                  "sửa episode.json (bố cục/thẻ/ảnh/mốc — lời đã khoá):\n- {1}".format(r.id, "\n- ".join(res["errors"])),
+                  "sửa episode.json (bố cục/thẻ/ảnh/mốc — lời đã khoá):\n- {1}".format(r.id, "\n- ".join(errors)),
                f"dry_fix{2 - len(fix_left)}")
         r.step("5b Opus sửa sau kiểm trước render", time.time() - t0)
         ensure_c0(r)
@@ -816,13 +882,18 @@ def ensure_c0(r: Run):
         r.step(f"3b Opus sửa theo C0 vòng {rnd}", time.time() - t0)
 
 
-def gate_failures(r: Run) -> tuple[str, list[str]]:
-    """blocking machine gates that failed in outputs/<id>/qc/qa_report.json -> (text for the fixer, gate names)"""
+def gate_failures(r: Run, fixable_only: bool = False) -> tuple[str, list[str]]:
+    """blocking machine gates that failed in outputs/<id>/qc/qa_report.json -> (text for the fixer, gate names).
+    fixable_only: after the word lock, drop the gates only a word change can fix (reported to Sếp, see locked_split)"""
     rp = r.out / "qc" / "qa_report.json"
     if not rp.exists():
         return "(Cổng máy không chạy hết — run_qa lỗi, xem build.log; không phải lỗi file cảnh.)", ["run_qa"]
     rep = json.loads(rp.read_text(encoding="utf-8"))
     bad = {k: v for k, v in rep.get("gates", rep).items() if isinstance(v, dict) and v.get("pass") is False and v.get("blocking", True)}
+    if fixable_only:
+        keep = locked_split(r, "gate", [f"{k}: {json.dumps(v, ensure_ascii=False)[:300]}" for k, v in bad.items()],
+                            lambda t: is_word_gate(t.split(":", 1)[0], bad[t.split(":", 1)[0]]))
+        bad = {k: bad[k] for k in (t.split(":", 1)[0] for t in keep)}
     return json.dumps(bad, ensure_ascii=False)[:3500], list(bad)
 
 
@@ -833,9 +904,14 @@ G18 lệch tâm -> mục đầu của thẻ dựng dần hiện ngay, các mục
 `outputs/{id}/_work/timing.json` / `remotion-app/src/active_episode/timings.json`; ảnh 1 khung/giây `outputs/{id}/qc/qc_contact_1s.jpg`."""
 
 
-def gate_fix(r: Run):
-    """machine gates failed: Opus fixes the scene file (words locked), no Neon is spent on a blocked render"""
-    txt, names = gate_failures(r)
+def gate_fix(r: Run) -> bool:
+    """machine gates failed: Opus fixes the scene file (words locked), no Neon is spent on a blocked render.
+    False (no Opus call, no fix pass spent) when every failed gate lives in the locked words."""
+    txt, names = gate_failures(r, fixable_only=True)
+    if not names:
+        r.s["pending_gate_fix"] = False
+        r.save()
+        return False
     k = r.s.get("gate_fixes", 0) + 1
     t0 = time.time()
     writer(r, f"Video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
@@ -845,22 +921,30 @@ def gate_fix(r: Run):
     r.s["pending_gate_fix"] = False
     r.step(f"6b Opus sửa theo cổng máy lượt {k} ({', '.join(names)})", time.time() - t0)
     ensure_c0(r)
+    return True
 
 
-def qc_fix(r: Run, q: dict):
-    """Opus fixes exactly what Neon K5 reported (words locked -> layout/cards only)"""
+def qc_fix(r: Run, q: dict) -> bool:
+    """Opus fixes exactly what Neon K5 reported (words locked -> layout/cards only). False (no Opus call, no fix pass spent)
+    when every reported issue lives in the locked words: they go to BAO_CAO for Sếp."""
     n = q["round"]
+    issues = locked_split(r, f"qc{n}", q["issues"], is_word_qc)
+    if not issues:
+        r.s["fixed_after_qc"] = n
+        r.save()
+        return False
     t0 = time.time()
     writer(r, f"Neon chấm lần {n}: {q['diem']}/100. Sửa ĐÚNG các chỗ bị nêu trong episode.json (giữ nguyên phần đã tốt). "
               "Chữ tràn/cắt khung -> rút ngắn chữ trên thẻ hoặc đổi sang thẻ khác hợp hơn. Lỗi nằm ở LỜI -> ghi CAN_DOI_LOI.md, "
               "không sửa lời:\n" +
            "\n".join(f"- {x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
-                     + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in q["issues"]) +
+                     + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in issues) +
            f"\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào episodes/{r.id}/LOI_KY_THUAT.md.",
            f"qc_fix{n}")
     r.s["fixed_after_qc"] = n
     r.step(f"7b Opus sửa sau QC lần {n}", time.time() - t0)
     ensure_c0(r)
+    return True
 
 
 # ---------------------------------------------------------------- report
@@ -878,6 +962,10 @@ def write_report(r: Run, stopped: str = ""):
     for lr in r.s.get("lock_reverts", []):
         L.append(f"- Khoá lời: bước {lr['step']} đã đổi {len(lr['diff'])} câu -> trả về lời khoá"
                  f" ({'giữ phần sửa bố cục' if lr['kept_layout'] else 'trả cả file'}); đề xuất: file://{lr['proposed']}")
+    if r.s.get("locked_word_notes"):
+        L += ["", f"## Lỗi thuộc lời — {LOCKED_TAG} (lời khoá script_sha {r.s.get('locked_sha')}, không tốn lượt sửa)"]
+        L += [f"- [{x['step']}] {x['text']}" for x in r.s["locked_word_notes"]]
+        L.append("")
     vr = r.out / "_work" / "voice_report.json"
     if vr.exists():
         try:
@@ -1023,11 +1111,14 @@ def main():
         if r.s.get("pending_gate_fix"):
             if a.no_fix or r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:
                 break
-            gate_fix(r)
+            if not gate_fix(r):  # every failed gate lives in the locked words: nothing to rebuild, report to Sếp
+                r.s["gate_word_only"] = True
+                break
         elif r.s["qc"] and r.s.get("fixed_after_qc") != len(r.s["qc"]):  # also after a --resume that stopped mid-fix
             if a.no_fix:
                 break
-            qc_fix(r, r.s["qc"][-1])
+            if not qc_fix(r, r.s["qc"][-1]):  # only word issues left: same video would be re-rendered -> stop, best stands
+                break
         stills_and_dry(r, fix_left)
         r.cap_time()
         t0 = time.time()
@@ -1055,7 +1146,9 @@ def main():
         r.cap_time()
     if not r.s["qc"]:
         r.done("finished", True)
-        write_report(r, stopped=f"cổng máy vẫn trượt {r.s.get('gate_fail')} sau {r.s.get('gate_fixes', 0)} lượt sửa — chưa gọi Neon")
+        write_report(r, stopped=(f"cổng máy trượt {r.s.get('gate_fail')} chỉ vì lời đã khoá ({LOCKED_TAG}) — chưa gọi Neon"
+                                 if r.s.get("gate_word_only") else
+                                 f"cổng máy vẫn trượt {r.s.get('gate_fail')} sau {r.s.get('gate_fixes', 0)} lượt sửa — chưa gọi Neon"))
         sys.exit(1)
 
     # 8 best version -> FINAL

@@ -79,16 +79,23 @@ Tập này (dựng bằng luồng Opus mọi khâu + ảnh nhiều nguồn + l�
    ("Ở Việt Nam mà bán hàng cho khách Mỹ được không?"), CTA mời vào nhóm ở bình luận. Đây là ví dụ giọng chuẩn trong
    `config/ai_style_patterns.json` → `good_example` (bước 2b dùng làm mẫu).
 2. **Ảnh thật:** `subject` chỉ 1 vật chính, không bối cảnh/chất liệu/đạo cụ — người chấm ảnh đòi đủ từng chi tiết
-   (subject chi tiết: 0/8 ô có ảnh thật; nới subject: 3/8 qua). Điều cấm để ở `forbid`. Nới subject → bộ đệm "đã trượt"
-   tự hết hiệu lực (khoá theo subject); muốn thử lại cùng subject: `VH_IMG_RETRY=1`.
+   (subject chi tiết: 0/8 ô có ảnh thật; nới subject: 3/8 qua). Điều cấm để ở `forbid`. `--validate` **cảnh báo** subject
+   nhiều hơn 1 vật / có bối cảnh / > 5 từ, và máy tự cắt phần sau «,» «+» «trên» «với» «đặt» «buộc»… khi tìm + chấm ảnh
+   (`scripts/subject_rule.py`). Bộ đệm "nhóm từ khoá đã trượt" khoá theo subject (cả bản đã cắt) + từ khoá chính + từ
+   khoá phụ, và chỉ nhớ `VH_IMG_NOHIT_TTL_H` giờ (mặc định 24; 0 = không nhớ); thử lại ngay: `VH_IMG_RETRY=1`.
 3. **Logo thật** (`scripts/fetch_logo.py`) phải **commit** vào `remotion-app/public/logos/` + `credits.json`; chỉ để trên
    1 worktree thì máy/worktree khác dựng sẽ 404.
 4. **Từ C0 nghi giọng đọc sai** (vd «đều»): không đổi lời đã duyệt — thử bằng `scripts/pron_test.py`, ghi kết quả vào
    `episodes/<id>/NGUON_GOC_THU_GIONG.md` (C0 đọc mọi `NGUON_GOC*.md`); đọc đúng ≥ 8/9 bản thì giữ lời.
 5. **Cổng G4 trượt ngẫu nhiên theo lượt đọc:** dùng lại `ttsText` đã qua G4 ở lần dựng trước; tên riêng bị chép sai
    (vd "Etsy bền" → "SCBN") thì thêm `asr_alias` trong `config/pronunciation_vi.json`, không đổi lời.
-6. **Lời đã khoá:** lỗi `--validate` nằm ở lời (độ dài câu, từ VieNeu khó) không còn bắt Opus thêm lượt `_fix`
-   (`WORD_ERRORS` trong `make_episode.py`) — trước đây tốn ~0,5 USD/tập vô ích.
+6. **Lời đã khoá** (có `script_sha` đã duyệt): lỗi chỉ sửa được bằng đổi lời **không chặn** các lượt sửa `dry_fix`,
+   `gate_fix`, `qc_fix` (và lượt `_fix` của người viết): máy lọc ra, ghi vào `BAO_CAO.md` mục "lời đã khoá, chỉ báo cho
+   Sếp", không tốn lượt Opus. Gồm: `--validate` độ dài câu / từ VieNeu khó / độ dài ước lượng / từ giọng không đọc được;
+   kiểm trước render D1 (thời lượng); cổng G3 khi thời lượng ngoài 45–60 s; lỗi Neon K5 gắn `"phan": "loi"`. Phát âm
+   (G4, ngữ điệu) **vẫn sửa** bằng `ttsText` (không nằm trong `script_sha`). Còn toàn lỗi thuộc lời thì luồng không dựng
+   lại vô ích: kiểm trước render vẫn render; cổng máy dừng báo Sếp; sau QC giữ bản tốt nhất. Trước đây tốn ~0,5 USD/tập.
+   Test: `.venv/bin/python -m unittest discover -s tests -v`.
 7. **CTA:** không hiện số tim mặc định (số bịa); chỉ hiện khi file cảnh khai `heartTarget` thật.
 8. **Điểm Neon còn trừ (làm tốt hơn ở tập sau):** câu cuối cần 1 điểm nhấn hình riêng; vùng thẻ không đứng yên > 1,5 s
    (thêm mục bật giữa đoạn); `TODO(Sếp)`: renderer còn `fontSize: 38` viết cứng (cảnh báo G2_fonts) — sửa qua PR code cảnh.

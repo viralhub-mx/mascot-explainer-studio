@@ -28,7 +28,7 @@ trước, chờ đủ 8 lượt nhìn AI (timeout 120 s), và KHÔNG nhớ gì �
 Giờ: các nhóm từ khoá chạy song song (VH_IMG_PAR, mặc định 4), ảnh xem trước tải song song (timeout 8 s), nhìn AI theo lô
 4 ảnh và dừng ngay khi có ảnh qua (tối đa VH_VISION_PAR lượt nhìn cùng lúc), timeout ngắn hơn; bộ đệm outputs/_cache/:
 kết quả tìm (7 ngày), byte ảnh, phán quyết nhìn AI, và "nhóm từ khoá này đã trượt hết" (lần sau bỏ qua thẳng sang nguồn
-kế; --force hoặc VH_IMG_RETRY=1 để thử lại); trần thời gian cả khâu VH_IMG_BUDGET_SEC (mặc định 300 s) — hết giờ thì ô
+kế; nhớ VH_IMG_NOHIT_TTL_H giờ, mặc định 24; khoá theo subject + từ khoá chính; --force hoặc VH_IMG_RETRY=1 để thử lại); trần thời gian cả khâu VH_IMG_BUDGET_SEC (mặc định 300 s) — hết giờ thì ô
 còn lại chuyển sang nguồn kế (không ghi "đã trượt"). VH_NO_CACHE=1 tắt mọi bộ đệm.
 
 Keys: PIXABAY_API_KEY / PEXELS_API_KEY from the environment, else keys.local.json, else $VH_HOME/config/secrets.env
@@ -58,6 +58,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from subject_rule import main_subject  # noqa: E402  luật "subject" 1 vật chính (Sếp duyệt 20/12/2026)
 import vh_cache  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -330,7 +331,8 @@ def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = ""
     if not key:
         return True, "unchecked (no NR_KEY)"
     q = VISION_Q.format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
-                        subject=spec.get("subject") or spec.get("meaning") or spec.get("pixabay") or "", sentence=sentence or "(không có)")
+                        subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or spec.get("pixabay") or "",
+                        sentence=sentence or "(không có)")
     ck = vh_cache.key(model, q, cache_id) if cache_id else None
     if ck:
         v = vh_cache.get("px_vision", ck)
@@ -500,9 +502,25 @@ def _interleave(*lists):
     return out
 
 
+NOHIT_TTL_H = float(os.environ.get("VH_IMG_NOHIT_TTL_H", "24"))
+
+
 def _nohit_key(spec: dict, words: str, sentence: str, stage: str) -> str:
-    return vh_cache.key("nohit-v2", stage, words, spec.get("pixabayAlt"), spec.get("meaning"), spec.get("subject"),
-                        spec.get("forbid"), sentence, spec.get("wikimedia"))
+    """"this keyword group found nothing" is keyed on EVERYTHING the verdict depends on: the subject the judge sees
+    (main_subject), the raw subject, the main + alt queries (v2 forgot spec["pixabay"]: a changed main query still hit the
+    old "no hit"), meaning, forbid, sentence. tnt04b: an old "no hit" made the real-photo stage skip every slot."""
+    return vh_cache.key("nohit-v3", stage, words, spec.get("pixabay"), spec.get("pixabayAlt"), spec.get("meaning"),
+                        spec.get("subject"), main_subject(spec.get("subject") or ""), spec.get("forbid"), sentence,
+                        spec.get("wikimedia"))
+
+
+def _nohit_fresh(nk: str, now: float | None = None) -> bool:
+    """a remembered "no hit" counts only for NOHIT_TTL_H hours (VH_IMG_NOHIT_TTL_H, mặc định 24 h; 0 = không nhớ):
+    stock sites add pictures and the judge prompt changes, so an old miss must not skip the stage forever"""
+    v = vh_cache.get("img_nohit", nk)
+    if not v or NOHIT_TTL_H <= 0:
+        return False
+    return ((now or time.time()) - float(v.get("at") or 0)) < NOHIT_TTL_H * 3600
 
 
 def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
@@ -526,7 +544,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
     # 2 stock: Pixabay + Pexels (searched together, per query)
     if spec.get("pixabay") and (ctx.keys["pixabay"] or ctx.keys["pexels"]):
         nk = _nohit_key(spec, words, sentence, "stock")
-        if not retry and vh_cache.get("img_nohit", nk):
+        if not retry and _nohit_fresh(nk):
             ctx.log(f"[PHOTO] {words!r}: Pixabay/Pexels đã trượt hết ở lần trước (bộ đệm) -> nguồn kế")
         else:
             finished, screened = True, False  # "no hit" is remembered only after real vision verdicts
@@ -561,7 +579,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
     cq = spec.get("wikimedia", spec.get("pixabay"))
     if cq and not ctx.late():
         nk = _nohit_key(spec, words, sentence, "commons")
-        if not retry and vh_cache.get("img_nohit", nk):
+        if not retry and _nohit_fresh(nk):
             ctx.log(f"[PHOTO] {words!r}: Wikimedia đã trượt ở lần trước (bộ đệm) -> ảnh AI")
         else:
             # Commons full-text search ANDs every word: long stock phrases often find nothing -> also the alt phrases
