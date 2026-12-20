@@ -349,11 +349,11 @@ def main():
 
     def side_job():
         t0 = _time.time()
-        try:  # real photos first (Pixabay); a slot it cannot fill falls through to the AI drawing below
+        try:  # real pictures first (library -> Pixabay/Pexels -> official web / Wikimedia); the rest falls to the AI drawing below
             from pixabay_media import resolve as pixabay_resolve
             pixabay_resolve(ep_path)
         except Exception as e:
-            print(f"[PIXABAY] skipped: {type(e).__name__}: {e}")
+            print(f"[PHOTO] skipped: {type(e).__name__}: {e}")
         side["px_sec"] = _time.time() - t0
         missing = [sp["src"] for _, sp in iter_images(ep) if not (ROOT / "remotion-app" / "public" / sp["src"]).exists()]
         if missing:
@@ -375,7 +375,7 @@ def main():
             build_audio_pack(ep_path, active_src, active_pub, work_dir, fresh=a.fresh_tts or a.no_cache)
     t_wait = _time.time()
     th.join()
-    T.add("1a ảnh thật Pixabay (song song)", side.get("px_sec", 0.0))
+    T.add("1a ảnh thật kho/Pixabay/Pexels/web (song song)", side.get("px_sec", 0.0))
     T.add("1b ảnh thiếu (song song với giọng)", side["img_sec"])
     T.add("1c kiểm tỉ lệ ô sớm (song song)", side["pre_sec"], f"chờ thêm {_time.time() - t_wait:.1f} s sau giọng")
     if side["errors"]:  # v3.8: a warning (only the 6 run_qa gates block); VH_STRICT_RULES=1 stops as before

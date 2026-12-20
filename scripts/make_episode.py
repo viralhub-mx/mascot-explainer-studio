@@ -13,6 +13,9 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   2 write      Opus (`claude -p --model opus --effort medium`, chỉ được sửa episodes/<id>/) viết episode.json theo thẻ nghiên cứu, luật
                docs/QUY_TAC_HIEU_UNG.md, lịch sử 5 tập gần nhất (anti_repetition_log.json + dấu vân tay nếu có);
                tự kiểm bằng --validate. Không gọi được Opus (hoặc --writer manual) -> DỪNG, in hướng dẫn, chạy lại --resume.
+  2b style     LỌC VĂN PHONG AI (scripts/ai_style.py, Sếp chốt 20/12/2026) sau mỗi lần Opus viết/sửa lời, TRƯỚC C0 và trước
+               khi trình Sếp: lớp máy (mẫu cấm config/ai_style_patterns.json) + Opus 5.5 Med viết lại câu văn AI (giữ ý, số,
+               7–12 từ/câu) -> outputs/<id>/_make/LOC_VAN_PHONG.md (trước/sau). Lời chỉ khoá sau bước này.
   3 c0         Neon soát kịch bản (script_review.py + 4 điểm hook/người mới/khán giả/CTA nhóm) -> script_review.json;
                trượt -> Opus sửa -> soát lại (tối đa 3 vòng)
   4 stills     build_episode.py --stills: giọng (1 bản/câu, chỉ đọc lại câu lệch) || ảnh (kho -> Pixabay -> AI) song song,
@@ -25,7 +28,8 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   8 report     outputs/<id>/_make/BAO_CAO.md: đường dẫn FINAL, điểm, bảng ảnh 1 khung/giây, điểm còn tồn đọng
 Mức model (Đợt 3, Sếp chốt 20/12/2026): Neon Med cho nghiên cứu / C0 / chấm K5 — mỗi bước 1 biến (VH_NEON_MODEL_RESEARCH,
 VH_NEON_MODEL_C0, VH_NEON_MODEL_QC; mặc định gemini-4-neon-medium, xem scripts/neon.py STEP_MODELS); Claude luôn --effort medium
-(VH_CLAUDE_EFFORT đổi được): Opus viết + sửa sau C0, Sonnet sửa sau kiểm trước render / cổng máy / QC.
+(VH_CLAUDE_EFFORT đổi được): MỌI lệnh claude đều là Opus 5.5 (`--model opus`) — viết, sửa sau C0, sửa sau kiểm trước
+render / cổng máy / QC (Sếp chốt 20/12/2026 sau tnt04: KHÔNG dùng Sonnet ở bất kỳ khâu nào).
 Trần tạm (mục F): > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG, báo.
 Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
@@ -48,10 +52,11 @@ CAP_MIN, CAP_QC, CAP_AI_IMG = 90, 3, 10
 PASS_SCORE = 85
 OPUS_TIMEOUT = 1500
 BANNED_CARDS = ("kinetic", "question")  # Worker B 19/12/2026 (types.ts, dry_check D8)
-CAP_GATE_FIX = 2  # Sonnet fix + rebuild rounds when machine gates fail (no Neon)
+CAP_GATE_FIX = 2  # Opus fix + rebuild rounds when machine gates fail (no Neon)
 CAP_USD = float(os.environ.get("VH_CAP_USD", "7"))  # spec_A2 việc 6: Claude ≤ 7 USD/tập
 CAP_C0 = 3  # Đợt 3: C0 Neon Med tối đa 3 vòng
-CLAUDE_EFFORT = os.environ.get("VH_CLAUDE_EFFORT", "medium")  # Đợt 3: Opus + Sonnet --effort medium
+CLAUDE_EFFORT = os.environ.get("VH_CLAUDE_EFFORT", "medium")  # Đợt 3: Claude --effort medium
+CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026 (sau tnt04): mọi khâu dùng Opus 5.5 Med, KHÔNG Sonnet
 
 
 # ---------------------------------------------------------------- state / log
@@ -163,6 +168,11 @@ def validate(ep_path: Path) -> list[str]:
     lint = lint_script("\n".join(lines))
     est = lint.get("estimated_duration_sec")
     errs += [f"cảnh báo: script_lint — {x}" for x in lint.get("issues", []) if "Qua ngan" not in x and "Qua dai" not in x]
+    try:  # lọc văn phong AI, lớp máy (config/ai_style_patterns.json) — Opus viết lại ở bước 2b trước C0
+        from ai_style import scan as style_scan
+        errs += [f"cảnh báo: văn phong AI câu {h['cau']}: «{h['match']}» — {h['why']}" for h in style_scan(lines)]
+    except Exception as e:  # noqa: BLE001
+        errs.append(f"cảnh báo: ai_style lỗi {type(e).__name__}: {e}")
     if est is not None and not (45 <= float(est) <= 60):
         errs.append(f"độ dài ước lượng {float(est):.1f} s ngoài 45–60 s ({len(lines)} câu)")
     banned = sorted({f"{c.get('type')} ({c.get('key')})" for seg in ep.get("segments", []) for ph in seg.get("phrases", [])
@@ -284,14 +294,15 @@ def lint_numbers(ep: dict, ep_dir: Path) -> list[str]:
 
 
 def ai_images(ep: dict) -> list[str]:
-    """image slots that would be DRAWN by gen_image (no file yet and no Pixabay query)"""
+    """image slots that would be DRAWN by gen_image (no file yet, no stock words, no official web picture)"""
     out = []
     pub = ROOT / "remotion-app" / "public"
     for seg in ep.get("segments", []):
         for ph in seg.get("phrases", []):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
                 for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "mid", "right", "before", "after")]:
-                    if spec and not spec.get("pixabay") and spec.get("src") and not (pub / spec["src"]).exists():
+                    if spec and not spec.get("pixabay") and not (spec.get("webSrc") or {}).get("url") and spec.get("src") \
+                            and not (pub / spec["src"]).exists():
                         out.append(spec["src"])
     return out
 
@@ -315,12 +326,23 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - Thời lượng 45–60 s: ~17–22 câu, MỖI CÂU 7–12 TỪ (câu CTA cuối ≤ 14), ~4,7 từ/giây. Số đọc bằng chữ ("mười phần trăm").
 - Mỗi phần (segment) mở bằng thẻ "header" num "01".."04", tiêu đề trung tính KHÔNG lộ đáp án; trong 1 phần chỉ dựng dần.
 - Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) -> thẻ dữ liệu, không ảnh stock. Ảnh chỉ cho đồ vật cụ thể; mỗi ảnh dùng 1 lần.
-  Ảnh: kho kênh trước (lệnh tìm ở dưới), rồi "pixabay": "<từ khoá tiếng Anh>" (+ "pixabayAlt"); ảnh AI chỉ khi không có cách
-  khác: "src": "episodes/<id>/ai_<ten>_<4x5|16x9|1x1>.jpg" + "draw" (mô tả cảnh) — TỐI ĐA {cap_ai} ảnh AI.
+  Ảnh phải CHÂN THỰC, RÕ (Sếp chốt 20/12/2026). Thứ tự nguồn: kho kênh (lệnh tìm ở dưới) -> "pixabay": "<từ khoá tiếng Anh>"
+  (+ "pixabayAlt"; máy tìm cả Pixabay lẫn Pexels) -> nguồn thật trên mạng: "webSrc": {{"url": "<link ảnh>", "page": "<trang>",
+  "author": "...", "license": "<giấy phép / cơ sở dùng, BẮT BUỘC>"}} cho logo thật, ảnh giao diện thật, ảnh trang chính thức;
+  Wikimedia Commons máy tự tìm bằng từ khoá (chỉ CC0/PD/CC BY/BY-SA, tự ghi credit) -> ảnh AI chỉ khi không có cách khác:
+  "src": "episodes/<id>/ai_<ten>_<4x5|16x9|1x1>.jpg" + "draw" (tả 1 cảnh chụp thật, 1 vật chính) — TỐI ĐA {cap_ai} ảnh AI.
+  "subject" = MỘT vật chính đơn giản ảnh kho chụp được (vd "một hộp carton dán băng keo"), KHÔNG gộp 3–4 món vào 1 ô
+  (tnt04: "len đan + gốm + vòng hạt" -> 0/40 ảnh qua). Từ khoá ngắn 2–3 từ tiếng Anh tìm ra nhiều ảnh hơn.
   Mọi ô ảnh có "aspect", "meaning", "forbid" (người, bàn tay, khuôn mặt, chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
 - Dáng cú ("pose") khớp nghĩa câu: khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
   khuyên làm -> thumbsup; lỗ vốn -> sad; thành công -> celebrate. Không lặp 1 dáng quá 3 câu liền.
+
+VĂN PHONG (Sếp chốt 20/12/2026): viết như người Việt nói chuyện với bạn (khẩu ngữ: nhé, luôn, cỡ, tầm; xưng "bạn"). KHÔNG mở câu
+bằng "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,", "Hãy cùng", "Bạn có biết"; không "Không chỉ… mà còn", "Điều quan trọng là",
+"Tóm lại", "X là hệ thống/nền tảng…", liệt kê kiểu thẻ "X: a, b, c"; không "vô cùng", "cực kỳ quan trọng", "hành trình",
+"bí quyết", "chìa khoá" (đủ danh sách: config/ai_style_patterns.json). Sau mỗi lần bạn viết/sửa lời, bước 2b lọc văn phong
+(máy + Opus) chạy trước C0 và có thể viết lại câu.
 
 KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Đợt 3, Sếp duyệt 20/12/2026 — C0 chấm cả 4 điểm này):
 - Khán giả: người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), doanh nghiệp xuyên biên giới,
@@ -412,12 +434,14 @@ def history_text() -> str:
     return txt
 
 
-def call_opus(r: Run, task: str, name: str, model: str = "opus") -> tuple[bool, str]:
-    """headless Claude (opus: writing / C0 fixes; sonnet: small layout fixes after dry check, gates, QC), cwd = repo,
+def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL) -> tuple[bool, str]:
+    """headless Claude Opus 5.5 for every step (writing, C0 fixes, fixes after dry check / gates / QC), cwd = repo,
     may only touch episodes/<id>/ (+ run --validate / script_lint / kho ảnh). Static rules + card sheet go in the
     system prompt (same bytes every call -> prompt cache); the episode part + task go in the message. Returns (ok, text)."""
     if os.environ.get("VH_WRITER") == "manual" or not shutil.which("claude"):
         return False, "writer=manual"
+    if "sonnet" in model.lower():  # Sếp chốt 20/12/2026: không Sonnet ở bất kỳ khâu nào
+        raise ValueError(f"model {model!r} bị cấm — make_episode chỉ gọi Opus ({CLAUDE_MODEL})")
     sysf = writer_system_file()
     prompt = episode_text(r) + "\n\n# VIỆC LẦN NÀY\n" + task
     (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf.relative_to(ROOT)} · model {model} · effort {CLAUDE_EFFORT} -->\n"
@@ -465,7 +489,7 @@ def manual_stop(r: Run, task: str, name: str):
          f"  .venv/bin/python scripts/make_episode.py --id {r.id} --resume")
 
 
-def writer(r: Run, task: str, name: str, model: str = "opus"):
+def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
     """one writer call + one fix pass with the exact --validate errors (same model). After the word lock (C0 QUA) a
     change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json."""
     locked = r.s.get("locked_sha")
@@ -718,14 +742,45 @@ def stills_and_dry(r: Run, fix_left: list):
         t0 = time.time()
         writer(r, "Kiểm trước render (ảnh tĩnh từng câu ở outputs/{0}/_review/still_XX.jpg, lưới stills_grid.jpg) báo lỗi; "
                   "sửa episode.json (bố cục/thẻ/ảnh/mốc — lời đã khoá):\n- {1}".format(r.id, "\n- ".join(res["errors"])),
-               f"dry_fix{2 - len(fix_left)}", model="sonnet")
+               f"dry_fix{2 - len(fix_left)}")
         r.step("5b Opus sửa sau kiểm trước render", time.time() - t0)
         ensure_c0(r)
+
+
+def style_filter(r: Run):
+    """2b lọc văn phong AI for the CURRENT words (once per script_sha), before C0 / the word lock. Skipped after the lock
+    and when no writer may edit (--no-fix / --writer manual)."""
+    if r.s.get("locked_sha") or os.environ.get("VH_WRITER") == "manual" or not r.ep_json.exists():
+        return
+    sha = script_sha(r.ep_json)
+    if r.s.get("style_sha") == sha:
+        return
+    import ai_style
+    t0 = time.time()
+    runs = r.s.setdefault("style_runs", [])
+    hard = lambda: {e for e in validate(r.ep_json) if not e.startswith("cảnh báo")}  # noqa: E731
+    rep = ai_style.run(r.ep_json, r.mk, validate_fn=hard, tag=str(len(runs) + 1))
+    o = rep.get("opus") or {}
+    if o.get("sec") is not None:
+        r.s["ai_calls"]["opus"] += 1
+        r.s["opus_cost_usd"] = round(r.s.get("opus_cost_usd", 0.0) + (o.get("usd") or 0.0), 3)
+        r.s.setdefault("claude_calls", []).append({"name": f"style{len(runs) + 1}", "model": CLAUDE_MODEL, "effort": "medium",
+                                                   "sec": o.get("sec"), "usd": o.get("usd"), "turns": o.get("turns"),
+                                                   "cache_read": o.get("cache_read"), "cache_write": o.get("cache_write")})
+    runs.append({"before": sha, "applied": len(rep["applied"]), "rejected": len(rep["rejected"]),
+                 "hits_before": len(rep["hits_before"]), "hits_after": len(rep["hits_after"]), "error": rep.get("error")})
+    r.s["style_sha"] = script_sha(r.ep_json)
+    r.step("2b lọc văn phong AI (máy + Opus)", time.time() - t0,
+           f"{len(rep['hits_before'])} mẫu máy, sửa {len(rep['applied'])} câu, từ chối {len(rep['rejected'])}, còn {len(rep['hits_after'])} mẫu"
+           + (f", LỖI Opus: {rep['error'][:80]}" if rep.get("error") else ""))
+    if r.s.get("opus_cost_usd", 0) > CAP_USD:
+        stop(r, 5, f"chi phí Claude ~${r.s['opus_cost_usd']:.2f} > trần ${CAP_USD}/tập")
 
 
 def ensure_c0(r: Run):
     """script review QUA for the CURRENT words; at most CAP_C0 (3) Neon rounds per change of words"""
     from script_review import check
+    style_filter(r)  # lọc văn phong AI trước C0 / khoá lời (no-op when the words were already filtered or are locked)
     ok, msg = check(r.ep_json)
     if ok:
         lock_words(r)
@@ -736,6 +791,7 @@ def ensure_c0(r: Run):
         return
     for rnd in range(1, CAP_C0 + 1):
         r.cap_time()
+        style_filter(r)  # after an Opus C0 fix: filter again before the next C0 round
         t0 = time.time()
         rv = c0(r)
         r.step(f"3 C0 soát kịch bản (Neon) vòng {rnd}", time.time() - t0, rv["verdict"])
@@ -768,21 +824,21 @@ G18 lệch tâm -> mục đầu của thẻ dựng dần hiện ngay, các mục
 
 
 def gate_fix(r: Run):
-    """machine gates failed: Sonnet fixes the scene file (words locked), no Neon is spent on a blocked render"""
+    """machine gates failed: Opus fixes the scene file (words locked), no Neon is spent on a blocked render"""
     txt, names = gate_failures(r)
     k = r.s.get("gate_fixes", 0) + 1
     t0 = time.time()
     writer(r, f"Video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
               f"{txt}\n{GATE_HINTS.format(id=r.id)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
-              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"gate_fix{k}", model="sonnet")
+              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"gate_fix{k}")
     r.s["gate_fixes"] = k
     r.s["pending_gate_fix"] = False
-    r.step(f"6b Sonnet sửa theo cổng máy lượt {k} ({', '.join(names)})", time.time() - t0)
+    r.step(f"6b Opus sửa theo cổng máy lượt {k} ({', '.join(names)})", time.time() - t0)
     ensure_c0(r)
 
 
 def qc_fix(r: Run, q: dict):
-    """Sonnet fixes exactly what Neon K5 reported (words locked -> layout/cards only)"""
+    """Opus fixes exactly what Neon K5 reported (words locked -> layout/cards only)"""
     n = q["round"]
     t0 = time.time()
     writer(r, f"Neon chấm lần {n}: {q['diem']}/100. Sửa ĐÚNG các chỗ bị nêu trong episode.json (giữ nguyên phần đã tốt). "
@@ -791,9 +847,9 @@ def qc_fix(r: Run, q: dict):
            "\n".join(f"- {x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
                      + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in q["issues"]) +
            f"\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào episodes/{r.id}/LOI_KY_THUAT.md.",
-           f"qc_fix{n}", model="sonnet")
+           f"qc_fix{n}")
     r.s["fixed_after_qc"] = n
-    r.step(f"7b Sonnet sửa sau QC lần {n}", time.time() - t0)
+    r.step(f"7b Opus sửa sau QC lần {n}", time.time() - t0)
     ensure_c0(r)
 
 
@@ -824,6 +880,10 @@ def write_report(r: Run, stopped: str = ""):
                 L.append(f"- **Giọng — cần đổi lời/thêm từ điển:** {x}")
         except Exception:  # noqa: BLE001
             pass
+    if (r.mk / "LOC_VAN_PHONG.md").exists():
+        sr = (r.s.get("style_runs") or [{}])[-1]
+        L.append(f"- Lọc văn phong AI: {len(r.s.get('style_runs', []))} lượt, lượt cuối sửa {sr.get('applied', 0)} câu, "
+                 f"còn {sr.get('hits_after', 0)} mẫu máy · file://{r.mk / 'LOC_VAN_PHONG.md'}")
     cc = r.s.get("claude_calls", [])
     if cc:
         L.append("- Claude: " + ", ".join(f"{c['name']} {c['model']} ${c['usd'] or 0:.2f}" for c in cc))

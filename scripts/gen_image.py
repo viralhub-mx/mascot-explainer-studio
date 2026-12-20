@@ -32,15 +32,20 @@ URL = "http://127.0.0.1:20128/v1/images/generations"
 MODEL = "cx/gpt-image-2.6-sunburst"
 SIZES = {"1536x1024": 1.5, "1024x1536": 2 / 3, "1024x1024": 1.0}
 
-STYLE = ("Realistic product photography, soft warm natural daylight, bright airy cream and beige tones that match a "
-         "#F5F1E8 cream background, shallow depth of field, clean minimal composition. Absolutely NO people, NO hands, "
+# Sếp 20/12/2026: the AI picture is the LAST source (library -> Pixabay/Pexels -> official web / Wikimedia) and must look
+# like a real, clear photo: one obvious main subject, real materials, no invented lettering
+STYLE = ("A real photograph, not an illustration or 3D render: shot on a full-frame camera, 50 mm lens, true-to-life "
+         "materials and textures, natural soft warm daylight, bright airy cream and beige tones that match a #F5F1E8 cream "
+         "background, light shallow depth of field. ONE clear main subject, sharp and in focus, filling most of the frame, "
+         "fully visible (not cut by the frame), with an uncluttered background; props must never outshine it. "
+         "No gibberish or fake lettering anywhere. Absolutely NO people, NO hands, "
          "NO fingers, NO readable text, NO letters, NO numbers, NO logos, NO brand marks, NO watermark; any label, "
          "screen text, sticker or tag must be blank or replaced by plain grey bars.")
 
 
 def iter_images(ep: dict):
     from pixabay_media import fill_src
-    fill_src(ep)  # real-photo slots ("pixabay") get their derived src; drawn only when Pixabay had nothing
+    fill_src(ep)  # real-picture slots ("pixabay" / "webSrc") get their derived src; drawn only when no real source passed
     for seg in ep["segments"]:
         for i, ph in enumerate(seg["phrases"]):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):

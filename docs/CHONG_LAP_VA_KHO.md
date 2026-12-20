@@ -26,9 +26,13 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 giấy phép, định danh, đã dùng ở tập nào. 15 mục **chưa rõ nguồn** (`usable: false`, `TODO(Sếp)`) — không được lấy cho
 tập mới tới khi rõ. Ảnh AI ghi `TODO(Sếp)`: quyền thương mại của mô hình vẽ + 9router.
 
-Thứ tự lấy ảnh 1 ô: **kho trước** (`find_for_slot(spec, ep_id)`, bỏ ảnh đã dùng 10 tập gần) → Pixabay (có khoá) →
-Pexels (chỉ khi có `PEXELS_API_KEY`; hiện chưa có → bỏ qua êm, `remote_providers()`) → ảnh AI. Unsplash, Mixkit
-(chỉ "Free License"), Wikimedia Commons (chỉ CC0/CC-BY, ghi đủ tác giả) **tải tay vào kho** rồi `asset_library.py build`.
+Thứ tự lấy ảnh 1 ô (Sếp chốt 20/12/2026, tự động trong `scripts/pixabay_media.py`): **kho trước** (`find_for_slot(spec, ep_id)`,
+bỏ ảnh đã dùng 10 tập gần, bỏ ảnh AI) → Pixabay + Pexels song song (Pexels chỉ khi có `PEXELS_API_KEY`; thiếu → bỏ qua êm)
+→ **nguồn thật trên mạng**: `"webSrc"` (trang chính thức, logo thật, ảnh giao diện thật — bắt buộc ghi `license`) rồi
+Wikimedia Commons (chỉ CC0/CC-BY, tự ghi tác giả + giấy phép vào `credits.json`; CC-BY ghi nguồn ở caption) → `fallbackSrc`
+→ ảnh AI (gen_image.py, prompt hướng ảnh chụp thật, 1 vật chính rõ, không chữ lạ). Mọi ảnh ứng viên qua nhìn AI trên đúng
+phần cắt vào ô (test Che Chữ) rồi vẫn qua kiểm ảnh trong ô (G8). Unsplash, Mixkit (chỉ "Free License") **tải tay vào kho**
+rồi `asset_library.py build`. Bộ đệm + song song + trần thời gian: đầu file `scripts/pixabay_media.py`.
 Luật nguồn đầy đủ: `sources_policy` trong `assets/LIBRARY.json`.
 
 ## 3. Nhạc nền piano nhẹ — ỨNG VIÊN (chưa đưa vào kho, chờ Sếp duyệt)

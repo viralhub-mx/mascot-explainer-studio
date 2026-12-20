@@ -128,14 +128,14 @@ def run_logged(cmd: list, log: Path, env: dict | None = None) -> tuple[int, floa
 
 
 def prefetch_images(ep_id: str, log: Path) -> str:
-    """photos into the library before the build: Pixabay for "pixabay" slots, then AI drawings still missing"""
+    """pictures into the library before the build: real sources (kho -> Pixabay/Pexels -> web/Wikimedia), then AI drawings still missing"""
     ep_json = ROOT / "episodes" / ep_id / "episode.json"
     try:
         from pixabay_media import resolve
         resolve(ep_json)
     except Exception as e:  # noqa: BLE001
         with log.open("a", encoding="utf-8") as fh:
-            fh.write(f"[PIXABAY] bỏ qua: {type(e).__name__}: {e}\n")
+            fh.write(f"[PHOTO] bỏ qua: {type(e).__name__}: {e}\n")
     rc, sec = run_logged([PY, ROOT / "scripts" / "gen_image.py", ep_json, "--missing"], log)
     return f"ảnh: rc {rc}, {sec:.0f} s"
 
