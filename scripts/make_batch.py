@@ -93,6 +93,12 @@ def read_topics(path: Path) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------- series plan
+# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ 5 bài CC0 đã duyệt (remotion-app/public/bgm/README_MOODS.md),
+# 20 % giọng như luật cũ. Thêm / bớt bài = sửa danh sách này + README_MOODS.md.
+BGM_APPROVED = ["bgm/bgm_pixabay_chill_piano.mp3", "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3", "bgm/bgm_o3_serious_piano_118bpm_cc0.mp3",
+                "bgm/bgm_o4_upbeat_april_99bpm_cc0.mp3", "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3"]
+
+
 def series_plan(ids: list[str]) -> dict[str, dict]:
     """hookType / bgm / body scene set per episode, rotating so no two neighbours (incl. the last finished episodes)
     share a hook type or a music track, and the scene sets differ episode to episode"""
@@ -104,7 +110,7 @@ def series_plan(ids: list[str]) -> dict[str, dict]:
     recent_hooks = [f.get("hook_type") for f in prev[-2:] if f.get("hook_type")]
     recent_bgm = [f.get("bgm") for f in prev[-2:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
-    bgms = sorted(str(p.relative_to(ROOT / "remotion-app" / "public")) for p in (ROOT / "remotion-app" / "public" / "bgm").glob("*.mp3"))
+    bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ 5 bài CC0
     plan, hooks_seq, bgm_seq = {}, list(recent_hooks), list(recent_bgm)
     set_i = 0
     if recent_sets:  # start from the scene set least like the last episode
