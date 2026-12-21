@@ -13,7 +13,7 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 |---|---|---|---|---|---|
 | **1. Chủ đề + nguồn** | Chọn chủ đề (EnrichLabs, `tools/last30days` nỗi đau 30 ngày, `tools/youtube-research-skills` TubeLab — xem mục 2 về khoá); tham khảo nhịp ở `docs/WINNING_STRUCTURES.md` (**chỉ tham khảo**); kiểm chứng mọi số liệu/điều luật bằng nguồn gốc (ghi `BRIEF.md`); đọc `anti_repetition_log.json` (5 tập gần nhất) để không lặp kiểu mở đầu, chuỗi cảnh, dáng cú | Maker | `episodes/<id>/BRIEF.md` | Mọi số có nguồn; không trùng log | 5–10 phút |
 | **2. Kịch bản** | Viết **3 kịch bản khác góc** (Nỗi đau · Đảo ngược niềm tin · So sánh số liệu, kho `docs/VIRAL_HOOKS_AND_HUMANIZER.md`), **câu ngắn 7–12 từ** (mỗi câu 1 nhịp hình) → `tools/humanizer` khử văn AI (tuỳ: 4 mẫu `tools/fabric-patterns/`) → `script_lint.py` (độ dài theo 4,73 từ/s ở tốc độ 1,04, văn AI, từ VieNeu khó) → **chấm mù** + **C0 soát logic/số** (1 worker độc lập, khác người viết, mục 1b) → chọn 1 bản ≥ 85/100 | Maker viết; worker khác chấm mù + soát | `scripts/*.txt`, `script_review.json` (`QUA`) | ≥ 85, C0 `QUA` | 5–10 phút |
-| 🔶 **Cổng Boss 1** | Sếp duyệt kịch bản | Sếp | `scripts/v<N>_duyet.txt` | Sếp ghi duyệt | — |
+| 🔶 **Cổng Boss 1** | Sếp duyệt **lời thuyết minh** (item 37, Sếp chốt 20/12/2026: lời viết + C0 trước, kịch bản sau; trong `make_episode.py` đây là cổng Sếp duy nhất — sau khi khoá lời, kịch bản và các bước sau chạy tự động) | Sếp | `episodes/<id>/narration.md` → `make_episode.py --approve-narration` → `narration.lock.json` (sha) | Lời đã khoá; kịch bản khớp lời khoá 100 % chữ | — |
 | **3. Tài nguyên → `episode.json`** | Hình theo từng câu (mục 4). **Luật hình:** khái niệm trừu tượng (phí, tỷ lệ, ngưỡng, luật, thuế, hoàn tiền) → **thẻ dữ liệu** `bar_threshold` (cột + vạch ngưỡng đỏ), `calc` (bảng tính), `split` có `icon` (thay `split_compare` của repo gốc), `steps`, `bars`, `bigstat`, `strike` — **không ảnh stock**; ảnh chụp **chỉ cho đồ vật cụ thể**, qua **Bài test Che Chữ** (che phụ đề vẫn đoán đúng ý câu), **mỗi ảnh tối đa 1 lần** (cổng 5); logo thật qua `scripts/fetch_logo.py`, logo tối trên nền đen tự có ô trắng bo góc; mọi khối chữ `textWrap: balance`; ảnh/thẻ hiện dần theo lời đọc, không vội. **Giọng:** mục 3b. **Nhạc:** chỉ `bgm/bgm_pixabay_chill_piano.mp3`, khoá 20 % giọng (−14 dB dưới RMS), giữ đều, không tự nén nhỏ khi nói | Maker; `gen_image.py`, `fetch_logo.py`, `build_episode.py` | `episode.json`, ảnh, `voice.mp3` (bộ đệm) | mốc chữ đúng (C1) | 3–5 phút |
 | **4. Ảnh tĩnh + MP3** | `build_episode.py <ep> --stills`: 1 ảnh tĩnh giữa mỗi câu + `voice_mix.mp3` (giọng + nhạc đã trộn chuẩn) + lưới gộp; câu đổi so với lần trước đánh dấu **ĐỔI** | Maker | `outputs/<id>/_review/still_XX.jpg`, `stills_grid.jpg`, `voice_mix.mp3` | — | **< 60 s** (đo: 11 s khi giọng có sẵn) |
 | 🔶 **Cổng Boss 2** | Sếp xem lưới ảnh + nghe MP3 (sửa hình/chữ lúc này rẻ nhất) | Sếp | — | Sếp duyệt | — |
@@ -157,7 +157,7 @@ Tờ cho người chấm (không phải cổng): **`qc/qc_contact_1s.jpg` (mỗi
 
 ## 4. Viết `episode.json` (schema 2)
 
-Mẫu đầy đủ: `episodes/ep02_phi_san_don_re/episode.json`, `episodes/ep01_ecom_4_pillars/episode.json`. Kiểu dữ liệu: `remotion-app/src/types.ts`.
+Mẫu đầy đủ: `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập chuẩn, Sếp chấm 9/10; thư mục tập `episodes/<id>/` không nằm trong git — xem `docs/DNA.md`). Kiểu dữ liệu: `remotion-app/src/types.ts`.
 
 ```jsonc
 { "schema": 2, "id": "ep03_x", "channelName": "KIẾN THỨC ECOM", "channelHandle": "", "channelTagline": "kiến thức bán hàng thực chiến",
@@ -292,7 +292,7 @@ Thời gian mỗi khâu in cuối lượt chạy (bảng "THỜI GIAN TỪNG KH�
 Mã thoát `build_episode.py`: 0 có FINAL · 1 trượt 1 trong 6 cổng · 2 lỗi dữ liệu (chữ neo không có trong lời đọc, thiếu ảnh/`aspect`, loại thẻ lạ) · 6 kịch bản chưa được soát (C0). Luật hình, ô ảnh lệch tỷ lệ, độ dài 45–55 s, ảnh trượt kiểm: **chỉ cảnh báo** (thoát 2/3/4 như cũ khi đặt `VH_STRICT_RULES=1`).
 Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`. Từ khó đọc: `docs/VIENEU_TU_KHO.md`.
 
-**Tập mẫu:** `episodes/ep01_ecom_4_pillars` là **tập mẫu nội bộ, không đăng** (`"internalSample": true`) — dùng thử mẫu dựng; CTA nói "tập sau", số 200 triệu ghi "VÍ DỤ".
+**Tập mẫu (cũ, không còn trong git):** `episodes/ep01_ecom_4_pillars` là **tập mẫu nội bộ, không đăng** (`"internalSample": true`) — dùng thử mẫu dựng; CTA nói "tập sau", số 200 triệu ghi "VÍ DỤ".
 
 **Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm. Mỗi mục mới phải thử bằng
 `cd scripts && ../.venv/bin/python pron_test.py "câu gốc" "câu viết lại" --takes 3` và chỉ giữ khi hạ WER trên cả 3 bản (kết quả ghi vào `_tests`). Ví dụ đã thử: viết "Sốp pi / Tích tóc Sốp" làm **tệ hơn** (nghe thành "Soapy"), đã bỏ; "Thủ phạm, là" (thêm ngắt) sửa được "Thu phạm".

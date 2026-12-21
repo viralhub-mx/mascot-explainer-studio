@@ -47,6 +47,7 @@ Usage: python scripts/run_qa.py outputs/<id>/<file>.mp4 --episode episodes/<id>/
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -58,6 +59,7 @@ from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active  # noqa: E402  thư mục riêng của tập đang dựng
 from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
 from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
                     lipsync_strip, orphan_words)
@@ -292,10 +294,10 @@ def wer_gate(mp4: Path, timings: dict):
     return rows
 
 
-def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0) -> dict:
+def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0, voice: Path | None = None) -> dict:
     """silence between two sentences, measured on the clean voice track (voice.mp3): longest run of 10 ms frames
     below peak-38 dB around the caption boundary; every boundary must be >= min_pause"""
-    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(APP / "public" / "active_episode" / "voice.mp3"), "-ac", "1", "-ar", "16000",
+    raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(voice or active.pub_dir() / "voice.mp3"), "-ac", "1", "-ar", "16000",
                           "-f", "f32le", "-"], stdout=subprocess.PIPE, check=True).stdout
     pcm = np.frombuffer(raw, np.float32)
     n = len(pcm) // 160
@@ -364,12 +366,47 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     fps = num / den
 
     import time as _time
+    from concurrent.futures import ThreadPoolExecutor
     tim, t0 = {}, _time.time()
+    t_all = _time.time()
 
     def lap(name):
         nonlocal t0
         tim[name] = round(_time.time() - t0, 1)
         t0 = _time.time()
+
+    def timed(name, fn, *args):
+        """run fn in a side thread; its own wall time goes to tim[name] (side threads do not touch t0 / lap)"""
+        def run():
+            ts = _time.time()
+            try:
+                return fn(*args)
+            finally:
+                tim[name] = round(_time.time() - ts, 1)
+        return pool.submit(run)
+
+    # Song song (Sếp duyệt 20/12/2026 sau tnt04b: G4 = 220 s / 5 lần render, các cổng khác 172 s, trước đây chạy nối
+    # tiếp): G4 chép lời (mlx GPU + faster-whisper CPU), G10 nhìn AI (mạng) và tờ soát (ffmpeg) chạy ở luồng phụ, các cổng
+    # còn lại (đọc khung / OCR / numpy) chạy ở luồng chính. Các cổng ghi file khác nhau trong qc/; G3 đợi G4 (đuôi sau
+    # chữ cuối). VH_QA_PAR=0 -> chạy nối tiếp như cũ (so sánh / gỡ lỗi).
+    par = os.environ.get("VH_QA_PAR", "1") != "0"
+    pool = ThreadPoolExecutor(max_workers=3 if par else 1)
+    act_src, act_pub = active.src_dir(ep_id), active.pub_dir(ep_id)  # thư mục riêng của tập (scripts/active.py)
+    timings = json.loads((act_src / "timings.json").read_text(encoding="utf-8"))
+    scene = json.loads((act_src / "scene.json").read_text(encoding="utf-8"))
+
+    def g4_job():
+        rows = wer_gate(mp4, timings)
+        return rows, wer_gate.last_word_end
+
+    def g10_job():
+        g10 = g10_visual(mp4, scene, qc)
+        (qc / "g10_visual.json").write_text(json.dumps(g10, ensure_ascii=False, indent=2), encoding="utf-8")
+        return g10
+
+    from qa_extra import contact_1s, g9_numbers, g10_visual, phone_text
+    f_g4 = timed("G4 chép lời bản trộn", g4_job) if par and not skip_wer else None
+    f_g10 = timed("G10 hình khớp câu (AI, song song)", g10_job) if par else None
     # G1 coverage
     series = coverage_series(mp4, fps)
     runs = low_runs(series, fps / 2)
@@ -386,16 +423,25 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     # G3 length
     lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
     gates["G3_length"] = {"pass": lo <= dur <= hi, "duration": round(dur, 2), "range": [lo, hi]}
-    # G4 voice WER
-    timings = json.loads((APP / "src" / "active_episode" / "timings.json").read_text(encoding="utf-8"))
-    if skip_wer:
-        gates["G4_voice_wer"] = {"pass": False, "detail": "skipped (--skip-wer) -> cannot publish FINAL"}
-    else:
-        rows = wer_gate(mp4, timings)
+    total_frames = int(round(dur * fps))
+
+    def sheets_job():
+        s1 = contact_1s(mp4, dur, qc / "qc_contact_1s.jpg")
+        ph = contact_1s(mp4, dur, qc / "qc_phone_390.jpg", cols=5, w=390, step=5.0)
+        legacy_sheets(mp4, total_frames, qc)
+        st = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg", warn_runs=bad_runs)
+        return s1, ph, st
+    f_sheets = timed("tờ soát (contact sheets)", sheets_job) if par else None
+
+    def g4_finish():
+        if skip_wer:
+            gates["G4_voice_wer"] = {"pass": False, "detail": "skipped (--skip-wer) -> cannot publish FINAL"}
+            return
+        rows, last_word_end = f_g4.result()
         mean = float(np.mean([r["wer"] for r in rows]))
         worst = max(rows, key=lambda r: r["wer"])
         bad = [{"text": r["text"], "both_wrong": r["both_wrong"], "mlx": r["heard"], "fw": r["heard_fw"]} for r in rows if r["both_wrong"]]
-        pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)))
+        pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)), voice=act_pub / "voice.mp3")
         gates["G4_voice_wer"] = {"pass": not bad and pz["pass"] and worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
                                  "both_models_wrong": bad, "pauses": pz,
                                  "one_model_wrong": [{"text": r["text"][:40], "mlx": r["wrong_mlx"], "fw": r["wrong_fw"]}
@@ -404,18 +450,21 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
                                  "mean": round(mean, 3), "worst": worst, "phrases": rows}
         # end scene measured from the LAST WORD HEARD in the final mix (not from the caption end, which includes the
         # take's trailing silence): must stay <= tailHoldMaxSec
-        tail = round(dur - wer_gate.last_word_end, 2)
+        tail = round(dur - last_word_end, 2)
         tmax = TOK["timing"]["tailHoldMaxSec"]
         gates["G3_length"].update(tail_after_last_word=tail, tail_max=tmax, pass_=None)
         gates["G3_length"].pop("pass_")
         gates["G3_length"]["pass"] = gates["G3_length"]["pass"] and tail <= tmax
-    lap("G4 chép lời bản trộn")
-    vr = ROOT / "outputs" / (ep_id or "") / "_work" / "voice_report.json"
-    if vr.exists():
-        gates["G4_voice_wer"]["all_takes_deviate (warn)"] = json.loads(vr.read_text(encoding="utf-8"))["summary"]["phrases_all_takes_deviate"]
+        vr = ROOT / "outputs" / (ep_id or "") / "_work" / "voice_report.json"
+        if vr.exists():
+            gates["G4_voice_wer"]["all_takes_deviate (warn)"] = json.loads(vr.read_text(encoding="utf-8"))["summary"]["phrases_all_takes_deviate"]
+    if not par:  # sequential (old order): G4 right here
+        f_g4 = None if skip_wer else timed("G4 chép lời bản trộn", g4_job)
+        g4_finish()
+        t0 = _time.time()
     # G5 beak pairs
     # v3.8: 12 poses are registered; the 6 base poses + every pose THIS episode uses must pass, others are only listed
-    scene0 = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    scene0 = scene
     used = {b["caption"]["pose"] for b in scene0["beats"]}
     pairs = check_dir(APP / "public" / "mascot", qc / "qc_mascot_pairs.jpg")
     must = [r for r in pairs if r["pose"] in BASE_POSES or r["pose"].split("_", 1)[1] in used]
@@ -435,7 +484,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
                               "failed": [r["pose"] for r in must if not core[r["pose"]][0]],
                               "changed_px": {p: v[1] for p, v in core.items()}, "poses_used": sorted(used),
                               "warn_small_sprite": [f"{r['pose']}: {r.get('reason')}" for r in pairs if not r.get("ok")]}
-    lc = json.loads((APP / "src" / "active_episode" / "lipsync.json").read_text(encoding="utf-8"))["mouthCues"]
+    lc = json.loads((act_src / "lipsync.json").read_text(encoding="utf-8"))["mouthCues"]
     gates["G5b_lipsync"] = g5b_lipsync(lc)
     gates["G5c_pose_context"] = g5c_pose(scene0)
     lipsync_strip(mp4, qc / "qc_lipsync_strip_2s.jpg")
@@ -451,7 +500,6 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     gates["G7_loudness"] = {"pass": abs(lufs - LUFS_TARGET) <= LUFS_TOL, "integrated_lufs": lufs, "target": LUFS_TARGET, "tol": LUFS_TOL}
     # G8 images
     ic = out_dir / "qc" / "image_check.json"
-    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
     want = sorted({p["slot"] for p in scene["probes"]})
     if not want:
         gates["G8_images"] = {"pass": True, "detail": "no image slots"}
@@ -467,7 +515,6 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
                               "redrawn_after_check": stale}
 
     # G9 numbers on screen / G2b phone text / G10 picture says the sentence (qa_extra.py)
-    from qa_extra import contact_1s, g9_numbers, g10_visual, phone_text
     ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
     ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
     gates["G9_numbers"] = g9_numbers(scene, ep.get("validNumbers", []))
@@ -496,18 +543,20 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from anti_repeat import gate_for_run_qa
     gates["G20_anti_repeat"] = gate_for_run_qa(ep_id, scene)
     lap("G20 chống lặp (dấu vân tay)")
-    g10 = g10_visual(mp4, scene, qc)
-    lap("G10 hình khớp câu (AI, song song)")
-    (qc / "g10_visual.json").write_text(json.dumps(g10, ensure_ascii=False, indent=2), encoding="utf-8")
+    if not par:
+        f_g10 = timed("G10 hình khớp câu (AI, song song)", g10_job)
+        f_g10.result()
+        f_sheets = timed("tờ soát (contact sheets)", sheets_job)
+        f_sheets.result()
+    t_wait = _time.time()
+    g10 = f_g10.result()
     gates["G10_visual_matches"] = {k: v for k, v in g10.items() if k != "rows"}
-    sheet_1s = contact_1s(mp4, dur, qc / "qc_contact_1s.jpg")
-    phone_sheet = contact_1s(mp4, dur, qc / "qc_phone_390.jpg", cols=5, w=390, step=5.0)
-
-    total_frames = int(round(dur * fps))
-    sheets_t0 = t0
-    legacy_sheets(mp4, total_frames, qc)
-    step = contact_sheet(mp4, dur, fps, qc / "qc_contact_30.jpg", warn_runs=bad_runs)
-    tim["tờ soát (contact sheets)"] = round(_time.time() - sheets_t0, 1)
+    sheet_1s, phone_sheet, step = f_sheets.result()
+    if par:
+        g4_finish()
+    pool.shutdown()
+    tim["chờ luồng phụ (G4/G10/tờ soát)"] = round(_time.time() - t_wait, 1)
+    tim["TỔNG cổng QA (thời gian thực)"] = round(_time.time() - t_all, 1)
     # v3.8 (Sếp 18/12/2026): exactly 6 PASS/FAIL gates block FINAL (docs/PRODUCTION_RULES.md §10 + the upstream
     # run_qa FAIL_* checks); every other check still runs but only WARNS (table "kiểm thêm, chỉ cảnh báo" in
     # docs/QUY_TRINH_CHUAN.md) until Sếp decides to keep or drop it

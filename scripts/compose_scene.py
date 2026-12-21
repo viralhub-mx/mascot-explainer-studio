@@ -771,10 +771,13 @@ def compose(ep: dict, timings: dict) -> dict:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
-    ap.add_argument("--timings", default=str(APP / "src" / "active_episode" / "timings.json"))
-    ap.add_argument("--out", default=str(APP / "src" / "active_episode" / "scene.json"))
+    ap.add_argument("--timings", help="mặc định <thư mục riêng của tập>/timings.json (scripts/active.py)")
+    ap.add_argument("--out", help="mặc định <thư mục riêng của tập>/scene.json")
     a = ap.parse_args()
     ep = json.loads(Path(a.episode_json).read_text(encoding="utf-8-sig"))
+    import active
+    a.timings = a.timings or str(active.src_dir(ep["id"]) / "timings.json")
+    a.out = a.out or str(active.src_dir(ep["id"]) / "scene.json")
     timings = json.loads(Path(a.timings).read_text(encoding="utf-8"))
     try:
         scene = compose(ep, timings)

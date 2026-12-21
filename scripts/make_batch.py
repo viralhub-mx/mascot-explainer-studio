@@ -2,25 +2,30 @@
 """
 make_batch.py — LÀM CẢ LÔ TẬP bằng make_episode.py (spec_A2 việc 7, Sếp duyệt đợt 2, 19/12/2026).
 
-  python scripts/make_batch.py --batch lo01 --series tnt --topics topics.txt            pha A/B -> dừng ở Cổng Boss 1
-  python scripts/make_batch.py --batch lo01 --approved [--only tnt03,tnt05]               pha C + D (sau khi Sếp duyệt kịch bản)
+  python scripts/make_batch.py --batch lo01 --series tnt --topics topics.txt            pha A -> dừng ở cổng duyệt LỜI
+  python scripts/make_batch.py --batch lo01 --approve-narration --approved [--only …]     Sếp duyệt lời: khoá + pha C + D
   python scripts/make_batch.py --batch lo01 --report                                     chỉ dựng lại trang tổng kết (pha D)
 
 topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đầu bằng # bỏ qua). Đợt 3: file này do scripts/topics.py
   viết (outputs/_topics/<ts>/topics.txt, 3 chủ đề Opus chọn); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
 
-Pha A/B (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
+Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
   kế hoạch series (kiểu mở đầu hookType, nhạc nền, bộ cảnh chính — xoay vòng, không trùng 2 tập liền trước theo
-  scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until c0 --plan <kế hoạch>` (nghiên cứu + viết + lint + C0)
-  -> tải trước ảnh (kho -> Pixabay -> ảnh AI còn thiếu) -> outputs/_batch/<lô>/CONG_BOSS_1.html: kịch bản cả lô 1 trang.
-  Dừng (thoát 10) chờ Sếp duyệt. Sếp sửa lời thì sửa thẳng episodes/<id>/episode.json rồi chạy pha C (lời đổi -> C0 lại).
-Pha C (dây chuyền): 1 làn dựng chạy `make_episode.py --id <k> --resume` lần lượt từng tập (render, cổng máy, Neon QC);
+  scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
+  lọc văn phong + C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
+  Dừng (thoát 10) chờ Sếp duyệt lời — CỔNG SẾP DUY NHẤT. Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
+  chạy lại pha A (lời qua lọc + C0 lại). Duyệt: `--approve-narration` (khoá sha từng tập, `make_episode.py --approve-narration`).
+  Sau khi khoá, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động trong pha C, không có cổng duyệt kịch bản.
+Pha C (Sếp duyệt 20/12/2026: 2–3 tập cùng lúc): `--build-par N` (mặc định 2, tối đa VH_SLOTS=3) tập chạy
+  `make_episode.py --id <k> --resume` cùng lúc; mỗi tập thư mục làm việc riêng (scripts/active.py), tối đa 1 render
+  (khoá "render"), giọng 1 tập một lúc trong 1 phiên (khoá "voice"). `--build-par 1` = dây chuyền cũ:
+  1 làn dựng chạy `make_episode.py --id <k> --resume` lần lượt từng tập (render, cổng máy, Neon QC);
   song song 1 làn giọng thu trước giọng tập k+1 (`build_audio.py --flow`, cùng thư mục bản đọc outputs/<k+1>/_work, nên
   khi làn dựng tới tập k+1 thì giọng đã có sẵn trong cache). Đọc VieNeu chỉ 1 tiến trình một lúc (proc_slot "tts").
 Pha D: outputs/_batch/<lô>/TONG_KET.html — mỗi tập: video, bảng ảnh 1 khung/giây, điểm Neon, lỗi còn lại, chi phí, thời gian.
 Mỗi tập chạy tiếp được riêng: `make_episode.py --id <id> --resume` (trạng thái từng tập ở outputs/<id>/_make/state.json);
 chạy lại make_batch cũng bỏ qua tập đã xong pha.
-Thoát: 0 xong · 10 dừng ở Cổng Boss 1 · 1 có tập lỗi/chưa đạt (xem trang tổng kết)
+Thoát: 0 xong · 10 dừng ở cổng duyệt lời · 1 có tập lỗi/chưa đạt (xem trang tổng kết) · 9 có tập không khoá được lời
 """
 import argparse
 import html
@@ -127,37 +132,22 @@ def run_logged(cmd: list, log: Path, env: dict | None = None) -> tuple[int, floa
     return rc, time.time() - t0
 
 
-def prefetch_images(ep_id: str, log: Path) -> str:
-    """pictures into the library before the build: real sources (kho -> Pixabay/Pexels -> web/Wikimedia), then AI drawings still missing"""
-    ep_json = ROOT / "episodes" / ep_id / "episode.json"
-    try:
-        from pixabay_media import resolve
-        resolve(ep_json)
-    except Exception as e:  # noqa: BLE001
-        with log.open("a", encoding="utf-8") as fh:
-            fh.write(f"[PHOTO] bỏ qua: {type(e).__name__}: {e}\n")
-    rc, sec = run_logged([PY, ROOT / "scripts" / "gen_image.py", ep_json, "--missing"], log)
-    return f"ảnh: rc {rc}, {sec:.0f} s"
-
-
 def phase_ab(b: Batch, par: int):
-    todo = [e for e in b.s["episodes"] if e.get("phase", "") in ("", "ab_failed")]
+    """pha A: research + lời thuyết minh + lọc văn phong + C0 trên lời, dừng ở cổng duyệt lời (make_episode thoát 9).
+    Tập đã ở cổng lời chạy lại được: lời Sếp sửa trong narration.md qua lọc + C0 lại."""
+    todo = [e for e in b.s["episodes"] if e.get("phase", "") in ("", "ab_failed", "gate_loi")]
     if not todo:
         return
 
     def one(e: dict):
         log = b.dir / f"{e['id']}.log"
         cmd = [PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--topic", e["topic"], "--series", b.s["series"],
-               "--until", "c0", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume"]
-        b.log(f"{e['id']}: pha A/B bắt đầu")
+               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume"]
+        b.log(f"{e['id']}: pha A bắt đầu")
         rc, sec = run_logged(cmd, log)
         e["ab_rc"], e["ab_sec"] = rc, round(sec)
-        if rc == 0:
-            e["prefetch"] = prefetch_images(e["id"], log)
-            e["phase"] = "gate1"
-        else:
-            e["phase"] = "ab_failed"
-        b.log(f"{e['id']}: pha A/B xong rc {rc} sau {sec / 60:.1f} phút -> {e['phase']}")
+        e["phase"] = {9: "gate_loi", 0: "loi_khoa"}.get(rc, "ab_failed")  # 9 = chờ Sếp duyệt lời, 0 = lời đã khoá từ trước
+        b.log(f"{e['id']}: pha A xong rc {rc} sau {sec / 60:.1f} phút -> {e['phase']}")
 
     with ThreadPoolExecutor(max_workers=max(1, par)) as pool:
         list(pool.map(one, todo))
@@ -168,37 +158,65 @@ def ep_state(ep_id: str) -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
-def gate1_page(b: Batch) -> Path:
+def gate_loi_page(b: Batch) -> Path:
+    """CỔNG BOSS LỜI: lời thuyết minh cả lô 1 trang (lời đọc liền, từng câu, nguồn, ước tính, C0, chi phí)"""
+    import narration as nr
     from script_lint import lint_script
     rows = []
     for e in b.s["episodes"]:
-        epf = ROOT / "episodes" / e["id"] / "episode.json"
+        ep_dir = ROOT / "episodes" / e["id"]
         st = ep_state(e["id"])
-        rv = ROOT / "episodes" / e["id"] / "script_review.json"
-        verdict = json.loads(rv.read_text(encoding="utf-8")).get("verdict") if rv.exists() else "—"
-        if not epf.exists():
-            rows.append(f"<section><h2>{html.escape(e['id'])} — CHƯA CÓ KỊCH BẢN</h2><p>{html.escape(e['topic'])}</p>"
-                        f"<p>Pha A/B: {html.escape(str(e.get('phase')))} (rc {e.get('ab_rc')}), log: {html.escape(str(b.dir / (e['id'] + '.log')))}</p>"
+        nar = nr.load(ep_dir)
+        if not nar:
+            rows.append(f"<section><h2>{html.escape(e['id'])} — CHƯA CÓ LỜI</h2><p>{html.escape(e['topic'])}</p>"
+                        f"<p>Pha A: {html.escape(str(e.get('phase')))} (rc {e.get('ab_rc')}), log: {html.escape(str(b.dir / (e['id'] + '.log')))}</p>"
                         f"<p>{html.escape(str((st.get('stopped') or {}).get('msg', '')))}</p></section>")
             continue
-        ep = json.loads(epf.read_text(encoding="utf-8"))
-        lines = [ph["text"] for seg in ep.get("segments", []) for ph in seg.get("phrases", [])]
+        lines = nr.sentences(nar)
+        rv = nr.review_ok(ep_dir, nar)
+        lk = nr.lock_valid(ep_dir)
         est = lint_script("\n".join(lines)).get("estimated_duration_sec")
+        acc = st.get("narration") or {}
+        state = (f"<b class='ok'>ĐÃ KHOÁ</b> ({html.escape(str(lk.get('approved_by')))})" if lk else
+                 "<b class='ok'>C0 QUA — chờ duyệt</b>" if rv else "<b class='bad'>C0 CHƯA QUA</b>")
+        doc = "".join(f"<p><b>{nr.PART_NAME.get(p['part'], p['part'])}.</b> {html.escape(' '.join(p['cau']))}</p>" for p in nar["parts"])
         li = "".join(f"<li>{html.escape(t)} <small>({len(t.split())} từ)</small></li>" for t in lines)
-        rows.append(f"<section><h2>{html.escape(e['id'])} — C0: <b class='{'ok' if verdict == 'QUA' else 'bad'}'>{verdict}</b></h2>"
-                    f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br><b>Kế hoạch:</b> mở đầu {e['plan']['hookType']} · nhạc "
-                    f"{html.escape(str(e['plan']['bgmFile']))} · thẻ chính {', '.join(e['plan']['the_chinh_than_bai'])}<br>"
-                    f"<b>Ước lượng:</b> {est} s, {len(lines)} câu · Claude ~${st.get('opus_cost_usd', 0):.2f} · "
-                    f"{e.get('ab_sec', 0) / 60:.1f} phút · {html.escape(e.get('prefetch', ''))}</p><ol>{li}</ol>"
-                    f"<p><small>Sửa lời: episodes/{html.escape(e['id'])}/episode.json (lời đổi sẽ qua C0 lại ở pha C)</small></p></section>")
-    page = b.dir / "CONG_BOSS_1.html"
-    page.write_text(f"""<!doctype html><meta charset="utf-8"><title>Cổng Boss 1 — lô {html.escape(b.s['name'])}</title>
+        src = "".join(f"<li>câu {html.escape(str(x.get('cau')))}: {html.escape(str(x.get('so')))} — {html.escape(str(x.get('ma')))}</li>"
+                      for x in nar.get("nguon", []))
+        rows.append(f"<section><h2>{html.escape(e['id'])} — {state}</h2>"
+                    f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br><b>Kế hoạch:</b> mở đầu {e['plan']['hookType']}<br>"
+                    f"<b>Ước tính:</b> {est} s, {len(lines)} câu · sha {nr.narration_sha(nar)} · bước lời ~${acc.get('usd', 0):.2f}, "
+                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút</p>{doc}<details><summary>Từng câu + nguồn</summary>"
+                    f"<ol>{li}</ol><ul>{src}</ul></details>"
+                    f"<p><small>Sửa lời: khối lời trong {html.escape(str(ep_dir / 'narration.md'))} rồi chạy lại lệnh pha A</small></p></section>")
+    page = b.dir / "CONG_BOSS_LOI.html"
+    page.write_text(f"""<!doctype html><meta charset="utf-8"><title>Duyệt lời — lô {html.escape(b.s['name'])}</title>
 <style>body{{font:15px/1.5 system-ui;max-width:980px;margin:24px auto;background:#F5F1E8;color:#222}}section{{background:#fff;
 padding:12px 18px;margin:14px 0;border-left:5px solid #CC6B49}}.ok{{color:#2a7a2a}}.bad{{color:#b02a2a}}li{{margin:2px 0}}</style>
-<h1>Cổng Boss 1 — kịch bản lô {html.escape(b.s['name'])} ({len(b.s['episodes'])} tập)</h1>
-<p>Lúc {datetime.now():%d/%m/%Y %H:%M}. Duyệt xong chạy: <code>python scripts/make_batch.py --batch {html.escape(b.s['name'])} --approved</code>
+<h1>Duyệt lời thuyết minh — lô {html.escape(b.s['name'])} ({len(b.s['episodes'])} tập)</h1>
+<p>Lúc {datetime.now():%d/%m/%Y %H:%M}. Đây là cổng Sếp duy nhất: sau khi khoá lời, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động
+rồi tới giọng, ảnh, render, chấm. Duyệt xong chạy:
+<code>python scripts/make_batch.py --batch {html.escape(b.s['name'])} --approve-narration --by '&lt;tên&gt;' --approved</code>
 (chỉ một số tập: thêm <code>--only id1,id2</code>).</p>{''.join(rows)}""", encoding="utf-8")
     return page
+
+
+def approve_all(b: Batch, only: set[str] | None, by: str) -> bool:
+    """khoá lời từng tập đang chờ duyệt (make_episode.py --approve-narration); False nếu có tập không khoá được"""
+    ok_all = True
+    for e in b.s["episodes"]:
+        if (only and e["id"] not in only) or e.get("phase") not in ("gate_loi", "loi_khoa"):
+            continue
+        log = b.dir / f"{e['id']}.log"
+        rc, _ = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--approve-narration", "--by", by], log)
+        if rc == 0:
+            e["phase"] = "loi_khoa"
+            b.log(f"{e['id']}: đã khoá lời ({by})")
+        else:
+            ok_all = False
+            b.log(f"{e['id']}: KHÔNG khoá được lời (rc {rc}) — xem {log}")
+    b.save()
+    return ok_all
 
 
 # ---------------------------------------------------------------- phase C
@@ -214,13 +232,52 @@ def voice_warm(b: Batch, e: dict):
     b.log(f"{e['id']}: làn giọng xong rc {rc} sau {sec:.0f} s")
 
 
-def phase_c(b: Batch, only: set[str] | None):
-    eps = [e for e in b.s["episodes"] if e.get("phase") in ("gate1", "c_failed", "building") and (not only or e["id"] in only)]
+def build_one(b: Batch, e: dict):
+    e["phase"] = "building"
+    b.save()
+    b.log(f"{e['id']}: làn dựng bắt đầu")
+    rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
+    e["c_rc"], e["c_sec"] = rc, round(sec)
+    e["phase"] = "done" if rc in (0, 1) else "c_failed"
+    b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
+
+
+def build_lanes(requested: int | None) -> int:
+    """số tập dựng cùng lúc: --build-par, mặc định VH_BUILD_PAR hoặc 2; không quá VH_SLOTS (máy 3 slot, gồm cả render)"""
+    slots = int(os.environ.get("VH_SLOTS", "3"))
+    want = requested if requested is not None else int(os.environ.get("VH_BUILD_PAR", "2"))
+    return max(1, min(want, slots))
+
+
+def phase_c(b: Batch, only: set[str] | None, par: int = 1):
+    """par > 1: `par` tập chạy make_episode cùng lúc. Mỗi tập có thư mục làm việc riêng (scripts/active.py), nên không
+    đè file nhau; máy tự xếp hàng ở 3 khoá: "render" (render + nhạc + cổng QA, tối đa VH_RENDER_SLOTS = 1), "voice"
+    (cả khâu giọng của 1 tập trong 1 phiên, 1 tập một lúc) và "neon" (≤ VH_NEON_MAX). par = 1: 1 làn dựng + làn giọng thu
+    trước tập kế (như cũ)."""
+    import narration as nr
+    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building") and (not only or e["id"] in only)]
+    for e in [e for e in eps if nr.load(ROOT / "episodes" / e["id"]) is not None and not nr.lock_valid(ROOT / "episodes" / e["id"])]:
+        b.log(f"{e['id']}: lời chưa khoá / đã đổi sau khi khoá — bỏ qua pha C (chạy lại pha A rồi duyệt lời)")
+        e["phase"] = "gate_loi"
+        eps.remove(e)
+    skipped = [e["id"] for e in b.s["episodes"] if e.get("phase") == "gate_loi" and (not only or e["id"] in only)]
+    if skipped:
+        b.log(f"chưa duyệt lời, không dựng: {', '.join(skipped)}")
+    if par > 1:
+        # 9router giới hạn tốc độ model nhìn ảnh (20/12/2026: 2 tập × 8 lượt cùng lúc -> 429 "rate limit", reset ~4 phút):
+        # chia đều số lượt nhìn cho các tập đang chạy, trừ khi đã đặt VH_VISION_PAR
+        os.environ.setdefault("VH_VISION_PAR", str(max(2, 8 // par)))
+        b.log(f"pha C: {len(eps)} tập, {par} tập cùng lúc (render ≤ {os.environ.get('VH_RENDER_SLOTS', '1')}, giọng 1 tập/lúc)")
+        with ThreadPoolExecutor(max_workers=par) as pool:
+            list(pool.map(lambda e: build_one(b, e), eps))
+        return
     warm: dict[str, threading.Thread] = {}
 
     def start_warm(e):
         from script_review import check
         if e["id"] in warm or e.get("voice_warm", {}).get("rc") == 0:
+            return
+        if not (ROOT / "episodes" / e["id"] / "episode.json").exists():  # luồng lời: kịch bản viết trong làn dựng
             return
         if not check(ROOT / "episodes" / e["id"] / "episode.json")[0]:  # words changed at Boss gate 1: C0 first, no warm-up
             return
@@ -235,13 +292,7 @@ def phase_c(b: Batch, only: set[str] | None):
             warm[e["id"]].join()  # its own voice first (the build would redo it anyway)
         if i + 1 < len(eps):
             start_warm(eps[i + 1])  # k+1 records while k renders + QC
-        e["phase"] = "building"
-        b.save()
-        b.log(f"{e['id']}: làn dựng bắt đầu")
-        rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
-        e["c_rc"], e["c_sec"] = rc, round(sec)
-        e["phase"] = "done" if rc in (0, 1) else "c_failed"
-        b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
+        build_one(b, e)
     for t in warm.values():
         t.join()
 
@@ -289,8 +340,11 @@ def main():
     ap.add_argument("--series")
     ap.add_argument("--topics", type=Path)
     ap.add_argument("--par", type=int, default=3, help="số tập chạy pha A/B cùng lúc (Neon vẫn ≤ VH_NEON_MAX)")
-    ap.add_argument("--approved", action="store_true", help="Sếp đã duyệt Cổng Boss 1 -> pha C + D")
+    ap.add_argument("--approved", action="store_true", help="dựng: pha C + D (tập đã khoá lời)")
+    ap.add_argument("--approve-narration", action="store_true", help="Sếp duyệt lời: khoá lời các tập ở cổng lời (kèm --only)")
+    ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
+    ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
@@ -314,12 +368,18 @@ def main():
                                                 for e in b.s["episodes"]))
     if not b.s["episodes"]:
         ap.error("lô trống: đưa --topics")
+    only = set(a.only.split(",")) if a.only else None
+    if a.approve_narration:
+        ok = approve_all(b, only, a.by)
+        gate_loi_page(b)
+        if not a.approved:
+            sys.exit(0 if ok else 9)
     if not a.approved:
         phase_ab(b, a.par)
-        page = gate1_page(b)
-        b.log(f"CỔNG BOSS 1: {page}")
+        page = gate_loi_page(b)
+        b.log(f"CỔNG DUYỆT LỜI: {page}")
         sys.exit(10)
-    phase_c(b, set(a.only.split(",")) if a.only else None)
+    phase_c(b, only, build_lanes(a.build_par))
     page = report_page(b)
     b.log(f"TỔNG KẾT: {page}")
     sys.exit(0 if all(e.get("c_rc") == 0 for e in b.s["episodes"] if e.get("phase") == "done") else 1)

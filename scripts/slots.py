@@ -104,8 +104,9 @@ def render_probe(out_dir: Path) -> list[Path]:
     import time
     out_dir = out_dir / f"r{int(time.time() * 1000)}"
     out_dir.mkdir(parents=True, exist_ok=True)
+    import active
     subprocess.run(["npx", "remotion", "render", "src/index.ts", "Slot-Probe", str(out_dir), "--sequence", "--image-format=png",
-                    "--concurrency=4", "--log=error"], cwd=APP, check=True)
+                    "--concurrency=4", "--log=error", *active.props_args()], cwd=APP, check=True)
     return sorted(out_dir.glob("*.png"))
 
 
@@ -147,7 +148,9 @@ def precheck(ep_path: Path) -> list[str]:
     need_render = any(vh_cache.get("slotgeom", vh_cache.key(layout_sig(beats[p["beat"]], rsig), p["slot"], "geo3")) is None
                       for p in scene["probes"])
     if need_render:  # Slot-Probe reads the active scene.json: write the estimated one (the real compose overwrites it)
-        (APP / "src" / "active_episode" / "scene.json").write_text(json.dumps(scene, ensure_ascii=False), encoding="utf-8")
+        import active
+        active.ensure(ep["id"])
+        (active.src_dir(ep["id"]) / "scene.json").write_text(json.dumps(scene, ensure_ascii=False), encoding="utf-8")
     geo = geometry(scene, ROOT / "outputs" / ep["id"] / "_work" / "probe_pre")
     errs = []
     for p in scene["probes"]:

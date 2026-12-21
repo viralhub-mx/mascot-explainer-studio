@@ -33,7 +33,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active  # noqa: E402  thư mục riêng của tập (chạy nhiều tập cùng lúc)
 from build_audio import build_audio_pack  # noqa: E402
+from proc_slot import slot  # noqa: E402
 from run_qa import run_qa  # noqa: E402
 from script_review import check as script_review_check  # noqa: E402
 
@@ -116,7 +118,7 @@ DUCK = "sidechaincompress=threshold=0.06:ratio=1.8:attack=20:release=250:knee=3:
 
 def bgm_graph(bgm_in: str, sc_in: str, mix_in: str, curve: str, vol: float, duck: bool) -> str:
     # v4: the music fades out over the last 1.2 s (no hard stop at the end of the CTA)
-    dur = float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))["durationSec"])
+    dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
     curve = f"{curve},afade=t=out:st={max(0.0, dur - 1.2):.2f}:d=1.2"
     if not duck:
         return f"{bgm_in}{BGM_CHAIN},{curve},volume={vol}[bgm];{mix_in}[bgm]amix=inputs=2:duration=first:normalize=0"
@@ -131,7 +133,7 @@ def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, 
     bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3)
     duck = bool(ep.get("musicDuck", True))
     inputs = ["-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3)] + (["-i", str(voice_mp3)] if duck else [])
-    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json")
+    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((active.src_dir() / "scene.json")
                                                              .read_text(encoding="utf-8"))["durationSec"]))
     pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
     ln = loudnorm_linear(ffmpeg, inputs, pre)
@@ -180,7 +182,8 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     t0 = _t.time()
     seq = rev / "_frames"
     subprocess.run([npx, "remotion", "render", "src/index.ts", "Review-Stills", str(seq), "--sequence", "--image-format=jpeg",
-                    "--jpeg-quality=88", "--concurrency=6", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
+                    "--jpeg-quality=88", "--concurrency=6", "--log=error", *active.props_args()], cwd=str(ROOT / "remotion-app"),
+                   env=env, check=True)
     files = sorted([*seq.glob("*.jpg"), *seq.glob("*.jpeg")])
     for i, f in enumerate(files):
         f.replace(rev / f"still_{i + 1:02d}.jpg")
@@ -189,7 +192,7 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     bgm_mp3, vol = bgm_volume(ffmpeg, ep, active_pub / "voice.mp3")
     inputs = ["-i", str(active_pub / "voice.mp3"), "-stream_loop", "-1", "-i", str(bgm_mp3)]
-    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((ROOT / "remotion-app" / "src" / "active_episode" / "scene.json")
+    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((active.src_dir() / "scene.json")
                                                              .read_text(encoding="utf-8"))["durationSec"]))
     duck = bool(ep.get("musicDuck", True))
     inputs += ["-i", str(active_pub / "voice.mp3")] if duck else []
@@ -259,6 +262,19 @@ class Timer:
         print(f"  {'TỔNG (wall)':<34} {self.time() - self.t0:7.1f} s")
 
 
+def ensure_active_template(active_src: Path) -> list[str]:
+    """fresh clone: active_episode/ is not in git (data of the episode being built) -> copy the empty template files so
+    Remotion / tsc compile before the first build overwrites them. Never overwrites an existing file."""
+    tpl = ROOT / "remotion-app" / "src" / "active_episode.template"
+    active_src.mkdir(parents=True, exist_ok=True)
+    made = []
+    for f in sorted(tpl.glob("*.json")):
+        if not (active_src / f.name).exists():
+            shutil.copy2(f, active_src / f.name)
+            made.append(f.name)
+    return made
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
@@ -284,12 +300,17 @@ def main():
     ep_id = ep["id"]
     if ep.get("schema") != 2:
         sys.exit("[STOP] episode.json is not schema 2 — see docs/QUY_TRINH_CHUAN.md")
-    active_src = ROOT / "remotion-app" / "src" / "active_episode"
-    active_pub = ROOT / "remotion-app" / "public" / "active_episode"
+    # thư mục RIÊNG của tập (scripts/active.py): outputs/<id>/_active + public/active/<id>/ — chạy 2–3 tập cùng lúc
+    # không ghi đè nhau; mọi tiến trình con (compose, kiểm ảnh, cổng QA) kế thừa VH_ACTIVE_EP
+    active.use(ep_id)
+    active_src, active_pub = active.src_dir(ep_id), active.pub_dir(ep_id)
     out_dir = ROOT / "outputs" / ep_id
     work_dir = out_dir / "_work"
     for d in (active_src, active_pub, work_dir):
         d.mkdir(parents=True, exist_ok=True)
+    if active.adopt_legacy(ep_id):
+        print(f"[ACTIVE] chép dữ liệu tập {ep_id} từ thư mục chung cũ active_episode/ sang {active_src}")
+    ensure_active_template(ROOT / "remotion-app" / "src" / "active_episode")  # chỉ để tsc / Studio biên dịch được
     final_mp4 = out_dir / f"{ep_id}-FINAL.mp4"
     T = Timer(work_dir / "timing.json")
     cand = work_dir / f"{ep_id}-candidate.mp4"
@@ -298,7 +319,7 @@ def main():
         if scene["id"] != ep_id or not cand.exists():
             sys.exit("[STOP] --qa-only needs this episode's candidate and scene.json in active_episode")
         ensure_nr_key()  # G10 asks a vision model
-        with T("7 cổng QA (--qa-only)"):
+        with slot("render"), T("7 cổng QA (--qa-only)"):
             report = run_qa(cand, out_dir, ep_id)
         T.table()
         if not report["passed"]:
@@ -320,7 +341,7 @@ def main():
         t_m = _t.time()
         mix_video(shutil.which("ffmpeg") or "ffmpeg", raw_mp4, cand, ep, active_pub / "voice.mp3")
         T.add("6 trộn nhạc + chuẩn màu (--audio-only)", _t.time() - t_m)
-        with T("7 cổng QA"):
+        with slot("render"), T("7 cổng QA"):
             report = run_qa(cand, out_dir, ep_id)
         for k, v in report.get("timing", {}).items():
             T.add(f"   · {k}", v)
@@ -399,8 +420,10 @@ def main():
     if a.preview:
         prev_raw, prev = work_dir / f"{ep_id}_preview_raw.mp4", work_dir / f"{ep_id}-PREVIEW.mp4"
         t_r = _time.time()
-        subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(prev_raw), "--codec=h264", "--scale=0.5",
-                        "--crf=28", f"--concurrency={a.concurrency}", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
+        with slot("render"):
+            subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(prev_raw), "--codec=h264", "--scale=0.5",
+                            "--crf=28", f"--concurrency={a.concurrency}", "--log=error", *active.props_args()],
+                           cwd=str(ROOT / "remotion-app"), env=env, check=True)
         T.add("5 render nháp (nửa cỡ)", _time.time() - t_r)
         t_m = _time.time()
         mix_video(shutil.which("ffmpeg") or "ffmpeg", prev_raw, prev, ep, active_pub / "voice.mp3", preview=True)
@@ -417,22 +440,29 @@ def main():
         if os.environ.get("VH_STRICT_RULES") == "1":
             T.table()
             sys.exit(4)
-    # 5
-    print("[RENDER] Mascot-Explainer ...")
-    t_r = _time.time()
-    subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264",
-                    f"--concurrency={a.concurrency}", "--log=error"], cwd=str(ROOT / "remotion-app"), env=env, check=True)
-    raw_sig_file.write_text(raw_signature(active_src, active_pub))
-    T.add("5 render Remotion", _time.time() - t_r, f"concurrency {a.concurrency}")
-    # 6
-    t_m = _time.time()
-    mix_video(shutil.which("ffmpeg") or "ffmpeg", raw_mp4, cand, ep, active_pub / "voice.mp3")
-    T.add("6 trộn nhạc + chuẩn màu", _time.time() - t_m)
-    # 7
-    with T("7 cổng QA G1–G13"):
-        report = run_qa(cand, out_dir, ep_id)
-    for k, v in report.get("timing", {}).items():
-        T.add(f"   · {k}", v)
+    # 5–7 render + nhạc + cổng QA: tối đa VH_RENDER_SLOTS (mặc định 1) tập cùng lúc trên máy (proc_slot "render") —
+    # nặng nhất về CPU/RAM/GPU; các khâu khác của tập kia (giọng, ảnh, Opus, Neon) vẫn chạy song song
+    t_lock = _time.time()
+    with slot("render"):
+        if _time.time() - t_lock > 1:
+            T.add("   · chờ khoá render (tập khác đang render)", _time.time() - t_lock)
+        # 5
+        print("[RENDER] Mascot-Explainer ...")
+        t_r = _time.time()
+        subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264",
+                        f"--concurrency={a.concurrency}", "--log=error", *active.props_args()], cwd=str(ROOT / "remotion-app"), env=env,
+                       check=True)
+        raw_sig_file.write_text(raw_signature(active_src, active_pub))
+        T.add("5 render Remotion", _time.time() - t_r, f"concurrency {a.concurrency}")
+        # 6
+        t_m = _time.time()
+        mix_video(shutil.which("ffmpeg") or "ffmpeg", raw_mp4, cand, ep, active_pub / "voice.mp3")
+        T.add("6 trộn nhạc + chuẩn màu", _time.time() - t_m)
+        # 7
+        with T("7 cổng QA G1–G13"):
+            report = run_qa(cand, out_dir, ep_id)
+        for k, v in report.get("timing", {}).items():
+            T.add(f"   · {k}", v)
     T.table()
     if not report["passed"]:
         print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate for inspection only: {cand}")
