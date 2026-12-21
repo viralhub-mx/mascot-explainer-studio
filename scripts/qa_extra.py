@@ -371,7 +371,8 @@ def main():
     ap.add_argument("--only", choices=["g9", "g10", "phone", "sheet"])
     a = ap.parse_args()
     ep = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))
-    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    import active
+    scene = json.loads((active.src_dir(ep["id"]) / "scene.json").read_text(encoding="utf-8"))
     qc = ROOT / "outputs" / ep["id"] / "qc"
     qc.mkdir(parents=True, exist_ok=True)
     mp4 = Path(a.mp4)

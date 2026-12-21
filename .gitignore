@@ -36,3 +36,4 @@ sa.json
 *.mp4
 .venv
 remotion-app/node_modules
+remotion-app/public/active/

@@ -205,7 +205,8 @@ def run(mp4: Path, scene: dict) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mp4")
-    ap.add_argument("--scene", default=str(ROOT / "remotion-app" / "src" / "active_episode" / "scene.json"))
+    import active
+    ap.add_argument("--scene", default=str(active.src_dir() / "scene.json"), help="mặc định: thư mục riêng của tập VH_ACTIVE_EP")
     a = ap.parse_args()
     res = run(Path(a.mp4), json.loads(Path(a.scene).read_text(encoding="utf-8")))
     print(json.dumps(res, ensure_ascii=False, indent=1))

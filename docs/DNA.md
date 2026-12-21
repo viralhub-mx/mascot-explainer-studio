@@ -42,7 +42,22 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
 11. Caption giọng nói chuyện, vài ý có 👉, kết bằng lời mời vào nhóm, 5 hashtag. *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 C0 đánh **trượt** câu vi phạm luật 1, 6, 8, 10. Vi phạm luật 2–5, 7 chỉ được ghi vào `issues` để sửa, không đánh trượt.
-**Luôn có bước lọc văn phong AI trước C0** (bước 2b, `scripts/ai_style.py` + `config/ai_style_patterns.json`). Lời chỉ khoá sau bước này.
+**Luôn có bước lọc văn phong AI trước C0** (`scripts/ai_style.py` + `config/ai_style_patterns.json`). Lời chỉ khoá sau bước này.
+
+**Lời thuyết minh trước, kịch bản sau** (item 37, Sếp chốt 20/12/2026). Các luật trên áp vào **lời thuyết minh** — bước viết
+riêng, trước khi có cảnh, thẻ hay ảnh:
+
+1. Opus 5.5 Med viết lời đọc liền mạch hook → thân → lời mời, kèm nguồn (mã `research.json`) cho từng số liệu
+   (`episodes/<id>/narration.json`; prompt `NARRATION_STATIC` dùng chung khối luật `WRITING_RULES` với người viết kịch bản).
+2. Lint máy (7–12 từ/câu, câu cuối ≤ 14, 3 phần đúng thứ tự, lời mời ≤ 2 câu, 45–60 s ước tính, từ giọng không đọc được, số
+   trong bảng nguồn phải có trong `research.json`) → lọc văn phong AI → **Neon Med C0 trên lời** (≤ 3 vòng, Opus Med sửa giữa vòng).
+3. `episodes/<id>/narration.md` (lời đọc liền, từng câu, nguồn, thời lượng ước tính, C0, chi phí) → **dừng chờ Sếp duyệt lời**.
+   Đây là cổng Sếp duy nhất của luồng.
+4. Sếp duyệt → `make_episode.py --id <id> --approve-narration --by '<tên>'` ghi sha của lời vào `narration.lock.json`.
+5. Kịch bản (chia câu/cảnh, thẻ, ảnh, hiệu ứng) chạy tự động từ lời đã khoá. Máy so khớp chữ 100 % với lời khoá (chỉ bỏ qua
+   khoảng trắng và xuống dòng); lệch là chặn, không tự sửa lời. C0 nhẹ bằng máy: số trên thẻ phải có nguồn. Rồi tới giọng, ảnh,
+   render, chấm như cũ.
+6. Sửa lời sau khi khoá (trong `narration.md` hoặc `narration.json`) thì khoá mất hiệu lực: quay lại bước 2 và Sếp duyệt lại.
 
 Khán giả: người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), doanh nghiệp xuyên biên giới,
 game/app, SaaS. Ví dụ, sàn và tiền tính theo Mỹ ("đô"). Không lấy ví dụ Shopee hay TikTok Shop Việt Nam.
@@ -52,9 +67,10 @@ game/app, SaaS. Ví dụ, sàn và tiền tính theo Mỹ ("đô"). Không lấy
 | Bước | Model | Ghi chú |
 |---|---|---|
 | Nghiên cứu, C0 soát kịch bản, chấm K5 | **Neon Med** (`gemini-4-neon-medium` qua CLI `agy`) | Biến: `VH_NEON_MODEL_RESEARCH`, `VH_NEON_MODEL_C0`, `VH_NEON_MODEL_QC`. QC đạt khi **≥ 85 điểm và 0 lỗi chặn**, tối đa **3 lần chấm**. C0 tối đa 3 vòng |
-| Viết, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.5 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
+| Viết lời thuyết minh, sửa lời theo C0, viết kịch bản từ lời khoá, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.5 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
 | Ảnh AI, nhìn ảnh | 9router (`gpt-image-2.6-sunburst` vẽ, `gpt-6.2-sol` nhìn) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
-| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`) |
+| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
+| Render | Remotion 4 | 1 tập render một lúc (`VH_RENDER_SLOTS`); mỗi tập thư mục riêng `outputs/<id>/_active/` |
 
 Trần mỗi tập: Claude **7 USD** (`VH_CAP_USD`), 90 phút luồng, 3 lần QC, 10 ảnh AI. Vượt trần thì luồng dừng (mã 5).
 Khi lời đã khoá (có `script_sha` đã duyệt), lỗi chỉ sửa được bằng đổi lời **không** tốn lượt sửa: luồng ghi vào báo cáo

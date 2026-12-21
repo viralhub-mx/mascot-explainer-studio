@@ -13,10 +13,10 @@ For every phrase (= one sentence / beat):
   5. script words get start/end times from the chosen take (anchors for the visuals)
 
 Outputs:
-  remotion-app/public/active_episode/voice.mp3     loudnorm -14.5 LUFS
-  remotion-app/src/active_episode/timings.json     segments -> captions -> words[{w,n,start,end}]
-  remotion-app/src/active_episode/lipsync.json     beak cues from the voice loudness (librosa RMS, v3.8 — Rhubarb dropped)
-  remotion-app/src/active_episode/beats.json       BGM downbeats
+  <public/active/<id>/>voice.mp3 (scripts/active.py)  loudnorm -14.5 LUFS
+  outputs/<id>/_active/timings.json                segments -> captions -> words[{w,n,start,end}]
+  outputs/<id>/_active/lipsync.json                beak cues from the voice loudness (librosa RMS, v3.8 — Rhubarb dropped)
+  outputs/<id>/_active/beats.json                  BGM downbeats
   outputs/<id>/_work/voice_report.json             WER of every take, chosen take, warnings
 
 Takes are cached by (tts text, voice, take no.) in outputs/<id>/_work/audio_parts/takes/ so a rebuild
@@ -561,6 +561,16 @@ def rms_lipsync(ffmpeg: str, out_voice: Path, total_dur: float, timeline: list) 
 
 def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
                      fresh: bool = False, takes: int | None = None) -> dict:
+    """Giọng của MỘT tập trong MỘT phiên liền (luật Sếp): khi chạy 2–3 tập cùng lúc, cả khâu giọng của tập này giữ
+    khoá máy "voice" (1 tập một lúc) — không đọc xen kẽ câu của tập khác, không chia câu ra nhiều tiến trình.
+    (Khoá "tts" bên trong vẫn giữ từng lượt VieNeu như cũ.)"""
+    from proc_slot import slot
+    with slot("voice", 1):
+        return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes)
+
+
+def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
+                      fresh: bool = False, takes: int | None = None) -> dict:
     prof = load_profile()
     pron = load_pron()
     ffmpeg = find_ffmpeg()
@@ -816,7 +826,8 @@ def main():
     if a.out_dir:
         src, pub = Path(a.out_dir) / "src", Path(a.out_dir) / "public"
     else:
-        src, pub = ROOT / "remotion-app" / "src" / "active_episode", ROOT / "remotion-app" / "public" / "active_episode"
+        import active  # thư mục riêng của tập (chạy nhiều tập cùng lúc không đè nhau)
+        src, pub = active.src_dir(ep["id"]), active.pub_dir(ep["id"])
     work = Path(a.work_dir) if a.work_dir else ROOT / "outputs" / ep["id"] / "_work"
     build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
 

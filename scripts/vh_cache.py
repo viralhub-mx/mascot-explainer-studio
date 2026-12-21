@@ -40,6 +40,7 @@ def get(ns: str, k: str):
 def put(ns: str, k: str, value) -> None:
     p = DIR / ns / f"{k}.json"
     p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
+    import threading
+    tmp = p.with_suffix(f".{os.getpid()}.{threading.get_ident()}.tmp")  # 2 tập cùng lúc có thể ghi cùng 1 khoá
     tmp.write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
     tmp.replace(p)

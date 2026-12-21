@@ -4,6 +4,7 @@ proc_slot.py — giới hạn số tiến trình dùng chung một tài nguyên 
 
   with slot("neon"):  ...   # tối đa VH_NEON_MAX (mặc định 2) lượt agy/Neon chạy cùng lúc trên máy (make_batch.py pha A/B)
   with slot("tts"):   ...   # 1 tiến trình đọc VieNeu một lúc (GPU/MPS) — làn giọng của make_batch chạy song song làn dựng
+  with slot("render"): ...  # render Remotion + trộn nhạc + cổng QA: tối đa VH_RENDER_SLOTS (mặc định 1) tập cùng lúc
 
 Mỗi chỗ = 1 file khoá <thư mục khoá>/<tên>.<i>.lock giữ bằng fcntl.flock; tiến trình chết thì hệ điều hành tự nhả khoá.
 Thư mục khoá: $VH_HOME/locks nếu có, không thì outputs/_cache/locks trong repo.
@@ -15,7 +16,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MAX = {"neon": int(os.environ.get("VH_NEON_MAX", "2")), "tts": 1}
+DEFAULT_MAX = {"neon": int(os.environ.get("VH_NEON_MAX", "2")), "tts": 1,
+               # render + nhạc + cổng QA của 1 tập (build_episode.py): máy 3 slot, tối đa 1 render cùng lúc (luật Viral Hub)
+               "render": int(os.environ.get("VH_RENDER_SLOTS", "1"))}
 
 
 def lock_dir() -> Path:
