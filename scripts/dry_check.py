@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa_v4  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-ACTIVE = ROOT / "remotion-app" / "src" / "active_episode"
+import active  # noqa: E402  thư mục làm việc riêng của tập (chạy nhiều tập cùng lúc)
 PUB = ROOT / "remotion-app" / "public"
 MIN_SEC, MAX_SEC = 45.0, 60.0
 
@@ -68,7 +68,8 @@ def render_frames3(ep_id: str, n_beats: int) -> list[list[Path]] | None:
     if not npx:
         return None
     r = subprocess.run([npx, "remotion", "render", "src/index.ts", "Review-Frames3", str(out), "--sequence",
-                        "--image-format=jpeg", "--jpeg-quality=85", "--concurrency=6", "--log=error"], cwd=ROOT / "remotion-app",
+                        "--image-format=jpeg", "--jpeg-quality=85", "--concurrency=6", "--log=error", *active.props_args(ep_id)],
+                       cwd=ROOT / "remotion-app",
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     files = sorted([*out.glob("*.jpg"), *out.glob("*.jpeg")])
     if r.returncode != 0 or len(files) < 3 * n_beats:
@@ -83,7 +84,7 @@ NO_OPUS_TYPES = ("kinetic", "question")  # chữ to trên nền trơn, không h�
 
 def run(ep_path: Path, frames3: bool = True) -> dict:
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
-    scene = json.loads((ACTIVE / "scene.json").read_text(encoding="utf-8"))
+    scene = json.loads((active.src_dir(ep["id"]) / "scene.json").read_text(encoding="utf-8"))
     if scene.get("id") != ep["id"]:
         return {"pass": False, "errors": [f"scene.json đang là {scene.get('id')}, không phải {ep['id']} (chạy --stills trước)"]}
     rev = ROOT / "outputs" / ep["id"] / "_review"

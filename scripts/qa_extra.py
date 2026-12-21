@@ -45,7 +45,7 @@ NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meanin
              "typeAt", "heartAt", "followAt", "newAt", "afterAt", "resultT", "resultAt", "op", "logo", "follow", "vs", "value_num", "_anchorT",
              # v3.9 timing / media fields (not drawn)
              "noteT", "noteAt", "thresholdFrac", "coinT", "amountT", "amountAt", "totalT", "totalAt", "markT", "markAt", "coins",
-             "pixabay", "pixabayAlt", "focus", "lang", "fallbackSrc", "subject", "emphasis", "endT", "endAt", "frac", "morph", "parallax", "size",
+             "pixabay", "pixabayAlt", "webSrc", "wikimedia", "focus", "lang", "fallbackSrc", "subject", "emphasis", "endT", "endAt", "frac", "morph", "parallax", "size",
              # v4 emphasis fields (not drawn)
              "hlT", "circleT", "highlightAt", "circleAt", "circleRow", "compare", "reason", "morphFrom", "flag", "check", "negate"}
 
@@ -371,7 +371,8 @@ def main():
     ap.add_argument("--only", choices=["g9", "g10", "phone", "sheet"])
     a = ap.parse_args()
     ep = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))
-    scene = json.loads((APP / "src" / "active_episode" / "scene.json").read_text(encoding="utf-8"))
+    import active
+    scene = json.loads((active.src_dir(ep["id"]) / "scene.json").read_text(encoding="utf-8"))
     qc = ROOT / "outputs" / ep["id"] / "qc"
     qc.mkdir(parents=True, exist_ok=True)
     mp4 = Path(a.mp4)

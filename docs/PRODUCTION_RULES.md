@@ -16,7 +16,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - Vùng thẻ nên phủ ≥ `35%` nội dung thật (VS lẻ, 1 pill không tính); dưới ngưỡng quá `0.5 giây` thì G1 **cảnh báo** (không chặn), Checker xem và chấm.
 
 3. **Chuyển động bắt mắt (Không hiện cứng cả cụm):**
-   - Số liệu quan trọng dùng **Number Counter** chạy động, số kèm đơn vị trong **một khối** (`21%`, `3.000đ`, `7,5%`, `♥ 0 → 1.500`).
+   - Số liệu quan trọng dùng **Number Counter** chạy động, số kèm đơn vị trong **một khối** (`21%`, `3.000đ`, `7,5%`) — số tim CTA chỉ hiện khi file cảnh khai `heartTarget` thật.
    - Nút đối đầu **`VS`** chỉ hiện khi **cả hai vế** đã lên, giáng mạnh kèm rung camera nhẹ (`±7px` trong 8 khung).
    - Các bước tuần tự (`1 · 2 · 3 · 4`) và hộp (`boxes`) dựng dần theo lời đọc: chỉ hiện ô đã tới, các ô đang hiện luôn **căn giữa hàng** và trượt mượt sang khi ô mới vào (v4.2, thay cho hàng mờ sẵn). Số lớn (`bigstat`/`strike`/`stat`) căn giữa dọc, chữ dài tự thu nhỏ, chừa chỗ cho dấu dưới (`ệ`, `ộ`).
    - Không cho Opus chọn thẻ chỉ có chữ to không hình: `kinetic`, `question` (`dry_check` D8 cảnh báo).
@@ -49,7 +49,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - Âm lượng tổng: **`-14.5 LUFS`**, đỉnh **`-2.0 dBFS`**, `AAC 192k 48kHz`, `+faststart`.
 
 10. **Kiểm duyệt 2 lớp + 6 cổng nhị phân `PASS/FAIL` (`scripts/run_qa.py`):**
-    - **Cổng `C0` (Trước khi duyệt kịch bản):** 1 agent độc lập soát riêng **logic & số liệu/luật** (chống lỗi tính sai trước khi thu giọng).
+    - **Cổng `C0` (trên LỜI THUYẾT MINH, trước khi Sếp duyệt lời):** 1 agent độc lập (Neon Med) soát riêng **logic & số liệu/luật** của lời (chống lỗi tính sai trước khi thu giọng). Item 37 (Sếp chốt 20/12/2026): lời viết và duyệt **trước** kịch bản — `make_episode.py` dừng ở `episodes/<id>/narration.md` (mã 9), Sếp duyệt bằng `--approve-narration` (khoá sha). Đây là cổng Sếp duy nhất; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, máy so khớp chữ 100 % (chỉ bỏ qua khoảng trắng / xuống dòng), lệch là chặn (mã 11), không tự sửa lời. Sửa lời sau khi khoá → quay lại bước lời, duyệt lại.
     - **Kho nghiên cứu & kịch bản (`python scripts/setup_tools.py`):** Tự động tải 4 bộ hỗ trợ Bước 1–2 (`last30days`, `TubeLabHQ`, `humanizer`, và 4 mẫu nén ý `fabric`) vào `./tools/`. Kết hợp tham khảo [docs/WINNING_STRUCTURES.md](WINNING_STRUCTURES.md) *(5 khung xương video triệu view thật — **chỉ tham khảo nhịp điệu, không chép nội dung**)*.
     - **Nguyên tắc dùng "tủ đồ nghề":** Chạy hằng ngày đúng bộ lõi (`EnrichLabs`, `last30days`, `TubeLabHQ`, `script_lint.py`, `humanizer`, `fetch_logo.py`, `librosa RMS`, `Remotion`, `run_qa.py`). Các công cụ nâng cao (`GSAP`, `Rough.js`, `fabric`...) **chỉ lôi ra khi cần** để giữ gọn ~15 phút/tập.
     - **Duyệt ảnh tĩnh + MP3 trước khi render MP4:** Xuất vài khung ảnh tĩnh bằng `remotion still` + 1 file MP3 trộn nhạc để duyệt trước khi chạy render Full HD đúng 1 lần.

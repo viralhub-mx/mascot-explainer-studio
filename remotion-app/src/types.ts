@@ -29,11 +29,16 @@ export type Tone = 'accent' | 'blue' | 'green' | 'dark' | 'light';
 export type Anchor = string | undefined;
 
 export interface ImageSpec {
-  src?: string; // path under remotion-app/public (derived from "pixabay" when missing)
-  /** v3.9: REAL photo — Pixabay search words (English works best); scripts/pixabay_media.py fetches, crops to
-   *  `aspect`, picks a cream/terracotta tone and writes credits.json. AI drawing only when Pixabay has nothing. */
+  src?: string; // path under remotion-app/public (derived from "pixabay" / "webSrc" when missing)
+  /** v3.9: REAL photo — stock search words (English works best); scripts/pixabay_media.py tries the library, then
+   *  Pixabay + Pexels, then "webSrc" / Wikimedia Commons, crops to `aspect`, writes credits.json. AI drawing last. */
   pixabay?: string;
   pixabayAlt?: string[]; // fallback queries
+  /** 20/12/2026: real picture from the web (official site, real logo, real UI screenshot); licence is mandatory */
+  webSrc?: { url: string; page?: string; author?: string; license: string; license_url?: string };
+  wikimedia?: string | false; // Commons search words (default: the "pixabay" words); false = skip Commons
+  subject?: string; // the ONE main object the picture must show (AI look)
+  fallbackSrc?: string; // approved AI picture used before drawing a new one
   focus?: 'center' | 'top' | 'bottom' | 'left' | 'right'; // where the crop keeps the photo
   aspect: string; // declared slot aspect "W:H" (checked against the rendered slot)
   fit?: 'auto' | 'cover' | 'contain';

@@ -249,7 +249,8 @@ def write(fp: dict) -> Path:
 
 def load_pair(ep_id: str, scene_path: str | None) -> tuple[dict, dict]:
     ep = json.loads((EPISODES / ep_id / "episode.json").read_text(encoding="utf-8-sig"))
-    sp = Path(scene_path) if scene_path else ROOT / "remotion-app" / "src" / "active_episode" / "scene.json"
+    import active
+    sp = Path(scene_path) if scene_path else active.src_dir() / "scene.json"
     scene = json.loads(sp.read_text(encoding="utf-8"))
     if scene.get("id") != ep_id:
         raise SystemExit(f"scene {sp} is for {scene.get('id')}, not {ep_id} (pass --scene)")

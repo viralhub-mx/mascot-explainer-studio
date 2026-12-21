@@ -1,0 +1,257 @@
+{
+ "script_sha": "faf6ed67e3a3",
+ "writer": "claude-opus (make_episode.py)",
+ "reviewer": "neon (gemini-4-neon-medium, make_episode.py)",
+ "bon_diem": {
+  "hook": {
+   "ok": true,
+   "ly_do": "Vào thẳng câu hỏi đúng nhu cầu người Việt bán hàng sang Mỹ và chốt ngay thông tin bất ngờ có nguồn (tiền về thẳng ngân hàng Việt — E1, E2), không chào hỏi, không mở đầu chung chung.",
+   "cau": [
+    1,
+    2
+   ]
+  },
+  "nguoi_moi_hieu": {
+   "ok": true,
+   "ly_do": "Giải thích Etsy (chợ online đồ handmade/tự thiết kế) và Persona (bên kiểm tra người thật qua căn cước và khuôn mặt) bằng lời đời thường, có ví dụ mặt hàng cụ thể (nến thơm, tranh in, áo in) và ví dụ con số cụ thể (áo 25 đô về tay tầm 21 đô).",
+   "cau": [
+    3,
+    4,
+    6,
+    7,
+    10,
+    12
+   ]
+  },
+  "khan_gia": {
+   "ok": true,
+   "ly_do": "Đúng tệp người Việt làm ecom quốc tế/POD bán sang Mỹ trên Etsy, dùng đơn vị tiền tệ USD (hai mươi xu, 25 đô, 21 đô) và bối cảnh bán xuyên biên giới, không ví dụ Shopee hay TikTok Shop Việt Nam.",
+   "cau": [
+    1,
+    2,
+    3,
+    4,
+    10,
+    12,
+    13
+   ]
+  },
+  "cta_nhom": {
+   "ok": true,
+   "ly_do": "Hai câu cuối mời người xem vào nhóm ở phần bình luận để trao đổi kinh nghiệm và được cao thủ hướng dẫn (đúng luật CTA mới Sếp chốt 20/12 trong BRIEF), không đọc tên nhóm.",
+   "cau": [
+    16,
+    17
+   ]
+  }
+ },
+ "date": "2026-12-20",
+ "verdict": "QUA",
+ "neon_file": "outputs/tnt04b_ban_etsy_tu_viet_nam/qc/neon/c0_20261220-171309.json",
+ "summary": "Cả 17 câu đều đạt: mọi số liệu và khẳng định khớp nguồn chính thức (E1–E13, E15 / R1–R13, R15 trong research.json), phép tính đúng (6,5% + 4,5% + 1,24% + 2,5% = 14,74% ≈ 15%; ví dụ áo 25 USD trừ tổng phí ≈ 4,1 USD gồm 11.550đ còn ≈ 20,9 USD, tầm 21 USD — lưu ý khâu dựng ghi nhãn 'VÍ DỤ' trên hình cho câu 12), không lặp ý, không vi phạm mục 'Không được nói', CTA đúng luật mới 20/12. Từ VieNeu khó 'đều' ở câu 4 đã có bằng chứng thử giọng đạt trong NGUON_GOC_THU_GIONG.md (8/9 bản đúng, lượt 2 và lượt 3 đều 3/3, bản 3a WER 0; tnt04 cũ đã qua G4). Cả 4 tiêu chí bon_diem đều đạt.",
+ "sentences": [
+  {
+   "n": 1,
+   "text": "Ở Việt Nam mà bán hàng cho khách Mỹ được không?",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": []
+  },
+  {
+   "n": 2,
+   "text": "Được nhé, tiền còn về thẳng ngân hàng Việt luôn.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R1",
+    "R2",
+    "E1",
+    "E2"
+   ]
+  },
+  {
+   "n": 3,
+   "text": "Etsy là chợ online chuyên đồ handmade, đồ tự thiết kế.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "mo_ta_chung_Etsy"
+   ]
+  },
+  {
+   "n": 4,
+   "text": "Bạn làm nến thơm, tranh in hay áo in đều bán được.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "mo_ta_chung_Etsy",
+    "NGUON_GOC_THU_GIONG.md"
+   ]
+  },
+  {
+   "n": 5,
+   "text": "Đầu tiên, mở shop bằng đúng tên và giấy tờ của mình.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R7",
+    "R8",
+    "E7",
+    "E8"
+   ]
+  },
+  {
+   "n": 6,
+   "text": "Etsy nhờ bên Persona kiểm tra xem bạn có phải người thật.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R5",
+    "E5"
+   ]
+  },
+  {
+   "n": 7,
+   "text": "Bạn chụp căn cước, chụp thêm khuôn mặt, hai cái phải khớp.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R5",
+    "E5"
+   ]
+  },
+  {
+   "n": 8,
+   "text": "Xong thì gắn tài khoản ngân hàng, cũng phải đứng tên bạn.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R7",
+    "E7"
+   ]
+  },
+  {
+   "n": 9,
+   "text": "Tên căn cước một kiểu, tên ngân hàng một kiểu là trượt.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R6",
+    "R7",
+    "E6",
+    "E7"
+   ]
+  },
+  {
+   "n": 10,
+   "text": "Đăng một sản phẩm mất hai mươi xu, để được bốn tháng.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R13",
+    "E13"
+   ]
+  },
+  {
+   "n": 11,
+   "text": "Có đơn thì Etsy trừ phí, cộng lại cỡ 15%.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R11",
+    "R12",
+    "R13",
+    "R15",
+    "E11",
+    "E12",
+    "E13",
+    "E15"
+   ]
+  },
+  {
+   "n": 12,
+   "text": "Áo bán 25 đô, về tay bạn tầm 21 đô.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R11",
+    "R12",
+    "R13",
+    "R15",
+    "research.json:vi_du_so"
+   ]
+  },
+  {
+   "n": 13,
+   "text": "Từ tháng Ba 2026, Etsy còn tự trừ thuế người bán Việt.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4",
+    "E4"
+   ]
+  },
+  {
+   "n": 14,
+   "text": "Nên tên và địa chỉ phải khớp với hồ sơ thuế.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4",
+    "E4"
+   ]
+  },
+  {
+   "n": 15,
+   "text": "Lệch một chút thôi, shop cũng có thể bị treo.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "R4",
+    "R9",
+    "E4",
+    "E9"
+   ]
+  },
+  {
+   "n": 16,
+   "text": "Muốn mở shop Etsy bền, không bị khoá, vào nhóm ở bình luận.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "BRIEF:CTA_luat_moi_20_12"
+   ]
+  },
+  {
+   "n": 17,
+   "text": "Ở đó mọi người chia sẻ kinh nghiệm, có cả cao thủ chỉ.",
+   "ok": true,
+   "issues": [],
+   "fix": "",
+   "sources": [
+    "BRIEF:CTA_luat_moi_20_12"
+   ]
+  }
+ ],
+ "cta_promise_ok": true,
+ "repeated_ideas": [],
+ "vieneu_hard_words": [
+  "câu 4: 'đều' — ĐẠT nhờ có bằng chứng thử giọng trong NGUON_GOC_THU_GIONG.md (pron_test.py 20/12/2026, VieNeu Hải Đăng + faster-whisper medium: nghe đúng 8/9 bản, lượt 2 đạt 3/3, lượt 3 với ttsText đạt 3/3 và bản 3a WER 0; tập tnt04 cũ cùng câu đã qua G4)."
+ ]
+}

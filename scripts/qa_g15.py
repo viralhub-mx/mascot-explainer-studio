@@ -321,7 +321,8 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("mp4")
-    ap.add_argument("--scene", default=str(ROOT / "remotion-app" / "src" / "active_episode" / "scene.json"))
+    import active
+    ap.add_argument("--scene", default=str(active.src_dir() / "scene.json"), help="mặc định: thư mục riêng của tập VH_ACTIVE_EP")
     ap.add_argument("--qc", default="")
     a = ap.parse_args()
     mp4 = Path(a.mp4).resolve()

@@ -40,5 +40,17 @@
   "source": "svgl:canva.svg",
   "url": "https://svgl.app/library/canva.svg",
   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "etsy": {
+  "file": "logos/etsy.svg",
+  "source": "iconify:thesvg-color:etsy",
+  "url": "https://api.iconify.design/thesvg-color/etsy.svg?height=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "persona": {
+  "file": "logos/persona.png",
+  "source": "favicon withpersona.com (Google s2 favicons 256)",
+  "url": "https://www.google.com/s2/favicons?domain=withpersona.com&sz=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
  }
 }

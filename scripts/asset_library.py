@@ -9,8 +9,9 @@ Danh mục: assets/LIBRARY.json — mỗi file trong remotion-app/public (trừ 
   derived_from, used_in (các tập đã dùng), note / TODO(Sếp).
 
 Thứ tự lấy ảnh cho 1 ô (luồng tự động, mục C): KHO TRƯỚC (find_for_slot) -> Pixabay (scripts/pixabay_media.py, có
-khoá) -> Pexels (chỉ khi có PEXELS_API_KEY; thiếu thì bỏ qua êm) -> ảnh AI (gen_image.py). Wikimedia Commons (chỉ CC0
-/ CC-BY, ghi đủ tác giả) và Mixkit (chỉ "Free License") tải TAY vào kho rồi chạy `build` — luồng tự động không gọi.
+khoá) -> Pexels (chỉ khi có PEXELS_API_KEY; thiếu thì bỏ qua êm) -> nguồn thật trên mạng ("webSrc" trang chính thức / logo thật /
+giao diện thật, bắt buộc ghi license; Wikimedia Commons chỉ CC0 / CC-BY, tự ghi tác giả — Sếp 20/12/2026) -> ảnh AI
+(gen_image.py, hướng ảnh chụp thật). Mixkit (chỉ "Free License") vẫn tải TAY vào kho rồi chạy `build`.
 
 Dùng trong code:
   from asset_library import find, find_for_slot, lookup, remote_providers, mark_used
@@ -37,7 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "remotion-app" / "public"
 LIB = ROOT / "assets" / "LIBRARY.json"
 EPISODES = ROOT / "episodes"
-SKIP_DIRS = {"mascot", "sfx", "fonts", "bgm", "active_episode"}
+SKIP_DIRS = {"mascot", "sfx", "fonts", "bgm", "active_episode", "active"}
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".mp4", ".webm", ".mov"}
 REUSABLE_KINDS = {"logo", "law_doc", "ui"}
 STOP = {"the", "a", "an", "of", "on", "in", "and", "with", "for", "to", "px", "ai", "jpg", "png", "svg", "s01", "s02",
@@ -58,7 +59,7 @@ SOURCES_POLICY = {
          "license_url": "https://unsplash.com/license"},
         {"rank": 4, "source": "Mixkit (video ngắn)", "auto": False, "rule": "chỉ video 'Free License'; tải tay vào kho trước",
          "license_url": "https://mixkit.co/license/"},
-        {"rank": 5, "source": "Wikimedia Commons", "auto": False,
+        {"rank": 5, "source": "Wikimedia Commons (tự động trong pixabay_media.py sau Pixabay/Pexels, Sếp 20/12/2026)", "auto": True,
          "rule": "chỉ CC0 hoặc CC-BY (ghi tên ảnh, tác giả, link, giấy phép, có chỉnh sửa không — ở mô tả + khung nguồn cuối video); "
                  "KHÔNG nhận CC-BY-SA, CC-BY-ND, CC-NC, GFDL, file chỉ ghi 'public domain in the US'"},
         {"rank": 6, "source": "logo từ trang nhận diện chính thức của hãng (kind=logo)", "auto": True,
@@ -314,7 +315,7 @@ def remote_providers() -> dict:
         except OSError:
             return False
     return {"pixabay": has("PIXABAY_API_KEY"), "pexels": has("PEXELS_API_KEY"),
-            "manual_only": ["unsplash", "mixkit", "wikimedia_commons"]}
+            "wikimedia_commons": True, "manual_only": ["unsplash", "mixkit"]}
 
 
 def mark_used(ep_id: str, srcs: list[str]) -> None:

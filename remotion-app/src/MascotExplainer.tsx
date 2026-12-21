@@ -11,7 +11,17 @@ import mascotMeta from './mascot_meta.json';
 import TOK from './design_tokens.json';
 import { EnterAnim, OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
 
-export const SCENE = sceneRaw as unknown as Scene;
+// Chạy nhiều tập cùng lúc (Sếp duyệt 20/12/2026): mỗi lệnh render nhận dữ liệu CỦA TẬP ĐÓ qua --props
+// (scripts/active.py: scene, lipsync, beats, voiceSrc). Không có props (Studio, tsc) -> file mẫu trong active_episode/.
+const INPUT = (() => {
+  try {
+    return (getInputProps() || {}) as Record<string, any>;
+  } catch {
+    return {} as Record<string, any>;
+  }
+})();
+export const SCENE = (INPUT.scene ?? sceneRaw) as unknown as Scene;
+const VOICE_SRC: string = INPUT.voiceSrc || 'active_episode/voice.mp3';
 
 // ---------- font: the REAL Be Vietnam Pro files (public/fonts, OFL), loaded before any frame is rendered ----------
 // No silent fallback: if a weight fails to load or the browser does not report the family as ready, the render is
@@ -39,8 +49,8 @@ if (typeof document !== 'undefined' && !(window as any).__vhFontsLoading) {
     })
     .catch((e) => cancelRender(e));
 }
-const MOUTH_CUES = ((lipsyncRaw as any).mouthCues || []) as Array<{ start: number; end: number; value: RhubarbCue }>;
-const DOWNBEATS = ((beatsRaw as any).downbeats_frame || []) as number[];
+const MOUTH_CUES = (((INPUT.lipsync ?? lipsyncRaw) as any).mouthCues || []) as Array<{ start: number; end: number; value: RhubarbCue }>;
+const DOWNBEATS = (((INPUT.beats ?? beatsRaw) as any).downbeats_frame || []) as number[];
 
 const F = TOK.font;
 const C = TOK.color;
@@ -48,13 +58,6 @@ const C = TOK.color;
 // Chọn bằng design_tokens.cardTheme, hoặc --props '{"cardTheme":"b"}' khi render (ảnh so sánh Card-Gallery).
 // Chỉ đổi NỀN hộp sáng; ô ảnh giữ nền riêng (ImageSlot), thẻ tối giữ C.dark, chữ giữ C.ink / C.inkSub.
 type CardTheme = { bg: string; solid?: string; band?: number };
-const INPUT = (() => {
-  try {
-    return (getInputProps() || {}) as Record<string, any>;
-  } catch {
-    return {} as Record<string, any>;
-  }
-})();
 export const CARD_THEME_NAME: string = INPUT.cardTheme || (TOK as any).cardTheme || 'white';
 const THEME: CardTheme = ((TOK as any).cardThemes || {})[CARD_THEME_NAME] || { bg: C.card };
 const CARD_BG = THEME.bg;
@@ -759,9 +762,9 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const typed = Math.round(interpolate(sec, [c.typeT!, c.sendT! - 0.35], [0, full.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   const cursorOn = Math.floor(frame / 10) % 2 === 0;
   const sendScale = interpolate(sec, [c.sendT!, c.sendT! + 0.12, c.sendT! + 0.25], [1, 0.86, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  const target = Number(c.heartTarget || 1500);
-  // the heart count is a number on screen: it shows the declared value only (G9), the heart keeps beating instead
-  const hearts = target;
+  // 20/12/2026 (tnt04: "♥ 1.500" was invented — the group never had 1,500 members): no default count. A number shows
+  // only when the scene file gives a real heartTarget (> 0, checked by G9 against validNumbers); otherwise the heart beats alone
+  const hearts = Number(c.heartTarget) > 0 ? Number(c.heartTarget) : null;
   const beat = sec >= c.heartT! ? 1 + Math.abs(Math.sin((sec - c.heartT!) * 10.5)) * 0.22 : 1;
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'stretch', justifyContent: 'space-between' }}>
@@ -784,7 +787,9 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
         <div style={{ fontSize: F.title, fontWeight: 900, color: C.ink, lineHeight: 1.25 }}>{c.question}</div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 18, ...appear(ctx, c.heartT!, 12, 220) }}>
           <span style={{ fontSize: F.stat * 0.6, color: C.accent, display: 'inline-block', transform: `scale(${beat})` }}>♥</span>
-          <span style={{ fontSize: F.stat * 0.6, fontWeight: 900, color: C.accent, minWidth: 190, textAlign: 'left' }}>{hearts.toLocaleString('vi-VN')}</span>
+          {hearts !== null && (
+            <span style={{ fontSize: F.stat * 0.6, fontWeight: 900, color: C.accent, minWidth: 190, textAlign: 'left' }}>{hearts.toLocaleString('vi-VN')}</span>
+          )}
         </div>
         {c.heartNote && <div style={{ fontSize: F.body, fontWeight: 700, color: C.inkSub, lineHeight: 1.3, ...appear(ctx, c.heartT! + 0.2) }}>{c.heartNote}</div>}
       </div>
@@ -1383,7 +1388,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
         transform: `translate(${shakeX}px, ${shakeY}px)`,
       }}
     >
-      {!silent && <Audio src={staticFile('active_episode/voice.mp3')} volume={1.0} />}
+      {!silent && <Audio src={staticFile(VOICE_SRC)} volume={1.0} />}
       {!silent &&
         SCENE.sfx.map((cue, i) => (
           <Sequence key={i} from={Math.max(0, Math.round(cue.t * fps))} durationInFrames={60}>

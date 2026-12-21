@@ -1,0 +1,45 @@
+{
+ "_doc": "Lọc văn phong AI (Sếp chốt 20/12/2026): mẫu cấm cho lớp máy của scripts/ai_style.py. Thêm mẫu = thêm 1 dòng. kind: start = câu MỞ bằng cụm này (không phân biệt hoa thường, bỏ dấu câu đầu dòng); phrase = cụm xuất hiện ở bất kỳ đâu (khớp nguyên từ); regex = biểu thức Python (re.IGNORECASE). Lớp máy chỉ đánh dấu; Opus 5.5 Med viết lại câu bị đánh dấu + câu nghe như văn AI, rồi mới khoá lời.",
+ "patterns": [
+  {"id": "mo_buoc", "kind": "regex", "pattern": "^\\s*bước\\s+(một|hai|ba|bốn|năm|\\d+)\\s*[:,.]", "why": "mở câu kiểu liệt kê \"Bước một:\" — nghe như đọc slide"},
+  {"id": "mo_vidu", "kind": "start", "pattern": "ví dụ:", "why": "mở câu \"Ví dụ:\" kiểu văn viết"},
+  {"id": "mo_nhung", "kind": "start", "pattern": "nhưng", "why": "mở câu bằng \"Nhưng\" — mẫu chuyển ý của văn AI"},
+  {"id": "mo_thucte", "kind": "start", "pattern": "thực tế,", "why": "mở câu \"Thực tế,\""},
+  {"id": "mo_haycung", "kind": "start", "pattern": "hãy cùng", "why": "\"Hãy cùng…\" — lời dẫn chương trình sáo"},
+  {"id": "mo_bancobiet", "kind": "start", "pattern": "bạn có biết", "why": "\"Bạn có biết…\" — hook sáo"},
+  {"id": "khongchi_maconn", "kind": "regex", "pattern": "không chỉ\\b.*\\bmà còn\\b", "why": "cấu trúc \"Không chỉ… mà còn…\""},
+  {"id": "dieu_quan_trong", "kind": "phrase", "pattern": "điều quan trọng là", "why": "\"Điều quan trọng là\""},
+  {"id": "tom_lai", "kind": "phrase", "pattern": "tóm lại", "why": "\"Tóm lại\" — kết kiểu bài văn"},
+  {"id": "dinh_nghia_he_thong", "kind": "regex", "pattern": "\\blà (một )?(hệ thống|nền tảng|giải pháp|công cụ|quy trình|phương thức|hình thức)\\b", "why": "câu định nghĩa \"X là hệ thống/nền tảng…\" — nói như từ điển"},
+  {"id": "liet_ke_the", "kind": "regex", "pattern": "^[^,]{0,40}:\\s*\\S+(\\s+\\S+){0,3}\\s*,\\s*\\S+(\\s+\\S+){0,3}\\s*,\\s*\\S+", "why": "liệt kê kiểu thẻ \"X: a, b, c\" — đọc như gạch đầu dòng"},
+  {"id": "vo_cung", "kind": "phrase", "pattern": "vô cùng", "why": "từ sáo \"vô cùng\""},
+  {"id": "cuc_ky_quan_trong", "kind": "phrase", "pattern": "cực kỳ quan trọng", "why": "từ sáo \"cực kỳ quan trọng\""},
+  {"id": "cuc_ki_quan_trong", "kind": "phrase", "pattern": "cực kì quan trọng", "why": "từ sáo \"cực kì quan trọng\""},
+  {"id": "hanh_trinh", "kind": "phrase", "pattern": "hành trình", "why": "từ sáo \"hành trình\""},
+  {"id": "bi_quyet", "kind": "phrase", "pattern": "bí quyết", "why": "từ sáo \"bí quyết\""},
+  {"id": "chia_khoa", "kind": "regex", "pattern": "\\bchìa kh(oá|óa)\\b", "why": "từ sáo \"chìa khoá\""}
+ ],
+ "good_example": {
+  "_doc": "Giọng chuẩn: 17 câu tnt04_ban_etsy_tu_viet_nam Sếp duyệt 20/12/2026 — đưa vào prompt Opus làm ví dụ tốt (khẩu ngữ, xưng \"bạn\", câu 7–12 từ, số tròn).",
+  "id": "tnt04_ban_etsy_tu_viet_nam",
+  "lines": [
+   "Ở Việt Nam mà bán hàng cho khách Mỹ được không?",
+   "Được nhé, tiền còn về thẳng ngân hàng Việt luôn.",
+   "Etsy là chợ online chuyên đồ handmade, đồ tự thiết kế.",
+   "Bạn làm nến thơm, tranh in hay áo in đều bán được.",
+   "Đầu tiên, mở shop bằng đúng tên và giấy tờ của mình.",
+   "Etsy nhờ bên Persona kiểm tra xem bạn có phải người thật.",
+   "Bạn chụp căn cước, chụp thêm khuôn mặt, hai cái phải khớp.",
+   "Xong thì gắn tài khoản ngân hàng, cũng phải đứng tên bạn.",
+   "Tên căn cước một kiểu, tên ngân hàng một kiểu là trượt.",
+   "Đăng một sản phẩm mất hai mươi xu, để được bốn tháng.",
+   "Có đơn thì Etsy trừ phí, cộng lại cỡ 15%.",
+   "Áo bán 25 đô, về tay bạn tầm 21 đô.",
+   "Từ tháng Ba 2026, Etsy còn tự trừ thuế người bán Việt.",
+   "Nên tên và địa chỉ phải khớp với hồ sơ thuế.",
+   "Lệch một chút thôi, shop cũng có thể bị treo.",
+   "Muốn mở shop Etsy bền, không bị khoá, vào nhóm ở bình luận.",
+   "Ở đó mọi người chia sẻ kinh nghiệm, có cả cao thủ chỉ."
+  ]
+ }
+}

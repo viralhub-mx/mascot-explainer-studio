@@ -12,3 +12,28 @@ Thumbs.db
 # old images kept on disk by gen_image.py (never committed)
 *.prev[0-9]*.jpg
 *.prev[0-9]*.png
+
+# ---- repo DNA (Sếp 20/12/2026): repo chỉ chứa "bộ DNA" làm video, KHÔNG chứa lịch sử các tập ----
+# thư mục tập + ảnh đã tải/vẽ cho tập + dữ liệu tập đang dựng (file vẫn nằm trên máy, chỉ không vào git)
+episodes/*
+!episodes/.gitkeep
+remotion-app/public/episodes/
+remotion-app/public/active_episode/
+remotion-app/src/active_episode/
+remotion-app/public/ep02_assets/
+remotion-app/public/sample_assets/*
+!remotion-app/public/sample_assets/*.svg
+# kết quả, vòng chấm, log, bộ đệm
+rounds/
+_make/
+_cache/
+*.log
+.venv/
+.env
+.env.*
+!.env.example
+sa.json
+*.mp4
+.venv
+remotion-app/node_modules
+remotion-app/public/active/

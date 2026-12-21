@@ -1,61 +1,93 @@
 #!/usr/bin/env python3
 """
-pixabay_media.py — REAL photos for image slots (Sếp 18/12/2026: "thiếu ảnh thực tế").
+pixabay_media.py — REAL pictures for image slots (Sếp 18/12/2026: "thiếu ảnh thực tế"; 20/12/2026 sau tnt04: "ảnh minh
+hoạ phải chân thực, rõ ràng" + "tải Pixabay mất ~21 phút").
 
-In episode.json an image slot may ask for a real photo instead of an AI drawing:
+Thứ tự nguồn cho 1 ô ảnh (Sếp chốt 20/12/2026):
+  1. KHO ẢNH SẴN     assets/LIBRARY.json (asset_library.find_for_slot; bỏ ảnh đã dùng 10 tập gần, bỏ ảnh AI)
+  2. ẢNH KHO MIỄN PHÍ Pixabay (PIXABAY_API_KEY) + Pexels (PEXELS_API_KEY — thiếu khoá thì bỏ qua êm), tìm song song
+  3. NGUỒN THẬT TRÊN MẠNG
+       a. "webSrc": ảnh từ trang chính thức / logo thật / ảnh chụp giao diện thật do người viết tìm — bắt buộc ghi
+          "license" (vd "logo thương hiệu — dùng để gọi tên (nominative use)", "ảnh chụp giao diện công khai")
+       b. Wikimedia Commons (không cần khoá) — CHỈ CC0 / CC BY (đúng sources_policy trong assets/LIBRARY.json; không BY-SA,
+          ND, NC, GFDL, "public domain" chung chung), ghi tác giả + giấy phép; CC BY phải ghi nguồn ở caption (Khâu 6)
+  4. "fallbackSrc" (ảnh AI đã duyệt) rồi mới tới gen_image.py vẽ bằng 9router (prompt hướng ảnh chụp thật).
+Mỗi ảnh ứng viên (mọi nguồn) đều qua nhìn AI trên ĐÚNG phần cắt vào ô (vật chính rõ, trọn, khớp ý câu = test Che Chữ;
+không người / chữ / thứ bị cấm) — rồi vẫn qua kiểm ảnh trong ô (image_check.py / G8) như cũ. Nguồn + giấy phép ghi vào
+episodes/<id>/credits.json.
 
-    "image": {"pixabay": "calculator receipt desk", "aspect": "16:10",
-              "meaning": "...", "forbid": ["người", "chữ tiếng Anh"],
-              "src": "episodes/<id>/px_may_tinh.jpg"}          # optional: derived from the query when missing
+In episode.json:
+    "image": {"pixabay": "calculator receipt desk", "pixabayAlt": ["..."], "aspect": "16:10",
+              "meaning": "...", "subject": "...", "forbid": ["người", "chữ tiếng Anh"],
+              "webSrc": {"url": "https://…/image.png", "page": "https://…", "author": "…", "license": "…"},   # tuỳ chọn
+              "wikimedia": "search words" | false,                                                          # tuỳ chọn
+              "src": "episodes/<id>/px_may_tinh.jpg"}          # tuỳ chọn: suy ra từ từ khoá khi thiếu
 
-For every such slot whose file is missing this script:
-  1. searches Pixabay (photo, safesearch, orientation from the slot aspect, up to 30 hits);
-  2. drops hits whose tags break the slot's "forbid" list (people/hands, text/logos) and photos already used in
-     this episode (W_duplicate_images);
-  3. scores the rest: Pixabay relevance rank + tone close to the cream/terracotta palette (#F5F1E8 / #CC6B49:
-     light, low-to-mid saturation, warm hues) + little crop loss for the slot aspect;
-  4. downloads the best (largeImageURL), centre-crops it EXACTLY to the declared aspect ("focus": top|bottom|left|right
-     moves the crop), resizes to <= 1600 px, a very light warm grade, saves it at "src";
-  5. writes the source to episodes/<id>/credits.json (id, page URL, author, tags, licence = Pixabay Content License).
-A slot Pixabay cannot fill -> "fallbackSrc" (an approved AI picture, cropped per slot) if given, else gen_image.py draws it.
-r2 (Sếp 18/12/2026, ảnh lạc ý): no orientation filter; "subject" = the MAIN object the AI look demands (whole, central,
-dominant — decor must not outshine it); every candidate is checked at the narrowest AND widest slot of its words.
-The image still goes through the in-slot AI check (image_check.py / C3 / G8) like any other picture.
+Tốc độ (tnt04: 857 s + 400 s cho 8 ô mà 0 ảnh qua): trước đây mỗi ô chạy NỐI TIẾP, mỗi từ khoá tải NỐI TIẾP tới 40 ảnh xem
+trước, chờ đủ 8 lượt nhìn AI (timeout 120 s), và KHÔNG nhớ gì — dry_fix đổi tỉ lệ ô là tìm + nhìn lại từ đầu rồi vẫn trượt.
+Giờ: các nhóm từ khoá chạy song song (VH_IMG_PAR, mặc định 4), ảnh xem trước tải song song (timeout 8 s), nhìn AI theo lô
+4 ảnh và dừng ngay khi có ảnh qua (tối đa VH_VISION_PAR lượt nhìn cùng lúc), timeout ngắn hơn; bộ đệm outputs/_cache/:
+kết quả tìm (7 ngày), byte ảnh, phán quyết nhìn AI, và "nhóm từ khoá này đã trượt hết" (lần sau bỏ qua thẳng sang nguồn
+kế; nhớ VH_IMG_NOHIT_TTL_H giờ, mặc định 24; khoá theo subject + từ khoá chính; --force hoặc VH_IMG_RETRY=1 để thử lại); trần thời gian cả khâu VH_IMG_BUDGET_SEC (mặc định 300 s) — hết giờ thì ô
+còn lại chuyển sang nguồn kế (không ghi "đã trượt"). VH_NO_CACHE=1 tắt mọi bộ đệm.
 
-Key: PIXABAY_API_KEY from the environment, else keys.local.json, else $VH_HOME/config/secrets.env (read, never printed).
-Licence: https://pixabay.com/service/license-summary/ — free for commercial use, no attribution required (we keep it anyway).
+Keys: PIXABAY_API_KEY / PEXELS_API_KEY from the environment, else keys.local.json, else $VH_HOME/config/secrets.env
+(read, never printed). Licences: https://pixabay.com/service/license-summary/ · https://www.pexels.com/license/ ·
+Commons: per file (recorded).
 
 Usage: python scripts/pixabay_media.py episodes/<id>/episode.json [--force] [--dry-run]
 """
+from __future__ import annotations
+
 import argparse
 import colorsys
+import hashlib
+import html
 import io
 import json
 import os
 import re
 import sys
+import threading
+import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from subject_rule import main_subject  # noqa: E402  luật "subject" 1 vật chính (Sếp duyệt 20/12/2026)
+import vh_cache  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh) MascotExplainerStudio/1.0"}  # Pixabay's CDN refuses Python's default UA
 LICENSE = {"license": "Pixabay Content License", "license_url": "https://pixabay.com/service/license-summary/"}
+PEXELS_LICENSE = {"license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
 PEOPLE = {"people", "person", "woman", "man", "women", "men", "girl", "boy", "child", "children", "kid", "hand", "hands",
           "finger", "fingers", "face", "portrait", "businessman", "businesswoman", "human", "lady", "baby", "model", "couple", "team"}
 TEXTY = {"text", "sign", "letters", "letter", "words", "word", "logo", "typography", "font", "alphabet", "quote", "label", "signage"}
 
+T_SEARCH, T_PREVIEW, T_WEB, T_LARGE, T_VISION = 12, 8, 20, 45, 60
+SEARCH_TTL = 7 * 86400
+BATCH = 4  # candidates looked at per vision round (stop at the first round with a pass)
+TOP = 8  # at most this many candidates per query reach the vision check
+VISION_SEM = threading.Semaphore(int(os.environ.get("VH_VISION_PAR", "8")))
+COMMONS_UA = {"User-Agent": "MascotExplainerStudio/1.0 (explainer-video image fetcher; python-urllib)"}  # Wikimedia UA policy
+COMMONS_LOCK = threading.Lock()  # every wikimedia.org request: one at a time, >= 1 s apart (bursts got HTTP 429)
+_commons_last = [0.0]
 
-def _key() -> str:
-    k = os.environ.get("PIXABAY_API_KEY", "").strip()
+
+def _key(name: str = "PIXABAY_API_KEY") -> str:
+    k = os.environ.get(name, "").strip()
     if k:
         return k
     lk = ROOT / "keys.local.json"
     if lk.exists():
         try:
-            k = str(json.loads(lk.read_text(encoding="utf-8")).get("PIXABAY_API_KEY", "")).strip()
+            k = str(json.loads(lk.read_text(encoding="utf-8-sig")).get(name, "")).strip()
         except Exception:
             k = ""
         if k:
@@ -63,7 +95,7 @@ def _key() -> str:
     env = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "config" / "secrets.env"
     try:
         for line in env.read_text(encoding="utf-8").splitlines():
-            m = re.match(r"\s*(?:export\s+)?PIXABAY_API_KEY\s*=\s*['\"]?([^'\"\s#]+)", line)
+            m = re.match(rf"\s*(?:export\s+)?{name}\s*=\s*['\"]?([^'\"\s#]+)", line)
             if m:
                 return m.group(1)
     except OSError:
@@ -78,13 +110,26 @@ def slug(s: str) -> str:
 
 def default_src(ep_id: str, spec: dict) -> str:
     asp = str(spec.get("aspect", "16:9")).replace(":", "x")
-    return f"episodes/{ep_id}/px_{slug(spec['pixabay'])}_{asp}.jpg"
+    if spec.get("pixabay"):
+        return f"episodes/{ep_id}/px_{slug(spec['pixabay'])}_{asp}.jpg"
+    url = (spec.get("webSrc") or {}).get("url", "")
+    name = slug(Path(urllib.parse.urlparse(url).path).stem or url)
+    return f"episodes/{ep_id}/web_{name}_{asp}.jpg"
+
+
+def is_real(spec: dict) -> bool:
+    """slot that asks for a real picture (stock words or an official web image)"""
+    return bool(spec.get("pixabay") or (spec.get("webSrc") or {}).get("url"))
+
+
+def words_of(spec: dict) -> str:
+    return spec.get("pixabay") or "web:" + spec["webSrc"]["url"]
 
 
 def fill_src(ep: dict) -> dict:
-    """give every pixabay slot without "src" its derived path (compose / gen_image / slots call this)."""
+    """give every real-picture slot without "src" its derived path (compose / gen_image / slots call this)."""
     for spec in iter_specs(ep):
-        if spec.get("pixabay") and not spec.get("src"):
+        if is_real(spec) and not spec.get("src"):
             spec["src"] = default_src(ep["id"], spec)
     return ep
 
@@ -98,22 +143,135 @@ def iter_specs(ep: dict, with_sentence: bool = False):
                         yield (spec, ph["text"]) if with_sentence else spec
 
 
-def _get(url: str, timeout=25) -> bytes:
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
-        return r.read()
+# ---------------------------------------------------------------- network + caches
+def _get(url: str, timeout=T_SEARCH, cache: bool = False, headers: dict | None = None) -> bytes:
+    p = vh_cache.DIR / "img_bytes" / (hashlib.sha1(url.encode()).hexdigest()[:24] + ".bin")
+    if cache and vh_cache.enabled() and p.exists():
+        return p.read_bytes()
+    wm = "wikimedia.org" in url
+    if headers is None:
+        headers = COMMONS_UA if wm else UA
+    if wm:  # Wikimedia rate-limits bursts (HTTP 429): one request at a time, >= 1 s apart, one retry after 3 s
+        data = None
+        for attempt in range(2):
+            with COMMONS_LOCK:
+                time.sleep(max(0.0, 1.0 - (time.time() - _commons_last[0])))
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+                        data = r.read()
+                except urllib.error.HTTPError as e:
+                    if e.code != 429 or attempt:
+                        raise
+                finally:
+                    _commons_last[0] = time.time()
+            if data is not None:
+                break
+            time.sleep(3)
+        if data is None:
+            raise OSError("wikimedia 429")
+    else:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as r:
+            data = r.read()
+    if cache:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(f".{threading.get_ident()}.tmp")
+        tmp.write_bytes(data)
+        tmp.replace(p)
+    return data
 
 
-def search(query: str, aspect: float, lang: str, key: str) -> list[dict]:
-    # r2: NO orientation filter — the same words serve slots of different shapes (a vertical-only search found nothing
-    # for one 6:7 slot, which then fell back to an AI drawing while its twin slots used a photo); crop loss is scored instead
-    params = {"key": key, "q": query[:100], "image_type": "photo", "safesearch": "true", "per_page": 40, "lang": lang}
-    try:
-        return json.loads(_get("https://pixabay.com/api/?" + urllib.parse.urlencode(params)).decode("utf-8")).get("hits", [])
-    except Exception as e:  # never echo the URL (it carries the key)
-        print(f"[PIXABAY] search {query!r} failed: {type(e).__name__} {getattr(e, 'code', '')}")
+def _cached_search(ns: str, parts: tuple, fetch) -> list[dict]:
+    k = vh_cache.key(*parts)
+    hit = vh_cache.get(ns, k)
+    if hit and time.time() - hit.get("at", 0) < SEARCH_TTL:
+        return hit["hits"]
+    hits = fetch()
+    if hits is not None:
+        vh_cache.put(ns, k, {"at": time.time(), "hits": hits})
+    return hits or []
+
+
+def search(query: str, aspect: float = 0.0, lang: str = "en", key: str = "") -> list[dict]:
+    """Pixabay photos for the words (no orientation filter — crop loss is scored instead; r2)."""
+    if not key:
         return []
 
+    def fetch():
+        params = {"key": key, "q": query[:100], "image_type": "photo", "safesearch": "true", "per_page": 40, "lang": lang}
+        try:
+            hits = json.loads(_get("https://pixabay.com/api/?" + urllib.parse.urlencode(params)).decode("utf-8")).get("hits", [])
+        except Exception as e:  # never echo the URL (it carries the key)
+            print(f"[PHOTO] pixabay search {query!r} failed: {type(e).__name__} {getattr(e, 'code', '')}")
+            return None
+        for h in hits:
+            h["provider"] = "pixabay"
+        return hits
+    return _cached_search("px_search", ("pixabay", query, lang), fetch)
 
+
+def search_pexels(query: str, key: str) -> list[dict]:
+    if not key:
+        return []
+
+    def fetch():
+        url = "https://api.pexels.com/v1/search?" + urllib.parse.urlencode({"query": query[:100], "per_page": 30})
+        try:
+            data = json.loads(_get(url, headers={"Authorization": key, **UA}).decode("utf-8"))
+        except Exception as e:
+            print(f"[PHOTO] pexels search {query!r} failed: {type(e).__name__} {getattr(e, 'code', '')}")
+            return None
+        out = []
+        for p in data.get("photos", []):
+            src = p.get("src") or {}
+            out.append({"provider": "pexels", "id": f"pexels:{p['id']}", "pageURL": p.get("url"), "user": p.get("photographer"),
+                        "tags": p.get("alt") or "", "previewURL": src.get("small") or src.get("tiny"),
+                        "webformatURL": src.get("large") or src.get("medium"), "largeImageURL": src.get("large2x") or src.get("original"),
+                        "imageWidth": p.get("width") or 1, "imageHeight": p.get("height") or 1, **PEXELS_LICENSE})
+        return out
+    return _cached_search("px_search", ("pexels", query), fetch)
+
+
+def _commons_license_ok(name: str) -> bool:
+    """sources_policy in assets/LIBRARY.json (Sếp duyệt 18/12/2026): Commons ONLY CC0 or CC BY — never CC BY-SA / ND / NC,
+    GFDL, or files marked only 'public domain' (often 'in the US' only)"""
+    n = re.sub(r"\s+", " ", name.lower().replace("-", " ")).strip()
+    return n == "cc0" or n.startswith("cc0 ") or bool(re.fullmatch(r"cc by( \d(\.\d)?)?( [a-z]{2,3})?", n))
+
+
+def search_commons(query: str) -> list[dict]:
+    """Wikimedia Commons bitmaps for the words, only CC0 / CC BY (see _commons_license_ok)."""
+    def fetch():
+        params = {"action": "query", "format": "json", "generator": "search", "gsrsearch": f"{query[:100]} filetype:bitmap",
+                  "gsrnamespace": 6, "gsrlimit": 20, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
+                  "iiurlwidth": 1280, "iiextmetadatafilter": "LicenseShortName|LicenseUrl|Artist|ImageDescription"}
+        url = "https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode(params)
+        try:
+            data = json.loads(_get(url).decode("utf-8"))
+        except Exception as e:  # noqa: BLE001
+            print(f"[PHOTO] commons search {query!r} failed: {type(e).__name__} {getattr(e, 'code', '')}")
+            return None
+        out = []
+        pages = sorted((data.get("query") or {}).get("pages", {}).values(), key=lambda p: p.get("index", 0))
+        for pg in pages:
+            ii = (pg.get("imageinfo") or [{}])[0]
+            md = ii.get("extmetadata") or {}
+            lic = (md.get("LicenseShortName") or {}).get("value", "")
+            if not ii.get("thumburl") or ii.get("mime") not in ("image/jpeg", "image/png", "image/webp") or not _commons_license_ok(lic):
+                continue
+            artist = re.sub(r"<[^>]+>", "", html.unescape((md.get("Artist") or {}).get("value", ""))).strip()
+            desc = re.sub(r"<[^>]+>", " ", html.unescape((md.get("ImageDescription") or {}).get("value", ""))).strip()
+            thumb = ii["thumburl"]
+            out.append({"provider": "commons", "id": f"commons:{pg.get('title')}", "pageURL": ii.get("descriptionurl"),
+                        "user": artist[:120] or None, "tags": (pg.get("title", "") + " " + desc)[:300],
+                        # Wikimedia serves only standard thumb widths (320 -> HTTP 400; 330 ok)
+                        "previewURL": thumb.replace("/1280px-", "/330px-"), "webformatURL": thumb, "largeImageURL": thumb,
+                        "imageWidth": ii.get("width") or 1, "imageHeight": ii.get("height") or 1, "license": lic,
+                        "license_url": (md.get("LicenseUrl") or {}).get("value"), "attribution_required": "cc0" not in lic.lower()})
+        return out
+    return _cached_search("px_search", ("commons", query), fetch)
+
+
+# ---------------------------------------------------------------- scoring + vision
 def tone_score(img) -> float:
     """0..1: light, softly saturated, warm (cream / terracotta) photos score high."""
     import numpy as np
@@ -131,8 +289,8 @@ def tone_score(img) -> float:
 
 
 def banned(hit: dict, forbid: list[str]) -> str | None:
-    tags = {t.strip().lower() for t in hit.get("tags", "").split(",")}
-    words = {w for t in tags for w in t.split()}
+    tags = {t.strip().lower() for t in str(hit.get("tags", "")).split(",")}
+    words = {w for t in tags for w in re.split(r"[\s.;:()]+", t) if w}
     fb = " ".join(forbid).lower()
     if any(x in fb for x in ("người", "bàn tay", "tay", "mặt người")) and (tags | words) & PEOPLE:
         return "people"
@@ -164,33 +322,66 @@ def _nr_key() -> str:
     return ""
 
 
-def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = "") -> tuple[bool, str]:
+VISION_ERRORS = [0]  # lượt nhìn lỗi (mạng / 9router rate limit) trong tiến trình này
+_VERR_LOCK = threading.Lock()
+
+
+def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = "", cache_id: str | None = None) -> tuple[bool, str]:
     """AI look at the CROPPED candidate: right meaning, no people / body parts, no readable text, nothing forbidden.
-    No key / model down -> (True, 'unchecked') — the in-slot check (image_check.py, G8) still runs later."""
+    No key -> (True, 'unchecked') — the in-slot check (image_check.py, G8) still runs later. Model down / rate limited
+    -> (False, ...): a picture nobody looked at is never taken (20/12/2026).
+    cache_id (source url + crop) -> the verdict is remembered in outputs/_cache/px_vision/."""
     import base64
     key = _nr_key()
     if not key:
         return True, "unchecked (no NR_KEY)"
+    q = VISION_Q.format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
+                        subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or spec.get("pixabay") or "",
+                        sentence=sentence or "(không có)")
+    ck = vh_cache.key(model, q, cache_id) if cache_id else None
+    if ck:
+        v = vh_cache.get("px_vision", ck)
+        if v:
+            return v["ok"], v["why"] + " (nhớ)"
     im = img.copy()
     im.thumbnail((768, 768))
     buf = io.BytesIO()
     im.convert("RGB").save(buf, "JPEG", quality=85)
-    q = VISION_Q.format(meaning=spec.get("meaning") or spec["pixabay"], forbid=", ".join(spec.get("forbid") or []) or "(không)",
-                        subject=spec.get("subject") or spec.get("meaning") or spec["pixabay"], sentence=sentence or "(không có)")
     body = {"model": model, "temperature": 0, "messages": [{"role": "user", "content": [
         {"type": "text", "text": q}, {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()}}]}]}
     try:
         req = urllib.request.Request("http://127.0.0.1:20128/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
                                      headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=120) as r:
+        with VISION_SEM, urllib.request.urlopen(req, timeout=T_VISION) as r:
             txt = json.load(r)["choices"][0]["message"]["content"]
         v = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
-    except Exception as e:
-        return True, f"unchecked ({type(e).__name__})"
+    except Exception as e:  # noqa: BLE001
+        # 20/12/2026 (chạy 2 tập cùng lúc): 9router trả 503/429 "rate limit" cho model nhìn -> trước đây ảnh được NHẬN mà
+        # chưa ai nhìn ("unchecked") và lọt ảnh lệch ý (máy quẹt thẻ cho "thẻ ngân hàng"). Giờ: chưa nhìn được = KHÔNG nhận,
+        # không nhớ phán quyết, và nhóm từ khoá không bị ghi "đã trượt" (pick() xem VISION_ERRORS).
+        with _VERR_LOCK:
+            VISION_ERRORS[0] += 1
+        code = getattr(e, "code", "")
+        return False, f"chưa nhìn được ({type(e).__name__} {code}) — không nhận ảnh chưa chấm"
     fb = " ".join(spec.get("forbid") or []).lower()
     bad = (not v.get("matches")) or (not v.get("main_subject")) or v.get("forbidden") or (v.get("people") and ("người" in fb or "tay" in fb)) or \
           (v.get("text") and ("chữ" in fb or "logo" in fb))
-    return (not bad), str(v.get("why", ""))
+    ok, why = (not bad), str(v.get("why", ""))
+    if ck:
+        vh_cache.put("px_vision", ck, {"ok": ok, "why": why})
+    return ok, why
+
+
+def open_rgb(src):
+    """path or bytes -> RGB image; transparent logos / UI PNGs go on white (convert("RGB") alone turns them black)"""
+    from PIL import Image
+    im = Image.open(io.BytesIO(src) if isinstance(src, (bytes, bytearray)) else src)
+    if im.mode in ("RGBA", "LA", "P") and (im.mode != "P" or "transparency" in im.info):
+        im = im.convert("RGBA")
+        bg = Image.new("RGB", im.size, (255, 255, 255))
+        bg.paste(im, mask=im.getchannel("A"))
+        return bg
+    return im.convert("RGB")
 
 
 def crop_to(img, aspect: float, focus: str = "center"):
@@ -204,6 +395,24 @@ def crop_to(img, aspect: float, focus: str = "center"):
     return img.crop((0, y, w, y + nh))
 
 
+def pad_to(img, aspect: float, margin: float = 0.06):
+    """logos / UI shots ("webSrc"): never cut — centre them on white at the slot aspect with a small margin"""
+    from PIL import Image
+    w, h = img.size
+    W, H = (w * (1 + 2 * margin), h * (1 + 2 * margin))
+    if W / H < aspect:
+        W = H * aspect
+    else:
+        H = W / aspect
+    bg = Image.new("RGB", (round(W), round(H)), (255, 255, 255))
+    bg.paste(img, ((round(W) - w) // 2, (round(H) - h) // 2))
+    return bg
+
+
+def fit(img, aspect: float, hit: dict, focus: str = "center"):
+    return pad_to(img, aspect) if hit.get("provider") == "web" else crop_to(img, aspect, focus)
+
+
 def warm_grade(img):
     """very light: 6 % cream overlay + 4 % less saturation, so stock photos sit in the paper palette."""
     from PIL import Image, ImageEnhance
@@ -211,123 +420,312 @@ def warm_grade(img):
     return Image.blend(img, Image.new("RGB", img.size, (245, 241, 232)), 0.06)
 
 
+# ---------------------------------------------------------------- picking (one group = all slots with the same words)
+class Ctx:
+    def __init__(self, ep_id: str, shapes: dict, sentences: dict, used: set, force: bool, budget: float):
+        self.ep_id, self.shapes, self.sentences, self.used, self.force = ep_id, shapes, sentences, used, force
+        self.deadline = time.time() + budget
+        self.keys = {"pixabay": _key("PIXABAY_API_KEY"), "pexels": _key("PEXELS_API_KEY")}
+        self.log_lock = threading.Lock()
+
+    def late(self) -> bool:
+        return time.time() > self.deadline
+
+    def log(self, msg: str):
+        with self.log_lock:
+            print(msg, flush=True)
+
+
+def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple]) -> list[tuple]:
+    """vision check in rounds of BATCH (parallel inside a round); stop after the first round that has a pass.
+    Returns the passing candidates of that round in score order."""
+    from PIL import Image
+    shapes = sorted({min(ctx.shapes[words]), max(ctx.shapes[words])})
+
+    def one(c):
+        hit = c[1]
+        try:
+            if hit.get("_local"):
+                im = open_rgb(hit["_local"])
+            else:
+                im = open_rgb(_get(hit["webformatURL"], timeout=T_WEB, cache=True))
+        except Exception:
+            return False, "download failed"
+        whys = []
+        for a_ in shapes:
+            ok_, why_ = vision_ok(fit(im, a_, hit, spec.get("focus", "center")), spec, sentence=ctx.sentences.get(words, ""),
+                                  cache_id=f"{hit.get('_local') or hit['webformatURL']}|{a_:.3f}|{spec.get('focus', 'center')}|{hit.get('provider')}")
+            whys.append(f"{a_:.2f}: {why_}")
+            if not ok_:
+                return False, " | ".join(whys)
+        return True, " | ".join(whys)
+    for i in range(0, len(cands), BATCH):
+        if ctx.late():
+            break
+        rnd = cands[i:i + BATCH]
+        with ThreadPoolExecutor(max_workers=len(rnd)) as ex:
+            verdicts = list(ex.map(one, rnd))
+        passed = []
+        for c, (ok, why) in zip(rnd, verdicts):
+            ctx.log(f"[PHOTO]   {c[1].get('provider', '?')} #{c[1]['id']} score {c[0]:.2f} {'OK' if ok else 'LOẠI'} {why}")
+            if ok:
+                passed.append(c)
+        if passed:
+            return passed
+    return []
+
+
+def _rank(ctx: Ctx, spec: dict, words: str, hits: list[dict], q: str) -> list[tuple]:
+    """drop banned / already used hits, fetch previews in parallel, score rank + tone + crop loss; best TOP first"""
+    from PIL import Image
+    pool = [(rank, h) for rank, h in enumerate(hits) if (ctx.force or h["id"] not in ctx.used) and not banned(h, spec.get("forbid", []))]
+
+    def prev(item):
+        try:
+            return Image.open(io.BytesIO(_get(item[1]["previewURL"], timeout=T_PREVIEW, cache=True)))
+        except Exception:
+            return None
+    if pool and all(h.get("provider") == "commons" for _, h in pool):  # Commons: no preview burst (rate limit)
+        pool = pool[:4]
+        previews = [None] * len(pool)
+    else:
+        with ThreadPoolExecutor(max_workers=16) as ex:
+            previews = list(ex.map(prev, pool))
+    cands = []
+    for (rank, hit), im in zip(pool, previews):
+        if im is None and hit.get("provider") != "commons":
+            continue
+        r = hit["imageWidth"] / max(1, hit["imageHeight"])
+        crop_keep = min(min(r, a_) / max(r, a_) for a_ in ctx.shapes[words])  # worst crop over all its slots
+        score = 0.40 * (1 - rank / max(1, len(hits))) + 0.40 * (tone_score(im) if im is not None else 0.5) + 0.20 * crop_keep
+        cands.append((score, hit, q))
+    cands.sort(key=lambda x: -x[0])
+    return cands[:TOP]
+
+
+def _interleave(*lists):
+    out, seen = [], set()
+    for i in range(max((len(x) for x in lists), default=0)):
+        for x in lists:
+            if i < len(x) and x[i]["id"] not in seen:
+                seen.add(x[i]["id"])
+                out.append(x[i])
+    return out
+
+
+NOHIT_TTL_H = float(os.environ.get("VH_IMG_NOHIT_TTL_H", "24"))
+
+
+def _nohit_key(spec: dict, words: str, sentence: str, stage: str) -> str:
+    """"this keyword group found nothing" is keyed on EVERYTHING the verdict depends on: the subject the judge sees
+    (main_subject), the raw subject, the main + alt queries (v2 forgot spec["pixabay"]: a changed main query still hit the
+    old "no hit"), meaning, forbid, sentence. tnt04b: an old "no hit" made the real-photo stage skip every slot."""
+    return vh_cache.key("nohit-v3", stage, words, spec.get("pixabay"), spec.get("pixabayAlt"), spec.get("meaning"),
+                        spec.get("subject"), main_subject(spec.get("subject") or ""), spec.get("forbid"), sentence,
+                        spec.get("wikimedia"))
+
+
+def _nohit_fresh(nk: str, now: float | None = None) -> bool:
+    """a remembered "no hit" counts only for NOHIT_TTL_H hours (VH_IMG_NOHIT_TTL_H, mặc định 24 h; 0 = không nhớ):
+    stock sites add pictures and the judge prompt changes, so an old miss must not skip the stage forever"""
+    v = vh_cache.get("img_nohit", nk)
+    if not v or NOHIT_TTL_H <= 0:
+        return False
+    return ((now or time.time()) - float(v.get("at") or 0)) < NOHIT_TTL_H * 3600
+
+
+def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
+    """-> (passing candidates in preference order, stage name). Stages follow the source order in the header."""
+    sentence = ctx.sentences.get(words, "")
+    retry = ctx.force or os.environ.get("VH_IMG_RETRY") == "1"
+    # 1 library (real pictures only; AI pictures of the library are not "real")
+    try:
+        from asset_library import find_for_slot
+        item = find_for_slot(spec, ep_id=ctx.ep_id)
+    except Exception:  # noqa: BLE001
+        item = None
+    if item and item.get("kind") != "ai" and (APP / "public" / item["file"]).exists() and item.get("usable", True):
+        src = item.get("source") or {}
+        hit = {"provider": "library", "id": item.get("identity") or item["file"], "_local": str(APP / "public" / item["file"]),
+               "from": item["file"], "pageURL": src.get("url"), "user": src.get("author"), "tags": " ".join(item.get("tags", [])),
+               "license": item.get("license"), "license_url": item.get("license_url"), "lib_provider": src.get("provider")}
+        ok = _screen(ctx, spec, words, [(1.0, hit, "library")])
+        if ok:
+            return ok, "kho"
+    # 2 stock: Pixabay + Pexels (searched together, per query)
+    if spec.get("pixabay") and (ctx.keys["pixabay"] or ctx.keys["pexels"]):
+        nk = _nohit_key(spec, words, sentence, "stock")
+        if not retry and _nohit_fresh(nk):
+            ctx.log(f"[PHOTO] {words!r}: Pixabay/Pexels đã trượt hết ở lần trước (bộ đệm) -> nguồn kế")
+        else:
+            finished, screened = True, False  # "no hit" is remembered only after real vision verdicts
+            verr0 = VISION_ERRORS[0]
+            for q in [spec["pixabay"]] + list(spec.get("pixabayAlt", [])):
+                if ctx.late():
+                    finished = False
+                    break
+                with ThreadPoolExecutor(max_workers=2) as ex:
+                    f1 = ex.submit(search, q, 0.0, spec.get("lang", "en"), ctx.keys["pixabay"])
+                    f2 = ex.submit(search_pexels, q, ctx.keys["pexels"])
+                    hits = _interleave(f1.result(), f2.result())
+                cands = _rank(ctx, spec, words, hits, q)
+                screened = screened or bool(cands)
+                ok = _screen(ctx, spec, words, cands)
+                if ok:
+                    return ok, "pixabay/pexels"
+            if finished and screened and not ctx.late() and VISION_ERRORS[0] == verr0:
+                vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
+    # 3a official web picture given by the writer
+    ws = spec.get("webSrc") or {}
+    if ws.get("url") and not ctx.late():
+        if not ws.get("license"):
+            ctx.log(f"[PHOTO] webSrc {ws['url']}: thiếu \"license\" (nguồn/giấy phép) -> bỏ qua")
+        else:
+            hit = {"provider": "web", "id": "web:" + ws["url"], "webformatURL": ws["url"], "largeImageURL": ws["url"],
+                   "pageURL": ws.get("page") or ws["url"], "user": ws.get("author"), "tags": "", "license": ws["license"],
+                   "license_url": ws.get("license_url")}
+            ok = _screen(ctx, spec, words, [(1.0, hit, "webSrc")])
+            if ok:
+                return ok, "web chính thức"
+    # 3b Wikimedia Commons (free licences only)
+    cq = spec.get("wikimedia", spec.get("pixabay"))
+    if cq and not ctx.late():
+        nk = _nohit_key(spec, words, sentence, "commons")
+        if not retry and _nohit_fresh(nk):
+            ctx.log(f"[PHOTO] {words!r}: Wikimedia đã trượt ở lần trước (bộ đệm) -> ảnh AI")
+        else:
+            # Commons full-text search ANDs every word: long stock phrases often find nothing -> also the alt phrases
+            qs = [str(cq)] + ([] if spec.get("wikimedia") else list(spec.get("pixabayAlt", [])))
+            screened = False
+            verr0 = VISION_ERRORS[0]
+            for q in qs[:3]:
+                if ctx.late():
+                    break
+                cands = _rank(ctx, spec, words, search_commons(q), q)
+                screened = screened or bool(cands)
+                ok = _screen(ctx, spec, words, cands)
+                if ok:
+                    return ok, "wikimedia"
+            if screened and not ctx.late() and VISION_ERRORS[0] == verr0:
+                vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
+    return [], ("hết giờ" if ctx.late() else "không ảnh nào qua")
+
+
+def _credit(spec: dict, hit: dict, q: str, score: float, size) -> dict:
+    prov = hit.get("provider", "pixabay")
+    c = {"src": spec["src"], "provider": prov if prov != "library" else (hit.get("lib_provider") or "library"),
+         "id": hit["id"], "page_url": hit.get("pageURL"), "author": hit.get("user"), "tags": hit.get("tags"), "query": q,
+         "query_spec": words_of(spec), "download_url": hit.get("largeImageURL") or hit.get("webformatURL"),
+         "score": round(score, 3), "size": list(size)}
+    if prov == "library":
+        c["from"] = hit["from"]
+    if prov == "pixabay":
+        c.update(LICENSE)
+    else:
+        c["license"], c["license_url"] = hit.get("license"), hit.get("license_url")
+    if hit.get("attribution_required") is not None:
+        c["attribution_required"] = hit["attribution_required"]
+    return c
+
+
 def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
     from PIL import Image
+    t0 = time.time()
     ep = fill_src(json.loads(Path(ep_path).read_text(encoding="utf-8-sig")))
     folder = Path(ep_path).resolve().parent
     cred_p = folder / "credits.json"
     credits = json.loads(cred_p.read_text(encoding="utf-8")) if cred_p.exists() else {}
     imgs = credits.setdefault("images", [])
     used = {c.get("id") for c in imgs}
-    key = _key()
     done, failed, kept = [], [], []
-    seen_src = set()
+    # photos already chosen for this episode (credits.json) are reused for the same words (re-cropped per slot)
     by_query: dict[str, tuple] = {}
-    for c in imgs:  # photos already chosen for this episode (credits.json) are reused for the same words
-        if c.get("query_spec") and c.get("id"):
-            by_query.setdefault(c["query_spec"], (c.get("score", 0), {"id": c["id"], "pageURL": c["page_url"], "user": c.get("author"),
-                                                                      "tags": c.get("tags"), "largeImageURL": c.get("download_url")}, c.get("query")))
+    for c in imgs:
+        if c.get("query_spec") and c.get("id") and c.get("provider") not in ("ai-fallback",):
+            hit = {"provider": c.get("provider", "pixabay"), "id": c["id"], "pageURL": c.get("page_url"), "user": c.get("author"),
+                   "tags": c.get("tags"), "largeImageURL": c.get("download_url"), "webformatURL": c.get("download_url"),
+                   "license": c.get("license"), "license_url": c.get("license_url")}
+            if c.get("from"):
+                hit.update(provider="library", _local=str(APP / "public" / c["from"]), **{"from": c["from"]})
+            by_query.setdefault(c["query_spec"], ([(c.get("score", 0), hit, c.get("query"))], "đã chọn"))
     # every slot shape that uses the same words: a candidate must pass the AI look at its NARROWEST and WIDEST crop
     shapes: dict[str, list[float]] = {}
     sentences: dict[str, str] = {}
+    first_spec: dict[str, dict] = {}
     for sp, sent in iter_specs(ep, with_sentence=True):
-        if sp.get("pixabay"):
+        if is_real(sp):
             aw_, ah_ = (float(x) for x in str(sp["aspect"]).split(":"))
-            shapes.setdefault(sp["pixabay"], []).append(aw_ / ah_)
-            sentences.setdefault(sp["pixabay"], sent)
-    no_photo: set[str] = set()
-    for spec in iter_specs(ep):
-        if spec.get("pixabay") in no_photo:
-            if not (APP / "public" / spec["src"]).exists():
-                failed.append((spec["src"], "no usable hit (same words)"))
+            w = words_of(sp)
+            shapes.setdefault(w, []).append(aw_ / ah_)
+            sentences.setdefault(w, sent)
+            first_spec.setdefault(w, sp)
+    # which word groups still need a picture
+    need: list[str] = []
+    for sp in iter_specs(ep):
+        if not is_real(sp):
             continue
-        if not spec.get("pixabay") or spec["src"] in seen_src:
+        w = words_of(sp)
+        if (force or not (APP / "public" / sp["src"]).exists()) and w not in need and (force or w not in by_query):
+            need.append(w)
+    ctx = Ctx(ep["id"], shapes, sentences, used, force, float(os.environ.get("VH_IMG_BUDGET_SEC", "300")))
+    results: dict[str, tuple] = dict(by_query) if not force else {}
+    if need:
+        print(f"[PHOTO] {len(need)} nhóm từ khoá cần ảnh thật, song song {os.environ.get('VH_IMG_PAR', '4')}, "
+              f"trần {ctx.deadline - time.time():.0f} s", flush=True)
+        with ThreadPoolExecutor(max_workers=int(os.environ.get("VH_IMG_PAR", "4"))) as ex:
+            for w, res in zip(need, ex.map(lambda w_: pick(ctx, first_spec[w_], w_), need)):
+                results[w] = res
+    # write files in episode order (one picture per word group; first unused passing candidate)
+    seen_src, choice, no_photo = set(), {}, {}
+    for spec in iter_specs(ep):
+        if not is_real(spec) or spec["src"] in seen_src:
             continue
         seen_src.add(spec["src"])
         dest = APP / "public" / spec["src"]
         if dest.exists() and not force:
             kept.append(spec["src"])
             continue
-        if not key:
-            failed.append((spec["src"], "no PIXABAY_API_KEY"))
+        w = words_of(spec)
+        if w not in choice:
+            cands, stage = results.get(w, ([], "không ảnh nào qua"))
+            pickc = next((c for c in cands if c[1]["id"] not in used or c[2] is None or stage == "đã chọn"), None)
+            choice[w] = (pickc, stage)
+            if pickc and stage != "đã chọn":
+                used.add(pickc[1]["id"])
+        pickc, stage = choice[w]
+        if not pickc:
+            no_photo[w] = stage
+            failed.append((spec["src"], stage))
             continue
-        aw, ah = (float(x) for x in str(spec["aspect"]).split(":"))
-        aspect = aw / ah
-        if spec["pixabay"] in by_query:  # same words elsewhere in the episode = the SAME photo, cropped for this slot
-            best = by_query[spec["pixabay"]]
-            queries = []
-        else:
-            best = None
-            queries = [spec["pixabay"]] + list(spec.get("pixabayAlt", []))
-        for q in queries:
-            hits = search(q, aspect, spec.get("lang", "en"), key)
-            cands = []
-            for rank, hit in enumerate(hits):
-                if hit["id"] in used and not force:
-                    continue
-                why = banned(hit, spec.get("forbid", []))
-                if why:
-                    continue
-                try:
-                    prev = Image.open(io.BytesIO(_get(hit["previewURL"])))
-                except Exception:
-                    continue
-                r = hit["imageWidth"] / hit["imageHeight"]
-                crop_keep = min(min(r, a_) / max(r, a_) for a_ in shapes[spec["pixabay"]])  # worst crop over all its slots
-                score = 0.40 * (1 - rank / max(1, len(hits))) + 0.40 * tone_score(prev) + 0.20 * crop_keep
-                cands.append((score, hit, q))
-            cands.sort(key=lambda x: -x[0])
-            top = cands[:8]
-
-            def screen(c):
-                try:
-                    im = Image.open(io.BytesIO(_get(c[1]["webformatURL"]))).convert("RGB")
-                except Exception:
-                    return False, "download failed"
-                whys = []
-                for a_ in sorted({min(shapes[spec["pixabay"]]), max(shapes[spec["pixabay"]])}):
-                    ok_, why_ = vision_ok(crop_to(im, a_, spec.get("focus", "center")), spec, sentence=sentences.get(spec["pixabay"], ""))
-                    whys.append(f"{a_:.2f}: {why_}")
-                    if not ok_:
-                        return False, " | ".join(whys)
-                return True, " | ".join(whys)
-            from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(max_workers=8) as ex:
-                verdicts = list(ex.map(screen, top))
-            for c, (ok, why) in zip(top, verdicts):
-                print(f"[PIXABAY]   #{c[1]['id']} score {c[0]:.2f} {'OK' if ok else 'LOẠI'} {why}")
-                if ok:
-                    best = c
-                    break
-            if best:
-                by_query[spec["pixabay"]] = best
-                break
-        if not best:
-            no_photo.add(spec["pixabay"])  # every slot with these words -> AI drawing (never a photo/drawing mix)
-            failed.append((spec["src"], "no usable hit"))
-            continue
-        score, hit, q = best
+        score, hit, q = pickc
         if dry:
             done.append((spec["src"], hit["id"], round(score, 3)))
             continue
-        raw = Image.open(io.BytesIO(_get(hit.get("largeImageURL") or hit["webformatURL"], timeout=60))).convert("RGB")
-        out = warm_grade(crop_to(raw, aspect, spec.get("focus", "center")))
+        aw, ah = (float(x) for x in str(spec["aspect"]).split(":"))
+        try:
+            if hit.get("_local"):
+                raw = open_rgb(hit["_local"])
+            else:
+                raw = open_rgb(_get(hit.get("largeImageURL") or hit["webformatURL"], timeout=T_LARGE, cache=True))
+        except Exception as e:  # noqa: BLE001
+            failed.append((spec["src"], f"tải ảnh lớn lỗi {type(e).__name__}"))
+            continue
+        out = fit(raw, aw / ah, hit, spec.get("focus", "center"))
+        if hit.get("provider") in ("pixabay", "pexels", "commons"):  # logos / UI shots keep their true colours
+            out = warm_grade(out)
         if max(out.size) > 1600:
             k = 1600 / max(out.size)
             out = out.resize((round(out.size[0] * k), round(out.size[1] * k)), Image.LANCZOS)
         dest.parent.mkdir(parents=True, exist_ok=True)
         out.save(dest, quality=90)
         imgs[:] = [c for c in imgs if c.get("src") != spec["src"]]
-        imgs.append({"src": spec["src"], "provider": "pixabay", "id": hit["id"], "page_url": hit["pageURL"], "author": hit.get("user"),
-                     "tags": hit.get("tags"), "query": q, "query_spec": spec["pixabay"],
-                     "download_url": hit.get("largeImageURL") or hit.get("webformatURL"), "score": round(score, 3), "size": list(out.size), **LICENSE})
-        used.add(hit["id"])
+        imgs.append(_credit(spec, hit, q, score, out.size))
         done.append((spec["src"], hit["id"], round(score, 3)))
-        print(f"[PIXABAY] {spec['src']} <- #{hit['id']} ({q!r}, score {score:.2f}) {hit['pageURL']}")
+        print(f"[PHOTO] {spec['src']} <- {hit.get('provider')} #{hit['id']} ({stage}, {q!r}, score {score:.2f}) {hit.get('pageURL') or ''}")
     if done and not dry:
         cred_p.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
-    # r2: no photo passed -> "fallbackSrc" (an AI picture already approved, e.g. from an earlier episode) cropped to every
-    # slot of the same words, so all those scenes show ONE picture; without it gen_image.py draws each slot
+    # r2: no real picture passed -> "fallbackSrc" (an AI picture already approved, e.g. from an earlier episode) cropped to
+    # every slot of the same words, so all those scenes show ONE picture; without it gen_image.py draws each slot
     left = []
     for src, why in failed:
         spec = next(sp for sp in iter_specs(ep) if sp.get("src") == src)
@@ -335,7 +733,7 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
         if fb and fb.exists() and not dry:
             import math
             aw, ah = (float(x) for x in str(spec["aspect"]).split(":"))
-            im = Image.open(fb).convert("RGB")
+            im = open_rgb(fb)
             # a crop that would cut > 25 % of the picture keeps it whole (compose shows it `contain` on its edge tone)
             far = abs(math.log((im.size[0] / im.size[1]) / (aw / ah))) > 0.25
             out = im if far else crop_to(im, aw / ah, spec.get("focus", "center"))
@@ -343,27 +741,28 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
             dest.parent.mkdir(parents=True, exist_ok=True)
             out.save(dest, quality=92)
             imgs[:] = [c for c in imgs if c.get("src") != src]
-            imgs.append({"src": src, "provider": "ai-fallback", "from": spec["fallbackSrc"], "query": spec["pixabay"],
-                         "why": f"no Pixabay photo passed the AI look ({why})"})
-            print(f"[PIXABAY] {src}: {why} -> fallbackSrc {spec['fallbackSrc']} (AI picture, cropped to the slot)")
+            imgs.append({"src": src, "provider": "ai-fallback", "from": spec["fallbackSrc"], "query": words_of(spec),
+                         "why": f"no real picture passed the AI look ({why})"})
+            print(f"[PHOTO] {src}: {why} -> fallbackSrc {spec['fallbackSrc']} (AI picture, cropped to the slot)")
             done.append((src, "fallback", 0))
         else:
             left.append((src, why))
-            print(f"[PIXABAY] {src}: {why} -> AI drawing (gen_image.py) will fill it")
+            print(f"[PHOTO] {src}: {why} -> ảnh AI (gen_image.py, hướng ảnh chụp thật) sẽ vẽ")
     if failed and not dry:
         cred_p.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
-    failed = left
-    return {"fetched": done, "kept": kept, "failed": failed}
+    sec = time.time() - t0
+    print(f"[PHOTO] xong khâu ảnh thật: {sec:.0f} s ({len(done)} lấy, {len(kept)} có sẵn, {len(left)} cần vẽ AI)", flush=True)
+    return {"fetched": done, "kept": kept, "failed": left, "sec": round(sec, 1)}
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
-    ap.add_argument("--force", action="store_true", help="fetch again even if the file exists")
+    ap.add_argument("--force", action="store_true", help="fetch again even if the file exists (also ignores the 'no hit' memory)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     r = resolve(Path(a.episode_json), a.force, a.dry_run)
-    print(f"[PIXABAY] fetched {len(r['fetched'])}, kept {len(r['kept'])}, not found {len(r['failed'])}")
+    print(f"[PHOTO] fetched {len(r['fetched'])}, kept {len(r['kept'])}, not found {len(r['failed'])}")
 
 
 if __name__ == "__main__":
