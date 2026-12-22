@@ -40,7 +40,7 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
 8. Lời mời cuối tối đa 2 câu: lợi ích + "vào nhóm ở bình luận", "có cao thủ chỉ / giải đáp"; mỗi video một câu khác; không đọc tên nhóm.
 9. 15–17 câu, mỗi câu 7–12 từ, ~50 giây, 1 ý chính.
 10. Không hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
-11. Caption giọng nói chuyện, vài ý có 👉, kết bằng lời mời vào nhóm, 5 hashtag. *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
+11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Mẫu Sếp duyệt: "Mở shop Etsy từ Việt Nam: giấy tờ thật, người thật, sao vẫn trượt? 🤔" và "Quẹt thẻ trả nghìn đô tiền quảng cáo, sao công ty có khi phải nộp thêm trăm đô? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 C0 đánh **trượt** câu vi phạm luật 1, 6, 8, 10. Vi phạm luật 2–5, 7 chỉ được ghi vào `issues` để sửa, không đánh trượt.
 **Luôn có bước lọc văn phong AI trước C0** (`scripts/ai_style.py` + `config/ai_style_patterns.json`). Lời chỉ khoá sau bước này.
@@ -135,8 +135,8 @@ Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ 
 - **Chữ to ở giây 0** (mở vòng tò mò, không lặp nguyên văn lời đọc), đọc được khi tắt tiếng.
 - **Ảnh bìa** (khung dọc, chữ to, cùng màu kênh).
 - **Comment ghim** có link group.
-- **CTA mời vào group** ở cuối video và trong caption (không đọc tên nhóm trong lời).
-- Caption giọng nói chuyện, 5 hashtag (luật 11 mục 2).
+- **CTA mời vào group** ở cuối video, không đặt trong caption (không đọc tên nhóm trong lời).
+- Caption 1 câu hỏi gây tò mò + 5 hashtag, luôn có #kienthucecom (luật 11 mục 2).
 
 Chưa làm trong code (để sau, cần PR riêng): gộp code kiểm thành 1 lượt, chuyển thư mục xuất sang `data/<mã>/<Ma_viec>/`,
 cổng PySceneDetect, rembg, component hoá `docs/fx-samples/`.
