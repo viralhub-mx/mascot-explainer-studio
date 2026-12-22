@@ -21,9 +21,12 @@ for (const bc of ['B', 'C']) {
     }
   }
 }
-const b = beat('khungCuoi', 'go_bua', 'B', 'bua', { buaT: [2, 2.6, 3.2] });
+const b = beat('khungCuoi', 'go_bua', 'B', 'bua', { buaT: 2, moiT: 3.6 });
+b.start = 1.6; // cảnh bục mở 0,4 s trước nhát búa
+const truoc = beat('hienThi', 'anh_tran', 'B', undefined); delete truoc.cuLam;
 let lech = 0, day = 0;
-for (const t0 of [2, 2.6, 3.2]) for (const d of [0, 0.03, 0.06]) { const [x, y] = matBua(trangThai(t0 + d, [b])), [u, w] = diemBua(b); lech = Math.max(lech, Math.hypot(x - u, y - w)); }
-for (let f = 0; f <= 150; f++) day = Math.max(day, trangThai(f / 30, [b]).chan);
+for (const t0 of [2]) for (const d of [0, 0.03, 0.06]) { const [x, y] = matBua(trangThai(t0 + d, [truoc, b])), [u, w] = diemBua(b); lech = Math.max(lech, Math.hypot(x - u, y - w)); }
+for (let f = 0; f <= 150; f++) day = Math.max(day, trangThai(f / 30, [truoc, b]).chan);
+const cam = []; for (let f = 0; f <= 150; f++) if (trangThai(f / 30, [truoc, b]).dang === 'gavel') cam.push(f / 30);
 ra.push({ ten: 'B/go_bua/bua', lech, day });
-console.log(JSON.stringify({ ra, dayMax: BS.khung.day_sach_tu_y }));
+console.log(JSON.stringify({ ra, cam: [cam[0], cam[cam.length - 1]], dayMax: BS.khung.day_sach_tu_y }));

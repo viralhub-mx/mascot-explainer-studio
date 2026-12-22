@@ -25,11 +25,11 @@
   "anh": { "hien_toi_thieu_giay": 2.5, "ti_le_that_toi_thieu": 0.5 },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0 },
   "cu": {
-    "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây.",
+    "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây. Dáng gavel KHÔNG nằm trong nhóm nào: búa chỉ gõ 1 phát ở khung cuối go_bua, ngay trước câu mời nhóm.",
     "che_chu_toi_da_giay": 0.3,
     "tuong_tac_toi_da": 4,
     "moi_viec_mot_lan": true,
-    "nhom_dang": { "noi": ["pointing", "book", "magnifier", "eureka"], "tot": ["thumbsup", "celebrate", "eureka"], "xau": ["warning", "sad", "shocked"], "hoi": ["curious"], "chot": ["gavel"] }
+    "nhom_dang": { "noi": ["pointing", "book", "magnifier", "eureka"], "tot": ["thumbsup", "celebrate", "eureka"], "xau": ["warning", "sad", "shocked"], "hoi": ["curious"] }
   },
   "mau": {
     "_doc": "4 màu nhãn có nghĩa. Số đề mục 01 02 03 04 luôn dùng màu so_muc.",

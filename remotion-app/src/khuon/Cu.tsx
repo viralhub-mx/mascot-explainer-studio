@@ -3,7 +3,7 @@ import React from 'react';
 import { Img, staticFile } from 'remotion';
 import mascotMeta from '../mascot_meta.json';
 import { OwlPose } from '../types';
-import { boCucCua, cl, eio, eo, lerp, P, ring, soDo } from './kit';
+import { boCucCua, cl, eio, eo, lerp, P, soDo } from './kit';
 import { AR_BUA, BUA, choBua, dauBua } from './HienThi';
 import { diemCham, dsViec, LamViec } from './tacDong';
 
@@ -155,51 +155,49 @@ const nhayCham = (s: number, beats: any[], e: LamViec): TrangThai => {
   return { ...chung, cx: lerp(trongKhung(b.cx, wP), n1.cx, eo(k)), chan: lerp(b.chan - 22, n1.chan, Math.pow(k, 1.15)), cao: lerp(H, n1.cao, k), sx: 1 - 0.05 * st, sy: 1 + 0.07 * st, rot: 4 * st };
 };
 
-/* ------------------------------------------------------------ gõ búa trước lời mời */
-const vungBua = (s: number, G: number[]) => {
-  let th = 0;
-  let up = 0;
-  G.forEach((t, i) => {
-    const cuoi = i === G.length - 1;
-    const to = cuoi ? 1.3 : 1;
-    const d = s - t;
-    if (d >= -0.3 && d < -0.09) {
-      const k = eo((d + 0.3) / 0.21);
-      th = lerp(i ? 4 : 0, -11 * to, k);
-      up = 46 * to * k;
-    } else if (d >= -0.09 && d < 0) {
-      const k = Math.pow((d + 0.09) / 0.09, 1.7);
-      th = lerp(-11 * to, BUA.th, k);
-      up = 46 * to * (1 - k);
-    } else if (d >= 0 && d < 0.07) th = BUA.th;
-    else if (d >= 0.07 && d < 0.34) th = lerp(BUA.th, cuoi ? 0 : 4, eo((d - 0.07) / 0.2));
-  });
-  return { th, up };
+/* ------------------------------------------------------------ gõ búa kết phiên: ĐÚNG MỘT PHÁT xuống đế gỗ, ngay trước câu mời nhóm */
+const VUNG = { gio: 0.26, dap: 0.09, giu: 0.16 };
+const vungBua = (d: number) => {
+  if (d < -VUNG.gio) return { th: 0, up: 0 };
+  if (d < -VUNG.dap) {
+    const k = eo((d + VUNG.gio) / (VUNG.gio - VUNG.dap));
+    return { th: -9 * k, up: 64 * k };
+  }
+  if (d < 0) {
+    const k = Math.pow((d + VUNG.dap) / VUNG.dap, 1.7); // đập nhanh dần -> có lực
+    return { th: lerp(-9, BUA.th, k), up: 64 * (1 - k) };
+  }
+  return { th: d < VUNG.giu ? BUA.th : lerp(BUA.th, 0, eio((d - VUNG.giu) / 0.4)), up: 0 };
 };
-const LEN = 0.86; // rời đất trước nhát búa đầu
-const goBua = (s: number, beats: any[], beat: any, G: number[]): TrangThai | null => {
-  const t0 = G[0] - LEN;
-  const xong = G[G.length - 1] + 0.5;
-  if (s < t0 || s >= xong + 0.34) return null;
+const BUA_LAY = 0.64; // lấy đà trước nhát búa
+const BUA_LEN = 0.54; // rời đất
+const VE = 0.34;
+/** t = nhát búa, moi = lúc lời mời hiện: cú đứng yên bên bục tới lúc đó rồi mới về chỗ. Dáng cầm búa chỉ có từ lúc cắt sang cảnh bục. */
+const goBua = (s: number, beats: any[], beat: any, t: number, moi: number): TrangThai | null => {
+  const xong = moi - 0.1;
+  if (s < t - BUA_LAY || s >= xong + VE) return null;
   const g = choBua(beat);
-  const n0 = trangThaiNen(t0, beats);
+  const n0 = trangThaiNen(Math.min(t - BUA_LAY, beat.start - 0.12), beats);
   const c = { sx: 1, sy: 1, rot: 0, lat: false, dang: 'gavel' as OwlPose, cao: BUA.H };
-  const u = s - t0;
-  if (u < 0.14) return { ...n0, sx: 1 + 0.07 * eo(u / 0.14), sy: 1 - 0.13 * eo(u / 0.14), rot: 0 };
-  if (u < 0.5) {
-    const k = (u - 0.14) / 0.36;
-    return { ...c, cx: lerp(n0.cx, g.cx, eio(k)), chan: lerp(n0.chan, g.chan, eo(k)) - 90 * Math.sin(k * Math.PI), cao: lerp(n0.cao, BUA.H, k), sx: 1 - 0.05 * Math.sin(k * Math.PI), sy: 1 + 0.07 * Math.sin(k * Math.PI), rot: 4 * Math.sin(k * Math.PI) };
+  if (s < t - BUA_LEN) {
+    const k = eo((s - t + BUA_LAY) / (BUA_LAY - BUA_LEN));
+    return { ...n0, sx: 1 + 0.06 * k, sy: 1 - 0.11 * k, rot: 0 };
+  }
+  if (s < t - VUNG.gio) {
+    const k = (s - t + BUA_LEN) / (BUA_LEN - VUNG.gio);
+    const st = Math.sin(k * Math.PI);
+    return { ...c, ...(s < beat.start ? { dang: n0.dang, lat: n0.lat } : {}), cx: lerp(n0.cx, g.cx, eio(k)), chan: lerp(n0.chan, g.chan, eo(k)) - 40 * st, cao: lerp(n0.cao, BUA.H, k), sx: 1 - 0.04 * st, sy: 1 + 0.06 * st, rot: 3 * st };
   }
   if (s < xong) {
-    const v = vungBua(s, G);
-    const q = ring(u - 0.5, 0.07, 20);
-    const im = s > G[0] - 0.3 ? 0 : q; // tới lúc vung thì hết nhún, để mặt búa chạm đúng bục
-    return { ...c, cx: g.cx, chan: g.chan - v.up, sx: 1 + 0.05 * im, sy: 1 - 0.07 * im, rot: -v.th };
+    const v = vungBua(s - t);
+    const tho = Math.min(1, P(s, t + 0.6, 0.4)) * Math.sin((s - t) * 2.3);
+    return { ...c, cx: g.cx, chan: g.chan - v.up, sx: 1 - 0.004 * tho, sy: 1 + 0.008 * tho, rot: -v.th };
   }
-  const n1 = trangThaiNen(xong + 0.34, beats);
-  const k = (s - xong) / 0.34;
+  const n1 = trangThaiNen(xong + VE, beats);
+  const k = (s - xong) / VE;
   const st = Math.sin(k * Math.PI);
-  return { ...n1, cx: lerp(g.cx, n1.cx, k), chan: lerp(g.chan, n1.chan, Math.pow(k, 1.15)) - 50 * st, cao: lerp(BUA.H, n1.cao, k), sx: 1 - 0.05 * st, sy: 1 + 0.07 * st, rot: -3 * st, dang: k < 0.5 ? 'gavel' : n1.dang, lat: k < 0.5 ? false : n1.lat };
+  const cam = s < moi; // lời mời hiện là búa đã hết vai
+  return { ...n1, cx: lerp(g.cx, n1.cx, k), chan: lerp(g.chan, n1.chan, Math.pow(k, 1.15)) - 30 * st, cao: lerp(BUA.H, n1.cao, k), sx: 1 - 0.04 * st, sy: 1 + 0.05 * st, rot: -2 * st, dang: cam ? 'gavel' : n1.dang, lat: cam ? false : n1.lat };
 };
 /** mặt búa ở giây s (để kiểm sai số) */
 export const matBua = (t: TrangThai): [number, number] => {
@@ -211,7 +209,8 @@ export const matBua = (t: TrangThai): [number, number] => {
 export const trangThai = (s: number, beats: any[]): TrangThai => {
   const bua = beats.find((b) => b.cuLam?.viec === 'bua');
   if (bua) {
-    const g = goBua(s, beats, bua, bua.cards.find((c: any) => c.type === 'khungCuoi').buaT);
+    const c = bua.cards.find((x: any) => x.type === 'khungCuoi');
+    const g = goBua(s, beats, bua, c.buaT, c.moiT);
     if (g) return g;
   }
   for (const e of dsViec(beats)) if (s >= e.t - LAY && s < e.t + e.giu + ROI) return nhayCham(s, beats, e);

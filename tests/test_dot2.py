@@ -47,6 +47,8 @@ class Cham(unittest.TestCase):
             subprocess.run([str(ESB), str(ROOT / "tests" / "cham_kiem.ts"), "--bundle", "--platform=node", "--loader:.json=json", "--jsx=automatic", f"--outfile={d}/c.cjs",
                             "--log-level=error", f"--alias:remotion={nm}/remotion", f"--alias:react={nm}/react"], check=True, stdin=subprocess.DEVNULL)
             j = json.loads(subprocess.run(["node", f"{d}/c.cjs"], check=True, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True).stdout)
+        self.assertGreaterEqual(j["cam"][0], 1.6)  # cầm búa chỉ từ lúc cắt sang cảnh bục…
+        self.assertLess(j["cam"][1], 3.6)  # …tới trước lời mời
         co = {r["ten"].split("/", 1)[1] for r in j["ra"]}
         for k, ds in khuon.VIEC_KIEU.items():
             for v in ds:
@@ -100,11 +102,19 @@ class XoayVong(unittest.TestCase):
 class The(unittest.TestCase):
     AT = staticmethod(lambda a, d, w=None: d if a is None else {"một": 1.0, "hai": 1.1, "mời": 1.2}.get(a, d))
 
-    def test_bua_cach_nhau(self):
-        c = {"type": "khungCuoi", "kieu": "go_bua", "t": 0.0, "image": IMG, "items": [{"text": "a", "at": "một", "t": 1}, {"text": "b", "at": "hai", "t": 1.1}], "moi": "m", "moiAt": "mời"}
+    def test_bua_mot_nhat_khong_hien_chu(self):
+        c = {"type": "khungCuoi", "kieu": "go_bua", "t": 0.0, "image": IMG, "items": [{"text": "a", "at": "một"}], "moi": "m", "moiAt": "mời"}
         khuon.moc_the(c, self.AT, 0, "x", lambda s, w: s)
-        self.assertGreaterEqual(c["buaT"][1] - c["buaT"][0], 0.5)
-        self.assertGreater(c["moiT"], c["buaT"][-1])
+        self.assertEqual(c["buaT"], khuon.BUA_SAU)
+        self.assertNotIn("items", c)
+        self.assertGreaterEqual(c["moiT"], c["buaT"] + 0.9)
+
+    def test_bua_nam_trong_khoang_lang(self):
+        ph = {"cards": [{"type": "khungCuoi", "kieu": "go_bua"}]}
+        d = khuon.dau_canh(ph, {"start": 10.7}, {"end": 10.0}, 0.12)
+        self.assertGreater(d, 10.0)
+        self.assertLess(d + khuon.BUA_SAU, 10.7)
+        self.assertAlmostEqual(khuon.dau_canh({"cards": []}, {"start": 10.7}, {"end": 10.0}, 0.12), 10.58)
 
     def test_viec_sai_kieu(self):
         c = {"type": "hienThi", "kieu": "khung_may", "t": 0.0}
@@ -162,6 +172,42 @@ class CuVuaPhai(unittest.TestCase):
         c = {"type": "hienThi", "kieu": "khung_may", "t": 0.0}
         self.assertIs(khuon.moc_cu({}, [c], The.AT, 0, 4, "x", print)[0]["cu"], False)
         self.assertNotIn("cu", khuon.moc_cu({"cuLam": {"viec": "bam"}}, [c], The.AT, 0, 4, "x", print)[0])
+
+
+class Bua(unittest.TestCase):
+    """Sếp chốt 22/12/2026: búa đúng một phát, ngay trước câu mời nhóm"""
+
+    @staticmethod
+    def bs(*sua):
+        b = [{"id": f"b{i}", "segment": f"s{min(i, 2)}", "caption": {"pose": "book"}, "cards": [{"type": "hienThi", "kieu": "anh_tran"}]} for i in range(4)]
+        for x in b[2:]:
+            x["cards"] = [{"type": "khungCuoi", "kieu": "go_bua", "buaT": 5.0, "moiT": 6.0}]
+        b[2]["cuLam"] = {"viec": "bua", "t": 5.0}
+        for f in sua:
+            f(b)
+        return b
+
+    def test_dung_cho(self):
+        self.assertEqual(khuon.loi_bua(self.bs()), [])
+
+    def test_bat_loi(self):
+        for ten, f in {"cầm búa": lambda b: b[1]["caption"].update(pose="gavel"),
+                       "2 lần": lambda b: b[1].update(cuLam={"viec": "bua"}),
+                       "phải là khung cuối": lambda b: b[3].update(cards=[]),
+                       "câu đầu của phần mời": lambda b: b[1].update(segment="s2"),
+                       "hiện chữ": lambda b: b[2]["cards"][0].update(buaT=[5.0, 5.6]),
+                       "sát nhát búa": lambda b: b[2]["cards"][0].update(moiT=5.2)}.items():
+            self.assertTrue(any(ten in x for x in khuon.loi_bua(self.bs(f))), ten)
+
+    def test_khong_nhom_dang_nao_co_bua(self):
+        self.assertNotIn("gavel", sum(BS["cu"]["nhom_dang"].values(), []))
+        self.assertEqual([k for k, v in khuon.VIEC_KIEU.items() if "bua" in v], ["go_bua"])
+
+    def test_may_chon_khong_dat_bua_giua_bai(self):
+        e = ep_auto(2)
+        kc = e["segments"][1]["phrases"][0]
+        self.assertIn("go_bua", xv.hop(kc["cards"][0], kc, e))
+        self.assertNotIn("go_bua", xv.hop(kc["cards"][0], e["segments"][0]["phrases"][0], e))
 
 
 class ChongLap(unittest.TestCase):

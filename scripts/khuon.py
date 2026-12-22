@@ -43,7 +43,7 @@ KIEU = {
 KHUNG_CUOI = {
     "binh_luan": {"can": ("image", "tieuDe", "cauHoi", "moi"), "bo_cuc": "B"},
     "the_nhom": {"can": ("image", "tieuDe", "phu", "nut", "nutXong"), "bo_cuc": "B"},
-    "go_bua": {"can": ("image", "items", "moi", "moiAt"), "bo_cuc": "B"},
+    "go_bua": {"can": ("image", "moi", "moiAt"), "bo_cuc": "B"},
 }
 VIEC = ("go", "day", "keo", "bam", "hat", "xe", "bua")
 # việc hợp với từng kiểu (vật chính là gì thì làm được việc đó); việc đầu tiên là mặc định
@@ -57,6 +57,7 @@ TU_CHAY = ("dong_tien", "khung_may", "lo_ra", "binh_luan", "the_nhom")  # kiểu
 VAO_THE = 0.7   # thẻ vào xong, đứng yên rồi mới được chạm
 LAY_DA, ROI = 0.44, 0.26
 CHE_LAU, LO_LAU = 1.2, 1.4
+BUA_TRUOC, BUA_SAU = 0.55, 0.4  # cảnh bục mở trước chữ đầu câu mời 0,55 s; búa xuống 0,4 s sau đó, tức trong khoảng lặng trước lời
 GIU = {"go": 0.16, "day": 0.42, "keo": 0.42, "bam": 0.16, "hat": 0.16, "xe": 0.26}
 
 
@@ -76,6 +77,40 @@ def anh_cua(c: dict):
             yield f".{sd}", c[sd]
 
 
+def la_go_bua(ph: dict) -> bool:
+    return any(c.get("type") == "khungCuoi" and c.get("kieu") == "go_bua" for c in ph.get("cards") or [])
+
+
+def dau_canh(ph: dict, cap: dict, truoc: dict | None, lead: float) -> float:
+    """giây mở cảnh của một câu. Cảnh gõ búa mở sớm hơn, nằm trong khoảng lặng giữa hai câu (không cắt vào lời câu trước)"""
+    if la_go_bua(ph) and truoc:
+        return min(cap["start"] - lead, max(truoc["end"] + 0.05, cap["start"] - BUA_TRUOC))
+    return cap["start"] - lead
+
+
+def loi_bua(beats: list[dict]) -> list[str]:
+    """Sếp chốt 22/12/2026: búa đúng MỘT lần, ngay trước câu mời nhóm; không ở kiểu trưng bày nào, không làm hiện chữ"""
+    loi = [f"{b['id']}: cú cầm búa ngoài cảnh kết" for b in beats if (b.get("caption") or {}).get("pose") == "gavel"]
+    co = [i for i, b in enumerate(beats) if any(c.get("kieu") == "go_bua" for c in b.get("cards") or [])]
+    go = [i for i, b in enumerate(beats) if (b.get("cuLam") or {}).get("viec") == "bua"]
+    if len(go) > 1:
+        loi.append(f"gõ búa {len(go)} lần ({', '.join(beats[i]['id'] for i in go)}), chỉ được 1")
+    for i in go:
+        if i not in co:
+            loi.append(f"{beats[i]['id']}: gõ búa ngoài khung cuối go_bua")
+    if co and co != list(range(co[0], len(beats))):
+        loi.append(f"{beats[co[0]]['id']}: cảnh gõ búa phải là khung cuối, sau nó chỉ có lời mời")
+    if co and any(b.get("segment") == beats[co[0]].get("segment") for b in beats[:co[0]] if b.get("segment")):
+        loi.append(f"{beats[co[0]]['id']}: búa phải gõ ở câu đầu của phần mời")
+    for i in co:
+        c = next(c for c in beats[i]["cards"] if c.get("kieu") == "go_bua")
+        if isinstance(c.get("buaT"), list) or c.get("items"):
+            loi.append(f"{beats[i]['id']}: búa đang dùng để hiện chữ")
+        elif c.get("moiT", 9e9) < c.get("buaT", 0) + 0.45:
+            loi.append(f"{beats[i]['id']}: lời mời hiện sát nhát búa")
+    return loi
+
+
 def soat_the(c: dict, w: str) -> None:
     bang = KIEU if c["type"] == "hienThi" else KHUNG_CUOI
     if c.get("kieu") not in bang:
@@ -87,8 +122,6 @@ def soat_the(c: dict, w: str) -> None:
         raise KhuonError(f"{w}: chong_anh cần 2–3 ảnh")
     if c["kieu"] == "khung_may" and len(c["items"]) > 3:
         raise KhuonError(f"{w}: khung_may tối đa 3 dòng")
-    if c["kieu"] == "go_bua" and not (1 <= len(c["items"]) <= 3 and all(i.get("at") for i in c["items"])):
-        raise KhuonError(f"{w}: go_bua cần 1–3 dòng, dòng nào cũng có \"at\" (chữ đang đọc khi búa đập)")
 
 
 def moc_the(c: dict, at, start: float, w: str, image_meta) -> None:
@@ -126,12 +159,9 @@ def moc_the(c: dict, at, start: float, w: str, image_meta) -> None:
         c["guiT"] = round(max(t + 1.2, at(c.get("guiAt"), t + 2.0, w)), 3)
         c["moiT"] = round(max(c["t"] + 0.4, at(c.get("moiAt"), c["guiT"] + 0.4, w)), 3)
     if c["kieu"] == "go_bua":
-        c["buaT"] = [round(max(t + 0.95 + 0.5 * k, at(it["at"], t, w)), 3) for k, it in enumerate(c["items"])]
-        for k in range(1, len(c["buaT"])):  # hai nhát cách nhau ít nhất 0,5 s để kịp vung
-            c["buaT"][k] = round(max(c["buaT"][k], c["buaT"][k - 1] + 0.5), 3)
-        for it, tb in zip(c["items"], c["buaT"]):
-            it["t"] = tb
-        c["moiT"] = round(max(c["buaT"][-1] + 0.45, at(c["moiAt"], t, w)), 3)
+        c.pop("items", None)  # búa không làm hiện chữ: dòng chữ khai sẵn cho khung cuối khác thì bỏ
+        c["buaT"] = round(t + BUA_SAU, 3)  # một nhát duy nhất
+        c["moiT"] = round(max(c["buaT"] + 0.9, at(c["moiAt"], t, w)), 3)
 
 
 def moc_cu(ph: dict, stack: list[dict], at, start: float, end: float, w: str, warn) -> tuple[dict | None, list]:
@@ -149,7 +179,7 @@ def moc_cu(ph: dict, stack: list[dict], at, start: float, end: float, w: str, wa
     if the["kieu"] == "go_bua":
         if the["t"] < start - 1e-6:
             return None, []  # câu sau của cùng khung cuối
-        return {"viec": "bua", "t": the["buaT"][0]}, [(t, "stamp") for t in the["buaT"]]
+        return {"viec": "bua", "t": the["buaT"]}, [(the["buaT"], "bua")]
     # cú không lên thẻ: thẻ TỰ làm việc của nó đúng chữ (tiền tự chạy, nút tự nhận, tờ che tự mở) — "tuLam" hoặc mặc định
     co_cu = bool(cl)
     if not cl:
@@ -270,8 +300,14 @@ def ap_dung(ep: dict, beats: list[dict], phrases: list[dict], warn) -> dict:
             b["boCuc"] = muon
         else:
             b["boCuc"] = chon_bo_cuc(ph, ep, b, b["id"], warn)
+    for b in beats:
+        if b["caption"].get("pose") == "gavel":  # dáng cầm búa chỉ có trong cảnh kết, máy tự vẽ
+            warn(f"{b['id']}: dáng cầm búa chỉ dùng ở nhát búa trước lời mời -> đổi sang pointing")
+            b["caption"]["pose"] = "pointing"
     for g in doi_dang(beats):
         print(f"[DÁNG CÚ] {g}")
+    if loi := loi_bua(beats):
+        raise KhuonError("búa dùng sai chỗ: " + "; ".join(loi))
     n, lap = viec_lap(beats)
     if n > BS["cu"]["tuong_tac_toi_da"]:
         warn(f"cú lên thẻ {n} lần > {BS['cu']['tuong_tac_toi_da']}: chỉ giữ ở ý chốt, câu khác đổi cuLam thành tuLam (thẻ tự chạy)")

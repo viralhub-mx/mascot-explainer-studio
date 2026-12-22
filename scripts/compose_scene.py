@@ -63,6 +63,7 @@ SFX_FAMILY = {
     "cu_day": (["sfx/move-spring.wav"], "sfx/move-zoom-in.wav", 0.32),
     "cu_keo": (["sfx/move-bounce.wav"], "sfx/move-zoom-in.wav", 0.32),
     "cu_hat": (["sfx/appear-flip-quick.wav"], "sfx/move-zoom-in.wav", 0.36),
+    "bua": (["sfx/stamp_1.wav"], "sfx/stamp_2.wav", 0.62),  # một nhát búa gỗ kết phiên: gọn, tắt trước khi vào lời
     "cu_xe": (["sfx/marker_strike_1.wav", "sfx/marker_strike_2.wav"], "sfx/boom-hit-soft.wav", 0.36),
 }
 # a list (logos / icons / checks read one by one) is ONE event: every item sounds, same family, 4-6 dB under a
@@ -76,7 +77,7 @@ CARD_SFX = {"header": "section", "image": "card", "split": "card", "invoice": "c
             "boxes": "card", "stat": "ting", "bigstat": "ting", "strike": "card", "cta": "section", "question": "question",
             "kinetic": "card", "progress": None, "pills": None, "emphasis": None}
 # when two cues of different kinds fall within SFX_GAP_SEC, the more meaningful one stays
-SFX_PRIORITY = {"cu_go": 8, "cu_day": 8, "cu_keo": 8, "cu_hat": 8, "cu_xe": 8, "stamp": 9, "strike": 8, "vs": 8, "section": 7, "circle": 7, "mark": 6, "question": 6, "check": 5, "money": 5, "ting": 4,
+SFX_PRIORITY = {"bua": 10, "cu_go": 8, "cu_day": 8, "cu_keo": 8, "cu_hat": 8, "cu_xe": 8, "stamp": 9, "strike": 8, "vs": 8, "section": 7, "circle": 7, "mark": 6, "question": 6, "check": 5, "money": 5, "ting": 4,
                 "coin": 4, "pop": 3, "card": 2, "item": 1}
 SFX_GAP_SEC = 0.8
 SFX_FREE = ("type", "send", "heart")  # the CTA sequence keeps its own rhythm
@@ -286,7 +287,7 @@ def motion_times(c: dict) -> list[float]:
     """every moment this card starts a new movement (appear, item, VS, stamp, circle, coins ...)"""
     ts = [c["t"]] + [c[k] for k in ("endT", "vsT", "newT", "afterT", "resultT", "noteT", "amountT", "coinT", "totalT", "typeT", "sendT",
                                     "heartT", "followT") if c.get(k) is not None]
-    ts += [c[k] for k in ("soT", "matT", "temT", "moiT", "guiT") if c.get(k) is not None] + list(c.get("buaT", []))
+    ts += [c[k] for k in ("soT", "matT", "temT", "moiT", "guiT") if c.get(k) is not None] + ([c["buaT"]] if c.get("buaT") else [])
     ts += [it["t"] for it in c.get("items", [])] + [it[k] for it in c.get("items", []) for k in ("markT", "hlT", "circleT") if it.get(k) is not None]
     for sd in ("left", "right", "from", "to"):
         if isinstance(c.get(sd), dict) and c[sd].get("t") is not None:
@@ -372,7 +373,7 @@ def compose(ep: dict, timings: dict) -> dict:
     prev_start = 0.0
     for bi, (seg, i, ph, cap) in enumerate(caps):
         where = f"{seg['id']}#{i}"
-        start = 0.0 if bi == 0 else max(prev_start, cap["start"] - tm["beatLeadSec"])
+        start = 0.0 if bi == 0 else max(prev_start, khuon.dau_canh(ph, cap, caps[bi - 1][3], tm["beatLeadSec"]))
         prev_start = start
         words = cap["words"]
 
@@ -633,7 +634,7 @@ def compose(ep: dict, timings: dict) -> dict:
                           "words": [{"w": x["w"], "start": x["start"], "end": x["end"]} for x in words]},
                       "cards": [dict(c) for c in stack]})
         if moi:
-            ket = caps[bi + 1][3]["start"] - tm["beatLeadSec"] if bi + 1 < len(caps) else duration
+            ket = khuon.dau_canh(caps[bi + 1][2], caps[bi + 1][3], cap, tm["beatLeadSec"]) - (0.25 if khuon.la_go_bua(caps[bi + 1][2]) else 0) if bi + 1 < len(caps) else duration
             try:
                 viec, tieng = khuon.moc_cu(ph, stack, at, start, ket, where, warn)
             except khuon.KhuonError as e:
@@ -644,7 +645,7 @@ def compose(ep: dict, timings: dict) -> dict:
             beats[-1]["cards"] = [dict(c) for c in stack]  # mốc theo tay cú vừa điền
         # a new scene (fresh cards, none kept) enters with a transform-only stage transition; consecutive scenes
         # get consecutive indices into ENTER_ANIMS, so two adjacent scenes never share one
-        if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack):
+        if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack) and not (moi and khuon.la_go_bua(ph)):  # cảnh bục: cắt thẳng
             scene_no += 1
             if ph.get("enter") and ph["enter"] not in ALL_ENTER:
                 raise ComposeError(f"{where}: enter {ph['enter']!r} not in {ALL_ENTER}")
@@ -758,7 +759,7 @@ def compose(ep: dict, timings: dict) -> dict:
             slots = []
             if khuon.la_the_khuon(c):
                 # tờ che còn đậy thì chưa thấy ảnh: soi sau lúc cú làm xong
-                lam = max([x["cuLam"]["t"] + 0.6 for x in beats if x.get("cuLam") and x["cuLam"]["viec"] in ("hat", "xe") and any(k["key"] == c["key"] for k in x["cards"])] + [c["t"]])
+                lam = max([x["cuLam"]["t"] + 0.6 for x in beats if x.get("cuLam") and x["cuLam"]["viec"] in ("hat", "xe") and any(k["key"] == c["key"] for k in x["cards"])] + ([c["moiT"]] if c.get("kieu") == "go_bua" else []) + [c["t"]])
                 slots = [(c["key"] + d, noi["image"], max(lam, noi.get("t", c["t"]) or c["t"])) for d, noi in khuon.anh_cua(c)]
             elif c.get("image"):
                 slots.append((c["key"], c["image"], c["t"]))

@@ -44,7 +44,7 @@ def hop(c: dict, ph: dict, ep: dict) -> list[str]:
             continue
         if k == "khung_may" and not all(i.get("text") for i in c["items"]):
             continue
-        if k == "go_bua" and not all(i.get("text") and i.get("at") for i in c["items"]):
+        if k == "go_bua" and ph is not ep["segments"][-1]["phrases"][0]:  # búa chỉ gõ ngay trước câu mời, câu đầu của phần cuối
             continue
         out.append(k)
     return out

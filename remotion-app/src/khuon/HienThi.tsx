@@ -119,6 +119,8 @@ const vaoThe = (kieu: string, s: number, t: number): CS => {
   const k = eo(P(s, t, 0.4));
   const b = bo(P(s, t, 0.42));
   switch (kieu) {
+    case 'go_bua': // cắt thẳng: đế gỗ phải đứng yên lúc búa xuống
+      return {};
     case 'anh_tran':
       return { transform: `translateX(${((1 - k) * 150).toFixed(1)}px)` };
     case 'anh_so':
@@ -366,35 +368,53 @@ const TheNhom: React.FC<KP> = (p) => {
     </Khung>
   );
 };
-/** chỗ mặt búa đập xuống (trong thẻ); Cu.tsx đặt chân cú theo điểm này */
-export const BUC = { w: 250, h: 70 };
+/* gõ búa kết phiên: cảnh bục gỗ không chữ, một nhát xuống đế; tới chữ mời thì cả bục trượt đi, lộ ảnh và lời mời.
+   Búa không làm hiện chữ / thẻ / nhãn nào (Sếp chốt 22/12/2026). */
+const GO = { sang: '#D9A066', vua: '#B57A45', dam: '#8A5428', vien: '#5A3417' };
+const BucGo: React.FC<{ x: number; y: number; w: number; h: number; d: number }> = ({ x, y, w, h, d }) => {
+  const lun = d >= 0 ? 5 * ring(d, 0.08, 34) : 0; // đế lún rồi nảy
+  const san = h - 150;
+  const vien = `5px solid ${GO.vien}`;
+  return (
+    <>
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#F6E9D2, #EBD6B4)' }} />
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} style={{ position: 'absolute', left: 36 + (i * (w - 48)) / 4, top: 44, width: (w - 48) / 4 - 24, height: san - 88, borderRadius: 14, border: '5px solid #D9BE94', boxShadow: 'inset 0 0 0 10px #F3E3C8, inset 0 0 0 13px #E2CAA3', boxSizing: 'border-box' }} />
+      ))}
+      <div style={{ position: 'absolute', left: 0, right: 0, top: san, bottom: 0, background: `linear-gradient(${GO.sang}, ${GO.vua})`, borderTop: vien }} />
+      {/* bục */}
+      <div style={{ position: 'absolute', left: x - 150, top: y + 104, width: 300, bottom: 34, background: `linear-gradient(90deg, ${GO.dam}, ${GO.vua} 30%, ${GO.vua} 70%, ${GO.dam})`, border: vien, borderRadius: '0 0 12px 12px', boxSizing: 'border-box', boxShadow: '0 16px 20px rgba(60,35,10,0.3)' }}>
+        <div style={{ position: 'absolute', left: 36, right: 36, top: 44, bottom: 34, border: `5px solid ${GO.dam}`, borderRadius: 12 }} />
+      </div>
+      <div style={{ position: 'absolute', left: x - 182, top: y + 68, width: 364, height: 44, background: GO.sang, border: vien, borderRadius: 14, boxSizing: 'border-box' }} />
+      {/* đế gõ */}
+      <div style={{ position: 'absolute', left: x - 112, top: y + 44 + lun * 0.4, width: 224, height: 32, background: GO.dam, border: vien, borderRadius: 14, boxSizing: 'border-box' }} />
+      <div style={{ position: 'absolute', left: x - 88, top: y + lun, width: 176, height: 52, background: `linear-gradient(${GO.vua}, ${GO.dam})`, border: vien, borderRadius: '16px 16px 8px 8px', boxSizing: 'border-box' }}>
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, height: 8, background: '#E3AC45' }} />
+      </div>
+      {/* lực: vệt toé quanh chỗ chạm */}
+      {d >= 0 && d < 0.26 && [-68, -40, 40, 68].map((g) => {
+        const k = eo(d / 0.26);
+        return <div key={g} style={{ position: 'absolute', left: x - 6, top: y - 34, width: 12, height: 34 + 26 * (1 - k), borderRadius: 6, background: GO.dam, opacity: 1 - k, transformOrigin: '50% 100%', transform: `rotate(${g * 1.25}deg) translateY(${-100 - 70 * k}px)` }} />;
+      })}
+    </>
+  );
+};
 const GoBua: React.FC<KP> = (p) => {
   const { c, R, ctx } = p;
   const s = ctx.sec;
-  const T: number[] = c.buaT;
-  const moi = eio(P(s, c.moiT, 0.35));
-  const [hx, hy] = c._bua || diemBua(p.beat);
-  const rung = Math.max(0, ...T.map((t) => (s >= t ? ring(s - t, 0.09, 40) : 0)));
-  const x = hx - R.x;
-  const yy = hy - R.y;
+  const moi = eio(P(s, c.moiT, 0.36));
+  const [hx, hy] = diemBua(p.beat);
+  const d = s - c.buaT;
+  const rung = d >= 0 ? 9 * ring(d, 0.09, 40) : 0;
   return (
-    <Khung R={{ ...R, x: 0, y: 0 }} nghia="canh_bao" st={{ transform: `translateY(${(5 * rung).toFixed(2)}px)` }}>
-      <Anh a={c.image} slot={c.key} ctx={ctx} t={c.t} st={{ position: 'absolute', inset: 0 }} />
-      {c.items.map((it: any, i: number) => {
-        const d = s - T[i];
-        if (d < 0) return null;
-        const k = eo(P(s, T[i], 0.18));
-        return (
-          <div key={i} style={{ position: 'absolute', left: 34, top: 30 + i * 100, opacity: 1 - moi, transform: `scale(${lerp(1.35, 1, k).toFixed(3)})`, transformOrigin: '0% 50%', background: MAU.canh_bao.c, color: '#FFF', borderRadius: 20, padding: '10px 28px 14px', fontSize: vua(56, it.text, 400, 40), fontWeight: DAM, whiteSpace: 'nowrap', boxShadow: BONG, zIndex: 3 }}>{it.text}</div>
-        );
-      })}
-      <div style={{ position: 'absolute', left: x - BUC.w / 2, top: yy, width: BUC.w, height: BUC.h, borderRadius: '16px 16px 8px 8px', background: 'linear-gradient(#A66B3A, #6E421E)', border: '5px solid #4A2A10', boxSizing: 'border-box', zIndex: 3, opacity: 1 - moi }} />
-      {T.map((t, i) => {
-        const d = s - t;
-        return d >= 0 && d < 0.22 ? <div key={i} style={{ position: 'absolute', left: x - 90 - 240 * d, top: yy - 22 - 60 * d, width: 180 + 480 * d, height: 40 + 120 * d, borderRadius: '50%', border: `${8 - 30 * d}px solid #FFE9B0`, boxSizing: 'border-box', opacity: 1 - d / 0.22, zIndex: 4 }} /> : null;
-      })}
+    <Khung R={{ ...R, x: 0, y: 0 }} nghia="da_kiem" st={{ transform: `translateY(${rung.toFixed(2)}px)` }}>
+      {(moi > 0 || ctx.debugSlot) && <Anh a={c.image} slot={c.key} ctx={ctx} t={c.moiT} st={{ position: 'absolute', inset: 0 }} />}
+      {moi < 1 && !ctx.debugSlot && (
+        <div style={{ position: 'absolute', inset: 0, transform: `translateY(${(moi * (R.h + 20)).toFixed(1)}px)` }}><BucGo x={hx - R.x} y={hy - R.y} w={R.w} h={R.h} d={d} /></div>
+      )}
       {moi > 0 && (
-        <div style={{ position: 'absolute', left: 34, right: 34, top: 40, zIndex: 5, transform: `translateY(${((1 - moi) * -300).toFixed(1)}px)`, background: MAU.da_kiem.c, color: '#FFF', borderRadius: 26, padding: '18px 34px 24px', boxShadow: BONG }}>
+        <div style={{ position: 'absolute', left: 34, right: 34, top: 40, zIndex: 5, transform: `translateY(${((1 - moi) * -340).toFixed(1)}px)`, background: MAU.da_kiem.c, color: '#FFF', borderRadius: 26, padding: '18px 34px 24px', boxShadow: BONG }}>
           {String(c.moi).split('\n').map((x: string, i: number, ds: string[]) => (
             <div key={i} style={{ fontSize: Math.min(...ds.map((q) => vua(124, q, 840, 50))), fontWeight: DAM, lineHeight: 1.12, whiteSpace: 'nowrap' }}>{x}</div>
           ))}
@@ -404,7 +424,7 @@ const GoBua: React.FC<KP> = (p) => {
     </Khung>
   );
 };
-/* hình học gõ búa: chân đứng ở mép dưới thẻ, mặt búa (pose gavel) chạm mặt bục */
+/* hình học gõ búa: chân đứng ở mép dưới thẻ, mặt búa (pose gavel) chạm mặt đế */
 export const BUA = { H: 520, th: 22 };
 export const dauBua = (deg: number, ar: number) => {
   const r = (-deg * Math.PI) / 180;

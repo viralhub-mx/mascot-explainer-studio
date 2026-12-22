@@ -439,6 +439,10 @@ def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
     if nhip_moi(ep):
         g = BS["giong"]
         muc, (lo, hi) = (g["nghi_sang_muc"], g["nghi_sang_muc_khoang"]) if het_doan else (g["nghi_giua_cau"], g["nghi_giua_cau_khoang"])
+        vt = next((k for k, s in enumerate(ep["segments"]) if s is seg), -1)
+        sau = ep["segments"][vt + 1]["phrases"][0] if het_doan and 0 <= vt < len(ep["segments"]) - 1 else {}
+        if any(c.get("type") == "khungCuoi" and c.get("kieu") in ("go_bua", "auto") for c in sau.get("cards") or []):
+            muc = hi  # chỗ cho nhát búa trước lời mời: nghỉ dài nhất trong khoảng Sếp cho phép
         return min(hi, max(lo, float((seg.get("pause") if het_doan else ph.get("pauseAfter")) or muc)))
     if not het_doan:  # v3.8: pauseAfter 0.15–0.25 s between the short sentences of a segment
         lo, hi = ep.get("pauseAfterRange") or prof.get("pause_after_range", [0.15, 0.25])  # v3 thử 21/12: tập tự đặt khoảng nghỉ

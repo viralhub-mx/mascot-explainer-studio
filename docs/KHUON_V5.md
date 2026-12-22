@@ -43,6 +43,7 @@ Chạy tự động trong `run_qa.py`. Khuôn v5: trượt là **chặn FINAL**.
 | S11 | ảnh không rõ nguồn, hoặc dưới 50 % ảnh thật | có |
 | S12 | gần như chỉ một màu nhấn | báo |
 | S13 | cú lên thẻ quá 4 lần, lặp động tác, lặp dáng | báo |
+| S14 | búa quá 1 lần, sai chỗ, hoặc dùng để hiện chữ | chặn |
 
 Giới hạn đã biết: máy **không** chấm được "mở đầu yếu", "hiệu ứng đơn điệu", "tương tác gượng". Người chấm vẫn phải xem.
 
@@ -87,9 +88,13 @@ Một câu = một thẻ, đứng một mình dưới thanh mục (không ghép 
 
 | `kieu` | Diễn biến | Bắt buộc |
 |---|---|---|
-| `go_bua` | cú nhảy lên gõ búa 1–3 nhát, mỗi nhát hiện 1 ý, rồi mới mời vào nhóm | `image`, `items[{text, at}]`, `moi`, `moiAt` |
+| `go_bua` | cảnh bục gỗ không chữ: cú gõ **một phát** xuống đế gỗ như kết phiên toà, đứng yên; tới chữ `moiAt` bục trượt đi, hiện ảnh và lời mời | `image`, `moi`, `moiAt` |
 | `the_nhom` | thẻ nhóm, cú bấm nút | `image`, `tieuDe`, `phu`, `nut`, `nutXong` |
 | `binh_luan` | gõ câu hỏi, cú bấm gửi | `image`, `tieuDe`, `cauHoi`, `moi` |
+
+**Luật búa (Sếp chốt 22/12/2026):** búa dùng đúng MỘT lần, ngay trước câu mời nhóm. Không dùng búa để hiện chữ, thẻ hay nhãn; không cầm búa ở cảnh khác.
+Máy mở cảnh bục trong khoảng lặng trước câu mời (nghỉ 0,7 s, mức cao nhất trong khoảng cho phép) nên tiếng búa không đè lời.
+Dáng `gavel` khai ở câu khác tự đổi sang `pointing`; gõ quá 1 lần hoặc sai chỗ thì không ghép được cảnh, và S14 chặn FINAL.
 
 `"auto"`: máy tránh khung cuối của 2 tập liền trước. Khung cuối kéo dài qua câu sau: câu sau chỉ ghi lại `{"key": "..."}`.
 Dáng `sign` (cầm bảng) tự đổi sang `thumbsup` vì bảng sẽ trống chữ.

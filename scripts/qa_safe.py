@@ -19,6 +19,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S11 nguồn ảnh    tỉ lệ ảnh thật / ảnh AI; ảnh không rõ nguồn = trượt
   S12 màu          không chỉ 1 màu nhấn suốt video
   S13 cú vừa phải  cú lên thẻ <= 4 lần, không lặp động tác, dáng không lặp 2 câu liền / không dồn 1 dáng (cảnh báo)
+  S14 búa          búa đúng 1 phát, ngay trước câu mời nhóm; không cầm búa ở cảnh khác, không dùng búa hiện chữ
 
   python scripts/qa_safe.py <video.mp4> [--scene scene.json] [--episode episode.json] [--props remotion_props.json] [--voice voice_report.json]
          [--public <remotion-app/public của workspace dựng video>] [--out thư_mục]
@@ -415,6 +416,10 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         loi = ([f"lên thẻ {n} lần (> {C['tuong_tac_toi_da']})"] if n > C["tuong_tac_toi_da"] else []) + ([f"lặp động tác {lap}"] if lap else []) + \
             ([f"{len(lien_)} lần hai câu liền cùng dáng {sorted(set(lien_))}"] if lien_ else []) + ([f"dáng {nhieu[0]} chiếm {nhieu[1]}/{len(ps)} câu"] if don_ else [])
         dat("S13", "cú vừa phải, không lặp", not loi, "; ".join(loi) or f"lên thẻ {n} lần, {len(set(ps))} dáng khác nhau", so_lan=n, dang=dict(Counter(ps)))
+
+        # S14 búa: đúng một nhát, ngay trước câu mời nhóm (chặn với khuôn v5; tập khuôn cũ không có cảnh này nên chỉ báo)
+        loi = khuon.loi_bua(bs)
+        dat("S14", "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 
     chan = [k for k, g in G.items() if g["chan"] and g["dat"] is False]
     kq = {"video": str(mp4), "dai": round(dur, 2), "dat": not chan, "truot_chan": chan, "canh_bao": [k for k, g in G.items() if not g["chan"] and g["dat"] is False], "cong": G}
