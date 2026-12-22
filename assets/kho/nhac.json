@@ -1,0 +1,68 @@
+{
+ "_doc": "Kho nhạc nền (7 bài, 5 không khí). Chỉ dùng bài trong bảng này: make_batch.py và asset_tap.py cùng đọc. Thêm bài = thêm 1 dòng, bắt buộc có giấy phép rõ và nguồn. Hai bài o3, o4 giấy phép chưa rõ: không dùng.",
+ "khong_khi": [
+  "nhẹ/giải thích",
+  "cảnh báo/căng",
+  "tích cực/kiếm tiền",
+  "nhanh/tin mới",
+  "tò mò"
+ ],
+ "bai": [
+  {
+   "file": "bgm/bgm_pixabay_chill_piano.mp3",
+   "khong_khi": "nhẹ/giải thích",
+   "ten": "Chill piano",
+   "tac_gia": "Pixabay",
+   "giay_phep": "Pixabay Content License",
+   "nguon": "TODO(Sếp): repo gốc không ghi link bài, cần bổ sung"
+  },
+  {
+   "file": "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3",
+   "khong_khi": "nhẹ/giải thích",
+   "ten": "mellow_chill_song23",
+   "tac_gia": "bainmack",
+   "giay_phep": "CC0",
+   "nguon": "freesound.org/people/bainmack/sounds/632681"
+  },
+  {
+   "file": "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3",
+   "khong_khi": "nhẹ/giải thích",
+   "ten": "Lo-fi Type Beat",
+   "tac_gia": "freelncr",
+   "giay_phep": "CC0",
+   "nguon": "freesound.org/people/freelncr/sounds/561282"
+  },
+  {
+   "file": "bgm/bgm_cang_asking_questions_cc0.mp3",
+   "khong_khi": "cảnh báo/căng",
+   "ten": "Asking Questions",
+   "tac_gia": "Rafael Krux",
+   "giay_phep": "CC0",
+   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+  },
+  {
+   "file": "bgm/bgm_tich_cuc_from_page_to_practice_cc0.mp3",
+   "khong_khi": "tích cực/kiếm tiền",
+   "ten": "From Page to Practice",
+   "tac_gia": "Bryan Teoh",
+   "giay_phep": "CC0",
+   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+  },
+  {
+   "file": "bgm/bgm_nhanh_stereotype_news_cc0.mp3",
+   "khong_khi": "nhanh/tin mới",
+   "ten": "Stereotype News 2",
+   "tac_gia": "Rafael Krux",
+   "giay_phep": "CC0",
+   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+  },
+  {
+   "file": "bgm/bgm_to_mo_managing_mischief_cc0.mp3",
+   "khong_khi": "tò mò",
+   "ten": "Managing Mischief",
+   "tac_gia": "Bryan Teoh",
+   "giay_phep": "CC0",
+   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+  }
+ ]
+}

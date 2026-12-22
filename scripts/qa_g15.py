@@ -145,6 +145,12 @@ def allowed_for(scene: dict, t: float) -> set[str]:
     return {norm_num(m) for x in near for c in x["cards"] for _, s in drawn_strings(c) for m in NUM_RE.findall(s)}
 
 
+def so_trong_anh(o) -> list:
+    if isinstance(o, dict):
+        return list(o.get("soTrongAnh") or []) + [n for v in o.values() for n in so_trong_anh(v)]
+    return [n for v in o for n in so_trong_anh(v)] if isinstance(o, list) else []
+
+
 def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = True) -> dict:
     from qa_extra import norm_num
     tokz = json.loads((ROOT / "remotion-app" / "src" / "design_tokens.json").read_text(encoding="utf-8"))["zone"]
@@ -245,6 +251,8 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
         p = files[i]
         t = i / FPS
         allowed = allowed_for(scene, t)
+        # khuôn v5: số in sẵn trong ảnh chụp (mặt máy tính, tờ tiền), khai ở ô ảnh "soTrongAnh": ["12"]
+        trong_anh = {norm_num(str(n)) for b in scene["beats"] if b["start"] <= t < b["end"] for c in b["cards"] for n in so_trong_anh(c)}
         g = grey[i]
         H, W = g.shape
         rgb = None
@@ -277,7 +285,7 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
             if len(re.sub(r"\s", "", text)) <= 1:
                 stats["coin"] += 1
                 continue
-            unknown = [n for n in toks if n not in allowed]
+            unknown = [n for n in toks if n not in allowed and n not in trong_anh]
             if not unknown:
                 stats["checked"] += 1
                 continue

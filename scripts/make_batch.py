@@ -94,10 +94,9 @@ def read_topics(path: Path) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------- series plan
-# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ 5 bài CC0 đã duyệt (remotion-app/public/bgm/README_MOODS.md),
-# 20 % giọng như luật cũ. Thêm / bớt bài = sửa danh sách này + README_MOODS.md.
-BGM_APPROVED = ["bgm/bgm_pixabay_chill_piano.mp3", "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3",
-                "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3"]  # o3, o4 giấy phép chưa rõ -> _archive_backup_2026-12-22/
+# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ nhạc đã duyệt (assets/kho/nhac.json, bản đọc: remotion-app/public/bgm/README_MOODS.md),
+# 20 % giọng như luật cũ. Thêm / bớt bài = sửa nhac.json + README_MOODS.md.
+BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.json").read_text(encoding="utf-8"))["bai"]]  # kho nhạc chung (7 bài, giấy phép rõ)
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
@@ -150,7 +149,7 @@ def phase_ab(b: Batch, par: int):
     def one(e: dict):
         log = b.dir / f"{e['id']}.log"
         cmd = [PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--topic", e["topic"], "--series", b.s["series"],
-               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume"]
+               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume", *(["--khuon", b.s["khuon"]] if b.s.get("khuon") else [])]
         b.log(f"{e['id']}: pha A bắt đầu")
         rc, sec = run_logged(cmd, log)
         e["ab_rc"], e["ab_sec"] = rc, round(sec)
@@ -246,7 +245,9 @@ def build_one(b: Batch, e: dict):
     b.log(f"{e['id']}: làn dựng bắt đầu")
     rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
     e["c_rc"], e["c_sec"] = rc, round(sec)
-    e["phase"] = "done" if rc in (0, 1) else "c_failed"
+    e["phase"] = "done" if rc in (0, 1) else "cho_asset" if rc == 12 else "c_failed"  # 12 = khuôn v6, chờ Sếp duyệt tờ asset
+    if rc == 12:
+        b.log(f"{e['id']}: DỪNG chờ Sếp duyệt tờ asset {vh_paths.out_root() / e['id'] / 'asset' / 'to-asset.jpg'} — duyệt: make_episode.py --id {e['id']} --approve-asset --by '<tên>', rồi chạy lại lô với --approved")
     b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
 
 
@@ -263,7 +264,7 @@ def phase_c(b: Batch, only: set[str] | None, par: int = 1):
     (cả khâu giọng của 1 tập trong 1 phiên, 1 tập một lúc) và "neon" (≤ VH_NEON_MAX). par = 1: 1 làn dựng + làn giọng thu
     trước tập kế (như cũ)."""
     import narration as nr
-    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building") and (not only or e["id"] in only)]
+    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building", "cho_asset") and (not only or e["id"] in only)]
     for e in [e for e in eps if nr.load(ROOT / "episodes" / e["id"]) is not None and not nr.lock_valid(ROOT / "episodes" / e["id"])]:
         b.log(f"{e['id']}: lời chưa khoá / đã đổi sau khi khoá — bỏ qua pha C (chạy lại pha A rồi duyệt lời)")
         e["phase"] = "gate_loi"
@@ -353,11 +354,14 @@ def main():
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
+    ap.add_argument("--khuon", choices=["v6"], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
         sys.exit("[BATCH] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
     b = Batch(a.batch)
+    if a.khuon:
+        b.s["khuon"] = a.khuon
     if a.report:
         print(f"[BATCH] {report_page(b)}")
         return

@@ -22,6 +22,7 @@ Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
   R6 (22/12/2026) kiểu chuyển cảnh: so CẢ dãy với 2 tập trước (kể cả layout "sections"), trùng <= bang_so chong_lap
   R7 dáng cú: 1 dáng không chiếm quá 40 % số câu
   R8 khung cuối khác 2 tập trước
+  R10, R11 (khuôn v6) kiểu mở đầu, bộ trò cú, nhạc, khung kết so với 3 tập gần nhất
   R9 kiểu hiển thị ảnh/logo trùng 2 tập trước <= 50 %; hiệu ứng lớn không lặp lại nguyên bộ của tập liền trước
 
 KHO DẤU VÂN TAY CHUNG (22/12/2026): nằm NGOÀI git để mọi workspace cùng thấy —
@@ -125,6 +126,8 @@ def media_kind(src: str, credit: dict | None = None) -> str:
 def media_id(src: str, credit: dict | None = None) -> str:
     if credit and credit.get("provider") and credit.get("id"):
         return f"{credit['provider']}:{credit['id']}"
+    if not (PUBLIC / src).exists():  # ảnh chưa tải về: đừng để mọi ảnh thiếu chung một mã rồi báo nhầm "dùng lại"
+        return "chua_co:" + src
     return "sha1:" + _sha1(PUBLIC / src)
 
 
@@ -154,13 +157,13 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
         if _beat_segment(b["id"]) in (opening, ending):
             continue
         for c in b.get("cards", []):
-            if c.get("type") in NOT_SCENES or c.get("type") == "cta" or c["key"] in seen:
+            if c.get("type") in NOT_SCENES or c.get("type") in ("cta", "khungCuoi") or c["key"] in seen:
                 continue
             seen.add(c["key"])
-            body.append(f"{c['type']}:{c.get('variant') or c.get('template') or 'a'}")
+            body.append(f"{c['type']}:{c.get('variant') or c.get('template') or c.get('kieu') or 'a'}")
     # layout "sections" (luật v4 Sếp): mọi lần đổi phần compose ép slide_left = nhận diện cố định của kênh, không phải
     # kiểu chuyển cảnh xoay vòng -> không tính vào R5 (chỉ tính hiệu ứng vào cảnh được chọn thật)
-    sections = episode.get("layout") == "sections"
+    sections = episode.get("layout") == "sections" and not scene.get("v6")
     tr = transitions if transitions is not None else [b["enter"]["anim"] for b in scene.get("beats", [])
                                                     if isinstance(b.get("enter"), dict) and b["enter"].get("anim")
                                                     and not (sections and b["enter"]["anim"] == SECTION_ENTER)]
@@ -176,6 +179,8 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
         c = cred.get(s)
         media.append({"src": s, "kind": media_kind(s, c), "id": media_id(s, c)})
     cards = {c["key"]: c for b in beats for c in b.get("cards", [])}
+    if scene.get("v6"):  # khuôn v6: mỗi thẻ là 1 "kieu"; mở đầu và khung kết so riêng (R10, R11)
+        body = [f"v6:{x}" for x in scene["v6"]["than"]]
     kc = next((c for c in cards.values() if c.get("type") == "khungCuoi"), None)
     last = [c["type"] for c in (beats[-1].get("cards", []) if beats else []) if c.get("type") not in NOT_SCENES]
     return {"schema": 2, "id": ep_id, "made_at": made_at or datetime.now().strftime("%Y-%m-%dT%H:%M"),
@@ -186,9 +191,11 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
             "poses": [b["caption"].get("pose") or "pointing" for b in beats if b.get("caption")],
             "sfx": dict(Counter(x.get("kind") or Path(x["file"]).stem for x in scene.get("sfx", []))),
             "fx": [x.get("code") or x.get("ma") for x in (scene.get("fx") or scene.get("hieuUngLon") or [])],
-            "end_frame": (f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
+            "end_frame": (f"v6:{scene['v6']['ket']}" if scene.get("v6") else f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
+            "cu_viec": [b["cuLam"]["viec"] for b in beats if b.get("cuLam") and b["cuLam"].get("cu") is not False],
             "displays": [c.get("kieu") for c in cards.values() if c.get("type") == "hienThi"],
-            "bo_cuc": [b.get("boCuc") for b in beats if b.get("boCuc")]}
+            "bo_cuc": [b.get("boCuc") for b in beats if b.get("boCuc")],
+            **({"khuon": "v6", "mo_dau": scene["v6"]["mo_dau"], "ket": scene["v6"]["ket"], "tro": scene["v6"]["tro"]} if scene.get("v6") else {})}
 
 
 # ---------------------------------------------------------------- library of previous episodes
@@ -282,6 +289,8 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
         k = j + 1
     rules["R5_transition_runs"] = {"pass": not runs, "max_in_a_row": L["transition_run_max"], "runs": runs, "sequence": tr}
     rules.update(luat_moi(fp, prev))
+    if fp.get("khuon") == "v6":
+        rules.update(luat_v6(fp, prev))
     fails = [k for k, r in rules.items() if not r["pass"]]
     return {"pass": not fails, "id": fp.get("id"), "compared_with": [p["id"] for p in prev], "fails": fails, "rules": rules}
 
@@ -317,6 +326,49 @@ def luat_moi(fp: dict, prev: list[dict]) -> dict:
     lap_fx = bool(fx) and bool(gan) and fx == sorted(x for x in gan[0].get("fx") or [] if x)
     out["R9_displays_fx"] = {"pass": all(x["overlap"] <= cap + 1e-9 for x in rows) and not lap_fx, "max": cap, "vs": rows, "same_fx_set": lap_fx}
     return out
+
+
+def luat_v6(fp: dict, prev: list[dict]) -> dict:
+    """khuôn v6 (Sếp chốt 22/12/2026): so với 3 tập gần nhất — kiểu mở đầu, bộ trò cú, nhạc, khung kết (ảnh: R4)"""
+    L = BS["chong_lap"]["v6"]
+    gan = prev[:int(L["so_tap_truoc"])]
+    out = {"R2_bgm": {"pass": fp.get("bgm") not in [p.get("bgm") for p in gan], "bgm": fp.get("bgm"), "previous": [p.get("bgm") for p in gan]},
+           "R8_end_frame": {"pass": fp.get("end_frame") not in [p.get("end_frame") for p in gan], "end_frame": fp.get("end_frame"), "previous": [p.get("end_frame") for p in gan]},
+           "R10_mo_dau": {"pass": fp.get("mo_dau") not in [p.get("mo_dau") for p in gan], "mo_dau": fp.get("mo_dau"), "previous": [p.get("mo_dau") for p in gan]}}
+    rows = []
+    for p in gan:
+        cu = set(p.get("tro") or [])
+        same = [t for t in fp.get("tro") or [] if t in cu]
+        rows.append({"vs": p["id"], "overlap": round(len(same) / max(1, len(fp.get("tro") or [])), 2), "same": same})
+    tr = Counter(fp.get("transitions_all") or [])  # v6 chỉ có 2 hướng đổi thẻ (ngang, dọc): chặn khi dồn hẳn về 1 hướng
+    tren = max(tr.values()) / sum(tr.values()) if tr else 0
+    out["R6_transitions"] = {"pass": tren <= L["chuyen_canh_trung_toi_da"], "share": round(tren, 2), "max": L["chuyen_canh_trung_toi_da"]}
+    ds, dai, dem = fp.get("transitions") or [], 0, 0
+    for i, x in enumerate(ds):
+        dem = dem + 1 if i and x == ds[i - 1] else 1
+        dai = max(dai, dem)
+    out["R5_transition_runs"] = {"pass": dai <= 3, "max_in_a_row": 3, "runs": dai}  # bản tập 3 v6 Sếp duyệt có 3 lần liền
+    out["R11_tro"] = {"pass": all(r["overlap"] <= L["tro_trung_toi_da"] + 1e-9 for r in rows), "max": L["tro_trung_toi_da"], "vs": rows}
+    return out
+
+
+def mo_ta(ma: str, r: dict) -> str:
+    """1 dòng tiếng Việt cho luật bị trượt"""
+    if ma == "R1_hook":
+        return f"kiểu câu mở đầu {r.get('hook_type')} trùng tập trước {r.get('previous_2')}" if r.get("hook_type") else "thiếu hookType"
+    if ma == "R2_bgm":
+        return f"bài nhạc {r['bgm']} đã dùng ở các tập gần nhất"
+    if ma == "R3_body_overlap":
+        return "loại thẻ thân bài trùng " + ", ".join(f"{x['overlap']:.0%} với {x['vs']}" for x in r["vs"] if not x["pass"])
+    if ma == "R4_media_reuse":
+        return "ảnh dùng lại: " + ", ".join(f"{x['src']} (ở {x['used_in']})" for x in r["reused"][:5])
+    if ma == "R8_end_frame":
+        return f"khung kết {r['end_frame']} trùng tập trước"
+    if ma == "R10_mo_dau":
+        return f"kiểu mở đầu {r['mo_dau']} trùng tập trước"
+    if ma == "R11_tro":
+        return "bộ trò cú trùng " + ", ".join(f"{x['overlap']:.0%} với {x['vs']} ({', '.join(x['same'])})" for x in r["vs"] if x["overlap"] > r["max"])
+    return f"{ma}: " + json.dumps({k: v for k, v in r.items() if k in ("most_used", "share", "runs", "vs", "same_fx_set")}, ensure_ascii=False)[:160]
 
 
 def write(fp: dict) -> Path:

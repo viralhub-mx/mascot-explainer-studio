@@ -46,6 +46,11 @@ Trần tạm (mục F): > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG,
 Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
        · 8 cần đổi lời đã khoá · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời đã khoá / C0 nhẹ trượt
+       · 12 chờ Sếp duyệt TỜ ASSET (chỉ khuôn v6)
+
+KHUÔN v6 (--khuon v6, Sếp duyệt 22/12/2026, docs/KHUON_V6.md): bước 2 viết episode.json (chỉ lời) + canh.json (cảnh, trò, dáng, ảnh);
+sau C0 có thêm bước 3c TẠO ASSET THEO TẬP (scripts/asset_tap.py): kho -> ảnh thật -> vẽ mới, máy tự kiểm, xuất tờ asset rồi DỪNG (12).
+Duyệt: `make_episode.py --id <id> --approve-asset --by '<tên>'` rồi --resume. Bước 4–5 thay bằng soát luật khuôn v6 trong lúc dựng.
 """
 import argparse
 import hashlib
@@ -100,6 +105,10 @@ class Run:
         self.base_elapsed = float(self.s.get("elapsed_sec", 0.0))
         self.save()
 
+    @property
+    def v6(self) -> bool:
+        return self.s.get("khuon") == "v6" or la_v6(self.ep_json)
+
     def save(self):
         self.s["elapsed_sec"] = round(self.base_elapsed + time.time() - self.t_run, 1) if hasattr(self, "t_run") else 0.0
         self.state_p.write_text(json.dumps(self.s, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -149,8 +158,58 @@ def sh(cmd: list, log: Path | None = None, env: dict | None = None) -> int:
 
 
 # ---------------------------------------------------------------- validation (also for the writer)
+def la_v6(ep_path: Path) -> bool:
+    try:
+        return json.loads(ep_path.read_text(encoding="utf-8-sig")).get("khuon") == "v6"
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def validate_v6(ep_path: Path) -> list[str]:
+    """khuôn v6: episode.json chỉ giữ lời, canh.json giữ cảnh; soát bằng mốc giọng ước lượng"""
+    import anti_repeat
+    import asset_tap
+    import khuon6
+    from script_lint import lint_script
+    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    errs = []
+    if ep.get("schema") != 2 or ep.get("id") != ep_path.parent.name:
+        errs.append(f"cần \"schema\": 2 và \"id\": \"{ep_path.parent.name}\"")
+    lines = [ph["text"] for seg in ep.get("segments", []) for ph in seg.get("phrases", [])]
+    if sum(bool(ph.get("goBua")) for seg in ep.get("segments", []) for ph in seg.get("phrases", [])) != 1:
+        errs.append("đúng một câu (câu tóm ý, ngay trước lời mời nhóm) phải có \"goBua\": true")
+    if not khuon6.tim_canh(ep_path).exists():
+        errs.append("thiếu canh.json (file cảnh của khuôn v6)")
+    else:
+        try:
+            C = json.loads(khuon6.tim_canh(ep_path).read_text(encoding="utf-8"))
+            k6, mix = khuon6.ghep(ep, C, khuon6._caps_gia(ep), dang_ao=C.get("dang_moi"))  # dáng sắp vẽ ở bước asset: coi như có
+            errs += [("cảnh báo: " if x.startswith("(nhắc)") or x.startswith("video ") else "") + x for x in khuon6.soat(k6, mix)]
+            errs += [f"số trên màn hình chưa khai ở validNumbers: {x}" for x in khuon6.so_la(ep, k6)]
+            r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
+            errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
+            errs += asset_tap.loi_khai_anh(C) + khuon6.dang_cho_sep(C)
+            dung = {a for c in asset_tap.lap(ep, C)["cau"] for a in c["anh"]}
+            errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
+        except khuon6.LoiCanh as e:
+            errs.append(f"canh.json: {e}")
+    lk = nr.load_lock(ep_path.parent)
+    if lk:
+        mm = nr.mismatch(lk.get("cau") or [], lines)
+        if mm:
+            errs.append(mm)
+    lint = lint_script("\n".join(lines))
+    errs += ["cảnh báo: script_lint — " + x for x in lint.get("issues", []) if "Qua ngan" not in x and "Qua dai" not in x]
+    est = lint.get("estimated_duration_sec")
+    if est is not None and not (45 <= float(est) <= 60):
+        errs.append(f"độ dài ước lượng {float(est):.1f} s ngoài 45–60 s ({len(lines)} câu)")
+    return errs + lint_words(ep, lines, lint) + lint_numbers(ep, ep_path.parent)
+
+
 def validate(ep_path: Path) -> list[str]:
     """errors an agent must fix in episode.json before any voice/image work (compose with estimated timings)."""
+    if la_v6(ep_path):
+        return validate_v6(ep_path)
     import compose_scene as cs
     from slots import compose_estimated
     from script_lint import lint_script
@@ -285,6 +344,14 @@ def lint_numbers(ep: dict, ep_dir: Path) -> list[str]:
     research = rj.read_text(encoding="utf-8")
     src_digits = set(_digits(research))
     errs, seen = [], set()
+    if ep.get("khuon") == "v6" and (ep_dir / "canh.json").exists():  # khuôn v6: chữ trên thẻ nằm ở canh.json; cảnh có "VÍ DỤ" là số minh hoạ
+        import khuon6
+        for c in json.loads((ep_dir / "canh.json").read_text(encoding="utf-8"))["canh"]:
+            chu: list = []
+            khuon6._nhat({k: v for k, v in c.items() if k != "muc"}, 0, [], chu)
+            vi_du = c.get("viDu") or any("VÍ DỤ" in s.upper() for s, _ in chu)
+            errs += [f"số trên màn «{s}» (cảnh {c.get('id')}): «{d}» không có trong research.json — dùng số có nguồn, hoặc khai \"viDu\": true cho cảnh tính tiếp từ ví dụ"
+                     for s, _ in chu for d in _digits(s) if not vi_du and len(d) > 1 and d not in src_digits]
     for si, seg in enumerate(ep.get("segments", [])):
         for ph in seg.get("phrases", []):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
@@ -421,6 +488,19 @@ trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ư
 """
 WRITER_STATIC = WRITER_HEAD + WRITING_RULES + WRITER_TAIL
 
+WRITER_HEAD_V6 = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng VieNeu "Hải Đăng",
+linh vật cú luật sư), dùng KHUÔN v6. Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao: `episode.json` (lời, tên kênh,
+validNumbers, "khuon": "v6") và `canh.json` (cảnh, trò, dáng, ảnh). KHÔNG sửa code, docs, config, assets/kho. KHÔNG đọc code dựng cảnh.
+Không bịa số liệu: số trên màn hình phải khớp lời và nguồn trong BRIEF.md / research.json; số minh hoạ -> thẻ ghi "VÍ DỤ".
+Đọc 2 tập mẫu trước khi viết: `examples/khuon_v6_amazon/` và `examples/khuon_v6_thue_nha_thau/` (episode.json + canh.json).
+Thẻ mở đầu: đọc liền `tem` + `de` + `so` + `donVi` phải ra ĐÚNG ý câu 1 (vd câu 1 nêu hiểu lầm thì mặt trước là hiểu lầm đó, không ghép thành câu nghĩa
+ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ hiện ở mặt sau (`sau`), khi giọng đọc tới. `so` là con số hoặc tối đa 3 chữ.
+Mỗi tập phải KHÁC 3 tập gần nhất: kiểu mở đầu, bộ trò, ảnh, khung kết. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
+ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; màn hình đầy biểu tượng app, logo mạng xã hội.
+Muốn nói "nước ngoài" thì dùng vật khác: hộ chiếu, máy bay, cây cầu hay toà nhà nổi tiếng. Muốn nói "trễ hạn" thì dùng đồng hồ, đồng hồ cát.
+CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy trong tập mẫu mà bảng không có thì KHÔNG dùng.
+Phần luật viết lời bên dưới giữ nguyên; mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" của khuôn cũ thì bỏ qua."""
+
 WRITER_EPISODE = """# TẬP: `{id}` — thư mục `episodes/{id}/`, "id": "{id}", "voiceSession": "{session}".
 Đọc trước: `episodes/{id}/BRIEF.md`, `episodes/{id}/research.json`; khi cần: `docs/QUY_TAC_HIEU_UNG.md` (luật hiệu ứng theo nghĩa),
 `docs/VIRAL_HOOKS_AND_HUMANIZER.md` (hook + khử văn AI). Lịch sử 5 tập gần nhất (KHÔNG lặp kiểu mở đầu, chuỗi cảnh, dáng cú,
@@ -455,10 +535,14 @@ def lexicon_text() -> str:
     return "\n".join(out)
 
 
-def writer_system_file() -> Path:
+def writer_system_file(v6: bool = False) -> Path:
     """static part of the writer prompt -> --append-system-prompt-file (identical bytes every call: prompt cache)"""
-    cards = (ROOT / "docs" / "BANG_THE_CANH.md").read_text(encoding="utf-8")
-    txt = WRITER_STATIC.format(cap_ai=CAP_AI_IMG, lexicon=lexicon_text(), cards=cards)
+    if v6:
+        import khuon6
+        txt = WRITER_HEAD_V6 + WRITING_RULES.format(lexicon=lexicon_text()) + "\n" + (ROOT / "docs" / "KHUON_V6.md").read_text(encoding="utf-8") + "\n" + khuon6.bang_kieu()
+    else:
+        cards = (ROOT / "docs" / "BANG_THE_CANH.md").read_text(encoding="utf-8")
+        txt = WRITER_STATIC.format(cap_ai=CAP_AI_IMG, lexicon=lexicon_text(), cards=cards)
     f = vh_paths.cache_dir() / f"writer_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
     f.parent.mkdir(parents=True, exist_ok=True)
     if not f.exists():
@@ -499,13 +583,13 @@ def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL, system_fi
         return False, "writer=manual"
     if "sonnet" in model.lower():  # Sếp chốt 20/12/2026: không Sonnet ở bất kỳ khâu nào
         raise ValueError(f"model {model!r} bị cấm — make_episode chỉ gọi Opus ({CLAUDE_MODEL})")
-    sysf = system_file or writer_system_file()
+    sysf = system_file or writer_system_file(r.v6)
     prompt = (episode_text(r) if prefix is None else prefix) + "\n\n# VIỆC LẦN NÀY\n" + task
     (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf.relative_to(ROOT)} · model {model} · effort {CLAUDE_EFFORT} -->\n"
                                                  + prompt, encoding="utf-8")
     allowed = ["Read", "Glob", "Grep", f"Write(episodes/{r.id}/**)", f"Edit(episodes/{r.id}/**)",
                f"Write(/{r.ep_dir}/**)", f"Edit(/{r.ep_dir}/**)",  # "//abs/path": absolute form of the same folder
-               "Bash(.venv/bin/python scripts/make_episode.py --validate:*)", "Bash(.venv/bin/python scripts/script_lint.py:*)",
+               "Bash(.venv/bin/python scripts/make_episode.py --validate:*)", "Bash(.venv/bin/python scripts/khuon6.py bang:*)", "Bash(.venv/bin/python scripts/script_lint.py:*)",
                "Bash(.venv/bin/python scripts/asset_library.py find:*)", "Bash(.venv/bin/python scripts/anti_repeat.py check:*)"]
     denied = ["Read(remotion-app/src/**)", f"Read(/{ROOT}/remotion-app/src/**)", "Read(scripts/compose_scene.py)",
               f"Read(/{ROOT}/scripts/compose_scene.py)", "Grep(remotion-app/src/**)", "WebFetch", "WebSearch", "Task", "Agent"]
@@ -836,7 +920,7 @@ def build(r: Run, mode: str) -> int:
     log = r.mk / "build.log"
     env = dict(os.environ)
     args = [PY, ROOT / "scripts" / "build_episode.py", r.ep_json]
-    args += ["--stills"] if mode == "stills" else ["--skip-tts"]
+    args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau khi duyệt asset, câu đã đọc lấy từ bộ đệm
     rc = sh(args, log, env)
     tj = r.out / "_work" / "timing.json"
     if tj.exists():
@@ -846,7 +930,43 @@ def build(r: Run, mode: str) -> int:
     return rc
 
 
+def thu_nghiem(r: Run) -> bool:
+    import asset_tap
+    return bool(r.v6) and asset_tap.thu_nghiem(r.ep_json)
+
+
+def asset_step(r: Run):
+    """khuôn v6, bước 3c: tạo asset theo tập rồi DỪNG chờ Sếp duyệt tờ asset (mã 12). Đã duyệt và không đổi gì -> qua ngay."""
+    import asset_tap
+    for lan in (1, 2):
+        ok, vi = asset_tap.da_duyet(r.ep_json)
+        if ok:
+            r.step("3c tờ asset", 0.0, vi)
+            return
+        r.cap_time()
+        t0 = time.time()
+        rc = sh([PY, ROOT / "scripts" / "asset_tap.py", "lam", r.ep_json], r.mk / "asset.log")
+        r.step(f"3c tạo asset theo tập (lần {lan})", time.time() - t0, f"rc {rc}")
+        to = r.out / "asset" / "to-asset.jpg"
+        if rc == 12:
+            stop(r, 12, f"chờ Sếp duyệt tờ asset: {to}",
+                 f"Duyệt: VH_MODE={os.environ['VH_MODE']} {PY} scripts/make_episode.py --id {r.id} --approve-asset --by '<tên>'\nrồi chạy lại với --resume.")
+        if rc == 5:
+            stop(r, 5, "bước asset cần vẽ thêm quá trần tiền — hỏi Sếp")
+        if rc == 3 and lan == 1 and not r.no_fix:
+            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời):\n- " + "\n- ".join(asset_tap.kiem(r.ep_json)), "asset_fix")
+            continue
+        if rc:
+            stop(r, 7, f"bước tạo asset chưa xong (rc {rc}), xem {r.mk / 'asset.log'}")
+
+
 def stills_and_dry(r: Run, fix_left: list):
+    if r.v6:
+        return asset_step(r)
+    return _stills_and_dry(r, fix_left)
+
+
+def _stills_and_dry(r: Run, fix_left: list):
     """stills (voice || images) -> dry check; a failure goes back to the writer (scene file only), at most 2 times"""
     while True:
         r.cap_time()
@@ -983,6 +1103,10 @@ G22 2 lần chuyển cảnh liền cùng hướng -> đặt "enter" khác hướ
 pop_up ↑ / zoom_slam / flip_card). FX (hiệu ứng đặc biệt) quá 3 hoặc mã bị loại -> bỏ bớt "fx"."""
 
 
+def dau_canh(r: Run) -> str:
+    return hashlib.sha1(b"".join(f.read_bytes() for f in (r.ep_json, r.ep_dir / "canh.json") if f.exists())).hexdigest()
+
+
 def gate_fix(r: Run) -> bool:
     """machine gates failed: Opus fixes the scene file (words locked), no Neon is spent on a blocked render.
     False (no Opus call, no fix pass spent) when every failed gate lives in the locked words."""
@@ -993,11 +1117,14 @@ def gate_fix(r: Run) -> bool:
         return False
     k = r.s.get("gate_fixes", 0) + 1
     t0 = time.time()
+    r.s["gate_fix_from"] = dau_canh(r)
+    r.save()
     writer(r, f"LỚP MÁY (1 báo cáo qa_report.json): video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
               f"{txt}\n{GATE_HINTS.format(out=r.out)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
               f"episodes/{r.id}/LOI_KY_THUAT.md.", f"machine_fix{k}")
     r.s["gate_fixes"] = k
     r.s["pending_gate_fix"] = False
+    r.s.pop("gate_fix_from", None)
     r.step(f"6b Opus sửa theo cổng máy lượt {k} ({', '.join(names)})", time.time() - t0)
     ensure_c0(r)
     return True
@@ -1133,13 +1260,22 @@ def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) 
     return d
 
 
+def trung_mo_dau(r: "Run", nar: dict) -> list[str]:
+    """khuôn v6: kiểu câu mở đầu (hookType) khác 2 tập liền trước — phải biết TRƯỚC khi khoá lời, vì sửa được chỉ bằng cách đổi lời"""
+    if not getattr(r, "v6", False) or not nar.get("hookType"):
+        return []
+    import anti_repeat as AR
+    prev = [p.get("hook_type") for p in AR.previous({"id": r.id})[:AR.LIMITS["hook_prev"]]]
+    return [f"chống lặp: kiểu câu mở đầu {nar['hookType']} trùng 2 tập liền trước {prev}: đổi câu 1–2 và hookType"] if nar["hookType"] in prev else []
+
+
 def narration_lint(r: "Run", nar: dict) -> list[str]:
     """machine lint of the narration (same rules as --validate on the words) + parts, CTA ≤ 2 sentences, sources"""
     from script_lint import lint_script
     lines = nr.sentences(nar)
     pseudo = {"segments": [{"phrases": [{"text": t} for t in lines]}]}
     lint = lint_script("\n".join(lines))
-    errs = lint_words(pseudo, lines, lint)
+    errs = lint_words(pseudo, lines, lint) + trung_mo_dau(r, nar)
     est = lint.get("estimated_duration_sec")
     if est is not None and not (45 <= float(est) <= 60):
         errs.append(f"độ dài ước lượng {float(est):.1f} s ngoài 45–60 s ({len(lines)} câu)")
@@ -1376,6 +1512,14 @@ BẢNG NGUỒN của lời:
 {nguon}"""
 
 
+SCRIPT_TASK_V6 = SCRIPT_TASK[:SCRIPT_TASK.index("- Việc của bước này")] + """- Viết HAI file: `episode.json` (schema 2, "khuon": "v6", segments/phrases chỉ có "text" (+ "hl" từ khoá tô vệt bút, "ttsText" khi cần),
+  câu tóm ý ngay trước lời mời nhóm có "goBua": true, "hookType": "{hook}", validNumbers) và `canh.json` theo tài liệu KHUÔN v6.
+- canh.json khai đủ "chu_de", "khong_khi", "anh" (từng ảnh: câu, 1 vật chính, từ khoá tiếng Anh, ý, điều cấm); dáng cú thật sự thiếu mới khai "dang_moi".
+- Kiểm bằng `--validate` tới khi hết lỗi. Bước sau máy tự lấy ảnh, vẽ dáng, chọn nhạc rồi trình Sếp tờ asset.
+BẢNG NGUỒN của lời:
+{nguon}"""
+
+
 def _locked_lines(lk: dict, nar: dict | None) -> str:
     out, n = [], 0
     for p in (nar or {}).get("parts") or [{"part": "than", "cau": lk.get("cau", [])}]:
@@ -1397,12 +1541,24 @@ def script_step(r: "Run") -> str:
     if not lk:  # never reached through main() (narration_step stops first); guard for direct callers
         stop(r, 9, "lời thuyết minh chưa khoá (hoặc đã đổi sau khi khoá) — bước kịch bản không chạy",
              "Duyệt lời: " + narration_cmds(r.id)["cmd_approve"])
+    if getattr(r, "v6", False):  # lời đã khoá mà phạm luật chữ thì không cách nào sửa bằng cảnh: báo ngay, chưa tốn lượt Opus nào
+        xau = [e for e in narration_lint(r, nr.load(r.ep_dir) or {}) if not e.startswith("cảnh báo")]
+        if xau:
+            stop(r, 11, "lời đã khoá còn lỗi chỉ sửa được bằng cách đổi lời", "\n".join(xau) + f"\nSửa ở episodes/{r.id}/narration.md (hookType ở narration.json) rồi --resume, duyệt lời lại.")
     if r.ep_json.exists():
         try:
-            if not nr.mismatch(lk["cau"], ep_lines(r.ep_json)):
-                return "dùng lại episode.json (khớp lời khoá)"
+            khop = not nr.mismatch(lk["cau"], ep_lines(r.ep_json))
         except Exception:  # noqa: BLE001
-            pass
+            khop = False
+        if khop:
+            if r.s.get("locked_sha") not in (None, script_sha(r.ep_json)):  # Sếp đã duyệt lời mới và file cảnh đã theo lời mới: gỡ khoá cũ, nếu không ensure_c0 trả về LỜI CŨ
+                r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
+                r.save()
+            con = [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")] if getattr(r, "v6", False) else []
+            if con:  # lượt trước dừng khi file cảnh còn lỗi: chạy lại KHÔNG được bỏ qua
+                writer(r, "File cảnh đã có nhưng còn lỗi kiểm tự động, sửa hết (giữ nguyên lời):\n- " + "\n- ".join(con), "script_sua")
+                return "sửa file cảnh có sẵn (khớp lời khoá)"
+            return "dùng lại episode.json (khớp lời khoá)"
     nar = nr.load(r.ep_dir) or {}
     nguon = "\n".join(f"- câu {x.get('cau')}: «{x.get('so')}» — {x.get('ma')}" for x in nar.get("nguon", [])) or "- (không có)"
     if r.ep_json.exists():  # Sếp re-approved a changed narration after episode.json was written: that approval also unlocks the words
@@ -1413,7 +1569,9 @@ def script_step(r: "Run") -> str:
                      "sửa thẻ/ảnh/mốc theo lời mới, giữ phần còn hợp."), "cập nhật theo lời khoá mới"
     else:
         head, how = f"Viết MỚI `episodes/{r.id}/episode.json` (file cảnh) từ lời thuyết minh đã khoá.", "viết mới"
-    task = SCRIPT_TASK.format(head=head, sha=lk["sha"], id=r.id, loi=_locked_lines(lk, nar), hook=nar.get("hookType") or "", nguon=nguon)
+    if getattr(r, "v6", False):
+        head = head.replace("episode.json` (file cảnh)", "episode.json` + `canh.json`")
+    task = (SCRIPT_TASK_V6 if getattr(r, "v6", False) else SCRIPT_TASK).format(head=head, sha=lk["sha"], id=r.id, loi=_locked_lines(lk, nar), hook=nar.get("hookType") or "", nguon=nguon)
     writer(r, task, "script")
     mm = nr.mismatch(lk["cau"], ep_lines(r.ep_json))
     if mm:
@@ -1504,7 +1662,8 @@ def write_report(r: Run, stopped: str = ""):
               f"cổng máy {'qua' if best['gates_ok'] else 'TRƯỢT'} → **{verdict}**",
               f"- Video: file://{best['mp4']}",
               f"- Bảng ảnh 1 khung/giây: file://{Path(best['mp4']).with_name(f'r{best['round']}_contact_1s.jpg')}",
-              (f"- FINAL (qua cổng máy): file://{r.out / f'{r.id}-FINAL.mp4'}" if best["gates_ok"]
+              (f"- FINAL (qua cổng máy): file://{r.out / f'{r.id}-FINAL.mp4'}" if best["gates_ok"] and not thu_nghiem(r)
+               else "- FINAL: KHÔNG có (duyệt thử nghiệm) — video trên chỉ để xem" if best["gates_ok"]
                else "- FINAL: KHÔNG có (cổng máy trượt) — video trên là bản ứng viên")]
         if best["issues"]:
             L += ["", "## Điểm còn tồn đọng (Neon, bản tốt nhất)"] + [f"- {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}"
@@ -1538,6 +1697,8 @@ def main():
     ap.add_argument("--approve-narration", action="store_true",
                     help="Sếp duyệt lời thuyết minh: khoá sha vào episodes/<id>/narration.lock.json (rồi chạy --resume)")
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời (kèm --approve-narration)")
+    ap.add_argument("--khuon", choices=["v6"], help="tập MỚI dùng khuôn v6 (docs/KHUON_V6.md); không khai = khuôn cũ")
+    ap.add_argument("--approve-asset", action="store_true", help="khuôn v6: Sếp duyệt tờ asset -> khoá, cất kho chung; rồi --resume")
     ap.add_argument("--plan", help="JSON kế hoạch series cho tập (make_batch.py: hookType, bgm, bộ cảnh)")
     ap.add_argument("--dry-warn", action="store_true", help="kiểm trước render chỉ cảnh báo (chỉ dùng kèm --no-fix cho tập cũ)")
     a = ap.parse_args()
@@ -1557,12 +1718,21 @@ def main():
         if ok:
             print(f"[MAKE] chạy tiếp (kịch bản tự động -> giọng, ảnh, render, chấm):\n  {narration_cmds(a.id)['cmd_resume']}")
         sys.exit(0 if ok else 9)
+    if a.approve_asset:
+        import active
+        import asset_tap
+        active.use(a.id)
+        sys.exit(asset_tap.duyet(ROOT / "episodes" / a.id / "episode.json", a.by))
     if a.cap_min:
         os.environ["VH_CAP_MIN"] = str(a.cap_min)
     if a.writer == "manual":
         os.environ["VH_WRITER"] = "manual"
     r = Run(a.id, a.resume)
-    r.dry_warn = a.dry_warn
+    r.dry_warn, r.no_fix = a.dry_warn, a.no_fix
+    if a.khuon:
+        if r.ep_json.exists() and not la_v6(r.ep_json):
+            sys.exit(f"[MAKE] {a.id} đã có episode.json khuôn cũ — khuôn v6 chỉ dùng cho tập mới")
+        r.s["khuon"] = a.khuon
     if a.unlock and r.s.get("locked_sha"):
         r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
         r.s.pop("word_change_needed", None)
@@ -1646,6 +1816,11 @@ def main():
     while n < min(a.max_qc, CAP_QC):
         if r.s["qc"] and r.s["qc"][-1]["pass"]:
             break
+        if r.s.get("pending_gate_fix") and r.s.get("gate_fix_from") not in (None, dau_canh(r)):
+            r.s["gate_fixes"] = r.s.get("gate_fixes", 0) + 1  # lượt sửa trước đã ghi file rồi mới dừng (trần tiền, tắt máy): dựng lại luôn, không trả tiền sửa lần nữa
+            r.s["pending_gate_fix"] = False
+            r.s.pop("gate_fix_from")
+            r.save()
         if r.s.get("pending_gate_fix"):
             if a.no_fix or r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:
                 break
@@ -1660,10 +1835,20 @@ def main():
         stills_and_dry(r, fix_left)
         r.cap_time()
         t0 = time.time()
+        lg = r.mk / "build.log"
+        cu = lg.stat().st_size if lg.exists() else 0  # build.log ghi nối: chỉ đọc phần của lượt này
         rc = build(r, "render")
+        if r.v6 and rc in (2, 4):  # có giọng thật rồi mới lộ: mốc cảnh / trò phạm luật khuôn. Chưa có video mới, đừng lấy bản cũ ra chấm
+            k6 = [x.split("]", 1)[1].strip() for x in lg.read_bytes()[cu:].decode("utf-8", "replace").splitlines() if x.startswith("[KHUON6]") and "(nhắc)" not in x]
+            if a.no_fix or not k6 or r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:
+                stop(r, 7, f"file cảnh phạm luật khuôn v6 sau khi có giọng thật (rc {rc})", "\n".join(k6))
+            r.s["gate_fixes"] = r.s.get("gate_fixes", 0) + 1
+            writer(r, "Đã có giọng thật, file cảnh phạm luật khuôn. Sửa canh.json (mốc hoặc trò, KHÔNG đổi lời):\n- " + "\n- ".join(k6), f"khuon_fix{r.s['gate_fixes']}")
+            r.step("6b Opus sửa cảnh theo giọng thật", 0.0, "; ".join(k6)[:200])
+            continue
         gates_ok = rc == 0
         r.step("6 render + nhạc + cổng máy", time.time() - t0, "cổng qua" if gates_ok else f"cổng TRƯỢT (rc {rc})")
-        mp4 = r.out / f"{r.id}-FINAL.mp4" if gates_ok else r.out / "_work" / f"{r.id}-candidate.mp4"
+        mp4 = r.out / f"{r.id}-FINAL.mp4" if gates_ok and not thu_nghiem(r) else r.out / "_work" / f"{r.id}-candidate.mp4"
         if not mp4.exists():
             stop(r, 7, f"không có video sau render (rc {rc}, xem {r.mk / 'build.log'})")
         if not gates_ok and not a.qc_on_gate_fail:
@@ -1693,10 +1878,11 @@ def main():
     qcs = r.s["qc"]
     best = max(qcs, key=lambda q: (q.get("gates_ok", False), q.get("diem") or 0))
     final = r.out / f"{r.id}-FINAL.mp4"
-    if best["gates_ok"] and Path(best["mp4"]).exists() and best is not qcs[-1]:
+    if best["gates_ok"] and Path(best["mp4"]).exists() and best is not qcs[-1] and not thu_nghiem(r):
         shutil.copy2(best["mp4"], final)
         print(f"[MAKE] FINAL = bản lần {best['round']} (điểm cao nhất {best['diem']})")
-    if best["pass"] and (ROOT / "scripts" / "anti_repeat.py").exists() and not a.no_fix:  # dấu vân tay cho các tập sau
+    if best["pass"] and (ROOT / "scripts" / "anti_repeat.py").exists() and not a.no_fix and not r.v6:  # v6: qa_v6.py đã ghi
+         # dấu vân tay cho các tập sau
         sh([PY, ROOT / "scripts" / "anti_repeat.py", "write", r.id])
     r.done("finished", True)
     r.save()

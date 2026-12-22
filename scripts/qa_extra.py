@@ -48,7 +48,10 @@ NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meanin
              "noteT", "noteAt", "thresholdFrac", "coinT", "amountT", "amountAt", "totalT", "totalAt", "markT", "markAt", "coins",
              "pixabay", "pixabayAlt", "webSrc", "wikimedia", "focus", "lang", "fallbackSrc", "subject", "emphasis", "endT", "endAt", "frac", "morph", "parallax", "size",
              # v4 emphasis fields (not drawn)
-             "hlT", "circleT", "highlightAt", "circleAt", "circleRow", "compare", "reason", "morphFrom", "flag", "check", "negate"}
+             "hlT", "circleT", "highlightAt", "circleAt", "circleRow", "compare", "reason", "morphFrom", "flag", "check", "negate",
+             # khuôn v5 (hienThi / khungCuoi): mốc giờ và khai báo, không vẽ ra
+             "soT", "soAt", "phuT", "phuAt", "matT", "matAt", "temT", "temAt", "goT", "guiT", "guiAt", "moiT", "moiAt", "buaT", "sangT", "pos", "kieu",
+             "nghia", "nhanNghia", "temNghia", "pillNghia", "soTrongAnh"}
 
 
 def font(size: int):

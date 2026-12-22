@@ -1,0 +1,768 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "id": "khuon_v6_amazon",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "voiceTempo": 1.0,
+ "bgmFile": "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3",
+ "signTextLines": [
+  "Đến lượt",
+  "bạn!"
+ ],
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "tailHoldSec": 1.5,
+ "hookType": "cau_hoi",
+ "musicDuck": false,
+ "pauseAfterRange": [
+  0.2,
+  0.6
+ ],
+ "validNumbers": [
+  "10.000 USD",
+  "10.000",
+  "8.500",
+  "8.500 USD",
+  "1.500 USD",
+  "− 1.500 USD",
+  "15%",
+  "15",
+  "300 đ",
+  "300",
+  "2.550.000 đ",
+  "2.550.000",
+  "1 USD",
+  "01",
+  "02",
+  "03",
+  "1",
+  "2",
+  "3",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7",
+  "8",
+  "9",
+  "10",
+  "11",
+  "12",
+  "13",
+  "14"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "pose": "curious",
+   "pause": 0.55,
+   "phrases": [
+    {
+     "text": "Bán Amazon mười nghìn đô, về tay sao lại hụt?",
+     "hl": [
+      "về tay",
+      "hụt"
+     ],
+     "pose": "curious",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s00_mo_dau",
+       "type": "header",
+       "num": "",
+       "icon": "💵",
+       "title": "Bán Amazon 10.000 USD",
+       "pill": "VÍ DỤ",
+       "pillTone": "accent",
+       "subtitle": ""
+      },
+      {
+       "key": "p1",
+       "type": "pills",
+       "items": [
+        {
+         "text": "VÍ DỤ: 10.000 USD",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Bán Amazon mười nghìn đô, về tay sao lại hụt?",
+      "k": 2,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_01.wav"
+     }
+    },
+    {
+     "text": "Tiền hụt ở ba chỗ: phí sàn, phí rút, tỷ giá.",
+     "hl": [
+      "phí sàn",
+      "phí rút",
+      "tỷ giá"
+     ],
+     "pose": "shocked",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s00_mo_dau"
+      },
+      {
+       "key": "p2",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Phí sàn",
+         "tone": "accent"
+        },
+        {
+         "text": "Phí rút",
+         "tone": "light"
+        },
+        {
+         "text": "Tỷ giá",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Tiền hụt ở ba chỗ: phí sàn, phí rút, tỷ giá.",
+      "k": 1,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_02.wav"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s01_phi_san",
+   "pose": "warning",
+   "pause": 0.55,
+   "phrases": [
+    {
+     "text": "Chỗ đầu là phí sàn, Amazon trừ trước khi trả.",
+     "hl": [
+      "phí sàn"
+     ],
+     "pose": "warning",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s01_phi_san",
+       "type": "header",
+       "num": "01",
+       "icon": "💵",
+       "title": "Phí sàn",
+       "pill": "CHỖ HỤT",
+       "pillTone": "accent",
+       "subtitle": ""
+      },
+      {
+       "key": "p3",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Phần trả cho bạn",
+         "tone": "accent"
+        },
+        {
+         "text": "− Phí",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Chỗ đầu là phí sàn. Amazon trừ trước khi trả.",
+      "k": 3,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_03.wav"
+     }
+    },
+    {
+     "text": "Bán đồ gia dụng, Amazon thu mười lăm phần trăm.",
+     "hl": [
+      "mười lăm phần trăm"
+     ],
+     "pose": "book",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s01_phi_san"
+      },
+      {
+       "key": "p4",
+       "type": "pills",
+       "items": [
+        {
+         "text": "15%",
+         "tone": "accent"
+        },
+        {
+         "text": "Nguồn: sell.amazon.com/pricing",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Bán đồ gia dụng, Amazon thu mười lăm phần trăm.",
+      "k": 2,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_04.wav"
+     }
+    },
+    {
+     "text": "Mười nghìn đô, trừ xong còn tám nghìn rưỡi.",
+     "hl": [
+      "tám nghìn rưỡi"
+     ],
+     "pose": "pointing",
+     "pauseAfter": 0.24,
+     "cards": [
+      {
+       "key": "h_s01_phi_san"
+      },
+      {
+       "key": "p5",
+       "type": "pills",
+       "items": [
+        {
+         "text": "10.000 USD",
+         "tone": "accent"
+        },
+        {
+         "text": "− 1.500 USD phí sàn 15%",
+         "tone": "light"
+        },
+        {
+         "text": "8.500 USD",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Mười nghìn đô, trừ xong còn tám nghìn rưỡi.",
+      "k": 2,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_05.wav"
+     }
+    },
+    {
+     "text": "Chưa tính tiền hàng, tiền ship và quảng cáo.",
+     "hl": [
+      "tiền hàng",
+      "tiền ship",
+      "quảng cáo"
+     ],
+     "pose": "warning",
+     "pauseAfter": 0.245,
+     "cards": [
+      {
+       "key": "h_s01_phi_san"
+      },
+      {
+       "key": "p6",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Tiền hàng",
+         "tone": "accent"
+        },
+        {
+         "text": "Ship",
+         "tone": "light"
+        },
+        {
+         "text": "Quảng cáo",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Chưa tính tiền hàng, tiền ship và quảng cáo.",
+      "k": 2,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_06.wav"
+     }
+    },
+    {
+     "text": "Tiền cũng không về ngay, thường hai tuần trả một lần.",
+     "hl": [
+      "hai tuần"
+     ],
+     "pose": "sad",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s01_phi_san"
+      },
+      {
+       "key": "p7",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Thường 2 tuần 1 lần",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Tiền cũng không về ngay, thường hai tuần trả một lần.",
+      "k": 3,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_07.wav"
+     }
+    },
+    {
+     "text": "Amazon còn giữ lại một ít, phòng khi khách trả hàng.",
+     "hl": [
+      "giữ lại"
+     ],
+     "pose": "warning",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s01_phi_san"
+      },
+      {
+       "key": "p8",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Giữ lại",
+         "tone": "accent"
+        },
+        {
+         "text": "Khách trả hàng",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Amazon còn giữ lại một ít, phòng khi khách trả hàng.",
+      "k": 2,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_08.wav"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s02_phi_rut",
+   "pose": "pointing",
+   "pause": 0.55,
+   "phrases": [
+    {
+     "text": "Muốn nhận tiền, người mới hay dùng ví như Payoneer.",
+     "hl": [
+      "Payoneer"
+     ],
+     "pose": "pointing",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s02_phi_rut",
+       "type": "header",
+       "num": "02",
+       "icon": "💵",
+       "title": "Phí rút",
+       "pill": "CHỖ HỤT",
+       "pillTone": "accent",
+       "subtitle": ""
+      },
+      {
+       "key": "p9",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Amazon",
+         "tone": "accent"
+        },
+        {
+         "text": "Ví Payoneer",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Muốn nhận tiền, người mới hay dùng ví như Payoneer.",
+      "k": 1,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_09.wav"
+     }
+    },
+    {
+     "text": "Gắn ví vào Amazon, rồi rút về ngân hàng Việt.",
+     "hl": [
+      "ngân hàng Việt"
+     ],
+     "pose": "pointing",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s02_phi_rut"
+      },
+      {
+       "key": "p10",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Ngân hàng Việt",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Gắn ví vào Amazon, rồi rút về ngân hàng Việt.",
+      "k": 4,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_10.wav"
+     }
+    },
+    {
+     "text": "Lúc rút là chỗ hụt thứ hai, phí rút.",
+     "hl": [
+      "phí rút"
+     ],
+     "pose": "sad",
+     "pauseAfter": 0.25,
+     "cards": [
+      {
+       "key": "h_s02_phi_rut"
+      },
+      {
+       "key": "p11",
+       "type": "pills",
+       "items": [
+        {
+         "text": "− Phí rút",
+         "tone": "accent"
+        },
+        {
+         "text": "Chỗ hụt thứ hai",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Lúc rút là chỗ hụt thứ hai, phí rút.",
+      "k": 1,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_11.wav"
+     }
+    },
+    {
+     "text": "Phí này nhìn thấy ngay, bạn xem trước khi bấm.",
+     "hl": [
+      "nhìn thấy ngay"
+     ],
+     "pose": "thumbsup",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s02_phi_rut"
+      },
+      {
+       "key": "p12",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Rút (ví dụ) 8.500 USD",
+         "tone": "accent"
+        },
+        {
+         "text": "Phí rút hiện ở đây",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Phí này nhìn thấy ngay, bạn xem trước khi bấm.",
+      "k": 10,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_12.wav"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s03_ty_gia",
+   "pose": "magnifier",
+   "pause": 0.55,
+   "phrases": [
+    {
+     "text": "Chỗ thứ ba khó thấy hơn, là tỷ giá.",
+     "hl": [
+      "tỷ giá"
+     ],
+     "pose": "magnifier",
+     "pauseAfter": 0.285,
+     "cards": [
+      {
+       "key": "h_s03_ty_gia",
+       "type": "header",
+       "num": "03",
+       "icon": "💵",
+       "title": "Tỷ giá",
+       "pill": "CHỖ HỤT",
+       "pillTone": "accent",
+       "subtitle": ""
+      },
+      {
+       "key": "p13",
+       "type": "pills",
+       "items": [
+        {
+         "text": "1 USD = ? đồng",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Chỗ thứ ba khó thấy hơn, là tỷ giá.",
+      "k": 4,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_13.wav"
+     }
+    },
+    {
+     "text": "Ví ghi miễn phí, bạn vẫn có thể hụt ở đây.",
+     "hl": [
+      "hụt"
+     ],
+     "pose": "magnifier",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s03_ty_gia"
+      },
+      {
+       "key": "p14",
+       "type": "pills",
+       "items": [
+        {
+         "text": "MIỄN PHÍ",
+         "tone": "accent"
+        },
+        {
+         "text": "VẪN HỤT Ở TỶ GIÁ",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "ví ghi miễn phí, bạn vẫn có thể hụt ở đây.",
+      "k": 3,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_14.wav"
+     }
+    },
+    {
+     "text": "Ví dụ mỗi đô lệch ba trăm đồng.",
+     "hl": [
+      "ba trăm đồng"
+     ],
+     "pose": "book",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s03_ty_gia"
+      },
+      {
+       "key": "p15",
+       "type": "pills",
+       "items": [
+        {
+         "text": "VÍ DỤ: lệch 300 đ mỗi 1 USD",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Ví dụ mỗi đô lệch ba trăm đồng.",
+      "k": 3,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_15.wav"
+     }
+    },
+    {
+     "text": "Đổi tám nghìn rưỡi đô là hụt hơn hai triệu rưỡi.",
+     "hl": [
+      "hai triệu rưỡi"
+     ],
+     "pose": "book",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s03_ty_gia"
+      },
+      {
+       "key": "p16",
+       "type": "pills",
+       "items": [
+        {
+         "text": "8.500 USD × 300 đ",
+         "tone": "accent"
+        },
+        {
+         "text": "VÍ DỤ: 2.550.000 đ",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Đổi tám nghìn rưỡi đô, là hụt hơn hai triệu rưỡi.",
+      "k": 1,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_16.wav"
+     }
+    },
+    {
+     "text": "Nên trước khi rút, so tỷ giá ví với ngân hàng.",
+     "hl": [
+      "so tỷ giá"
+     ],
+     "pose": "eureka",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s03_ty_gia"
+      },
+      {
+       "key": "p17",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Tỷ giá ví",
+         "tone": "accent"
+        },
+        {
+         "text": "Tỷ giá ngân hàng",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Nên trước khi rút, so tỷ giá ví với ngân hàng.",
+      "k": 3,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_17.wav"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s04_ket",
+   "pose": "thumbsup",
+   "pause": 0.55,
+   "phrases": [
+    {
+     "text": "Nhớ nhé: phí sàn, phí rút, rồi tới tỷ giá.",
+     "hl": [
+      "phí sàn",
+      "phí rút",
+      "tỷ giá"
+     ],
+     "pose": "thumbsup",
+     "pauseAfter": 0.24,
+     "cards": [
+      {
+       "key": "h_s04_ket",
+       "type": "header",
+       "num": "",
+       "icon": "💵",
+       "title": "Nhớ 3 chỗ hụt",
+       "pill": "NHỚ NHÉ",
+       "pillTone": "accent",
+       "subtitle": ""
+      },
+      {
+       "key": "p18",
+       "type": "pills",
+       "items": [
+        {
+         "text": "1 Phí sàn",
+         "tone": "accent"
+        },
+        {
+         "text": "2 Phí rút",
+         "tone": "light"
+        },
+        {
+         "text": "3 Tỷ giá",
+         "tone": "light"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Nhớ nhé. Phí sàn, phí rút, rồi tới tỷ giá.",
+      "k": 7,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_18.wav"
+     },
+     "goBua": true
+    },
+    {
+     "text": "Chưa biết chọn ví nào, vào nhóm ở bình luận.",
+     "hl": [
+      "vào nhóm"
+     ],
+     "pose": "sign",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s04_ket"
+      },
+      {
+       "key": "p19",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Nhóm hỏi đáp",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Chưa biết chọn ví nào. Vào nhóm ở bình luận.",
+      "k": 6,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_19.wav"
+     }
+    },
+    {
+     "text": "Cứ hỏi, có cao thủ chỉ ví hợp với bạn.",
+     "hl": [
+      "cao thủ"
+     ],
+     "pose": "sign",
+     "pauseAfter": 0.23,
+     "cards": [
+      {
+       "key": "h_s04_ket"
+      },
+      {
+       "key": "p20",
+       "type": "pills",
+       "items": [
+        {
+         "text": "Để mình chỉ ví hợp với bạn",
+         "tone": "accent"
+        }
+       ]
+      }
+     ],
+     "forceTake": {
+      "tts": "Cứ hỏi. Có cao thủ chỉ ví hợp với bạn.",
+      "k": 2,
+      "wav": "/Users/viralhub/orca/workspaces/mascot-explainer-studio/driftfish/outputs/tnt06_amazon_10k/_work/audio_v3/v3_20.wav"
+     }
+    }
+   ]
+  }
+ ],
+ "khuon": "v6"
+}

@@ -1,7 +1,7 @@
 # QUY TRÌNH CHUẨN — làm 1 tập video linh vật (bản 4 — v3.8 repo gốc `467b343`, Sếp giao 18/12/2026)
 
 Đây là **tài liệu duy nhất** mô tả cách làm một tập, từ chủ đề tới gói đăng bài và chẩn đoán sau 48 h.
-**Mọi con số lấy từ `config/bang_so.json`** (6 quyết định của Sếp 22/12/2026); số ở đây lệch thì bảng số thắng. Khuôn mới: `docs/KHUON_V5.md`.
+**Mọi con số lấy từ `config/bang_so.json`** (6 quyết định của Sếp 22/12/2026); số ở đây lệch thì bảng số thắng. Khuôn cho tập mới: `docs/KHUON_V6.md` (có thêm **cổng duyệt tờ asset** giữa kịch bản và dựng; ở mục nào hai tài liệu khác nhau về cảnh, cú, búa, ảnh thì KHUON_V6 thắng với tập khai `"khuon": "v6"`). Khuôn trước: `docs/KHUON_V5.md`.
 Khi tài liệu khác (README, SKILL.md, PRODUCTION_RULES.md, DECISION_MATRIX.md) nói khác, **tài liệu này thắng**.
 Điều phối nhiều tập song song (lô, làn, nhịp tuần): [`docs/DIEU_PHOI_NHIEU_TAP.md`](DIEU_PHOI_NHIEU_TAP.md).
 Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: vòng video chỉ đổi dữ liệu tập (`episode.json`, ảnh, từ điển).
