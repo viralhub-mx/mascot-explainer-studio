@@ -1,0 +1,693 @@
+{
+ "_doc": "Kho dáng cú (PNG nguyên con). fx/fy = tâm bàn chân, fig = chiều cao cú trong ảnh, tip = điểm chạm (ngang, cao) theo tỉ lệ chiều cao tính từ chân; nhay = bản nhắm mắt cùng dáng.",
+ "dang": {
+  "bua_cao": {
+   "src": "mascot_new/bua_cao",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "giơ búa",
+   "tip": [
+    0.47,
+    1.005
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "bua_giua": {
+   "src": "mascot_new/bua_giua",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "búa nửa chừng",
+   "tip": [
+    0.53,
+    0.806
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "bua_ha": {
+   "src": "mascot_new/bua_ha",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "tay lấy búa",
+   "tip": [
+    0.582,
+    0.163
+   ],
+   "mo_mo": false,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "bua_nghi": {
+   "src": "mascot_new/bua_nghi",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "cầm búa nghỉ",
+   "tip": [
+    0.288,
+    0.471
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "bua_xuong": {
+   "src": "mascot_new/bua_xuong",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "búa đang xuống",
+   "tip": [
+    0.616,
+    0.512
+   ],
+   "mo_mo": false,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "dem_ba": {
+   "src": "mascot_new/dem_ba",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "giơ 3 ngón, nghiêm",
+   "tip": [
+    0.313,
+    0.489
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "dong_ho": {
+   "src": "mascot_new/dong_ho",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "cầm đồng hồ quả quýt",
+   "tip": [
+    0.311,
+    0.355
+   ],
+   "nhay": "mascot_v6/dong_ho_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "go_bang": {
+   "src": "mascot_new/go_bang",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "duỗi ngón tay chạm",
+   "tip": [
+    0.457,
+    0.484
+   ],
+   "nhay": "mascot_v6/go_bang_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "hat_the": {
+   "src": "mascot_new/hat_the",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "hất tay lên",
+   "tip": [
+    0.441,
+    0.622
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "keo_xe": {
+   "src": "mascot_new/keo_xe",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "kéo mạnh mép giấy",
+   "tip": [
+    0.349,
+    0.45
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "khoanh_tay": {
+   "src": "mascot_new/khoanh_tay",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "khoanh tay nghi ngờ",
+   "tip": [
+    0.289,
+    0.895
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "may_tinh": {
+   "src": "mascot_new/may_tinh",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "bấm máy tính",
+   "tip": [
+    0.295,
+    0.878
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "moi_vao": {
+   "src": "mascot_new/moi_vao",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "mời vào",
+   "tip": [
+    0.404,
+    0.428
+   ],
+   "nhay": "mascot_v6/moi_vao_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "nguoc_nhin": {
+   "src": "mascot_new/nguoc_nhin",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "ngước nhìn, chỉ lên",
+   "tip": [
+    0.364,
+    0.605
+   ],
+   "nhay": "mascot_v6/nguoc_nhin_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "nheo_mat": {
+   "src": "mascot_new/nheo_mat",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "che tay nhìn xa",
+   "tip": [
+    0.361,
+    0.551
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "om_vi": {
+   "src": "mascot_new/om_vi",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "ôm ví tiền",
+   "tip": [
+    0.291,
+    0.879
+   ],
+   "nhay": "mascot_v6/om_vi_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "warning": {
+   "src": "mascot/mascot_7_warning",
+   "w": 278,
+   "h": 349,
+   "fx": 116.5,
+   "fy": 337,
+   "fig": 324,
+   "mo_ta": "giơ tay cảnh báo",
+   "tip": [
+    0.458,
+    0.687
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "kem_ky_hieu": true
+  },
+  "gavel": {
+   "src": "mascot/mascot_8_gavel",
+   "w": 296,
+   "h": 349,
+   "fx": 178.5,
+   "fy": 336,
+   "fig": 324,
+   "mo_ta": "cầm búa",
+   "tip": [
+    0.323,
+    0.201
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc"
+  },
+  "book": {
+   "src": "mascot/mascot_9_book",
+   "w": 237,
+   "h": 351,
+   "fx": 121.0,
+   "fy": 338,
+   "fig": 325,
+   "mo_ta": "đọc sách luật",
+   "tip": [
+    0.317,
+    0.122
+   ],
+   "nhay": "mascot_v6/book_nhay",
+   "mo_mo": true,
+   "nguon": "bộ gốc"
+  },
+  "thumbsup": {
+   "src": "mascot/mascot_10_thumbsup",
+   "w": 271,
+   "h": 349,
+   "fx": 119.5,
+   "fy": 336,
+   "fig": 323,
+   "mo_ta": "giơ ngón cái",
+   "tip": [
+    0.432,
+    0.776
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc"
+  },
+  "sad": {
+   "src": "mascot/mascot_11_sad",
+   "w": 238,
+   "h": 349,
+   "fx": 116.5,
+   "fy": 336,
+   "fig": 323,
+   "mo_ta": "buồn",
+   "tip": [
+    0.336,
+    0.669
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc"
+  },
+  "celebrate": {
+   "src": "mascot/mascot_12_celebrate",
+   "w": 319,
+   "h": 349,
+   "fx": 159.0,
+   "fy": 336,
+   "fig": 323,
+   "mo_ta": "ăn mừng",
+   "tip": [
+    0.455,
+    0.562
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc"
+  },
+  "bua_go": {
+   "src": "mascot_v6/bua_go",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "gõ búa",
+   "tip": [
+    0.492,
+    0.281
+   ],
+   "mo_mo": false,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "bung": {
+   "src": "mascot_v6/bung",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "búng ngón tay",
+   "tip": [
+    0.424,
+    0.478
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "choc": {
+   "src": "mascot_v6/choc",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "chọc ngón tay, cười trộm",
+   "tip": [
+    0.426,
+    0.333
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "dat_de": {
+   "src": "mascot_v6/dat_de",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "đặt đế gỗ",
+   "tip": [
+    0.33,
+    0.318
+   ],
+   "nhay": "mascot_v6/dat_de_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6",
+   "danh_rieng": "canh_bua"
+  },
+  "lao": {
+   "src": "mascot_v6/lao",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "khoanh tay vênh mặt",
+   "tip": [
+    0.268,
+    0.124
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "nga_lung": {
+   "src": "mascot_v6/nga_lung",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "dựa lưng",
+   "tip": [
+    0.417,
+    0.448
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "rut_tay": {
+   "src": "mascot_v6/rut_tay",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "giật mình rụt tay",
+   "tip": [
+    0.363,
+    0.495
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "voi_xu": {
+   "src": "mascot_v6/voi_xu",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "nhón chân thò tay",
+   "tip": [
+    0.525,
+    0.478
+   ],
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "dem_ba_vui": {
+   "src": "mascot_v6/dem_ba_vui",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "giơ 3 ngón, mắt vui",
+   "tip": [
+    0.313,
+    0.489
+   ],
+   "nhay": "mascot_v6/dem_ba_vui_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "may_tinh_vui": {
+   "src": "mascot_v6/may_tinh_vui",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "bấm máy tính, vui",
+   "tip": [
+    0.295,
+    0.878
+   ],
+   "nhay": "mascot_v6/may_tinh_vui_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6"
+  },
+  "warning_vui": {
+   "src": "mascot_v6/warning_vui",
+   "w": 278,
+   "h": 349,
+   "fx": 116.5,
+   "fy": 337,
+   "fig": 324,
+   "mo_ta": "giơ tay khoan đã, vui",
+   "tip": [
+    0.458,
+    0.687
+   ],
+   "nhay": "mascot_v6/warning_vui_nhay",
+   "mo_mo": true,
+   "nguon": "tập 3 v6",
+   "kem_ky_hieu": true
+  },
+  "curious": {
+   "src": "mascot/mascot_1_curious",
+   "w": 244,
+   "h": 333,
+   "fx": 81.0,
+   "fy": 322,
+   "fig": 309,
+   "mo_ta": "tò mò",
+   "tip": [
+    0.485,
+    0.869
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+  },
+  "shocked": {
+   "src": "mascot/mascot_2_shocked",
+   "w": 265,
+   "h": 335,
+   "fx": 115.5,
+   "fy": 322,
+   "fig": 309,
+   "mo_ta": "sốc",
+   "tip": [
+    0.442,
+    0.782
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+  },
+  "pointing": {
+   "src": "mascot/mascot_3_pointing",
+   "w": 281,
+   "h": 336,
+   "fx": 123.0,
+   "fy": 323,
+   "fig": 310,
+   "mo_ta": "chỉ tay",
+   "tip": [
+    0.468,
+    0.631
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+  },
+  "magnifier": {
+   "src": "mascot/mascot_4_magnifier",
+   "w": 271,
+   "h": 328,
+   "fx": 126.0,
+   "fy": 315,
+   "fig": 299,
+   "mo_ta": "soi kính lúp",
+   "tip": [
+    0.441,
+    0.5
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+  },
+  "eureka": {
+   "src": "mascot/mascot_5_eureka",
+   "w": 314,
+   "h": 335,
+   "fx": 142.0,
+   "fy": 322,
+   "fig": 308,
+   "mo_ta": "nảy ý",
+   "tip": [
+    0.516,
+    0.897
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+  },
+  "sign": {
+   "src": "mascot/mascot_6_sign",
+   "w": 227,
+   "h": 334,
+   "fx": 112.5,
+   "fy": 321,
+   "fig": 308,
+   "mo_ta": "cầm bảng",
+   "tip": [
+    0.33,
+    0.297
+   ],
+   "mo_mo": true,
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+  },
+  "keo_day": {
+   "src": "mascot_v6/keo_day",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "hai tay nắm dây kéo xuống",
+   "tip": [
+    0.424,
+    0.649
+   ],
+   "mo_mo": true,
+   "nguon": "vẽ AI 9router codex 22/12/2026, theo dáng gốc"
+  },
+  "dan": {
+   "src": "mascot_v6/dan",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "hai tay ấn miếng nhãn",
+   "tip": [
+    0.428,
+    0.514
+   ],
+   "mo_mo": true,
+   "nguon": "vẽ AI 9router codex 22/12/2026, theo dáng gốc",
+   "nhay": "mascot_v6/dan_nhay"
+  },
+  "gat": {
+   "src": "mascot_v6/gat",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "tay nắm gạt cần",
+   "tip": [
+    0.503,
+    0.549
+   ],
+   "mo_mo": true,
+   "nguon": "vẽ AI 9router codex 22/12/2026, theo dáng gốc",
+   "nhay": "mascot_v6/gat_nhay"
+  },
+  "day": {
+   "src": "mascot_v6/day",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "dồn sức đẩy chồng tiền",
+   "tip": [
+    0.545,
+    0.497
+   ],
+   "mo_mo": true,
+   "nguon": "vẽ AI 9router codex 22/12/2026, theo dáng gốc"
+  },
+  "ngoi": {
+   "src": "mascot_v6/ngoi",
+   "w": 1000,
+   "h": 1000,
+   "fx": 500,
+   "fy": 960,
+   "fig": 760,
+   "mo_ta": "ngồi vắt vẻo, chân đung đưa",
+   "tip": [
+    0,
+    0.2
+   ],
+   "mo_mo": true,
+   "nguon": "vẽ AI 9router codex 22/12/2026, theo dáng gốc",
+   "nhay": "mascot_v6/ngoi_nhay"
+  }
+ }
+}

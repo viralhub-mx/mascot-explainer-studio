@@ -74,7 +74,7 @@ class ActiveDirs(unittest.TestCase):
             for i, line in enumerate(txt.splitlines()):
                 if '"remotion", "render"' in line:
                     call = "\n".join(txt.splitlines()[i:i + 4])
-                    self.assertIn("props_args", call, f"{f.name}:{i + 1} renders without this episode's --props")
+                    self.assertRegex(call, r"props_args|--props=", f"{f.name}:{i + 1} renders without this episode's --props")
 
 
 class RenderSlot(unittest.TestCase):

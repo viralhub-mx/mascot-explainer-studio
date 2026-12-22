@@ -1,6 +1,7 @@
 # AGENTS.md — Sổ Tay Vận Hành Xưởng Video Linh Vật 2D (v3.5)
 
 > Quy trình 6 bước + 3 cổng Boss + 6 cổng ĐẠT/LOẠI (v3.8 repo gốc `467b343`, Sếp giao 18/12/2026): `docs/QUY_TRINH_CHUAN.md` mục 1. Trước mỗi tập mới đọc `anti_repetition_log.json` (không lặp hook/chuỗi cảnh/dáng cú); logo thật: `scripts/fetch_logo.py`.
+> **Tập mới dùng khuôn v6** (`--khuon v6`, [`docs/KHUON_V6.md`](docs/KHUON_V6.md), Sếp duyệt 22/12/2026): lấy tập 3 làm gốc, gõ búa cuối là signature, 18 % đáy sạch, thêm **bước tạo asset theo tập rồi DỪNG chờ Sếp duyệt tờ asset** trước khi dựng.
 > Mọi AI Agent khi tiếp nhận repo này **BẮT BUỘC đọc file này + [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) (quy trình chuẩn dựng 1 tập — tài liệu thắng khi có mâu thuẫn) trước khi làm việc**.
 > Chấm độc lập: [`docs/RUBRIC_CHECKER.md`](docs/RUBRIC_CHECKER.md). Điều phối nhiều tập song song (lô, làn, cổng Sếp): [`docs/DIEU_PHOI_NHIEU_TAP.md`](docs/DIEU_PHOI_NHIEU_TAP.md).
 > Tham khảo thêm: `docs/PRODUCTION_RULES.md`, `docs/DECISION_MATRIX.md`.
@@ -18,7 +19,7 @@
   - Dùng kho công thức mở đầu & luật khử văn AI tại `docs/VIRAL_HOOKS_AND_HUMANIZER.md` để viết nhanh **3 phương án** khác đòn tâm lý *(Nỗi đau · Đảo ngược niềm tin · So sánh số liệu trực diện)*.
   - Chạy `python scripts/script_lint.py <file_kich_ban.txt>` ước lượng độ dài video theo tốc độ đọc **đo thật** của giọng VieNeu (`config/voice_profile.json`, 4,46 tiếng/giây; mục tiêu `45–60 giây` — độ dài thật được đo lại sau khi đọc, ngoài khung thì dừng), câu ngắn dễ đọc (`≤ 22 từ`), 0 từ sáo mùi văn AI.
   - Chọn **1 bản Vô địch (`≥ 85/100`)** trình người dùng duyệt trước khi dựng.
-  - Luồng một lệnh (item 37, Sếp chốt 20/12/2026): `make_episode.py` viết **lời thuyết minh** trước (Opus Med → lọc văn phong → C0 Neon trên lời) → `episodes/<id>/narration.md` → dừng chờ Sếp duyệt lời (`--approve-narration`, khoá sha) — **cổng Sếp duy nhất**; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, lệch 1 chữ là chặn. Chi tiết `docs/LUONG_MOT_LENH.md`.
+  - Luồng một lệnh (item 37, Sếp chốt 20/12/2026): `make_episode.py` viết **lời thuyết minh** trước (Opus Med → lọc văn phong → C0 Neon trên lời) → `episodes/<id>/narration.md` → dừng chờ Sếp duyệt lời (`--approve-narration`, khoá sha) — **cổng Sếp duy nhất** (khuôn v6 có thêm cổng duyệt tờ asset, mã 12); kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, lệch 1 chữ là chặn. Chi tiết `docs/LUONG_MOT_LENH.md`.
 - **Khâu 3–5 — Giọng, ảnh, dựng, cổng tự động, chấm độc lập:** làm theo `docs/QUY_TRINH_CHUAN.md` (mục 1–6):
   - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.
   - Ảnh: `scripts/gen_image.py` (ảnh AI theo ý câu + điều cấm + tỷ lệ ô); 0% người, 0% watermark, 0% chữ tiếng Anh. Linh vật: bộ 6 dáng trong `remotion-app/public/mascot/` (đổi linh vật: `docs/CUSTOM_MASCOT_GUIDE.md`).

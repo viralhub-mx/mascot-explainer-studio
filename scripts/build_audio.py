@@ -376,13 +376,13 @@ def tieng_giay(spoken: str, dur: float) -> float:
     return so_tieng(spoken) / max(0.2, dur - MEP)
 
 
-def chinh_nhip(ffmpeg: str, wav: Path, text: str, spoken: str, out: Path, rut: bool = True) -> dict:
+def chinh_nhip(ffmpeg: str, wav: Path, text: str, spoken: str, out: Path, rut: bool = True, dich: float | None = None) -> dict:
     """BỘ CHỈNH NHỊP của tập 3 (tnt06 v3, Sếp chốt 22/12/2026): kéo từng câu về đích 4,46 tiếng/giây bằng atempo trong
     khoảng 0,86–1,06 và rút lặng trong câu (chỉ dấu phẩy / hai chấm được nghỉ lâu, chỗ khác ≤ 0,09 s); lặp tới khi tốc độ
     SAU khi rút đúng đích. rut=False: chỉ atempo (dự phòng khi rút lặng làm máy nghe sai chữ)."""
     import soundfile as sf
     g = BS["giong"]
-    dich, (lo, hi) = float(g["dich_tieng_giay"]), g["atempo_khoang"]
+    dich, (lo, hi) = float(dich or g["dich_tieng_giay"]), g["atempo_khoang"]
     n_dau = len(re.findall(r"[,:;]", text))
     syl = so_tieng(spoken)
     tempo = max(lo, min(hi, dich / tieng_giay(spoken, get_duration(ffmpeg, wav))))
@@ -421,14 +421,15 @@ def chinh_nhip(ffmpeg: str, wav: Path, text: str, spoken: str, out: Path, rut: b
 
 def nhip_cau(ffmpeg: str, best: dict, text: str, spoken: str, keys: list, pron: dict, audio_parts: Path) -> dict:
     """chỉnh nhịp bản đã chọn rồi CHÉP LỜI LẠI (mốc chữ và độ đúng lấy từ bản sau chỉnh, như tập 3)"""
-    kq = None
-    for rut in (True, False):
-        out = audio_parts / f"nhip{'' if rut else '_atempo'}_{Path(best['wav']).stem}.wav"
-        r = chinh_nhip(ffmpeg, Path(best["wav"]), text, spoken, out, rut)
+    kq, d0 = None, float(BS["giong"]["dich_tieng_giay"])
+    # máy nghe sai thanh sau khi chỉnh -> thử thêm vài tốc độ sát đích, vẫn dưới trần (22/12/2026, tập thử v6: câu gốc rõ, bản kéo bị nghe "hoá" ra "hoa")
+    for rut, dich in ((True, d0), (False, d0), (True, d0 + 0.03), (True, d0 - 0.08), (True, d0 - 0.16), (True, d0 - 0.24), (True, d0 - 0.34)):
+        out = audio_parts / f"nhip{'' if rut else '_atempo'}{'' if dich == d0 else f'_{dich:.2f}'}_{Path(best['wav']).stem}.wav"
+        r = chinh_nhip(ffmpeg, Path(best["wav"]), text, spoken, out, rut, dich)
         c = {**best, **r, **flow_check(ffmpeg, out, text, keys, pron), "_goc": best, "rut_lang": rut}
         if kq is None or len(c["both"]) < len(kq["both"]):
             kq = c
-        if len(c["both"]) <= len(best["both"]):
+        if not c["both"]:
             break
     return kq
 
@@ -438,6 +439,8 @@ def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
     het_doan = idx + 1 >= len(seg["phrases"])
     if nhip_moi(ep):
         g = BS["giong"]
+        if ep.get("khuon") == "v6" and ph.get("goBua"):  # khuôn v6: câu tóm ý xong là nhát búa, giọng nhường chỗ
+            return float(g["nghi_go_bua"])
         muc, (lo, hi) = (g["nghi_sang_muc"], g["nghi_sang_muc_khoang"]) if het_doan else (g["nghi_giua_cau"], g["nghi_giua_cau_khoang"])
         vt = next((k for k, s in enumerate(ep["segments"]) if s is seg), -1)
         sau = ep["segments"][vt + 1]["phrases"][0] if het_doan and 0 <= vt < len(ep["segments"]) - 1 else {}

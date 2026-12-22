@@ -156,6 +156,43 @@ def dai_lien(mask, fps: float, toi_thieu: float) -> list[tuple[float, float]]:
     return out
 
 
+def _hcn_trong(m: np.ndarray) -> float:
+    """hình chữ nhật trống (False) lớn nhất, tỉ lệ trên cả lưới"""
+    h, w = m.shape
+    cao, lon = np.zeros(w, int), 0
+    for r in range(h):
+        cao = np.where(m[r], 0, cao + 1)
+        ngan: list[tuple[int, int]] = []
+        for i, c in enumerate([*cao.tolist(), 0]):
+            dau = i
+            while ngan and ngan[-1][1] >= c:
+                dau, k = ngan.pop()
+                lon = max(lon, k * (i - dau))
+            ngan.append((dau, c))
+    return lon / (h * w)
+
+
+def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
+    """z = vùng thẻ (n, h, w, 3) ở 1/3 cỡ thật. Nội dung = chỗ có góc nét (chữ, hình, ảnh chụp); nền phẳng, viền, sọc, cột màu trơn không tính.
+    Trả về khoảng trống lớn nhất không có nội dung nào trong SUỐT `giay` giây, và các đoạn vượt trần."""
+    import cv2
+    o = cv2.getStructuringElement(cv2.MORPH_RECT, (17, 17))
+    M = np.stack([cv2.dilate((cv2.cornerMinEigenVal(cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2GRAY), 5, 3) > 0.0008).astype(np.uint8), o)[::8, ::8] > 0 for f in z])
+    k = max(1, int(round(giay * fps)))
+    r = np.array([_hcn_trong(M[i:i + k].any(0)) for i in range(max(1, len(M) - k + 1))])
+
+    def doan(tran: float) -> list[tuple[float, float]]:
+        out: list[list[float]] = []
+        for i in np.nonzero(r > tran)[0]:
+            a, b = i / fps, i / fps + giay
+            if out and a <= out[-1][1]:
+                out[-1][1] = b
+            else:
+                out.append([a, b])
+        return [(round(float(a), 1), round(float(b), 1)) for a, b in out]
+    return {"max": float(r.max()), "luc": round(float(r.argmax()) / fps, 1), "doan": doan}
+
+
 def co_chu_px(text: str, h: float) -> float:
     """cỡ chữ (px, khung 1080) suy từ chiều cao hộp OCR: hộp cao ~1,12 em khi có nét lên/xuống hoặc dấu, ~0,95 em khi không"""
     co_net = bool(re.search(r"[bdfhklptgqyjBDFHKLTGQYJ]", text)) or any(unicodedata.category(c) == "Mn" for c in unicodedata.normalize("NFD", text))
@@ -211,6 +248,14 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     # S1 đáy
     day = khac[:, y(Y_DAY) + 1:].mean(axis=(1, 2))
     ban = day > 0.0012
+    v6 = (scene or {}).get("v6")
+    if v6 and v6.get("ban") == "lien":  # Sếp duyệt 22/12/2026: riêng cảnh gõ búa, mặt bàn gỗ TRƠN được chạy liền xuống đáy
+        z0 = px[:, y(Y_DAY) + 1:].astype(np.int16)
+        go = (z0[..., 0] > z0[..., 1] + 14) & (z0[..., 1] > z0[..., 2] + 8) & (z0[..., 0] > 70) & (z0[..., 0] < 215)
+        tron_ = np.abs(np.diff(z0.sum(3), axis=2)).max(axis=(1, 2)) < 60  # không vật gì đứng trên gỗ
+        for i in np.nonzero(ban)[0]:
+            if v6["bua"][0] - 0.5 <= i / FPS_PX <= v6["bua"][2] + 0.8 and (go[i] | ~khac[i, y(Y_DAY) + 1:]).mean() > 0.985 and (tron_[i] or i / FPS_PX > v6["bua"][2] or i / FPS_PX < v6["bua"][0] + 0.25):
+                ban[i] = False
     chu_day = Counter(L["text"] for ds in chu for L in ds if L["y1"] > Y_DAY + 4)
     dat("S1", "18 % đáy sạch", not ban.any() and not chu_day,
         f"có hình/chữ ở đáy {ban.mean():.0%} thời gian" + (f"; chữ: {[k for k, _ in chu_day.most_common(3)]}" if chu_day else ""),
@@ -219,7 +264,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append((float(np.argmax(ban)) / FPS_PX, "S1 đáy có vật"))
 
     # S2 đầu
-    dau = [(t_oc(i), L["text"]) for i, ds in enumerate(chu) for L in ds if L["y0"] < Y_DAU - 6 and L["conf"] >= 0.5]
+    dau = [(t_oc(i), L["text"]) for i, ds in enumerate(chu) for L in ds if L["y0"] < Y_DAU - 6 and L["conf"] >= 0.5
+           and not (v6 and nam_trong_anh(np.asarray(Image.open(fs[i]).convert("L")), L))]  # chữ in sẵn trên tờ tiền khi thẻ bị xé bay lên
     dat("S2", "14 % đầu không chữ", len(dau) < 2, f"{len(dau)} lần thấy chữ ở đầu khung {dau[:3]}" if dau else "sạch")
 
     # S3 tốc độ, S3b nghỉ
@@ -253,7 +299,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
                 t = o.get("t", t0)
                 if isinstance(o.get("src"), str) and re.search(r"\.(jpe?g|png|webp)$", o["src"]) and "logo" not in o["src"]:
                     s = span.setdefault(o["src"], [t, b["end"]])
-                    s[0], s[1] = min(s[0], t), max(s[1], b["end"])
+                    s[0], s[1] = min(s[0], t), max(s[1], o.get("het") or b["end"])
                 for v in o.values():
                     di(v, b, t)
             elif isinstance(o, list):
@@ -261,7 +307,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
                     di(v, b, t0)
         for b in scene["beats"]:
             di(b["cards"], b, b["start"])
-        ngan = {Path(k).name: round(v[1] - v[0], 2) for k, v in span.items() if v[1] - v[0] < BS["anh"]["hien_toi_thieu_giay"] - 0.02}
+        phu = {x["src"] for b in scene["beats"] for c in b["cards"] for x in c.get("items") or [] if isinstance(x, dict) and x.get("phu")}  # v6: ảnh phụ hiện thêm giữa thẻ
+        ngan = {Path(k).name: round(v[1] - v[0], 2) for k, v in span.items() if v[1] - v[0] < BS["anh"]["hien_phu_toi_thieu_giay" if k in phu else "hien_toi_thieu_giay"] - 0.02}
         dat("S4", "ảnh hiện đủ lâu", not ngan, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
         if ngan:
             khung_loi.append((min(v[0] for k, v in span.items() if Path(k).name in ngan) + 0.6, "S4 ảnh ngắn"))
@@ -276,8 +323,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     dinh = [i for k, i in enumerate(dinh) if k == 0 or i - dinh[k - 1] > 3]
     kc = [(round((b - a) / FPS_PX, 2), round(a / FPS_PX, 1)) for a, b in zip(dinh, dinh[1:])]
     don = [x for x in kc if x[0] < 1.5]
-    dat("S4b", "không đổi hình dồn dập", len(don) < 2, f"{len(dinh)} lần đổi hình lớn, {len(don)} lần cách nhau < 1,5 s", don=don[:6])
-    if len(don) >= 2:
+    dat("S4b", "không đổi hình dồn dập", len(don) < (3 if v6 else 2), f"{len(dinh)} lần đổi hình lớn, {len(don)} lần cách nhau < 1,5 s", don=don[:6])
+    if len(don) >= (3 if v6 else 2):  # v6: trò lật thẻ vốn đổi hình nhanh; mốc = bản tập 3 v6 Sếp duyệt (nâng bố cục: 2 chỗ)
         khung_loi.append((don[0][1] + 0.5, "S4b đổi hình dồn"))
 
     # S5 chữ nhỏ
@@ -310,6 +357,14 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     if tg > 0.1 * dur:
         a, b = max(trong_, key=lambda r: r[1] - r[0])
         khung_loi.append(((a + b) / 2, "S6 thẻ gần trống"))
+    if v6:  # mảng phẳng một màu không phải nội dung: tìm khoảng trống lớn nhất đứng yên suốt khung_giay giây
+        tr = khoang_trong(px[:, y(269):y(953), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
+        doan = [d for d in tr["doan"](BS["the"]["trong_dung_yen_toi_da"])]
+        dat("S6", "thẻ có nội dung thật", tg <= 0.1 * dur and not doan,
+            f"khoảng trống đứng yên {BS['the']['trong_dung_yen_giay']:g} s lớn nhất {tr['max']:.0%} vùng thẻ (trần {BS['the']['trong_dung_yen_toi_da']:.0%})" + (f"; {len(doan)} đoạn: {doan[:5]}" if doan else ""),
+            trong_max=round(tr["max"], 3), luc=tr["luc"], doan=doan[:8])
+        if doan:
+            khung_loi.append((sum(doan[0]) / 2, "S6 thẻ trống lâu"))
     co_the = (np.abs(px[:, y(290):y(1025), 17:343].astype(np.int16) - GIAY).max(axis=3) > 12).mean(axis=(1, 2))  # kể cả nền thẻ trắng
     rong = dai_lien(co_the < 0.12, FPS_PX, 0.2)
     dat("S6b", "không khung trống", not rong, f"{len(rong)} đoạn vùng thẻ trống {rong[:4]}" if rong else "không có")
@@ -325,7 +380,10 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
             if not c:
                 continue
             thay = " ".join(chuan(L["text"]) for L in ds)  # phụ đề có thể nằm trên thẻ mở đầu
-            tu = [w for w in chuan(c["text"]).split() if len(w) >= 2 and w not in SO_CHU]  # số thường được vẽ bằng chữ số
+            tach = c.get("tach")
+            if tach and abs(t - tach["t"]) < 0.15:
+                continue
+            tu = [w for w in chuan(tach["chu"] if tach and t > tach["t"] else c["text"]).split() if len(w) >= 2 and w not in SO_CHU]  # số thường được vẽ bằng chữ số
             co = thay.split()
             thieu = [w for w in tu if w not in co and not difflib.get_close_matches(w, co, 1, 0.6) and w not in thay.replace(" ", "")]
             if len(thieu) >= max(3, 0.3 * len(tu)):
@@ -349,7 +407,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     de, truoc = [], None
     for i, ds in enumerate(chu_tho if caps else []):
         t = t_oc(i)
-        roi = [L for L in ds if L["conf"] <= 0.35 and len(re.findall(r"[^\W\d_]", L["text"])) >= 12 and 985 < L["y0"] < 1300 and L["y1"] - L["y0"] < 110]
+        roi = [L for L in ds if L["conf"] <= 0.35 and len(re.findall(r"[^\W\d_]", L["text"])) >= 12 and (940 if v6 else 985) < L["y0"] < 1300 and L["y1"] - L["y0"] < 110]
         if roi and truoc is not None and i - truoc == 1 and not any(abs(t - x[0]) < 1.1 for x in de):
             de.append((t, ["chữ đè chữ:", roi[0]["text"][:28]]))
         truoc = i if roi else None
@@ -408,7 +466,9 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     if scene and scene.get("beats"):
         import khuon
         C, bs = BS["cu"], scene["beats"]
-        n, lap = khuon.viec_lap(bs)
+        if v6:
+            C = {**C, "tuong_tac_toi_da": 8}
+        n, lap = (len(v6["tro"]) + 1, sorted({t for t in v6["tro"] if v6["tro"].count(t) > 1})) if v6 else khuon.viec_lap(bs)
         ps = [b["caption"].get("pose") or "pointing" for b in bs]
         lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]
         nhieu = Counter(ps).most_common(1)[0]
@@ -418,8 +478,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         dat("S13", "cú vừa phải, không lặp", not loi, "; ".join(loi) or f"lên thẻ {n} lần, {len(set(ps))} dáng khác nhau", so_lan=n, dang=dict(Counter(ps)))
 
         # S14 búa: đúng một nhát, ngay trước câu mời nhóm (chặn với khuôn v5; tập khuôn cũ không có cảnh này nên chỉ báo)
-        loi = khuon.loi_bua(bs)
-        dat("S14", "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
+        loi = khuon.loi_bua(bs) if not v6 else [x for x in v6["loi"] if "búa" in x and not x.startswith("(nhắc)")]
+        dat("S14", "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 
     chan = [k for k, g in G.items() if g["chan"] and g["dat"] is False]
     kq = {"video": str(mp4), "dai": round(dur, 2), "dat": not chan, "truot_chan": chan, "canh_bao": [k for k, g in G.items() if not g["chan"] and g["dat"] is False], "cong": G}

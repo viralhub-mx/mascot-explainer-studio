@@ -100,14 +100,14 @@ def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path) -> tuple[Path, float]:
     return bgm_mp3, vol
 
 
-def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str) -> str:
+def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str, dich: float = -14.5) -> str:
     """Two-pass loudnorm -> ONE constant gain to -14.5 LUFS (v3.8). The old single pass ran in dynamic mode: it
     rode the gain like a compressor and lifted the music in the end scene (~2.5 dB over the mid-video gaps)."""
     p = subprocess.run([ffmpeg, "-hide_banner", *inputs, "-filter_complex",
-                        f"{pre},{LIMIT},loudnorm=I=-14.5:TP=-2.0:LRA=20:print_format=json", "-f", "null", "-"],
+                        f"{pre},{LIMIT},loudnorm=I={dich}:TP=-2.0:LRA=20:print_format=json", "-f", "null", "-"],
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
     m = json.loads(p.stderr[p.stderr.rindex("{"):p.stderr.rindex("}") + 1])
-    return (f"{LIMIT},loudnorm=I=-14.5:TP=-2.0:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+    return (f"{LIMIT},loudnorm=I={dich}:TP=-2.0:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
             f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
 
 
@@ -292,6 +292,7 @@ def main():
                     help="Cổng Boss 2: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
+    ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng thử khi tờ asset CHƯA được Sếp duyệt (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:
         os.environ["VH_NO_CACHE"] = "1"  # inherited by every sub-step
@@ -299,6 +300,9 @@ def main():
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
+    if ep.get("khuon") == "v6":  # khuôn tập 3 v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
+        import dung_v6
+        sys.exit(dung_v6.dung(ep_path, a))
     if ep.get("schema") != 2:
         sys.exit("[STOP] episode.json is not schema 2 — see docs/QUY_TRINH_CHUAN.md")
     # thư mục RIÊNG của tập (scripts/active.py): outputs/<id>/_active + public/active/<id>/ — chạy 2–3 tập cùng lúc

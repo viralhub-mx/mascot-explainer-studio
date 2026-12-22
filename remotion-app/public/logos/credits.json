@@ -87,5 +87,48 @@
   "url": "https://mdn.marmot-cloud.com/worldfirst/sites/43/2026/04/header-logo20260424.svg",
   "license": "trademark — official site asset",
   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "shopify": {
+  "file": "logos/shopify.svg",
+  "source": "svgl-search:shopify",
+  "url": "https://svgl.app/library/shopify.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "paypal": {
+  "file": "logos/paypal.svg",
+  "source": "svgl-search:paypal",
+  "url": "https://svgl.app/library/paypal.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "stripe": {
+  "file": "logos/stripe.svg",
+  "source": "svgl-search:stripe",
+  "url": "https://svgl.app/library/stripe.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "ebay": {
+  "file": "logos/ebay.svg",
+  "source": "svgl-search:ebay",
+  "url": "https://svgl.app/library/ebay.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "visa": {
+  "file": "logos/visa.svg",
+  "source": "iconify:logos:visa",
+  "url": "https://api.iconify.design/logos/visa.svg?height=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "mastercard": {
+  "file": "logos/mastercard.svg",
+  "source": "iconify:logos:mastercard",
+  "url": "https://api.iconify.design/logos/mastercard.svg?height=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "wise": {
+  "file": "logos/wise.svg",
+  "source": "wikimedia",
+  "url": "https://commons.wikimedia.org/wiki/File:Wise_Logo_512x124.svg",
+  "license": "public domain (PD-textlogo)",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
  }
 }
