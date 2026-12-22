@@ -18,7 +18,7 @@ Lô nhiều tập (`make_batch.py --khuon v6`): sau khi duyệt lời, từng t�
 
 ```bash
 VH_MODE=run .venv/bin/python scripts/topics.py [--series bh]                       # 0 chủ đề -> dừng chờ Sếp duyệt
-VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series bh \
+VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series bh --khuon v6 \
       --topics outputs/_topics/<ts>/topics.txt                                       # 3 tập: nghiên cứu + LỜI + lọc + C0 lời -> dừng chờ Sếp duyệt lời
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --approve-narration --by '<tên>' --approved
                                                                                      # khoá lời -> kịch bản tự động + dựng + cổng máy + QC Neon
@@ -120,7 +120,7 @@ Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus kh
 ## Cả lô — `scripts/make_batch.py` (spec_A2 việc 7)
 
 ```bash
-VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --series bh --topics topics.txt   # pha A -> cổng duyệt lời
+VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --series bh --khuon v6 --topics topics.txt   # pha A -> cổng duyệt lời
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narration --by '<tên>' --approved   # khoá lời + pha C + D
 ```
 

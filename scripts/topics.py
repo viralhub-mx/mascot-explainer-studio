@@ -14,7 +14,7 @@ Ra: outputs/_topics/<YYYYMMDD-HHMMSS>/
   CHU_DE.md     bản đọc cho Sếp: 3 chủ đề chọn + danh sách thô ≥ 10 chủ đề + thời gian/chi phí
   topics.txt    dòng `<episode_id> | <chủ đề>` cho make_batch.py (Sếp xoá dòng không duyệt / sửa id)
   topics.json   toàn bộ dữ liệu (thô, đã lọc, chọn, thời gian, chi phí)
-Sau khi Sếp duyệt: `make_batch.py --batch <lô> --series <series> --topics outputs/_topics/<ts>/topics.txt`
+Sau khi Sếp duyệt: `make_batch.py --batch <lô> --series <series> --khuon v6 --topics outputs/_topics/<ts>/topics.txt`
   -> mỗi tập chạy nghiên cứu + viết + C0 rồi dừng (--until c0) chờ Sếp duyệt kịch bản.
 Thoát: 0 xong · 3 Neon không trả JSON · 4 lỗi đăng nhập/hạn mức agy (báo Sếp, không lách) · 5 lỗi agy khác
        · 6 lọc xong còn < số chủ đề cần chọn · 7 Opus lỗi
@@ -194,7 +194,7 @@ def write_md(path: Path, data: dict):
          f"- Chọn + viết: Claude Opus (effort medium) · {data['opus'].get('sec', 0):.0f} s · ~${data['opus'].get('usd') or 0:.2f}",
          f"- Thô {len(data['raw'])} chủ đề → sau lọc (≥ 2 link + ngày, không trùng tập cũ) {len(data['kept'])} → chọn {len(data['picked'])}",
          f"- Duyệt xong: sửa/xoá dòng trong `topics.txt` cạnh file này rồi chạy "
-         f"`VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series {data['series']} --topics {data['topics_txt']}`",
+         f"`VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series {data['series']} --khuon v6 --topics {data['topics_txt']}`",
          ""]
     for i, p in enumerate(data["picked"], 1):
         t = p["_raw"]

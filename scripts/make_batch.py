@@ -2,7 +2,7 @@
 """
 make_batch.py — LÀM CẢ LÔ TẬP bằng make_episode.py (spec_A2 việc 7, Sếp duyệt đợt 2, 19/12/2026).
 
-  python scripts/make_batch.py --batch lo01 --series bh --topics topics.txt            pha A -> dừng ở cổng duyệt LỜI
+  python scripts/make_batch.py --batch lo01 --series bh --khuon v6 --topics topics.txt            pha A -> dừng ở cổng duyệt LỜI
   python scripts/make_batch.py --batch lo01 --approve-narration --approved [--only …]     Sếp duyệt lời: khoá + pha C + D
   python scripts/make_batch.py --batch lo01 --report                                     chỉ dựng lại trang tổng kết (pha D)
 
