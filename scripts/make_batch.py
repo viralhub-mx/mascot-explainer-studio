@@ -96,8 +96,8 @@ def read_topics(path: Path) -> list[tuple[str, str]]:
 # ---------------------------------------------------------------- series plan
 # item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ 5 bài CC0 đã duyệt (remotion-app/public/bgm/README_MOODS.md),
 # 20 % giọng như luật cũ. Thêm / bớt bài = sửa danh sách này + README_MOODS.md.
-BGM_APPROVED = ["bgm/bgm_pixabay_chill_piano.mp3", "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3", "bgm/bgm_o3_serious_piano_118bpm_cc0.mp3",
-                "bgm/bgm_o4_upbeat_april_99bpm_cc0.mp3", "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3"]
+BGM_APPROVED = ["bgm/bgm_pixabay_chill_piano.mp3", "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3",
+                "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3"]  # o3, o4 giấy phép chưa rõ -> _archive_backup_2026-12-22/
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
@@ -111,7 +111,7 @@ def series_plan(ids: list[str]) -> dict[str, dict]:
     recent_hooks = [f.get("hook_type") for f in prev[-2:] if f.get("hook_type")]
     recent_bgm = [f.get("bgm") for f in prev[-2:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
-    bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ 5 bài CC0
+    bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ nhạc giấy phép rõ
     plan, hooks_seq, bgm_seq = {}, list(recent_hooks), list(recent_bgm)
     set_i = 0
     if recent_sets:  # start from the scene set least like the last episode
@@ -119,7 +119,8 @@ def series_plan(ids: list[str]) -> dict[str, dict]:
     for ep_id in ids:
         hook = next((h for h in HOOKS if h not in hooks_seq[-2:]), HOOKS[len(plan) % len(HOOKS)])
         hooks_seq.append(hook)
-        bgm = next((b for b in bgms if b not in bgm_seq[-2:]), bgms[len(plan) % len(bgms)] if bgms else None)
+        # bài ít dùng nhất trong các bài khác 2 tập liền trước (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
+        bgm = min([b for b in bgms if b not in bgm_seq[-2:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
         bgm_seq.append(bgm)
         scenes = SCENE_SETS[set_i % len(SCENE_SETS)]
         set_i += 1

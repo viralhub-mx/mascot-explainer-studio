@@ -27,12 +27,14 @@ import hashlib
 import json
 import platform
 import shutil
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 import librosa
 import numpy as np
+from bang_so import BS, nhip_moi, so_tieng  # noqa: E402
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -304,6 +306,8 @@ def flow_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_parts: Pat
         c["music_both"], mc = music_flow(ffmpeg, clip, text, pron, int(prof.get("flow_music_spots", 1))) if not c["both"] else ([], 0)
         c["asr_calls"] += mc
         c["odd"] = take_oddities(c, prof)
+        if prof.get("_tran_tho") and tieng_giay(c["tts_text"], c["dur"]) > prof["_tran_tho"]:
+            c["odd"].append(f"đọc nhanh {tieng_giay(c['tts_text'], c['dur']):.2f} tiếng/giây > {prof['_tran_tho']:.2f}")
         cands.append(c)
         k += 1
         if not c["both"] and not c["music_both"] and not c["odd"]:
@@ -345,6 +349,101 @@ def take_oddities(c: dict, prof: dict) -> list[str]:
         if abs(rate / ref - 1) > tol:
             out.append(f"tốc độ {rate:.2f} từ/s lệch > {int(tol * 100)} % so với {ref}")
     return out
+
+
+def _lang_trong_cau(x: np.ndarray, sr: int, thr: float = -36.0) -> list[tuple[int, int]]:
+    """các đoạn lặng (mẫu đầu, mẫu cuối) nằm GIỮA câu, đo năng lượng khung 5 ms"""
+    h = sr // 200
+    n = len(x) // h
+    m = x[:n * h].mean(axis=1) if x.ndim > 1 else x[:n * h]
+    db = 20 * np.log10(np.sqrt(np.mean(m.reshape(n, h) ** 2, axis=1)) + 1e-9)
+    db -= np.percentile(db, 97)
+    out, s = [], None
+    for q, v in enumerate(db < thr):
+        if v and s is None:
+            s = q
+        if not v and s is not None:
+            if s > 0:
+                out.append((s * h, q * h))
+            s = None
+    return out
+
+
+MEP = 0.13  # trim_take chừa 0,05 s trước + 0,08 s sau tiếng nói
+
+
+def tieng_giay(spoken: str, dur: float) -> float:
+    return so_tieng(spoken) / max(0.2, dur - MEP)
+
+
+def chinh_nhip(ffmpeg: str, wav: Path, text: str, spoken: str, out: Path, rut: bool = True) -> dict:
+    """BỘ CHỈNH NHỊP của tập 3 (tnt06 v3, Sếp chốt 22/12/2026): kéo từng câu về đích 4,46 tiếng/giây bằng atempo trong
+    khoảng 0,86–1,06 và rút lặng trong câu (chỉ dấu phẩy / hai chấm được nghỉ lâu, chỗ khác ≤ 0,09 s); lặp tới khi tốc độ
+    SAU khi rút đúng đích. rut=False: chỉ atempo (dự phòng khi rút lặng làm máy nghe sai chữ)."""
+    import soundfile as sf
+    g = BS["giong"]
+    dich, (lo, hi) = float(g["dich_tieng_giay"]), g["atempo_khoang"]
+    n_dau = len(re.findall(r"[,:;]", text))
+    syl = so_tieng(spoken)
+    tempo = max(lo, min(hi, dich / tieng_giay(spoken, get_duration(ffmpeg, wav))))
+    tmp = out.with_name(out.stem + "_t.wav")
+    for _ in range(4):
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(wav), "-af", f"atempo={tempo:.4f}", "-ar", "48000", "-ac", "2", str(tmp)],
+                       stdin=subprocess.DEVNULL, check=True)
+        x, sr = sf.read(str(tmp))
+        lang = _lang_trong_cau(x, sr)
+        giu = set(sorted(lang, key=lambda z: z[0] - z[1])[:n_dau])
+        parts, p, nghi, f = [], 0, [], int(0.006 * sr)
+        for a, b in lang:
+            mx = int((g["nghi_trong_cau_max"] if (a, b) in giu else g["nghi_cho_khac_max"]) * sr)
+            if rut and b - a > mx:
+                c, e = a + mx // 2, b - (mx - mx // 2)
+                seg = x[p:c].copy()
+                seg[-f:] *= np.linspace(1, 0, f)[:, None]
+                parts.append(seg)
+                p = e
+                x[p:p + f] = x[p:p + f] * np.linspace(0, 1, f)[:, None]
+                nghi.append(round(mx / sr, 2))
+            elif b - a > 0.05 * sr:
+                nghi.append(round((b - a) / sr, 2))
+        parts.append(x[p:])
+        y = np.concatenate(parts)
+        rate = syl / max(0.2, len(y) / sr - MEP)
+        if abs(rate - dich) < 0.02:
+            break
+        moi = max(lo, min(hi, tempo * dich / rate))
+        if abs(moi - tempo) < 1e-4:
+            break
+        tempo = moi
+    sf.write(str(out), y, sr)
+    return {"wav": out, "dur": len(y) / sr, "tieng_giay": round(rate, 2), "atempo": round(tempo, 3), "nghi_trong_cau": nghi}
+
+
+def nhip_cau(ffmpeg: str, best: dict, text: str, spoken: str, keys: list, pron: dict, audio_parts: Path) -> dict:
+    """chỉnh nhịp bản đã chọn rồi CHÉP LỜI LẠI (mốc chữ và độ đúng lấy từ bản sau chỉnh, như tập 3)"""
+    kq = None
+    for rut in (True, False):
+        out = audio_parts / f"nhip{'' if rut else '_atempo'}_{Path(best['wav']).stem}.wav"
+        r = chinh_nhip(ffmpeg, Path(best["wav"]), text, spoken, out, rut)
+        c = {**best, **r, **flow_check(ffmpeg, out, text, keys, pron), "_goc": best, "rut_lang": rut}
+        if kq is None or len(c["both"]) < len(kq["both"]):
+            kq = c
+        if len(c["both"]) <= len(best["both"]):
+            break
+    return kq
+
+
+def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
+    """lặng sau 1 câu. Nhịp chung (tập 3): ~0,22 s trong mục, ~0,52 s khi sang mục. Tập cũ khai voiceTempo: như lúc dựng."""
+    het_doan = idx + 1 >= len(seg["phrases"])
+    if nhip_moi(ep):
+        g = BS["giong"]
+        muc, (lo, hi) = (g["nghi_sang_muc"], g["nghi_sang_muc_khoang"]) if het_doan else (g["nghi_giua_cau"], g["nghi_giua_cau_khoang"])
+        return min(hi, max(lo, float((seg.get("pause") if het_doan else ph.get("pauseAfter")) or muc)))
+    if not het_doan:  # v3.8: pauseAfter 0.15–0.25 s between the short sentences of a segment
+        lo, hi = ep.get("pauseAfterRange") or prof.get("pause_after_range", [0.15, 0.25])  # v3 thử 21/12: tập tự đặt khoảng nghỉ
+        return min(hi, max(lo, float(ph.get("pauseAfter", prof.get("sentence_pause_sec", 0.2)))))
+    return float(seg.get("pause", prof["segment_pause_default"]))  # end of a segment (idea change)
 
 
 class Voice:
@@ -587,7 +686,11 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     retake_wer = float(prof.get("retake_if_wer_over", 0.05))
     extra = int(prof["extra_takes_if_bad"])
 
-    tempo = float(ep.get("voiceTempo", json.loads(PROFILE.read_text(encoding="utf-8")).get("voice_tempo_default", 1.04)))  # v3.9: +5 % (Sếp 18/12/2026)
+    # Sếp chốt 22/12/2026: mặc định = nhịp tập 3 (từng câu về 4,46 tiếng/giây). Tập cũ khai "voiceTempo" -> 1 hệ số như lúc dựng
+    chinh = nhip_moi(ep)
+    tempo = 1.0 if chinh else float(ep["voiceTempo"])
+    if chinh:  # bản đọc nhanh tới mức atempo 0,86 không kéo nổi về trần thì đọc lại
+        prof["_tran_tho"] = float(BS["giong"]["tran_tieng_giay"]) / float(BS["giong"]["atempo_khoang"][0])
     audio_parts = work_dir / "audio_parts"
     audio_parts.mkdir(parents=True, exist_ok=True)
     set_music_bed(ffmpeg, Path(__file__).resolve().parent.parent / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3"))
@@ -638,6 +741,11 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                     tts_text, asr_calls = info["tts_text"], asr_calls + info["asr_calls"]
                 else:
                     cands, best, info = sentence_mode_phrase(ph, vx, pron, ffmpeg, audio_parts, prof, boost_db)
+                if chinh:
+                    best = nhip_cau(ffmpeg, best, text, tts_text, [k.split() for k in info["keys"]], pron, audio_parts)
+                    info["clean"] = info["clean"] and not best["both"]
+                    if best["tieng_giay"] > BS["giong"]["tran_tieng_giay"] + 0.02:
+                        info["note"] = f"{info.get('note', '')} · còn {best['tieng_giay']} tiếng/giây > trần dù đã atempo {best['atempo']}".strip(" ·")
                 words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
                 deviate = not info["clean"]
                 flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
@@ -648,7 +756,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                     "takes": [{"take": c["take"], "wer": c["wer"], "wer2": c["wer2"], "cer": c["cer"], "hyp": c["hyp"], "hyp2": c["hyp2"],
                                "wrong_mlx": c["wrong"], "wrong_fw": c["wrong2"], "both_wrong": c["both"],
                                "missing_keys_mlx": c["miss"], "missing_keys_fw": c["miss2"], "dur": round(c["dur"], 3)} for c in cands],
-                    "chosen": best["take"], "chosen_index": cands.index(best), "wer": best["wer"], "wer_fw": best["wer2"],
+                    "chosen": best["take"], "chosen_index": cands.index(best.get("_goc", best)), "tieng_giay": best.get("tieng_giay"), "atempo": best.get("atempo"), "nghi_trong_cau": best.get("nghi_trong_cau"), "wer": best["wer"], "wer_fw": best["wer2"],
                     "heard": best["hyp"], "heard_fw": best["hyp2"], "both_wrong": best["both"], "word_match": round(matched, 3),
                     "all_takes_deviate": bool(best["both"]), "one_model_wrong": deviate and not best["both"],
                     "n_takes": len(cands), "odd": best.get("odd", []), "music_both": best.get("music_both", []),
@@ -664,11 +772,8 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                 last = (seg["id"], idx) == all_phr[-1]
                 if last:
                     gap = float(prof.get("final_pause_sec", 0.3))
-                elif idx + 1 < len(seg["phrases"]):  # v3.8: pauseAfter 0.15–0.25 s between the short sentences of a segment
-                    lo, hi = ep.get("pauseAfterRange") or prof.get("pause_after_range", [0.15, 0.25])  # v3 thử 21/12: tập tự đặt khoảng nghỉ
-                    gap = min(hi, max(lo, float(ph.get("pauseAfter", prof.get("sentence_pause_sec", 0.2)))))
-                else:  # end of a segment (idea change): the segment pause
-                    gap = float(seg.get("pause", prof["segment_pause_default"]))
+                else:
+                    gap = khoang_nghi(ep, prof, seg, ph, idx)
                 gap -= 0.13  # the trimmed clips keep 0.05 s before + 0.08 s after the speech
                 gap_p = audio_parts / f"_gap_{gap:.3f}.wav"
                 make_silence(ffmpeg, gap_p, gap)

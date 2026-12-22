@@ -38,11 +38,12 @@ def _strip(o):
 
 
 def renderer_sig() -> str:
-    return vh_cache.key(APP / "src" / "MascotExplainer.tsx", APP / "src" / "design_tokens.json", APP / "src" / "Root.tsx")
+    return vh_cache.key(APP / "src" / "MascotExplainer.tsx", APP / "src" / "design_tokens.json", APP / "src" / "Root.tsx",
+                        *sorted((APP / "src" / "khuon").glob("*.ts*")), ROOT / "config" / "bang_so.json")
 
 
 def layout_sig(beat: dict, rsig: str | None = None) -> str:
-    return vh_cache.key("layout-v1", rsig or renderer_sig(), _strip(beat["cards"]))
+    return vh_cache.key("layout-v1", rsig or renderer_sig(), _strip(beat["cards"]), beat.get("boCuc", ""))
 
 
 def aspect_of(s: str) -> float:

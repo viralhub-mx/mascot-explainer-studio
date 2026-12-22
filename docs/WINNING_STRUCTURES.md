@@ -48,7 +48,7 @@
   - `0:38–0:55` · **Bước 4:** Mua đồ giảm giá cuối ngày & tự nấu.
   - `0:55–1:00` · **Bước 5 (Chốt gọn):** Thói quen nhỏ hằng ngày (tự pha nước).
 - **Khung nhịp trừu tượng:** `[Nỗi đau thật + Kết quả % cụ thể] → [Bước 1: Đòn mạnh nhất] → [Bước 2–4: Gỡ dần chi phí/lỗi] → [Bước cuối: Thói quen dễ làm nhất, cắt gọn]`.
-- **Gợi ý tùy biến cho Cú Luật Sư:** Rất hợp làm clip **45–55s** *(giảm xuống 3–4 bước cho đỡ dài)* về *cắt lỗ phí sàn / 4 bước gỡ shop bị tụt đơn / cách chuẩn bị sổ sách khi mới mở hộ kinh doanh*.
+- **Gợi ý tùy biến cho Cú Luật Sư:** Rất hợp làm clip **45–60s** *(giảm xuống 3–4 bước cho đỡ dài)* về *cắt lỗ phí sàn / 4 bước gỡ shop bị tụt đơn / cách chuẩn bị sổ sách khi mới mở hộ kinh doanh*.
 
 ---
 

@@ -19,6 +19,16 @@ Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
   R4 ảnh / video minh hoạ không dùng lại trong 10 tập gần nhất (logo, ảnh văn bản luật, ảnh giao diện được dùng lại)
   R5 không quá 2 lần liền cùng kiểu chuyển cảnh trong 1 tập (layout "sections": slide_left cố định khi đổi phần không tính)
 
+  R6 (22/12/2026) kiểu chuyển cảnh: so CẢ dãy với 2 tập trước (kể cả layout "sections"), trùng <= bang_so chong_lap
+  R7 dáng cú: 1 dáng không chiếm quá 40 % số câu
+  R8 khung cuối khác 2 tập trước
+  R9 kiểu hiển thị ảnh/logo trùng 2 tập trước <= 50 %; hiệu ứng lớn không lặp lại nguyên bộ của tập liền trước
+
+KHO DẤU VÂN TAY CHUNG (22/12/2026): nằm NGOÀI git để mọi workspace cùng thấy —
+  VH_FP_DIR, nếu không có: $VH_HOME/data/kien-thuc-ecom/_dau-van-tay/ (VH_MODE=run) hoặc
+  $VH_HOME/data/_sandbox/kien-thuc-ecom/_dau-van-tay/ (VH_MODE=edit). Bản edit ĐỌC cả hai kho, chỉ GHI vào kho sandbox.
+  episodes/<id>/fingerprint.json cũ trong workspace vẫn được đọc.
+
 Dùng trong code (trước render — Worker A / make_episode):
   from anti_repeat import fingerprint_from, check
   fp = fingerprint_from(episode_dict, scene_dict)          # scene = scene.json đã compose (chưa cần render)
@@ -32,15 +42,21 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bang_so import BS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EPISODES = ROOT / "episodes"
 PUBLIC = ROOT / "remotion-app" / "public"
 HOOK_TYPES = ("cau_hoi", "hieu_lam", "con_so", "tinh_huong")
+FP_REL = Path("kien-thuc-ecom") / "_dau-van-tay"
 REUSABLE_KINDS = {"logo", "law_doc", "ui"}
 SECTION_ENTER = "slide_left"               # compose_scene: fixed part-change entrance of the "sections" layout
 BGM_DIR = PUBLIC / "bgm"
@@ -49,6 +65,19 @@ NOT_SCENES = {"header", "pills"}           # chrome of a scene, not a scene temp
 MEDIA_KEYS = ("src", "video", "videoSrc")  # "logo" is collected as kind=logo
 LIMITS = {"hook_prev": 2, "bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
           "small_lib_templates": 12 * 2, "media_window": 10, "transition_run_max": 2}
+
+
+# ---------------------------------------------------------------- kho chung (ngoài git)
+def kho_doc() -> list[Path]:
+    if os.environ.get("VH_FP_DIR"):
+        return [Path(os.environ["VH_FP_DIR"])]
+    data = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data"
+    run, edit = data / FP_REL, data / "_sandbox" / FP_REL
+    return [run, edit] if os.environ.get("VH_MODE") == "edit" else [run]
+
+
+def kho_ghi() -> Path:
+    return kho_doc()[-1]
 
 
 # ---------------------------------------------------------------- fingerprint
@@ -146,19 +175,35 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
         seen_src.add(s)
         c = cred.get(s)
         media.append({"src": s, "kind": media_kind(s, c), "id": media_id(s, c)})
-    return {"schema": 1, "id": ep_id, "made_at": made_at or datetime.now().strftime("%Y-%m-%dT%H:%M"),
+    cards = {c["key"]: c for b in beats for c in b.get("cards", [])}
+    kc = next((c for c in cards.values() if c.get("type") == "khungCuoi"), None)
+    last = [c["type"] for c in (beats[-1].get("cards", []) if beats else []) if c.get("type") not in NOT_SCENES]
+    return {"schema": 2, "id": ep_id, "made_at": made_at or datetime.now().strftime("%Y-%m-%dT%H:%M"),
             "hook_type": hook_type or episode.get("hookType"), "bgm": episode.get("bgmFile"),
-            "opening_segment": opening, "ending_segment": ending, "body_scenes": body, "transitions": tr, "media": media}
+            "opening_segment": opening, "ending_segment": ending, "body_scenes": body, "transitions": tr, "media": media,
+            # 22/12/2026: những thứ mắt người xem nhận ra là "lặp" mà dấu vân tay cũ bỏ sót
+            "transitions_all": [b["enter"]["anim"] for b in beats if isinstance(b.get("enter"), dict) and b["enter"].get("anim")],
+            "poses": [b["caption"].get("pose") or "pointing" for b in beats if b.get("caption")],
+            "sfx": dict(Counter(x.get("kind") or Path(x["file"]).stem for x in scene.get("sfx", []))),
+            "fx": [x.get("code") or x.get("ma") for x in (scene.get("fx") or scene.get("hieuUngLon") or [])],
+            "end_frame": (f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
+            "displays": [c.get("kieu") for c in cards.values() if c.get("type") == "hienThi"],
+            "bo_cuc": [b.get("boCuc") for b in beats if b.get("boCuc")]}
 
 
 # ---------------------------------------------------------------- library of previous episodes
 def all_fingerprints() -> list[dict]:
-    out = []
-    for p in sorted(EPISODES.glob("*/fingerprint.json")):
+    seen: dict[str, dict] = {}
+    files = sorted(EPISODES.glob("*/fingerprint.json"))
+    for d in kho_doc():
+        files += sorted(d.glob("*.json")) if d.is_dir() else []
+    for p in files:  # kho chung thắng bản cũ trong workspace
         try:
-            out.append(json.loads(p.read_text(encoding="utf-8")))
-        except (OSError, json.JSONDecodeError):
+            f = json.loads(p.read_text(encoding="utf-8"))
+            seen[f["id"]] = f
+        except (OSError, json.JSONDecodeError, KeyError):
             pass
+    out = list(seen.values())
     return sorted(out, key=lambda f: (f.get("made_at", ""), f.get("id", "")))
 
 
@@ -236,15 +281,53 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
             runs.append({"anim": tr[k], "times_in_a_row": j - k + 1, "from_index": k})
         k = j + 1
     rules["R5_transition_runs"] = {"pass": not runs, "max_in_a_row": L["transition_run_max"], "runs": runs, "sequence": tr}
+    rules.update(luat_moi(fp, prev))
     fails = [k for k, r in rules.items() if not r["pass"]]
     return {"pass": not fails, "id": fp.get("id"), "compared_with": [p["id"] for p in prev], "fails": fails, "rules": rules}
 
 
+def _trung(a: list, b: list) -> float:
+    """phần của a (tính cả số lần) cũng có trong b"""
+    if not a:
+        return 0.0
+    ca, cb = Counter(a), Counter(b)
+    return sum(min(n, cb[k]) for k, n in ca.items()) / len(a)
+
+
+def luat_moi(fp: dict, prev: list[dict]) -> dict:
+    L = BS["chong_lap"]
+    gan = prev[:int(L["so_tap_truoc"])]
+    out = {}
+    tr = fp.get("transitions_all") or fp.get("transitions") or []
+    rows = [{"vs": p["id"], "overlap": round(_trung(tr, p.get("transitions_all") or p.get("transitions") or []), 2)} for p in gan]
+    top = Counter(tr).most_common(1)[0] if tr else ("", 0)
+    don = len(tr) >= 4 and top[1] / len(tr) > L["chuyen_canh_trung_toi_da"]
+    # trùng tập trước chỉ tính khi tập đó cũng dồn vào cùng 1 kiểu; xoay đều 4 kiểu ở cả hai tập là đa dạng, không phải lặp
+    out["R6_transitions"] = {"pass": not don, "most_used": top[0], "share": round(top[1] / len(tr), 2) if tr else 0,
+                             "max": L["chuyen_canh_trung_toi_da"], "vs": rows}
+    ps = fp.get("poses") or []
+    tp = Counter(ps).most_common(1)[0] if ps else ("", 0)
+    out["R7_poses"] = {"pass": not ps or tp[1] / len(ps) <= L["dang_cu_toi_da"], "most_used": tp[0],
+                       "share": round(tp[1] / len(ps), 2) if ps else 0, "max": L["dang_cu_toi_da"]}
+    ends = [p.get("end_frame") for p in gan]
+    out["R8_end_frame"] = {"pass": not fp.get("end_frame") or fp["end_frame"] not in ends, "end_frame": fp.get("end_frame"), "previous": ends}
+    ds, cap = fp.get("displays") or [], L["kieu_hien_thi_trung_toi_da"]
+    rows = [{"vs": p["id"], "overlap": round(_trung(ds, p.get("displays") or []), 2)} for p in gan]
+    fx = sorted(x for x in fp.get("fx") or [] if x)
+    lap_fx = bool(fx) and bool(gan) and fx == sorted(x for x in gan[0].get("fx") or [] if x)
+    out["R9_displays_fx"] = {"pass": all(x["overlap"] <= cap + 1e-9 for x in rows) and not lap_fx, "max": cap, "vs": rows, "same_fx_set": lap_fx}
+    return out
+
+
 def write(fp: dict) -> Path:
+    """ghi vào workspace (như cũ) VÀ kho chung ngoài git (mọi workspace cùng thấy); trả về đường dẫn kho chung"""
+    body = json.dumps(fp, ensure_ascii=False, indent=1) + "\n"
     p = EPISODES / fp["id"] / "fingerprint.json"
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(fp, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return p
+    q = kho_ghi() / f"{fp['id']}.json"
+    for f in (p, q):
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(body, encoding="utf-8")
+    return q
 
 
 def load_pair(ep_id: str, scene_path: str | None) -> tuple[dict, dict]:
@@ -273,15 +356,28 @@ def gate_for_run_qa(ep_id: str | None, scene: dict) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("check", "write", "show"))
+    ap.add_argument("cmd", choices=("check", "write", "show", "nap"))
     ap.add_argument("episode_id")
     ap.add_argument("--scene")
     ap.add_argument("--hook", choices=HOOK_TYPES)
+    ap.add_argument("--episode-json")
+    ap.add_argument("--end-frame")
     ap.add_argument("--made-at")
     ap.add_argument("--transitions", help="comma list (for old episodes whose scene.json has no enter anims)")
     a = ap.parse_args()
     if a.cmd == "show":
         print((EPISODES / a.episode_id / "fingerprint.json").read_text(encoding="utf-8"))
+        return
+    if a.cmd == "nap":  # nạp 1 tập đã dựng (ở workspace khác, chỉ đọc) vào kho chung: nap <id> --scene <scene.json> [--episode-json f]
+        scene = json.loads(Path(a.scene).read_text(encoding="utf-8"))
+        ep = json.loads(Path(a.episode_json).read_text(encoding="utf-8-sig")) if a.episode_json else {}
+        fp = fingerprint_from({"id": a.episode_id, **ep}, scene, made_at=a.made_at, hook_type=a.hook)
+        if a.end_frame:
+            fp["end_frame"] = a.end_frame
+        q = kho_ghi() / f"{a.episode_id}.json"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.write_text(json.dumps(fp, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"[anti_repeat] nạp {q}")
         return
     ep, scene = load_pair(a.episode_id, a.scene)
     old = EPISODES / a.episode_id / "fingerprint.json"

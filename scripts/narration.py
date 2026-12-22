@@ -252,7 +252,7 @@ def to_md(nar: dict, info: dict) -> str:
     if lk:
         L.append(f"- **Đã khoá:** sha `{lk['sha']}` · {lk.get('approved_by')} · {lk.get('approved_at')}")
     L.append(f"- **Lời:** sha `{sha}` · {len(lines)} câu · {info.get('words', 0)} từ · **ước tính {info.get('est_sec', '?')} s** "
-             "(giọng Hải Đăng 1,04×, tốc độ đo thật config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
+             "(giọng Hải Đăng, tốc độ đo thật config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
     if rv:
         marks = " · ".join(f"{k} {'✓' if (bd.get(k) or {}).get('ok') else '✗'}" for k in ("nguoi_moi_hieu", "khan_gia", "cta_nhom"))
         cong = rv.get("cong") or {}

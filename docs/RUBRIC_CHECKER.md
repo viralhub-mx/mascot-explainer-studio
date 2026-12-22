@@ -24,7 +24,8 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 | X4 | VS hiện khi chưa đủ 2 vế, hoặc hai vế so sánh khác loại đại lượng (ví dụ phí cố định một bên, tổng phí một bên) |
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |
-| X7 | Độ dài ngoài 45–55 s, hoặc cảnh cuối đứng yên > 3 s |
+| X7 | Độ dài ngoài 45–60 s, hoặc cảnh cuối đứng yên > 3 s |
+| X12 | **18 % đáy khung (y ≥ 1574) có bất cứ thứ gì** ngoài nền giấy: cú, bảng, chữ, thẻ, ảnh (chỉ chấm tập khai `"khuon": "v5"`) |
 | X8 | Một cổng **chặn** (G2–G13) trong `qa_report.json` không `pass` (G1 và mục W_ chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |
 | X10 | Hình đang nói ý **khác** câu đang đọc (vd câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hoặc vế so sánh thứ hai chỉ hiện ở câu sau |
@@ -35,13 +36,13 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 | Phần | Điểm | Chấm gì | Trừ điểm |
 |---|---|---|---|
 | 1. Đúng sự thật & nguồn | 15 | Mọi con số khớp `BRIEF.md`, phép tính đúng (ví dụ 6 % × 20.000 = 1.200) | −5 mỗi chỗ diễn đạt dễ hiểu lầm (lỗi sai số = X1) |
-| 2. Giọng đọc | 15 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −3 mỗi chữ đọc lệch không đổi nghĩa; −5 nếu nhịp gấp/vấp rõ |
+| 2. Giọng đọc | 15 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −3 mỗi chữ đọc lệch không đổi nghĩa; −5 nếu nhịp gấp/vấp rõ hoặc có câu > 4,5 tiếng/giây; −3 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
 | 3. Hình khớp câu | 20 | Mỗi câu có hình/thẻ riêng nói đúng ý câu; thẻ, số, bước hiện **đúng lúc** giọng đọc tới | −4 mỗi câu thiếu hình riêng; −3 mỗi thẻ hiện lệch > 0,7 s so với chữ |
 | 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; câu hỏi/twist có một thẻ lớn giữa vùng; chuyển cảnh không có khung chỉ còn tiêu đề mờ/thẻ xám; chữ đủ lớn đọc được trên điện thoại (xem `qc_phone_390.jpg`); tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc; −3 mỗi đoạn vùng thẻ trống/chỉ còn mảnh lẻ > 0,5 s (cảnh báo G1 — khung viền đỏ trên `qc_contact_30.jpg`; không còn là lỗi chặn theo Sếp 17/12/2026, Checker tự xem và chấm) |
 | 5. Ảnh | 10 | Ảnh đúng ý, vật chính trọn trong ô, cùng tông kem, không chữ | −3 mỗi ảnh yếu ý hoặc bị cắt nhẹ |
-| 6. Linh vật | 10 | Dáng khớp ý câu (khẳng định → chỉ tay, hỏi → "?", sốc → "!!", soi số → kính lúp, giải pháp → bóng đèn, CTA → bảng "Đến lượt bạn!"); nhép mỏ theo tiếng | −3 mỗi câu sai dáng (dùng "?" cho câu khẳng định = −5) |
+| 6. Linh vật | 10 | Dáng khớp ý câu (khẳng định → chỉ tay, hỏi → "?", sốc → "!!", soi số → kính lúp, giải pháp → bóng đèn, CTA → bảng hoặc khung cuối); nhép mỏ theo tiếng | −3 mỗi câu sai dáng (dùng "?" cho câu khẳng định = −5) |
 | 7. Chuyển động & nhịp — hiệu ứng hợp nghĩa câu | 5 | Mỗi nhấn mạnh đúng nghĩa và đúng lúc từ khoá (highlight/khoanh = chỉ vào chi tiết đúng; X/gạch = phủ định; dòng tiền = tiền đi đúng chiều; tích = xác nhận; tem + rung ≤ 2 lần ở ý chốt); trong một phần chỉ dựng dần, giữa phần đổi tiêu đề số; morph chỉ cho cùng đối tượng; không cảnh đứng yên | −2 mỗi hiệu ứng lệch nghĩa nhẹ hoặc lệch > 0,5 s so với từ khoá; −2 mỗi đoạn đứng yên > 2 s; trái nghĩa = X11 |
-| 8. Âm thanh tổng | 5 | Nhạc nền ~20 %, tự hạ khi có giọng, không lấn giọng; SFX theo **nghĩa** (cùng nghĩa = cùng họ tiếng cả video, chuỗi liệt kê cao độ tăng dần), không quá 1 tiếng khác loại trong 0,8 s, chuyển động phụ im lặng; to đều | −2 mỗi lỗi nghe thấy (tiếng sai họ, boom cho gạch/X, tiếng dồn) |
+| 8. Âm thanh tổng | 5 | Nhạc nền ~20 % (−14 dB dưới giọng), giữ đều, không lấn giọng; SFX theo **nghĩa** (cùng nghĩa = cùng họ tiếng cả video, chuỗi liệt kê cao độ tăng dần), không quá 1 tiếng khác loại trong 0,8 s, chuyển động phụ im lặng; to đều | −2 mỗi lỗi nghe thấy (tiếng sai họ, boom cho gạch/X, tiếng dồn) |
 | 9. Mở đầu & CTA | 5 | 3 giây đầu có hình + số gây chú ý; CTA rõ cách bình luận | −2 mỗi điểm yếu |
 
 **ĐẠT** = ≥ 85 điểm **và** 0 lỗi chặn. Dưới 85 hoặc có lỗi chặn = **TRƯỢT** (maker sửa, tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý").

@@ -9,6 +9,8 @@ import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
 import mascotMeta from './mascot_meta.json';
 import TOK from './design_tokens.json';
+import { KhungMoi } from './khuon/Khuon';
+import { boCucCua, soDo } from './khuon/kit';
 import { EnterAnim, OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
 
 // Chạy nhiều tập cùng lúc (Sếp duyệt 20/12/2026): mỗi lệnh render nhận dữ liệu CỦA TẬP ĐÓ qua --props
@@ -21,6 +23,8 @@ const INPUT = (() => {
   }
 })();
 export const SCENE = (INPUT.scene ?? sceneRaw) as unknown as Scene;
+/** khuôn mới: episode.json "khuon": "v5". Không khai = khuôn cũ, dựng y như trước. */
+const KHUON_MOI = (SCENE as any).khuon === 'v5';
 const VOICE_SRC: string = INPUT.voiceSrc || 'active_episode/voice.mp3';
 
 // ---------- font: the REAL Be Vietnam Pro files (public/fonts, OFL), loaded before any frame is rendered ----------
@@ -63,6 +67,12 @@ const THEME: CardTheme = ((TOK as any).cardThemes || {})[CARD_THEME_NAME] || { b
 const CARD_BG = THEME.bg;
 const CARD_SOLID = THEME.solid || C.card;
 const Z = TOK.zone;
+/** vùng thẻ của một câu: khuôn cũ = design_tokens.zone; khuôn mới = theo bố cục B / C / A */
+const zoneOf = (beat: SceneBeat) => {
+  if (!KHUON_MOI) return { top: Z.top, left: Z.left, right: Z.right, height: Z.height };
+  const r = soDo(boCucCua(beat)).the;
+  return { top: r.y, left: r.x, right: 1080 - r.x - r.w, height: r.h };
+};
 const COUNT_SEC = Math.max(0, Math.min(0.3, TOK.timing.countUpSec));
 const COUNT_FROM = Math.max(0.8, (TOK.timing as any).countFromFrac ?? 0.85);
 // v3.9 r2 (Sếp soát 18/12/2026): the odometer roll showed WRONG numbers mid-way ("2¹%", "8 305", "80%") -> removed.
@@ -1114,6 +1124,7 @@ const SceneSwap: React.FC<{ beat: SceneBeat; prev: SceneBeat; ctx: Ctx }> = ({ b
   const [fx, fy] = (e.from as [number, number]) || [0.5, 0.5];
   const frozen: Ctx = { ...ctx, frame: Math.round(e.t * ctx.fps) - 1, sec: e.t - 1 / ctx.fps };
   const zone: React.CSSProperties = { position: 'absolute', inset: 0 };
+  const Q = zoneOf(beat);
   let oldStyle: React.CSSProperties = {};
   let newStyle: React.CSSProperties = {};
   let band: React.ReactNode = null;
@@ -1126,10 +1137,10 @@ const SceneSwap: React.FC<{ beat: SceneBeat; prev: SceneBeat; ctx: Ctx }> = ({ b
     const x = -30 + 160 * k; // band left edge in % of the zone width
     newStyle = { clipPath: `inset(0 ${Math.max(0, 100 - x)}% 0 0)` };
     oldStyle = { clipPath: `inset(0 0 0 ${Math.max(0, x + 30)}%)` };
-    band = <div style={{ position: 'absolute', top: Z.top - 10, height: Z.height + 20, left: Z.left + ((1080 - Z.left - Z.right) * x) / 100, width: (1080 - Z.left - Z.right) * 0.3, background: C.accent, borderRadius: 24, zIndex: 30 }} />;
+    band = <div style={{ position: 'absolute', top: Q.top - 10, height: Q.height + 20, left: Q.left + ((1080 - Q.left - Q.right) * x) / 100, width: (1080 - Q.left - Q.right) * 0.3, background: C.accent, borderRadius: 24, zIndex: 30 }} />;
   }
   // r3 (Neon K5): the zoomed old scene must not spill past the card zone (cut words at the screen edge)
-  const zoneClip = `inset(${Z.top - 12}px ${Z.right - 12}px ${1920 - Z.top - Z.height - 12}px ${Z.left - 12}px round 28px)`;
+  const zoneClip = `inset(${Q.top - 12}px ${Q.right - 12}px ${1920 - Q.top - Q.height - 12}px ${Q.left - 12}px round 28px)`;
   return (
     <div style={{ ...zone, clipPath: zoneClip }}>
       <div style={{ ...zone, ...oldStyle }}>
@@ -1211,7 +1222,7 @@ const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx; noEnter?: boolean }> = ({
     );
   };
   return (
-    <div style={{ position: 'absolute', top: Z.top, left: Z.left, right: Z.right, height: Z.height, display: 'flex', flexDirection: 'column', gap: Z.gap, transform: noEnter ? undefined : stageTransform(ctx, beat.enter) }}>
+    <div style={{ position: 'absolute', ...zoneOf(beat), display: 'flex', flexDirection: 'column', gap: Z.gap, transform: noEnter ? undefined : stageTransform(ctx, beat.enter) }}>
       {head && one(head)}
       <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', gap: Z.gap, justifyContent: 'center' }}>{rest.map(one)}</div>
     </div>
@@ -1374,6 +1385,11 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
   const signLines = SCENE.signTextLines || ['Đến lượt', 'bạn!'];
   const M = TOK.mascot;
   const S = TOK.subtitle;
+  const cards = beat.enter && LAYERED.includes(beat.enter.anim) && prevBeat && sec >= beat.enter.t && sec < beat.enter.t + TRANS_SEC ? (
+        <SceneSwap beat={beat} prev={prevBeat} ctx={ctx} />
+      ) : (
+        <CardStack beat={beat} ctx={ctx} />
+      );
 
   return (
     <AbsoluteFill
@@ -1396,11 +1412,11 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
           </Sequence>
         ))}
 
-      {beat.enter && LAYERED.includes(beat.enter.anim) && prevBeat && sec >= beat.enter.t && sec < beat.enter.t + TRANS_SEC ? (
-        <SceneSwap beat={beat} prev={prevBeat} ctx={ctx} />
+      {KHUON_MOI ? (
+        <KhungMoi sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={cards} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
       ) : (
-        <CardStack beat={beat} ctx={ctx} />
-      )}
+        <>
+      {cards}
 
       <div style={{ position: 'absolute', top: S.top, left: S.left, right: S.right, height: S.height, display: 'flex', alignItems: 'center', justifyContent: 'center', textAlign: 'center', opacity: capOpacity, transform: `translateY(${capY}px)` }}>
         <div style={{ fontSize: F.caption, fontWeight: 900, color: C.ink, lineHeight: 1.25, letterSpacing: -0.3 }}>{MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)}</div>
@@ -1426,6 +1442,8 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
             })()}
         </div>
       </div>
+        </>
+      )}
     </AbsoluteFill>
   );
 };

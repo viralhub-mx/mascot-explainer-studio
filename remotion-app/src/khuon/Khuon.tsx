@@ -1,0 +1,24 @@
+// Khung dựng của khuôn mới (episode.json "khuon": "v5"). 3 bố cục B / C / A, số đo ở config/bang_so.json.
+// 18 % đáy (y >= 1574) chỉ có nền giấy: không cú, không bảng, không chữ, không thẻ.
+import React from 'react';
+import { AbsoluteFill } from 'remotion';
+import { Cu, trangThaiNen } from './Cu';
+import { boCucCua, INK, soDo } from './kit';
+
+export const KhungMoi: React.FC<{ sec: number; beat: any; beats: any[]; moMo: boolean; the: React.ReactNode; phuDe: React.ReactNode }> = ({ sec, beat, beats, moMo, the, phuDe }) => {
+  const b = boCucCua(beat);
+  const L = soDo(b);
+  const tt = trangThaiNen(sec, beats);
+  const trai = L.phu_de.can === 'left';
+  const cap = beat.caption;
+  const vao = Math.min(1, Math.max(0, (sec - cap.start) / 0.16));
+  return (
+    <AbsoluteFill>
+      {the}
+      <div style={{ position: 'absolute', left: L.phu_de.x, top: L.phu_de.y, width: L.phu_de.w, height: L.phu_de.h, display: 'flex', alignItems: 'center', justifyContent: trai ? 'flex-start' : 'center', textAlign: trai ? 'left' : 'center', transform: `translateY(${((1 - vao) * 10).toFixed(1)}px)` }}>
+        <div style={{ fontSize: L.phu_de.co, fontWeight: 900, color: INK, lineHeight: 1.26, letterSpacing: -0.3 }}>{phuDe}</div>
+      </div>
+      <Cu tt={tt} moMo={moMo} vien={b === 'C'} />
+    </AbsoluteFill>
+  );
+};

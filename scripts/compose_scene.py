@@ -25,6 +25,8 @@ from pathlib import Path
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import khuon  # noqa: E402  khuôn mới "khuon": "v5"
+from bang_so import la_khuon_moi  # noqa: E402
 from vi_text import anchor_words, load_pron  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -342,6 +344,7 @@ def compose(ep: dict, timings: dict) -> dict:
     if duration - last_end > tm["tailHoldMaxSec"] + 1e-6:
         rule(f"tail hold {duration - last_end:.2f}s > {tm['tailHoldMaxSec']}s")
 
+    moi = la_khuon_moi(ep)
     beats, sfx, shakes, probes = [], [], [], []
     extra_cues: list = []
     scene_no, enter_seed = -1, hash_seed(ep["id"])
@@ -607,8 +610,9 @@ def compose(ep: dict, timings: dict) -> dict:
                 raise ComposeError(f"{where}: enter {ph['enter']!r} not in {ALL_ENTER}")
             # v4 (Sếp): in the "sections" layout a new scene IS a new part -> one entrance for every part change
             # ("đổi tiêu đề số"); no other transition inside an idea
+            # khuôn mới: tôn trọng "enter" của tập, không khai thì xoay 4 kiểu; khuôn cũ giữ slide_left như lúc dựng
             sect = ep.get("layout") == "sections"
-            beats[-1]["enter"] = {"anim": (ph.get("enter") or ("slide_left" if scene_no % 2 == 0 else "slide_right")) if sect else (ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)]),
+            beats[-1]["enter"] = {"anim": ((ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)]) if moi else "slide_left") if sect else (ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)]),
                                   "t": round(min(c["t"] for c in stack), 3)}
             if ph.get("morphFrom"):
                 beats[-1]["enter"]["from"] = list(ph["morphFrom"])
@@ -635,8 +639,15 @@ def compose(ep: dict, timings: dict) -> dict:
 
     # item 47 (G22, PySceneDetect lớp máy): 2 lần chuyển cảnh liền nhau không cùng hướng — đổi cảnh sau sang kiểu khác hướng
     from qa_cuts import fix_directions
-    for note in fix_directions(beats, ENTER_ANIMS + ["zoom_slam", "flip_card"]):
+    for note in [] if not moi else fix_directions(beats, ENTER_ANIMS + ["zoom_slam", "flip_card"]):
         warn(note)
+
+    them = {}
+    if moi:
+        try:
+            them = khuon.ap_dung(ep, beats, [c[2] for c in caps], warn)
+        except khuon.KhuonError as e:
+            raise ComposeError(str(e)) from e
 
     # sfx / shakes / image probes, once per card (first appearance)
     seen = set()
@@ -767,7 +778,7 @@ def compose(ep: dict, timings: dict) -> dict:
              "validNumbers": ep.get("validNumbers", []), "fps": FPS, "durationSec": duration, "frames": int(math.ceil(duration * FPS)),
              "lastSpeechEnd": last_end, "channelName": ep["channelName"], "channelTagline": ep["channelTagline"],
              "signTextLines": ep.get("signTextLines", ["Đến lượt", "bạn!"]), "beats": beats, "sfx": dedup,
-             "shakes": sorted(set(round(s, 3) for s in shakes)), "probes": probes}
+             "shakes": sorted(set(round(s, 3) for s in shakes)), "probes": probes, **them}
     if not (lo <= duration <= hi):
         scene["_length_error"] = f"video {duration:.2f}s outside {lo}-{hi}s"
     return scene
