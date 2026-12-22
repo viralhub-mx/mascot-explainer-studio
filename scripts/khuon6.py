@@ -138,11 +138,22 @@ MO_DAU = [k for k, v in KIEU.items() if v["mo"]]
 KET = [k for k, v in KIEU.items() if v["ket"]]
 
 
+# chỗ dễ dùng sai của từng thẻ (máy chấm bắt ở tập chạy thử một lệnh 22/12): hình có sẵn trong thẻ phải đúng ý câu đang nói
+LUU_Y = {
+    "ba_o": "luôn có đồng xu rơi vào từng ô: chỉ dùng khi câu nói tới tiền bị thu hoặc chia ra ba khoản",
+    "giu_lai": "có đồng tiền bị khoá lại: chỉ dùng khi tiền bị giữ",
+    "dong_tien": "đồng tiền chạy qua các chặng: chỉ dùng khi nói đường đi của tiền",
+    "chia_xu": "các cọc tiền: chỉ dùng khi nói một phần trăm của số tiền",
+    "cong_don": "cột cao đúng tỉ lệ số: chỉ dùng cho các số tiền so được với nhau",
+    "bang_lat": "thẻ đã in sẵn chữ VÍ DỤ, đừng viết lại trong nhanSo",
+}
+
+
 def bang_kieu() -> str:
     """bảng kiểu thẻ, trò, dáng, không khí nhạc cho người viết file cảnh (make_episode.py nhét vào lời nhắc)"""
-    o = ["# BẢNG TRA KHUÔN v6 (máy sinh từ mã và kho)", "", "| Kiểu thẻ | Vai | Trường bắt buộc | Mốc khai trong \"m\" |", "|---|---|---|---|"]
+    o = ["# BẢNG TRA KHUÔN v6 (máy sinh từ mã và kho)", "", "| Kiểu thẻ | Vai | Trường bắt buộc | Mốc khai trong \"m\" | Lưu ý |", "|---|---|---|---|---|"]
     for k, v in KIEU.items():
-        o.append(f"| `{k}` | {'mở đầu' if v['mo'] else 'kết' if v['ket'] else 'thân'} | {', '.join(v['can'])} | {', '.join(v['moc'])} |")
+        o.append(f"| `{k}` | {'mở đầu' if v['mo'] else 'kết' if v['ket'] else 'thân'} | {', '.join(v['can'])} | {', '.join(v['moc'])} | {LUU_Y.get(k, '')} |")
     o += ["", "| Trò của cú | Cú làm gì | Hợp thẻ |", "|---|---|---|"]
     dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("cho_sep")}
     o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
@@ -156,6 +167,12 @@ def dang_cho_sep(C: dict) -> list[str]:
     kho, tro = doc_kho("dang")["dang"], doc_kho("tro")["tro"]
     dung = {d["p"] for d in C["dang"]} | {x for t in C["tro"] for x in (t.get("dang") or tro[t["ten"]].get("dang"), tro[t["ten"]].get("dang2")) if x}
     return [f"dáng {d} đang chờ Sếp quyết, chọn dáng (hoặc trò) khác trong bảng tra" for d in sorted(dung) if kho.get(d, {}).get("cho_sep")]
+
+
+def bo_vi_du(x: str) -> str:
+    """thẻ bang_lat đã in huy hiệu VÍ DỤ; người viết ghi thêm chữ đó thì màn hình đọc thành "VÍ DỤ VÍ DỤ bán" """
+    y = re.sub(r"^\s*ví dụ\s*[:,]?\s*", "", x, flags=re.I)
+    return y[:1].upper() + y[1:] if y and y != x else x
 
 
 # ---------------------------------------------------------------- mở đầu: số chốt phải đứng yên đủ lâu
@@ -268,6 +285,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
                         raise LoiCanh(f"cảnh {c['id']}, mốc {x}: {e}") from None
         if c["kieu"] == "cong_don":
             c["bo"] = cot_theo_ti_le(c)
+        if c["kieu"] == "bang_lat":
+            c["nhanSo"] = [bo_vi_du(x) for x in c["nhanSo"]]
     mo = out[0]
     if MO_CHOT.get(mo["kieu"]) == "them" and len(out) > 1:  # số chốt hiện sớm hơn chữ đọc một chút để đứng yên đủ lâu, nhưng không trước khi rèm / thẻ / biển tới nơi
         mo["m"]["them"] = round(max(min(mo["m"]["them"], out[1]["t"] - CHOT_YEN - CHOT_NO), mo["m"][{"keo_rem": "keo", "lat_mo": "lat", "dan_mo": "dan"}[mo["kieu"]]] + 0.3), 3)

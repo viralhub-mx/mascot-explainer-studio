@@ -64,7 +64,7 @@ def _gan_day(ep_id: str, n: int = 3) -> list[dict]:
     return AR.previous(fp or {"id": ep_id})[:n]
 
 
-CAM_LUON = ["bản đồ", "quả địa cầu", "lá cờ", "đường biên giới", "lịch hoặc giấy tờ in năm cũ", "logo cũ, giao diện app đời cũ"]
+CAM_LUON = ["bản đồ", "quả địa cầu", "lá cờ", "đường biên giới", "lịch hoặc giấy tờ in năm cũ", "logo cũ, giao diện app đời cũ", "biển hiệu hoặc tên ngân hàng, cơ quan nước ngoài đọc được trên toà nhà"]
 
 
 def _cam_anh(*chu) -> str | None:

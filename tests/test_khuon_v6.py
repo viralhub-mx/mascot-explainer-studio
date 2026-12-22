@@ -396,5 +396,21 @@ class MotLenh(unittest.TestCase):
             self.assertEqual(list(xv.chon(e, []).values()), ["the_nhom"])
 
 
+class LuuYThe(unittest.TestCase):
+    """máy chấm trừ điểm tập chạy thử một lệnh: chữ VÍ DỤ in hai lần, đồng xu rơi ở câu không nói về tiền, ảnh toà nhà có tên ngân hàng Ý"""
+
+    def test_khong_in_vi_du_hai_lan(self):
+        self.assertEqual([K.bo_vi_du(x) for x in ("VÍ DỤ bán", "ví dụ: bán ra", "Về tay tầm", "Ví dụ")], ["Bán", "Bán ra", "Về tay tầm", "Ví dụ"])
+
+    def test_bang_tra_noi_ro_the_co_dong_tien(self):
+        self.assertLessEqual(set(K.LUU_Y), set(K.KIEU))
+        dong = next(x for x in K.bang_kieu().splitlines() if x.startswith("| `ba_o`"))
+        self.assertIn("đồng xu", dong)
+        self.assertEqual(dong.count("|"), 6)
+
+    def test_cam_bien_hieu_nuoc_ngoai(self):
+        self.assertTrue(any("ngân hàng" in x and "nước ngoài" in x for x in asset_tap.CAM_LUON))
+
+
 if __name__ == "__main__":
     unittest.main()
