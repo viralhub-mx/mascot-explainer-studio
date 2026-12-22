@@ -8,9 +8,10 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
-DIR = ROOT / "outputs" / "_cache"
+DIR = vh_paths.cache_dir()
 
 
 def enabled() -> bool:

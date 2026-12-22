@@ -5,6 +5,10 @@ dry_check.py — KIỂM TRƯỚC RENDER (luồng make_episode.py, đề xuất E
 dry_check tự render composition "Review-Frames3" vào outputs/<id>/_review/dry3/; thiếu Node/Remotion thì dùng
 ảnh giữa câu `still_XX.jpg` của `build_episode.py --stills` như trước).
 
+Lớp MÁY (item 47, Sếp duyệt 21/12/2026): bước này là phần TRƯỚC RENDER của lớp máy; kết quả nằm trong cùng
+qa_report.json ("pre_render") và lỗi đi chung 1 vòng sửa với cổng run_qa (make_episode.py machine_fix, tối đa 2 lượt).
+D4–D7 MẶC ĐỊNH TẮT (trùng G16–G19 của run_qa, vẫn chặn FINAL trên video thật); VH_DRY_LAYOUT=1 bật lại.
+
 Kiểm (trượt bất kỳ mục nào -> thoát 1, KHÔNG render):
   D1 thời lượng thật 45–60 s (scene.durationSec)
   D2 neo chữ: mọi thẻ/mục có "at" đã tìm được mốc trong giọng (compose_scene đã dừng nếu thiếu; ở đây kiểm lại mốc
@@ -24,6 +28,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa_v4  # noqa: E402
@@ -62,7 +67,7 @@ def render_frames3(ep_id: str, n_beats: int) -> list[list[Path]] | None:
     """3 frames per sentence from the Review-Frames3 composition (one Remotion call, jpeg sequence)"""
     import shutil
     import subprocess
-    out = ROOT / "outputs" / ep_id / "_review" / "dry3"
+    out = vh_paths.out_root() / ep_id / "_review" / "dry3"
     out.mkdir(parents=True, exist_ok=True)
     npx = shutil.which("npx")
     if not npx:
@@ -82,12 +87,15 @@ def render_frames3(ep_id: str, n_beats: int) -> list[list[Path]] | None:
 NO_OPUS_TYPES = ("kinetic", "question")  # chữ to trên nền trơn, không hình/icon: QC chê "khung chỉ có chữ"
 
 
-def run(ep_path: Path, frames3: bool = True) -> dict:
+def run(ep_path: Path, frames3: bool = True, layout: bool | None = None) -> dict:
+    """layout: also D4–D7 (default: env VH_DRY_LAYOUT=1; item 47 — they repeat run_qa G16–G19)"""
+    import os
+    layout = os.environ.get("VH_DRY_LAYOUT") == "1" if layout is None else layout
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     scene = json.loads((active.src_dir(ep["id"]) / "scene.json").read_text(encoding="utf-8"))
     if scene.get("id") != ep["id"]:
         return {"pass": False, "errors": [f"scene.json đang là {scene.get('id')}, không phải {ep['id']} (chạy --stills trước)"]}
-    rev = ROOT / "outputs" / ep["id"] / "_review"
+    rev = vh_paths.out_root() / ep["id"] / "_review"
     stills = sorted(rev.glob("still_*.jpg"))
     res, errs = {}, []
     d = scene["durationSec"]
@@ -107,6 +115,11 @@ def run(ep_path: Path, frames3: bool = True) -> dict:
     asp = [e for e in asp if e not in unseen]
     res["D3_image_slots"] = {"pass": not missing and not asp, "missing": missing, "aspect": asp, "warn_unseen": unseen}
     errs += [f"D3 thiếu ảnh {m}" for m in missing] + [f"D3 {e}" for e in asp]
+    # item 47 (lớp MÁY gộp, Sếp duyệt 21/12/2026): D4–D7 đo ĐÚNG các chỉ số G16–G19 của run_qa (cùng hàm qa_v4) — trùng
+    # lượt kiểm, nên mặc định bỏ ở đây; G16–G19 vẫn CHẶN FINAL trên video thật. VH_DRY_LAYOUT=1 = bật lại như cũ.
+    if not layout:
+        res["D4_D7_layout"] = {"pass": True, "skipped": "trùng G16–G19 của run_qa (chặn trên video thật) — VH_DRY_LAYOUT=1 để bật lại"}
+        return _finish(res, errs, scene)
     dark, off = [], []
     per_beat = render_frames3(ep["id"], len(scene["beats"])) if frames3 else None
     where = ("đầu", "giữa", "cuối")
@@ -133,6 +146,10 @@ def run(ep_path: Path, frames3: bool = True) -> dict:
     res["D6_text_only"], res["D7_waiting_slot"] = g17, g19
     errs += [f"D6 khung chỉ có chữ {s['from']}–{s['to']}s ({s['beat']}: {s['sentence'][:40]})" for s in g17["spans"]]
     errs += [f"D7 ô chờ trống {s['card']} ({s['what']}) {s['wait_sec']}s" for s in g19["slots"]]
+    return _finish(res, errs, scene)
+
+
+def _finish(res: dict, errs: list[str], scene: dict) -> dict:
     # D8 (cảnh báo): thẻ chỉ có chữ to không hình — Opus không được chọn (spec B2 mục 3); tập cũ vẫn dựng được
     banned = [f"{b['id']}:{c['type']}" for b in scene["beats"] for c in b["cards"] if c.get("type") in NO_OPUS_TYPES]
     res["D8_no_opus_types"] = {"pass": not banned, "warn_only": True, "cards": banned}

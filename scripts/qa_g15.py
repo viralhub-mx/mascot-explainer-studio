@@ -38,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,7 +52,7 @@ PHOTO_PAD = 24
 SAME_DIFF = 0.35    # mean |grey diff| (half-res) under which a frame is the same picture as the last OCR'd one
 INK_CLIP = 200      # grey clipped at 200 before that diff: the drifting ruled-paper grid / glow (all > 200) never counts
 MIN_CONF = 0.4      # Vision gives 0.3 to texture guesses (box icons in a photo read '190'); card text reads 0.5-1.0
-OCR_BIN = ROOT / "outputs" / "_cache" / "bin" / "ocr_vision"
+OCR_BIN = vh_paths.cache_dir() / "bin" / "ocr_vision"
 CONFUSABLE = str.maketrans({"З": "3", "з": "3", "О": "0", "о": "0", "O": "0"})
 TIME_KEYS = ("newT", "afterT", "resultT", "amountT", "totalT", "vsT")
 

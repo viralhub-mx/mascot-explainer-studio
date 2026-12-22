@@ -58,6 +58,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
@@ -83,7 +84,7 @@ class Run:
         active.use(ep_id)  # thư mục làm việc riêng của tập (chạy 2–3 tập cùng lúc không đè nhau) — tiến trình con kế thừa
         self.ep_dir = ROOT / "episodes" / ep_id
         self.ep_json = self.ep_dir / "episode.json"
-        self.out = ROOT / "outputs" / ep_id
+        self.out = vh_paths.out_root() / ep_id
         self.mk = self.out / "_make"
         self.mk.mkdir(parents=True, exist_ok=True)
         self.state_p = self.mk / "state.json"
@@ -458,7 +459,7 @@ def writer_system_file() -> Path:
     """static part of the writer prompt -> --append-system-prompt-file (identical bytes every call: prompt cache)"""
     cards = (ROOT / "docs" / "BANG_THE_CANH.md").read_text(encoding="utf-8")
     txt = WRITER_STATIC.format(cap_ai=CAP_AI_IMG, lexicon=lexicon_text(), cards=cards)
-    f = ROOT / "outputs" / "_cache" / f"writer_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
+    f = vh_paths.cache_dir() / f"writer_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
     f.parent.mkdir(parents=True, exist_ok=True)
     if not f.exists():
         f.write_text(txt, encoding="utf-8")
@@ -701,7 +702,7 @@ Trả về JSON:
 {"verdict": "QUA" | "KHONG_QUA", "summary": "...",
  "sentences": [{"n": 1, "text": "...", "ok": true, "issues": ["..."], "fix": "câu đề xuất nếu lỗi", "sources": ["mã nguồn"]}],
  "cta_promise_ok": true, "repeated_ideas": [], "vieneu_hard_words": []}
-"verdict" là "QUA" chỉ khi mọi câu ok VÀ cả 4 mục "bon_diem" đạt. Lỗi văn phong nhỏ không phải lỗi; lỗi là: số/khẳng định
+Lỗi văn phong nhỏ không phải lỗi; lỗi là: số/khẳng định
 không có nguồn, sai luật, sai logic ngoài đời, phép tính sai, lời hứa CTA không làm được, lặp ý, từ VieNeu khó.
 Luật viết DNA của kênh (docs/DNA.md, Sếp duyệt 20/12/2026) — câu vi phạm các mục sau là LỖI ("ok": false):
 hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả); số trên màn hình hay trong lời không có nguồn; lời mời cuối quá
@@ -709,15 +710,27 @@ hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP gi�
 "issues" (KHÔNG đánh trượt): mở câu "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,"; định nghĩa kiểu sách; số lẻ khó nhớ trong lời
 đọc (nên tròn, quy ra tiền thật); rủi ro nói kiểu doạ; mạch không theo thứ tự làm thật.
 
-Chấm thêm 4 điểm (Đợt 3, Sếp duyệt) — mỗi mục {"ok": true|false, "ly_do": "...", "cau": [số câu liên quan]}:
-- "hook": 1–2 câu đầu là hook cực mạnh (nỗi đau cụ thể hoặc con số bất ngờ có nguồn), giữ người xem tới hết; không chào hỏi,
-  không mở chung chung.
+LỚP LỜI (item 47, Sếp duyệt 21/12/2026): C0 + 6 cổng nhị phân trong CÙNG lượt chấm này. Mỗi cổng chỉ bắt ĐÚNG 1 lỗi, trả
+{"dat": true|false, "ly_do": "<1 câu>", "cau": [số câu liên quan]} — KHÔNG chấm thang điểm:
+- "G1" tắt tiếng / đọc riêng CÂU 1 vẫn hiểu ngay chuyện gì: câu 1 là câu hỏi người mới thắc mắc, viết như câu nói, có nỗi đau
+  cụ thể hoặc con số bất ngờ có nguồn; không chào hỏi, không mở chung chung.
+- "G2" có cú bẻ (Break) trong 2 câu đầu: câu 2 trả lời ngay / lật điều người xem tưởng; câu ăn tiền không trôi xuống sau câu 3.
+- "G3" nối ý: KHÔNG có chỗ nối kiểu "và rồi…", "tiếp theo là…" liệt kê phẳng; mạch theo thứ tự làm thật (NHƯNG / BỞI VẬY / Xong thì…).
+- "G4" chống rác: đối thủ đổi mỗi logo rồi đăng y chang được không? Được (chung chung, không số có nguồn, không ví dụ thật) -> TRƯỢT.
+- "G5" mỗi câu thêm 1 tin mới hoặc đổi cảm xúc (luật cắt Walter Murch); có câu lặp ý / câu đệm -> TRƯỢT (ghi số câu).
+- "G6" dựng hình được theo nghĩa đen: mỗi câu có 1 vật / con số / hành động cụ thể để minh hoạ đúng nghĩa (không ẩn dụ phải
+  vẽ người, không khái niệm trống); câu không minh hoạ được -> TRƯỢT (ghi số câu).
+Thêm vào JSON: "cong": {"G1": {...}, "G2": {...}, "G3": {...}, "G4": {...}, "G5": {...}, "G6": {...}}
+
+Chấm thêm 3 điểm (Đợt 3, Sếp duyệt; mục "hook" cũ đã gộp vào G1+G2) — mỗi mục {"ok": true|false, "ly_do": "...", "cau": [..]}:
 - "nguoi_moi_hieu": người mới cũng hiểu — thuật ngữ nào cũng được giải thích bằng lời thường; có ít nhất 1 ví dụ thật.
 - "khan_gia": đúng khán giả người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), DN xuyên biên
   giới, game/app, SaaS; ví dụ, sàn, tiền theo Mỹ; KHÔNG ví dụ Shopee / TikTok Shop Việt Nam.
 - "cta_nhom": câu cuối mời vào nhóm ở bình luận để được hỏi đáp miễn phí về thuế, LLC Mỹ; KHÔNG đọc tên nhóm.
-Thêm vào JSON: "bon_diem": {"hook": {...}, "nguoi_moi_hieu": {...}, "khan_gia": {...}, "cta_nhom": {...}}"""
-BON_DIEM = ("hook", "nguoi_moi_hieu", "khan_gia", "cta_nhom")
+Thêm vào JSON: "bon_diem": {"nguoi_moi_hieu": {...}, "khan_gia": {...}, "cta_nhom": {...}}
+"verdict" là "QUA" chỉ khi mọi câu ok VÀ G1–G6 đều "dat": true VÀ cả 3 mục "bon_diem" đạt."""
+BON_DIEM = ("nguoi_moi_hieu", "khan_gia", "cta_nhom")  # "hook" cũ gộp vào cổng G1 + G2 (item 47)
+LOI_GATES = ("G1", "G2", "G3", "G4", "G5", "G6")  # lớp LỜI: 6 cổng nhị phân ĐẠT/TRƯỢT + 1 câu lý do, cùng lượt Neon với C0
 
 
 def c0(r: Run) -> dict:
@@ -739,7 +752,16 @@ def c0_issues(rv: dict) -> str:
         (f"\n- từ VieNeu khó: {rv['vieneu_hard_words']}" if rv.get("vieneu_hard_words") else "") + \
         "".join(f"\n- {k} chưa đạt: {(rv.get('bon_diem') or {}).get(k, {}).get('ly_do', '(người soát không chấm mục này)')}"
                 + (f" (câu {(rv.get('bon_diem') or {}).get(k, {}).get('cau')})" if (rv.get('bon_diem') or {}).get(k, {}).get('cau') else "")
-                for k in BON_DIEM if not ((rv.get("bon_diem") or {}).get(k) or {}).get("ok"))
+                for k in BON_DIEM if not ((rv.get("bon_diem") or {}).get(k) or {}).get("ok")) + \
+        "".join(f"\n- cổng {g} TRƯỢT: {((rv.get('cong') or {}).get(g) or {}).get('ly_do', '(người soát không chấm cổng này)')}"
+                + (f" (câu {((rv.get('cong') or {}).get(g) or {}).get('cau')})" if ((rv.get('cong') or {}).get(g) or {}).get('cau') else "")
+                for g in LOI_GATES if not gate_ok(rv, g))
+
+
+def gate_ok(rv: dict, g: str) -> bool:
+    """cổng lời G1–G6 đạt? (thiếu = chưa chấm = trượt; nhận cả "dat" lẫn "ok")"""
+    x = (rv.get("cong") or {}).get(g) or {}
+    return bool(x.get("dat", x.get("ok", False)))
 
 
 K5_PROMPT = """Bạn là NGƯỜI CHẤM ĐỘC LẬP (Checker) video linh vật 9:16 tiếng Việt của kênh "Kiến thức Ecom" — tập {id}. Bạn chỉ chấm, không sửa.
@@ -857,14 +879,16 @@ def stills_and_dry(r: Run, fix_left: list):
             print("[DRY-CHECK] chỉ còn lỗi thuộc lời đã khoá -> vẫn render (ghi báo cáo cho Sếp)")
             return
         print("[DRY-CHECK] TRƯỢT — không render:\n  " + "\n  ".join(errors))
-        if not fix_left:
-            stop(r, 4, "kiểm trước render trượt sau 2 lượt sửa", "\n".join(errors))
-        fix_left.pop()
+        # item 47: lớp MÁY = 1 vòng sửa chung cho kiểm trước render + cổng run_qa (CAP_GATE_FIX lượt Opus cả hai)
+        if r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:
+            stop(r, 4, f"lớp máy (kiểm trước render) trượt sau {CAP_GATE_FIX} lượt sửa", "\n".join(errors))
+        k = r.s.get("gate_fixes", 0) + 1
         t0 = time.time()
-        writer(r, "Kiểm trước render (ảnh tĩnh từng câu ở outputs/{0}/_review/still_XX.jpg, lưới stills_grid.jpg) báo lỗi; "
-                  "sửa episode.json (bố cục/thẻ/ảnh/mốc — lời đã khoá):\n- {1}".format(r.id, "\n- ".join(errors)),
-               f"dry_fix{2 - len(fix_left)}")
-        r.step("5b Opus sửa sau kiểm trước render", time.time() - t0)
+        writer(r, "LỚP MÁY — kiểm trước render (ảnh tĩnh từng câu ở {0}/_review/still_XX.jpg, lưới stills_grid.jpg) báo lỗi; "
+                  "sửa episode.json (bố cục/thẻ/ảnh/mốc — lời đã khoá):\n- {1}".format(r.out, "\n- ".join(errors)),
+               f"machine_fix{k}")
+        r.s["gate_fixes"] = k
+        r.step(f"5b Opus sửa theo lớp máy lượt {k} (trước render)", time.time() - t0)
         ensure_c0(r)
 
 
@@ -954,7 +978,9 @@ GATE_HINTS = """Gợi ý theo cổng: G4 (cả 2 mô hình nghe sai 1 từ) -> t
 mục CẤM thì ghi CAN_DOI_LOI.md. G16 nền tối -> bỏ tone dark. G17 khung chỉ chữ -> thêm thẻ hình hiện ngay đầu câu.
 G18 lệch tâm -> mục đầu của thẻ dựng dần hiện ngay, các mục sau cách ≤ 1,5 s (hoặc đổi sang thẻ không dựng dần). G19 ô chờ trống
 -> bỏ ô kết quả chờ (calc dùng morphFrom / đổi sang invoice). G15 số sai -> số trên thẻ khớp lời + validNumbers. Mốc giây ở
-`outputs/{id}/_work/timing.json` / `outputs/{id}/_active/timings.json`; ảnh 1 khung/giây `outputs/{id}/qc/qc_contact_1s.jpg`."""
+`{out}/_work/timing.json` / `{out}/_active/timings.json`; ảnh 1 khung/giây `{out}/qc/qc_contact_1s.jpg`.
+G22 2 lần chuyển cảnh liền cùng hướng -> đặt "enter" khác hướng cho câu mở cảnh sau (slide_left ← / slide_right → / drop_in ↓ /
+pop_up ↑ / zoom_slam / flip_card). FX (hiệu ứng đặc biệt) quá 3 hoặc mã bị loại -> bỏ bớt "fx"."""
 
 
 def gate_fix(r: Run) -> bool:
@@ -967,9 +993,9 @@ def gate_fix(r: Run) -> bool:
         return False
     k = r.s.get("gate_fixes", 0) + 1
     t0 = time.time()
-    writer(r, f"Video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
-              f"{txt}\n{GATE_HINTS.format(id=r.id)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
-              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"gate_fix{k}")
+    writer(r, f"LỚP MÁY (1 báo cáo qa_report.json): video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
+              f"{txt}\n{GATE_HINTS.format(out=r.out)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
+              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"machine_fix{k}")
     r.s["gate_fixes"] = k
     r.s["pending_gate_fix"] = False
     r.step(f"6b Opus sửa theo cổng máy lượt {k} ({', '.join(names)})", time.time() - t0)
@@ -1034,9 +1060,16 @@ trong nguồn, hoặc mã nguồn không nói điều đó, là LỖI):
 """
 
 
+def hooks_excerpt() -> str:
+    """item 47 (cắt skill): CHỈ trích phần chọn hook của viral-hooks-skill (config/skills/hooks_excerpt.md) vào prompt viết lời.
+    Không nạp skill nào khác (humanizer chỉ ở bước lọc văn phong, scripts/ai_style.py)."""
+    f = ROOT / "config" / "skills" / "hooks_excerpt.md"
+    return ("\n## CHỌN HOOK (trích skill viral-hooks)\n" + f.read_text(encoding="utf-8") + "\n") if f.exists() else ""
+
+
 def narration_system_file() -> Path:
-    txt = NARRATION_HEAD + WRITING_RULES.replace("{lexicon}", lexicon_text()) + NARRATION_TAIL
-    f = ROOT / "outputs" / "_cache" / f"narration_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
+    txt = NARRATION_HEAD + WRITING_RULES.replace("{lexicon}", lexicon_text()) + hooks_excerpt() + NARRATION_TAIL
+    f = vh_paths.cache_dir() / f"narration_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
     f.parent.mkdir(parents=True, exist_ok=True)
     if not f.exists():
         f.write_text(txt, encoding="utf-8")
@@ -1119,11 +1152,7 @@ def narration_lint(r: "Run", nar: dict) -> list[str]:
     if cta and len(cta["cau"]) > 2:
         errs.append(f"lời mời cuối {len(cta['cau'])} câu > 2 (luật 8 docs/DNA.md)")
     errs += lint_numbers(pseudo, r.ep_dir)  # no cards yet: only the spoken-number warnings
-    try:
-        from ai_style import scan as style_scan
-        errs += [f"cảnh báo: văn phong AI câu {h['cau']}: «{h['match']}» — {h['why']}" for h in style_scan(lines)]
-    except Exception:  # noqa: BLE001
-        pass
+    # item 47: bỏ quét mẫu văn phong AI ở đây — bước lọc văn phong (narration_style) quét đúng các mẫu đó ngay sau (trùng lượt)
     rj = r.ep_dir / "research.json"
     if rj.exists():
         research = rj.read_text(encoding="utf-8")
@@ -1186,6 +1215,7 @@ def _c0_review(v: dict, res: dict, writer_name: str) -> dict:
     import neon
     bd = v.get("bon_diem") or {}
     review = {"writer": writer_name, "reviewer": f"neon ({neon.model_for('c0')}, make_episode.py)", "bon_diem": bd,
+              "cong": v.get("cong") or {},
               "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA" if v.get("verdict") == "QUA" else "KHONG_QUA",
               "neon_file": str(Path(res["stem"] + ".json").relative_to(ROOT)), "summary": v.get("summary", ""),
               "sentences": v.get("sentences", []), "cta_promise_ok": v.get("cta_promise_ok"),
@@ -1193,6 +1223,8 @@ def _c0_review(v: dict, res: dict, writer_name: str) -> dict:
     if review["verdict"] == "QUA" and any(not s.get("ok", True) for s in review["sentences"]):
         review["verdict"] = "KHONG_QUA"
     if review["verdict"] == "QUA" and any(not (bd.get(k) or {}).get("ok") for k in BON_DIEM):  # missing = not checked = fail
+        review["verdict"] = "KHONG_QUA"
+    if review["verdict"] == "QUA" and any(not gate_ok(review, g) for g in LOI_GATES):  # lớp LỜI: G1–G6 nhị phân, thiếu = trượt
         review["verdict"] = "KHONG_QUA"
     return review
 
@@ -1249,7 +1281,7 @@ def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list 
     info = {"status": status, "est_sec": lint_script("\n".join(lines)).get("estimated_duration_sec"),
             "words": sum(len(t.split()) for t in lines), "review": rv, "errors": errors, "lock": nr.lock_valid(r.ep_dir),
             "style": (f"{len(r.s.get('narration_style_runs', []))} lượt, lượt cuối sửa {sr['applied']} câu, còn {sr['hits_after']} mẫu máy "
-                      f"(outputs/{r.id}/_make/LOC_VAN_PHONG.md)") if sr else "",
+                      f"({r.mk}/LOC_VAN_PHONG.md)") if sr else "",
             "cost": (f"Claude Opus 5.5 Med ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon Med {acc.get('neon', 0)} lượt · "
                      f"{acc.get('sec', 0) / 60:.1f} phút"), **narration_cmds(r.id)}
     md = nr.paths(r.ep_dir)["md"]

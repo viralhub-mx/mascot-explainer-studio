@@ -52,5 +52,40 @@
   "source": "favicon withpersona.com (Google s2 favicons 256)",
   "url": "https://www.google.com/s2/favicons?domain=withpersona.com&sz=256",
   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "amazon_wordmark": {
+  "file": "logos/amazon_wordmark.svg",
+  "source": "wikimedia:File:Amazon_2024.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Amazon_2024.svg",
+  "license": "Public domain (text logo)",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "amazon_icon": {
+  "file": "logos/amazon_icon.svg",
+  "source": "wikimedia:File:Amazon_icon.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Amazon_icon.svg",
+  "license": "Public domain",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "payoneer": {
+  "file": "logos/payoneer.svg",
+  "source": "wikimedia:File:Payoneer_logo.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Payoneer_logo.svg",
+  "license": "Public domain (text logo)",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "pingpong": {
+  "file": "logos/pingpong.png",
+  "source": "wikimedia:File:PingPong_Logo.png",
+  "url": "https://commons.wikimedia.org/wiki/File:PingPong_Logo.png",
+  "license": "CC BY-SA 4.0",
+  "note": "trademark of its owner; used only to name the company (nominative use); cropped to the logo area (100,431,1100,770)"
+ },
+ "worldfirst": {
+  "file": "logos/worldfirst.svg",
+  "source": "official:worldfirst.com header logo",
+  "url": "https://mdn.marmot-cloud.com/worldfirst/sites/43/2026/04/header-logo20260424.svg",
+  "license": "trademark — official site asset",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
  }
 }

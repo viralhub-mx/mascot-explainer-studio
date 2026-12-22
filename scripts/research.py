@@ -22,6 +22,7 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import neon  # noqa: E402
@@ -127,7 +128,7 @@ def research(topic: str, series: str, ep_id: str, force: bool = False) -> tuple[
         return 0, json.loads(out.read_text(encoding="utf-8"))
     files = series_files(series, ep_id)
     # Neon sees file NAMES only (flat temp dir): prefix the episode folder to keep them apart
-    tmp = ROOT / "outputs" / ep_id / "_make" / "research_in"
+    tmp = vh_paths.out_root() / ep_id / "_make" / "research_in"
     tmp.mkdir(parents=True, exist_ok=True)
     flat = []
     for f in files:

@@ -31,6 +31,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập (chạy nhiều tập cùng lúc)
@@ -304,7 +305,7 @@ def main():
     # không ghi đè nhau; mọi tiến trình con (compose, kiểm ảnh, cổng QA) kế thừa VH_ACTIVE_EP
     active.use(ep_id)
     active_src, active_pub = active.src_dir(ep_id), active.pub_dir(ep_id)
-    out_dir = ROOT / "outputs" / ep_id
+    out_dir = vh_paths.out_root() / ep_id
     work_dir = out_dir / "_work"
     for d in (active_src, active_pub, work_dir):
         d.mkdir(parents=True, exist_ok=True)

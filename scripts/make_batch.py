@@ -38,6 +38,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").exists() else sys.executable
@@ -58,7 +59,7 @@ HOOK_HINT = {"cau_hoi": "mở bằng 1 câu hỏi đúng nỗi đau người bá
 
 class Batch:
     def __init__(self, name: str):
-        self.dir = ROOT / "outputs" / "_batch" / name
+        self.dir = vh_paths.out_root() / "_batch" / name
         self.dir.mkdir(parents=True, exist_ok=True)
         self.f = self.dir / "batch.json"
         self.s = json.loads(self.f.read_text(encoding="utf-8")) if self.f.exists() else {"name": name, "episodes": [], "log": []}
@@ -160,7 +161,7 @@ def phase_ab(b: Batch, par: int):
 
 
 def ep_state(ep_id: str) -> dict:
-    f = ROOT / "outputs" / ep_id / "_make" / "state.json"
+    f = vh_paths.out_root() / ep_id / "_make" / "state.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
@@ -229,11 +230,11 @@ def approve_all(b: Batch, only: set[str] | None, by: str) -> bool:
 def voice_warm(b: Batch, e: dict):
     """voice lane: record episode e ahead of its build (same take cache outputs/<id>/_work/audio_parts/takes)"""
     ep_json = ROOT / "episodes" / e["id"] / "episode.json"
-    scratch = ROOT / "outputs" / e["id"] / "_make" / "voice_warm"
+    scratch = vh_paths.out_root() / e["id"] / "_make" / "voice_warm"
     log = b.dir / f"{e['id']}.log"
     b.log(f"{e['id']}: làn giọng — thu trước")
     rc, sec = run_logged([PY, "-u", ROOT / "scripts" / "build_audio.py", ep_json, "--flow", "--out-dir", scratch,
-                          "--work-dir", ROOT / "outputs" / e["id"] / "_work"], log)
+                          "--work-dir", vh_paths.out_root() / e["id"] / "_work"], log)
     e["voice_warm"] = {"rc": rc, "sec": round(sec)}
     b.log(f"{e['id']}: làn giọng xong rc {rc} sau {sec:.0f} s")
 
@@ -310,7 +311,7 @@ def report_page(b: Batch) -> Path:
         st = ep_state(e["id"])
         qcs = st.get("qc", [])
         best = max(qcs, key=lambda q: (q.get("gates_ok", False), q.get("diem") or 0), default=None)
-        out = ROOT / "outputs" / e["id"]
+        out = vh_paths.out_root() / e["id"]
         if best:
             mp4 = Path(best["mp4"])
             sheet = mp4.with_name(f"r{best['round']}_contact_1s.jpg")

@@ -33,6 +33,7 @@ from pathlib import Path
 
 import librosa
 import numpy as np
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vi_text import (align_caption, apply_alias, apply_pronunciation, both_wrong, cer_vs_script, expand_numbers,  # noqa: E402
@@ -291,6 +292,11 @@ def flow_phrase(ph: dict, vx: "Voice", pron: dict, ffmpeg: str, audio_parts: Pat
     hard_cap = max_takes + int(prof.get("flow_lexicon_extra", 2))  # one more read per lexicon spelling, at most this many
     cands, note, tried = [], "", {tts_text}
     k = 0
+    force = ph.get("forceTake")  # v4 thử 21/12: bản đã chọn bằng đo (đúng chữ 2 mô hình + tốc độ + cao độ), cùng phiên
+    if force:
+        tts_text, k, pre = force["tts"], int(force["k"]), None
+        max_takes = hard_cap = k + 1
+        tried = {tts_text}
     while k < max_takes:
         proc = pre.result() if (k == 0 and pre is not None) else vx.synth(tts_text, k, boost_db)
         clip = trim_take(ffmpeg, proc, audio_parts / f"trim_{Path(proc).stem}.wav")
@@ -659,7 +665,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                 if last:
                     gap = float(prof.get("final_pause_sec", 0.3))
                 elif idx + 1 < len(seg["phrases"]):  # v3.8: pauseAfter 0.15–0.25 s between the short sentences of a segment
-                    lo, hi = prof.get("pause_after_range", [0.15, 0.25])
+                    lo, hi = ep.get("pauseAfterRange") or prof.get("pause_after_range", [0.15, 0.25])  # v3 thử 21/12: tập tự đặt khoảng nghỉ
                     gap = min(hi, max(lo, float(ph.get("pauseAfter", prof.get("sentence_pause_sec", 0.2)))))
                 else:  # end of a segment (idea change): the segment pause
                     gap = float(seg.get("pause", prof["segment_pause_default"]))
@@ -820,7 +826,7 @@ def main():
             ep.setdefault("voiceRetakes", 2)
         if a.session:
             ep["voiceSession"] = a.session
-        tmp = Path(tempfile.mkdtemp(prefix="ep_", dir=str(ROOT / "outputs" / ep["id"]))) / "episode.json"
+        tmp = Path(tempfile.mkdtemp(prefix="ep_", dir=str(vh_paths.out_root() / ep["id"]))) / "episode.json"
         tmp.write_text(json.dumps(ep, ensure_ascii=False), encoding="utf-8")
         ep_path = tmp
     if a.out_dir:
@@ -828,7 +834,7 @@ def main():
     else:
         import active  # thư mục riêng của tập (chạy nhiều tập cùng lúc không đè nhau)
         src, pub = active.src_dir(ep["id"]), active.pub_dir(ep["id"])
-    work = Path(a.work_dir) if a.work_dir else ROOT / "outputs" / ep["id"] / "_work"
+    work = Path(a.work_dir) if a.work_dir else vh_paths.out_root() / ep["id"] / "_work"
     build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
 
 

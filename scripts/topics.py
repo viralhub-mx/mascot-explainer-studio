@@ -28,6 +28,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import neon  # noqa: E402
@@ -93,7 +94,7 @@ DANH SÁCH:
 def done_episodes() -> list[dict]:
     """episodes already made / in progress: episodes/<id>/ and outputs/<id>/ (id + topic line from BRIEF.md / title)"""
     out, seen = [], set()
-    for base in (ROOT / "episodes", ROOT / "outputs"):
+    for base in (ROOT / "episodes", ROOT / "outputs", vh_paths.out_root()):
         for d in sorted(base.iterdir()):
             if not d.is_dir() or d.name.startswith(("_", ".")) or d.name in seen or d.name in ("episodes", "mascot_v2", "plan_series"):
                 continue
@@ -222,7 +223,7 @@ def main():
         sys.exit("[TOPICS] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
     t_all = time.time()
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
-    out_dir = ROOT / "outputs" / "_topics" / ts
+    out_dir = vh_paths.out_root() / "_topics" / ts
     out_dir.mkdir(parents=True, exist_ok=True)
     done = done_episodes()
     da_lam = out_dir / "DA_LAM.md"

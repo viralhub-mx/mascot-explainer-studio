@@ -608,7 +608,7 @@ def compose(ep: dict, timings: dict) -> dict:
             # v4 (Sếp): in the "sections" layout a new scene IS a new part -> one entrance for every part change
             # ("đổi tiêu đề số"); no other transition inside an idea
             sect = ep.get("layout") == "sections"
-            beats[-1]["enter"] = {"anim": "slide_left" if sect else (ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)]),
+            beats[-1]["enter"] = {"anim": (ph.get("enter") or ("slide_left" if scene_no % 2 == 0 else "slide_right")) if sect else (ph.get("enter") or ENTER_ANIMS[(enter_seed + scene_no) % len(ENTER_ANIMS)]),
                                   "t": round(min(c["t"] for c in stack), 3)}
             if ph.get("morphFrom"):
                 beats[-1]["enter"]["from"] = list(ph["morphFrom"])
@@ -632,6 +632,11 @@ def compose(ep: dict, timings: dict) -> dict:
             warn(f"{b['id']}: {e['anim']} -> {new} (a number in this or the previous scene: a mask would cut it, G15)")
             e["anim"] = new
             e.pop("from", None)
+
+    # item 47 (G22, PySceneDetect lớp máy): 2 lần chuyển cảnh liền nhau không cùng hướng — đổi cảnh sau sang kiểu khác hướng
+    from qa_cuts import fix_directions
+    for note in fix_directions(beats, ENTER_ANIMS + ["zoom_slam", "flip_card"]):
+        warn(note)
 
     # sfx / shakes / image probes, once per card (first appearance)
     seen = set()

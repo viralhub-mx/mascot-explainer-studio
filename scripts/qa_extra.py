@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
@@ -373,7 +374,7 @@ def main():
     ep = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))
     import active
     scene = json.loads((active.src_dir(ep["id"]) / "scene.json").read_text(encoding="utf-8"))
-    qc = ROOT / "outputs" / ep["id"] / "qc"
+    qc = vh_paths.out_root() / ep["id"] / "qc"
     qc.mkdir(parents=True, exist_ok=True)
     mp4 = Path(a.mp4)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp4)],

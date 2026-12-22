@@ -254,8 +254,14 @@ def to_md(nar: dict, info: dict) -> str:
     L.append(f"- **Lời:** sha `{sha}` · {len(lines)} câu · {info.get('words', 0)} từ · **ước tính {info.get('est_sec', '?')} s** "
              "(giọng Hải Đăng 1,04×, tốc độ đo thật config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
     if rv:
-        marks = " · ".join(f"{k} {'✓' if (bd.get(k) or {}).get('ok') else '✗'}" for k in ("hook", "nguoi_moi_hieu", "khan_gia", "cta_nhom"))
-        L.append(f"- **C0 (Neon, trên lời):** {rv.get('verdict')} · {marks}" + (f" · {rv.get('summary')}" if rv.get("summary") else ""))
+        marks = " · ".join(f"{k} {'✓' if (bd.get(k) or {}).get('ok') else '✗'}" for k in ("nguoi_moi_hieu", "khan_gia", "cta_nhom"))
+        cong = rv.get("cong") or {}
+        gates = " ".join(f"{g}{'✓' if (cong.get(g) or {}).get('dat', (cong.get(g) or {}).get('ok')) else '✗'}" for g in ("G1", "G2", "G3", "G4", "G5", "G6"))
+        L.append(f"- **Lớp LỜI (Neon, 1 lượt: C0 + cổng G1–G6):** {rv.get('verdict')} · {gates} · {marks}"
+                 + (f" · {rv.get('summary')}" if rv.get("summary") else ""))
+        bad = [(g, cong.get(g) or {}) for g in ("G1", "G2", "G3", "G4", "G5", "G6") if not (cong.get(g) or {}).get("dat", (cong.get(g) or {}).get("ok"))]
+        for g, x in bad:
+            L.append(f"  - {g} TRƯỢT: {x.get('ly_do', '(chưa chấm)')}" + (f" (câu {x.get('cau')})" if x.get("cau") else ""))
     if info.get("style"):
         L.append(f"- **Lọc văn phong AI:** {info['style']}")
     if info.get("cost"):
