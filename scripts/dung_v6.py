@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""dung_v6.py — đường dựng của khuôn v6 (build_episode.py gọi khi episode.json khai "khuon": "v6").
+
+giọng (đã có thì giữ) -> khuon6 (mốc, trò, tiếng) -> soát luật khuôn -> tờ asset đã duyệt? -> render -> trộn -> cổng QA (qa_v6) -> FINAL.
+Tờ asset chưa duyệt: DỪNG mã 12. --thu: vẫn dựng để xem, nhưng không bao giờ ra FINAL.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active  # noqa: E402
+import khuon6  # noqa: E402
+import vh_paths  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+APP = ROOT / "remotion-app"
+LUFS = -14.0
+CHO_ASSET = 12
+
+
+def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) -> None:
+    """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; −14 LUFS.
+    Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video."""
+    import build_episode as BE
+    bgm, vol = BE.bgm_volume(ffmpeg, ep, voice)
+    curve = BE.bgm_level_curve(ffmpeg, bgm, mix["dur"])
+    lang = ",".join(f"volume=0:enable='between(t,{a},{b})'" for a, b in mix["music_cut"])
+    pub = APP / "public"
+    cues = [c for c in mix["cues"] if c["n"] != "GÕ BÚA"]
+    bua = next(c for c in mix["cues"] if c["n"] == "GÕ BÚA")
+    inp = ["-i", str(raw), "-stream_loop", "-1", "-i", str(bgm)]
+    fc = [f"[1:a]atrim=0:{mix['dur']},aresample=48000,aformat=channel_layouts=stereo,{BE.BGM_CHAIN},{curve},volume={vol},{lang},"
+          f"afade=t=out:st={max(0, mix['dur'] - 1.2):.2f}:d=1.2[bgm]"]
+    for i, c in enumerate(cues):
+        inp += ["-i", str(pub / c["sfx"])]
+        ms = int(c["t"] * 1000)
+        fc.append(f"[{i + 2}:a]aresample=48000,aformat=channel_layouts=stereo,volume={c['vol']},adelay={ms}|{ms}[s{i}]")
+    fc.append("[0:a]aresample=48000,aformat=channel_layouts=stereo[v]")
+    pre = ";".join(fc) + f";[v][bgm]{''.join(f'[s{i}]' for i in range(len(cues)))}amix=inputs={len(cues) + 2}:duration=first:normalize=0"
+    ln = BE.loudnorm_linear(ffmpeg, inp, pre, LUFS)
+    nb, ms = 2 + len(cues), int(bua["t"] * 1000)
+    inp += ["-i", str(pub / bua["sfx"])]
+    import qa_v6
+    wav, k = out.with_name(out.stem + "_tieng.wav"), 0.875 * bua["vol"]
+    for lan in range(4):  # búa phải to hơn chỗ to nhất còn lại ít nhất 0,8 dB, ở mọi tập (giọng mỗi tập đỉnh khác nhau)
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", *inp, "-filter_complex",
+                        f"{pre},{ln},aresample=48000[ma];[{nb}:a]aresample=48000,aformat=channel_layouts=stereo,volume={k:.4f},alimiter=limit=0.94:level=0,adelay={ms}|{ms}[bu];"
+                        f"[ma][bu]amix=inputs=2:duration=first:normalize=0[aout]", "-map", "[aout]", "-c:a", "pcm_s16le", str(wav)], check=True, stdin=subprocess.DEVNULL)
+        d = qa_v6.bua_to_nhat(wav, mix["hit"])
+        thieu = d["con_lai_db"] + 0.9 - d["bua_db"]
+        if thieu <= 0.1:
+            break
+        k *= 10 ** ((thieu + 0.3) / 20)
+    print(f"[TRỘN] búa {d['bua_db']} dB, chỗ to nhất còn lại {d['con_lai_db']} dB (sau {lan + 1} lượt)")
+    subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(raw), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
+                    "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+                    "-crf", "18", "-preset", "fast", "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",
+                    "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out)], check=True, stdin=subprocess.DEVNULL)
+
+
+def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = None) -> None:
+    env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
+    subprocess.run(["npx", "remotion", "render", "src/khuon6/index.tsx", "Khuon6", str(out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
+                    f"--props={props}", *(them or [])], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
+
+
+def anh_tinh(props: Path, k6: dict, out: Path) -> list[Path]:
+    """1 ảnh giữa mỗi câu + khung gõ búa (để xem nhanh trước khi render cả bài)"""
+    out.mkdir(parents=True, exist_ok=True)
+    ts = [round((c["start"] * .35 + c["end"] * .65) * 30) for c in k6["caps"]] + [round(k6["bua"]["go"] * 30) + 1]
+    env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
+    goi = out / "_goi"
+    subprocess.run(["npx", "remotion", "bundle", "src/khuon6/index.tsx", f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
+    from concurrent.futures import ThreadPoolExecutor
+
+    def mot(it):
+        i, f = it
+        p = out / f"{i + 1:02d}.jpg"
+        subprocess.run(["npx", "remotion", "still", str(goi), "Khuon6", str(p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
+                       cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
+        return p
+    with ThreadPoolExecutor(5) as ex:
+        return list(ex.map(mot, enumerate(ts)))
+
+
+def to_ghep(files: list[Path], out: Path, cot: int = 6, rong: int = 270) -> Path:
+    from PIL import Image
+    cao = rong * 16 // 9
+    W = Image.new("RGB", (cot * rong, -(-len(files) // cot) * cao), "white")
+    for i, f in enumerate(files):
+        W.paste(Image.open(f).convert("RGB").resize((rong, cao), Image.LANCZOS), (i % cot * rong, i // cot * cao))
+    W.save(out, quality=88)
+    return out
+
+
+def dung(ep_path: Path, a) -> int:
+    import asset_tap
+    import build_episode as BE
+    from proc_slot import slot
+    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    ep_id = ep["id"]
+    active.use(ep_id)
+    src, pub = active.src_dir(ep_id), active.pub_dir(ep_id)
+    od = vh_paths.out_root() / ep_id
+    work = od / "_work"
+    for d in (src, pub, work):
+        d.mkdir(parents=True, exist_ok=True)
+    T = BE.Timer(work / "timing.json")
+    ok, vi = asset_tap.da_duyet(ep_path)
+    if not ok:
+        print(f"[ASSET] {vi}")
+        if not getattr(a, "thu", False):
+            print(f"[ASSET] DỪNG chờ Sếp duyệt tờ asset: {od / 'asset' / 'to-asset.jpg'}")
+            return CHO_ASSET
+        print("[ASSET] --thu: dựng để xem, KHÔNG ra FINAL")
+    ok_c0, msg = BE.script_review_check(ep_path)
+    print(("[SCRIPT-REVIEW] " if ok_c0 else "[STOP] script review: ") + msg)
+    if not ok_c0 and not getattr(a, "thu", False):
+        return 6
+    cand, raw, final = work / f"{ep_id}-candidate.mp4", work / f"{ep_id}_raw.mp4", od / f"{ep_id}-FINAL.mp4"
+    BE.ensure_nr_key()
+    if not (a.qa_only or a.audio_only):
+        if not a.skip_tts:
+            with T("giọng"):
+                BE.build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts or a.no_cache)
+    try:
+        k6, mix = khuon6.ghi(ep_path)
+    except khuon6.LoiCanh as e:
+        print(f"[KHUON6] LỖI: {e}")
+        return 2
+    loi = [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)")]
+    for x in khuon6.soat(k6, mix):
+        print("[KHUON6]", x)
+    if loi:
+        return 4
+    props = src / "k6_props.json"
+    if a.stills:
+        with T("ảnh tĩnh"):
+            rev = od / "_review"
+            print("[STILLS]", to_ghep(anh_tinh(props, k6, rev), rev / "stills_grid.jpg"))
+        T.table()
+        return 0
+    with slot("render"):
+        if not (a.qa_only or a.audio_only):
+            t = time.time()
+            ve_hinh(props, raw, a.concurrency)
+            T.add("render", time.time() - t)
+        if not a.qa_only:
+            t = time.time()
+            tron(shutil.which("ffmpeg") or "ffmpeg", raw, cand, ep, pub / "voice.mp3", mix)
+            T.add("trộn tiếng", time.time() - t)
+        if a.preview:
+            T.table()
+            print("[PREVIEW]", cand)
+            return 0
+        import qa_v6
+        with T("cổng QA"):
+            r = qa_v6.chay(cand, ep_path, od)
+    T.table()
+    if not r["passed"]:
+        print(f"[BLOCKED] cổng QA trượt — không ra FINAL. Bản xem: {cand}")
+        return 1
+    if asset_tap.thu_nghiem(ep_path):
+        print(f"[THỬ] cổng máy đạt, duyệt thử nghiệm — không ra FINAL. Bản xem: {cand}")
+        return 0
+    if not (ok and ok_c0):
+        print(f"[THỬ] cổng máy đạt nhưng chưa có duyệt — không ra FINAL. Bản xem: {cand}")
+        return 0
+    if final.exists():
+        final.rename(od / f"{ep_id}-FINAL.prev.mp4")
+    shutil.copy2(cand, final)
+    asset_tap.ghi_da_dung(ep_path)
+    print(f"[DONE] {final}")
+    return 0

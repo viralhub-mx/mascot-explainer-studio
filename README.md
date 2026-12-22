@@ -51,7 +51,7 @@ Dịch vụ ngoài:
 | `agy` (Antigravity CLI) | Neon Med: nghiên cứu, C0, chấm K5 | `TODO(Sếp)`: cách cài và tài khoản. `agy` cần Keychain của phiên macOS, nên chỉ chạy trong phiên đăng nhập (không qua SSH hay launchd) |
 | 9router | Vẽ ảnh AI (`gpt-image-2.6-sunburst`), nhìn ảnh (`gpt-6.2-sol`) | `npm install -g 9router`, chạy `9router` (cổng 20128). `TODO(Sếp)`: tài khoản nhà cung cấp phía sau 9router. Khoá: `NR_KEY` (xem `.env.example`) |
 | Pixabay / Pexels | Ảnh kho thật | Khoá miễn phí: `PIXABAY_API_KEY`, `PEXELS_API_KEY` (Pexels tuỳ chọn) |
-| VieNeu | Giọng "Hải Đăng" 1,04× | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
+| VieNeu | Giọng "Hải Đăng", nhịp tập 3 (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
 | mlx-whisper + faster-whisper | Chép lời 2 mô hình (chọn bản đọc, cổng G4) | Trong `requirements.txt`; model tự tải lần đầu (`HF_TOKEN` cho nhanh hơn) |
 
 Kiểm nhanh sau khi cài:

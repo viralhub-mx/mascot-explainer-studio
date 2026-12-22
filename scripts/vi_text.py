@@ -173,6 +173,10 @@ def number_variants(tok: str) -> list[list[str]] | None:
     ip = int(re.sub(r"[.\s]", "", m.group(1)))
     frac, suf = m.group(2), (m.group(3) or "").lower()
     out = read_integer(ip)
+    if not frac:  # "8.500" = "tám nghìn rưỡi", "2.500.000" = "hai triệu rưỡi"
+        for don_vi, ten in ((1_000_000, "triệu"), (1000, "nghìn")):
+            if ip > don_vi and ip % don_vi == don_vi // 2 and (don_vi > 1000 or ip < 1_000_000):
+                out = out + [r + [ten, "rưỡi"] for r in read_integer(ip // don_vi)]
     if frac:
         fr = [DIGITS[int(c)] for c in frac]
         dec = [r + ["phẩy"] + fr for r in out]

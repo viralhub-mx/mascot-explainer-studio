@@ -1,0 +1,450 @@
+{
+ "_doc": "Kho trò cú lên thẻ. 'luc' (giây chạm) và x, y, dx, dy khai theo tập trong canh.json; truoc/toi/giu/ve tính từ luc; dong = cách cử động trong khuon6/cu.tsx; loi/ra = lối lên/xuống; the = kiểu thẻ hợp; tieng = [file sfx/v6, lệch, chỗ to nhất trong file, âm lượng]. Thêm trò mới = thêm 1 mục (đổi dáng, lối, cử động), không cần viết code.",
+ "tro": {
+  "xe_giay": {
+   "mo_ta": "nắm mép giấy, kéo căng rồi xé toạc tấm mở đầu",
+   "dang": "keo_xe",
+   "loi": "arc",
+   "vong": 330,
+   "truoc": -1.4,
+   "toi": -0.98,
+   "giu": 0.05,
+   "ve": 0.34,
+   "dong": "xe",
+   "H": 432,
+   "flip": true,
+   "the": [
+    "xe_giay"
+   ],
+   "tieng": [
+    [
+     "foley-paper-touch",
+     -0.96,
+     0.01,
+     0.9
+    ],
+    [
+     "xe_giay",
+     -0.02,
+     0,
+     0.43
+    ]
+   ]
+  },
+  "go_bang": {
+   "mo_ta": "ló từ mép thẻ, gõ một cái cho bảng số lật",
+   "dang": "go_bang",
+   "loi": "pop",
+   "truoc": -0.62,
+   "toi": 0,
+   "giu": 0.34,
+   "ve": 0.46,
+   "dong": "go",
+   "H": 455,
+   "x": 428,
+   "y": 790,
+   "the": [
+    "bang_lat"
+   ],
+   "tieng": [
+    [
+     "go_bang",
+     0,
+     0.001,
+     0.5
+    ]
+   ]
+  },
+  "lay_xu": {
+   "mo_ta": "trèo lên, thò tay lấy xu rồi giật mình rụt lại vì ổ khoá sập",
+   "dang": "voi_xu",
+   "dang2": "rut_tay",
+   "loi": "climb",
+   "ra": "edgeR",
+   "truoc": -0.8,
+   "toi": -0.14,
+   "giu": 0.42,
+   "ve": 0.5,
+   "dong": "lay",
+   "H": 330,
+   "x": 812,
+   "y": 806,
+   "flip": true,
+   "the": [
+    "giu_lai"
+   ],
+   "tieng": []
+  },
+  "bung_xu": {
+   "mo_ta": "thò vào từ cạnh phải, búng đồng xu bắn đi",
+   "dang": "bung",
+   "loi": "edgeR",
+   "truoc": -0.52,
+   "toi": -0.06,
+   "giu": 0.36,
+   "ve": 0.44,
+   "dong": "bung",
+   "H": 330,
+   "x": 896,
+   "y": 572,
+   "flip": true,
+   "the": [
+    "dong_tien"
+   ],
+   "tieng": [
+    [
+     "money-coin-spin",
+     0,
+     0,
+     1.2
+    ]
+   ]
+  },
+  "choc_nut": {
+   "mo_ta": "thò vào từ cạnh trái, cười trộm chọc nút",
+   "dang": "choc",
+   "loi": "edgeL",
+   "truoc": -0.6,
+   "toi": -0.04,
+   "giu": 0.3,
+   "ve": 0.44,
+   "dong": "choc",
+   "H": 285,
+   "x": 196,
+   "y": 972,
+   "the": [
+    "phieu"
+   ],
+   "tieng": [
+    [
+     "click-button-medium",
+     0,
+     0,
+     0.9
+    ]
+   ]
+  },
+  "hat_the": {
+   "mo_ta": "bay vòng lên, hất cho thẻ lật mặt",
+   "dang": "hat_the",
+   "loi": "arc",
+   "vong": -400,
+   "truoc": -0.46,
+   "toi": 0,
+   "giu": 0.36,
+   "ve": 0.38,
+   "dong": "hat",
+   "H": 430,
+   "x": 330,
+   "y": 764,
+   "the": [
+    "the_lat",
+    "lat_mo"
+   ],
+   "tieng": [
+    [
+     "appear-flip-slow",
+     0.34,
+     0.4,
+     1.9
+    ]
+   ]
+  },
+  "dua_so": {
+   "mo_ta": "trượt từ trên xuống, dựa lưng vào con số",
+   "dang": "nga_lung",
+   "loi": "top",
+   "ra": "edgeR",
+   "tren": true,
+   "truoc": -0.66,
+   "toi": 0,
+   "giu": 0.92,
+   "ve": 0.46,
+   "dong": "dua",
+   "H": 330,
+   "x": 866,
+   "y": 642,
+   "flip": true,
+   "the": [
+    "lech"
+   ],
+   "tieng": []
+  },
+  "keo_rem": {
+   "mo_ta": "đu dây kéo sập tấm rèm, lộ con số phía sau",
+   "dang": "keo_day",
+   "loi": "top",
+   "ra": "edgeR",
+   "tren": true,
+   "truoc": -1.05,
+   "toi": -0.42,
+   "giu": 0.5,
+   "ve": 0.44,
+   "dong": "keo",
+   "H": 380,
+   "x": 946,
+   "y": 640,
+   "the": [
+    "keo_rem"
+   ],
+   "tieng": [
+    [
+     "props-zip",
+     -0.12,
+     0,
+     0.55
+    ]
+   ]
+  },
+  "soi_kinh": {
+   "mo_ta": "cầm kính lúp rà từng dòng, dừng ở chỗ thiếu",
+   "dang": "magnifier",
+   "loi": "edgeL",
+   "truoc": -1.5,
+   "toi": -1.0,
+   "giu": 0.7,
+   "ve": 0.44,
+   "dong": "soi",
+   "H": 350,
+   "x": 478,
+   "y": 640,
+   "flip": false,
+   "the": [
+    "soi_hoa_don",
+    "lich"
+   ],
+   "tieng": []
+  },
+  "dan_nhan": {
+   "mo_ta": "ấn cả hai tay dán nhãn lên ảnh",
+   "dang": "dan",
+   "loi": "edgeL",
+   "truoc": -0.62,
+   "toi": -0.16,
+   "giu": 0.5,
+   "ve": 0.44,
+   "dong": "dan",
+   "H": 370,
+   "x": 330,
+   "y": 700,
+   "the": [
+    "nhan_dan",
+    "anh_so",
+    "dan_mo"
+   ],
+   "tieng": [
+    [
+     "props-tape",
+     -0.05,
+     0.05,
+     0.7
+    ]
+   ]
+  },
+  "gat_can": {
+   "mo_ta": "với tay gạt công tắc sang bên phải nộp",
+   "dang": "gat",
+   "loi": "edgeL",
+   "truoc": -0.62,
+   "toi": -0.1,
+   "giu": 0.42,
+   "ve": 0.46,
+   "dong": "gat",
+   "H": 390,
+   "x": 220,
+   "y": 549,
+   "dy": 0,
+   "the": [
+    "cong_tac"
+   ],
+   "tieng": [
+    [
+     "mechanical-switch-heavy",
+     0.02,
+     0,
+     1.0
+    ]
+   ],
+   "dx": 640
+  },
+  "day_xu": {
+   "mo_ta": "đẩy một chồng tiền tách hẳn ra riêng",
+   "dang": "day",
+   "loi": "top",
+   "truoc": -0.86,
+   "toi": -0.3,
+   "giu": 0.4,
+   "ve": 0.44,
+   "dong": "day",
+   "H": 250,
+   "x": 744,
+   "y": 735,
+   "dx": 100,
+   "the": [
+    "chia_xu"
+   ],
+   "tieng": [
+    [
+     "foley-wood-slide",
+     -0.28,
+     0,
+     0.9
+    ]
+   ],
+   "tren": true,
+   "ra": "edgeR"
+  },
+  "ngoi_len": {
+   "mo_ta": "rơi xuống ngồi phịch lên cột tiền, chân đung đưa",
+   "dang": "ngoi",
+   "loi": "top",
+   "ra": "edgeR",
+   "tren": true,
+   "truoc": -0.5,
+   "toi": 0,
+   "giu": 1.05,
+   "ve": 0.46,
+   "dong": "ngoi",
+   "H": 330,
+   "x": 800,
+   "y": 640,
+   "the": [
+    "cong_don"
+   ],
+   "tieng": [
+    [
+     "impact-light-soft",
+     0,
+     0,
+     0.8
+    ]
+   ]
+  },
+  "lac_dong_ho": {
+   "mo_ta": "thò vào lắc đồng hồ quả quýt giục nộp",
+   "dang": "dong_ho",
+   "loi": "edgeR",
+   "truoc": -0.56,
+   "toi": -0.08,
+   "giu": 0.8,
+   "ve": 0.44,
+   "dong": "lac",
+   "H": 380,
+   "x": 770,
+   "y": 720,
+   "flip": true,
+   "the": [
+    "lich",
+    "cong_don",
+    "giu_lai"
+   ],
+   "tieng": [
+    [
+     "time-clock",
+     0,
+     0,
+     0.45
+    ]
+   ]
+  },
+  "bam_may": {
+   "mo_ta": "ló lên bấm máy tính, con số nhảy",
+   "dang": "may_tinh_vui",
+   "loi": "pop",
+   "truoc": -0.6,
+   "toi": 0,
+   "giu": 0.7,
+   "ve": 0.46,
+   "dong": "lac",
+   "H": 440,
+   "x": 700,
+   "y": 700,
+   "the": [
+    "anh_so",
+    "chia_xu",
+    "lech"
+   ],
+   "tieng": [
+    [
+     "click-button-medium",
+     0,
+     0,
+     0.7
+    ]
+   ]
+  },
+  "khen": {
+   "mo_ta": "thò vào giơ ngón cái cạnh dòng đúng",
+   "dang": "thumbsup",
+   "loi": "edgeR",
+   "truoc": -0.52,
+   "toi": -0.04,
+   "giu": 0.6,
+   "ve": 0.44,
+   "dong": "go",
+   "H": 340,
+   "x": 760,
+   "y": 700,
+   "flip": true,
+   "the": [
+    "cong_tac",
+    "phieu",
+    "so_hai"
+   ],
+   "tieng": [
+    [
+     "pop-small-out",
+     0,
+     0,
+     0.25
+    ]
+   ]
+  },
+  "nhin_xa": {
+   "mo_ta": "ló đầu lên che tay nhìn kỹ dòng chữ nhỏ",
+   "dang": "nheo_mat",
+   "loi": "pop",
+   "truoc": -0.6,
+   "toi": 0,
+   "giu": 0.8,
+   "ve": 0.46,
+   "dong": "soi",
+   "H": 440,
+   "x": 640,
+   "y": 780,
+   "the": [
+    "anh_the",
+    "nhan_dan",
+    "chong_anh"
+   ],
+   "tieng": []
+  },
+  "chan_lai": {
+   "mo_ta": "nhảy ra giơ tay chặn thẻ đang trượt",
+   "dang": "warning_vui",
+   "loi": "edgeR",
+   "truoc": -0.52,
+   "toi": -0.04,
+   "giu": 0.5,
+   "ve": 0.44,
+   "dong": "dan",
+   "H": 350,
+   "x": 720,
+   "y": 700,
+   "flip": true,
+   "the": [
+    "nhan_dan",
+    "so_hai",
+    "anh_the"
+   ],
+   "tieng": [
+    [
+     "foley-card-touch",
+     0,
+     0,
+     1.0
+    ]
+   ]
+  }
+ }
+}

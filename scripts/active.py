@@ -16,6 +16,7 @@ Không có VH_ACTIVE_EP -> thư mục chung cũ (giữ chạy được các lệ
 import json
 import os
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
@@ -34,7 +35,7 @@ def use(ep_id: str) -> None:
 
 def src_dir(ep_id: str | None = None) -> Path:
     i = current(ep_id)
-    base = Path(os.environ.get("VH_ACTIVE_BASE") or ROOT / "outputs")  # VH_ACTIVE_BASE: chỉ dùng cho test
+    base = Path(os.environ.get("VH_ACTIVE_BASE") or vh_paths.out_root())  # VH_ACTIVE_BASE: chỉ dùng cho test
     return base / i / "_active" if i else APP / "src" / "active_episode"
 
 

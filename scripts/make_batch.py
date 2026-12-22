@@ -38,6 +38,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").exists() else sys.executable
@@ -58,7 +59,7 @@ HOOK_HINT = {"cau_hoi": "mở bằng 1 câu hỏi đúng nỗi đau người bá
 
 class Batch:
     def __init__(self, name: str):
-        self.dir = ROOT / "outputs" / "_batch" / name
+        self.dir = vh_paths.out_root() / "_batch" / name
         self.dir.mkdir(parents=True, exist_ok=True)
         self.f = self.dir / "batch.json"
         self.s = json.loads(self.f.read_text(encoding="utf-8")) if self.f.exists() else {"name": name, "episodes": [], "log": []}
@@ -93,10 +94,9 @@ def read_topics(path: Path) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------- series plan
-# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ 5 bài CC0 đã duyệt (remotion-app/public/bgm/README_MOODS.md),
-# 20 % giọng như luật cũ. Thêm / bớt bài = sửa danh sách này + README_MOODS.md.
-BGM_APPROVED = ["bgm/bgm_pixabay_chill_piano.mp3", "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3", "bgm/bgm_o3_serious_piano_118bpm_cc0.mp3",
-                "bgm/bgm_o4_upbeat_april_99bpm_cc0.mp3", "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3"]
+# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ nhạc đã duyệt (assets/kho/nhac.json, bản đọc: remotion-app/public/bgm/README_MOODS.md),
+# 20 % giọng như luật cũ. Thêm / bớt bài = sửa nhac.json + README_MOODS.md.
+BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.json").read_text(encoding="utf-8"))["bai"]]  # kho nhạc chung (7 bài, giấy phép rõ)
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
@@ -110,7 +110,7 @@ def series_plan(ids: list[str]) -> dict[str, dict]:
     recent_hooks = [f.get("hook_type") for f in prev[-2:] if f.get("hook_type")]
     recent_bgm = [f.get("bgm") for f in prev[-2:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
-    bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ 5 bài CC0
+    bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ nhạc giấy phép rõ
     plan, hooks_seq, bgm_seq = {}, list(recent_hooks), list(recent_bgm)
     set_i = 0
     if recent_sets:  # start from the scene set least like the last episode
@@ -118,7 +118,8 @@ def series_plan(ids: list[str]) -> dict[str, dict]:
     for ep_id in ids:
         hook = next((h for h in HOOKS if h not in hooks_seq[-2:]), HOOKS[len(plan) % len(HOOKS)])
         hooks_seq.append(hook)
-        bgm = next((b for b in bgms if b not in bgm_seq[-2:]), bgms[len(plan) % len(bgms)] if bgms else None)
+        # bài ít dùng nhất trong các bài khác 2 tập liền trước (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
+        bgm = min([b for b in bgms if b not in bgm_seq[-2:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
         bgm_seq.append(bgm)
         scenes = SCENE_SETS[set_i % len(SCENE_SETS)]
         set_i += 1
@@ -148,7 +149,7 @@ def phase_ab(b: Batch, par: int):
     def one(e: dict):
         log = b.dir / f"{e['id']}.log"
         cmd = [PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--topic", e["topic"], "--series", b.s["series"],
-               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume"]
+               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume", *(["--khuon", b.s["khuon"]] if b.s.get("khuon") else [])]
         b.log(f"{e['id']}: pha A bắt đầu")
         rc, sec = run_logged(cmd, log)
         e["ab_rc"], e["ab_sec"] = rc, round(sec)
@@ -160,7 +161,7 @@ def phase_ab(b: Batch, par: int):
 
 
 def ep_state(ep_id: str) -> dict:
-    f = ROOT / "outputs" / ep_id / "_make" / "state.json"
+    f = vh_paths.out_root() / ep_id / "_make" / "state.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
@@ -229,11 +230,11 @@ def approve_all(b: Batch, only: set[str] | None, by: str) -> bool:
 def voice_warm(b: Batch, e: dict):
     """voice lane: record episode e ahead of its build (same take cache outputs/<id>/_work/audio_parts/takes)"""
     ep_json = ROOT / "episodes" / e["id"] / "episode.json"
-    scratch = ROOT / "outputs" / e["id"] / "_make" / "voice_warm"
+    scratch = vh_paths.out_root() / e["id"] / "_make" / "voice_warm"
     log = b.dir / f"{e['id']}.log"
     b.log(f"{e['id']}: làn giọng — thu trước")
     rc, sec = run_logged([PY, "-u", ROOT / "scripts" / "build_audio.py", ep_json, "--flow", "--out-dir", scratch,
-                          "--work-dir", ROOT / "outputs" / e["id"] / "_work"], log)
+                          "--work-dir", vh_paths.out_root() / e["id"] / "_work"], log)
     e["voice_warm"] = {"rc": rc, "sec": round(sec)}
     b.log(f"{e['id']}: làn giọng xong rc {rc} sau {sec:.0f} s")
 
@@ -244,7 +245,9 @@ def build_one(b: Batch, e: dict):
     b.log(f"{e['id']}: làn dựng bắt đầu")
     rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
     e["c_rc"], e["c_sec"] = rc, round(sec)
-    e["phase"] = "done" if rc in (0, 1) else "c_failed"
+    e["phase"] = "done" if rc in (0, 1) else "cho_asset" if rc == 12 else "c_failed"  # 12 = khuôn v6, chờ Sếp duyệt tờ asset
+    if rc == 12:
+        b.log(f"{e['id']}: DỪNG chờ Sếp duyệt tờ asset {vh_paths.out_root() / e['id'] / 'asset' / 'to-asset.jpg'} — duyệt: make_episode.py --id {e['id']} --approve-asset --by '<tên>', rồi chạy lại lô với --approved")
     b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
 
 
@@ -261,7 +264,7 @@ def phase_c(b: Batch, only: set[str] | None, par: int = 1):
     (cả khâu giọng của 1 tập trong 1 phiên, 1 tập một lúc) và "neon" (≤ VH_NEON_MAX). par = 1: 1 làn dựng + làn giọng thu
     trước tập kế (như cũ)."""
     import narration as nr
-    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building") and (not only or e["id"] in only)]
+    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building", "cho_asset") and (not only or e["id"] in only)]
     for e in [e for e in eps if nr.load(ROOT / "episodes" / e["id"]) is not None and not nr.lock_valid(ROOT / "episodes" / e["id"])]:
         b.log(f"{e['id']}: lời chưa khoá / đã đổi sau khi khoá — bỏ qua pha C (chạy lại pha A rồi duyệt lời)")
         e["phase"] = "gate_loi"
@@ -310,7 +313,7 @@ def report_page(b: Batch) -> Path:
         st = ep_state(e["id"])
         qcs = st.get("qc", [])
         best = max(qcs, key=lambda q: (q.get("gates_ok", False), q.get("diem") or 0), default=None)
-        out = ROOT / "outputs" / e["id"]
+        out = vh_paths.out_root() / e["id"]
         if best:
             mp4 = Path(best["mp4"])
             sheet = mp4.with_name(f"r{best['round']}_contact_1s.jpg")
@@ -351,11 +354,14 @@ def main():
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
+    ap.add_argument("--khuon", choices=["v6"], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
         sys.exit("[BATCH] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
     b = Batch(a.batch)
+    if a.khuon:
+        b.s["khuon"] = a.khuon
     if a.report:
         print(f"[BATCH] {report_page(b)}")
         return

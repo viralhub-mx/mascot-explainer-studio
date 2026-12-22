@@ -4,16 +4,16 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
 
   1. stage episode.json -> remotion-app/src/active_episode/
   2. voice: VieNeu x3 takes/sentence + faster-whisper pick + word timings      (build_audio.py)
-  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-55 s (compose_scene.py)
+  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-60 s (compose_scene.py)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
-  6. mix BGM at 20 % (-14 dB under voice) + v4 ducking ~5 dB under words, loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
+  6. mix BGM at 20 % (-14 dB under voice), loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
   7. QA gates (run_qa.py): G2-G10 block, G1 coverage warns. All blocking pass -> outputs/<id>/<id>-FINAL.mp4, else BLOCKED.
 
   0. GATE: episodes/<id>/script_review.json says QUA for this exact script (script_review.py; internal samples warn)
   (7. now also G9 numbers on screen, G10 picture says the sentence, G2b phone-size text — qa_extra.py)
 
-Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-55 s · 4 image check failed · 1 QA gate failed
+Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-60 s · 4 image check failed · 1 QA gate failed
             · 6 script not reviewed (no QUA for this script)
   v3.8: --stills (Cổng Boss 2: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
         no gates) · --audio-only (re-mix music on the raw render, gates) · mix = two-pass linear loudnorm
@@ -31,6 +31,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập (chạy nhiều tập cùng lúc)
@@ -99,14 +100,14 @@ def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path) -> tuple[Path, float]:
     return bgm_mp3, vol
 
 
-def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str) -> str:
+def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str, dich: float = -14.5) -> str:
     """Two-pass loudnorm -> ONE constant gain to -14.5 LUFS (v3.8). The old single pass ran in dynamic mode: it
     rode the gain like a compressor and lifted the music in the end scene (~2.5 dB over the mid-video gaps)."""
     p = subprocess.run([ffmpeg, "-hide_banner", *inputs, "-filter_complex",
-                        f"{pre},{LIMIT},loudnorm=I=-14.5:TP=-2.0:LRA=20:print_format=json", "-f", "null", "-"],
+                        f"{pre},{LIMIT},loudnorm=I={dich}:TP=-2.0:LRA=20:print_format=json", "-f", "null", "-"],
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
     m = json.loads(p.stderr[p.stderr.rindex("{"):p.stderr.rindex("}") + 1])
-    return (f"{LIMIT},loudnorm=I=-14.5:TP=-2.0:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
+    return (f"{LIMIT},loudnorm=I={dich}:TP=-2.0:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
             f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
 
 
@@ -291,6 +292,7 @@ def main():
                     help="Cổng Boss 2: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
+    ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng thử khi tờ asset CHƯA được Sếp duyệt (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:
         os.environ["VH_NO_CACHE"] = "1"  # inherited by every sub-step
@@ -298,13 +300,16 @@ def main():
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
+    if ep.get("khuon") == "v6":  # khuôn tập 3 v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
+        import dung_v6
+        sys.exit(dung_v6.dung(ep_path, a))
     if ep.get("schema") != 2:
         sys.exit("[STOP] episode.json is not schema 2 — see docs/QUY_TRINH_CHUAN.md")
     # thư mục RIÊNG của tập (scripts/active.py): outputs/<id>/_active + public/active/<id>/ — chạy 2–3 tập cùng lúc
     # không ghi đè nhau; mọi tiến trình con (compose, kiểm ảnh, cổng QA) kế thừa VH_ACTIVE_EP
     active.use(ep_id)
     active_src, active_pub = active.src_dir(ep_id), active.pub_dir(ep_id)
-    out_dir = ROOT / "outputs" / ep_id
+    out_dir = vh_paths.out_root() / ep_id
     work_dir = out_dir / "_work"
     for d in (active_src, active_pub, work_dir):
         d.mkdir(parents=True, exist_ok=True)

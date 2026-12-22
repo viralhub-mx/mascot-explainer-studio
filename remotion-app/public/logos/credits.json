@@ -52,5 +52,83 @@
   "source": "favicon withpersona.com (Google s2 favicons 256)",
   "url": "https://www.google.com/s2/favicons?domain=withpersona.com&sz=256",
   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "amazon_wordmark": {
+  "file": "logos/amazon_wordmark.svg",
+  "source": "wikimedia:File:Amazon_2024.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Amazon_2024.svg",
+  "license": "Public domain (text logo)",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "amazon_icon": {
+  "file": "logos/amazon_icon.svg",
+  "source": "wikimedia:File:Amazon_icon.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Amazon_icon.svg",
+  "license": "Public domain",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "payoneer": {
+  "file": "logos/payoneer.svg",
+  "source": "wikimedia:File:Payoneer_logo.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Payoneer_logo.svg",
+  "license": "Public domain (text logo)",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "pingpong": {
+  "file": "logos/pingpong.png",
+  "source": "wikimedia:File:PingPong_Logo.png",
+  "url": "https://commons.wikimedia.org/wiki/File:PingPong_Logo.png",
+  "license": "CC BY-SA 4.0",
+  "note": "trademark of its owner; used only to name the company (nominative use); cropped to the logo area (100,431,1100,770)"
+ },
+ "worldfirst": {
+  "file": "logos/worldfirst.svg",
+  "source": "official:worldfirst.com header logo",
+  "url": "https://mdn.marmot-cloud.com/worldfirst/sites/43/2026/04/header-logo20260424.svg",
+  "license": "trademark — official site asset",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "shopify": {
+  "file": "logos/shopify.svg",
+  "source": "svgl-search:shopify",
+  "url": "https://svgl.app/library/shopify.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "paypal": {
+  "file": "logos/paypal.svg",
+  "source": "svgl-search:paypal",
+  "url": "https://svgl.app/library/paypal.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "stripe": {
+  "file": "logos/stripe.svg",
+  "source": "svgl-search:stripe",
+  "url": "https://svgl.app/library/stripe.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "ebay": {
+  "file": "logos/ebay.svg",
+  "source": "svgl-search:ebay",
+  "url": "https://svgl.app/library/ebay.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "visa": {
+  "file": "logos/visa.svg",
+  "source": "iconify:logos:visa",
+  "url": "https://api.iconify.design/logos/visa.svg?height=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "mastercard": {
+  "file": "logos/mastercard.svg",
+  "source": "iconify:logos:mastercard",
+  "url": "https://api.iconify.design/logos/mastercard.svg?height=256",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "wise": {
+  "file": "logos/wise.svg",
+  "source": "wikimedia",
+  "url": "https://commons.wikimedia.org/wiki/File:Wise_Logo_512x124.svg",
+  "license": "public domain (PD-textlogo)",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
  }
 }

@@ -1,0 +1,659 @@
+{
+ "_doc": "Tập 3 (tnt06_amazon_10k) viết bằng khuôn v6. Chỉ để đọc cách khai; ảnh không nằm trong git.",
+ "canh": [
+  {
+   "id": "hook",
+   "kieu": "xe_giay",
+   "cau": 1,
+   "truoc": "Bán",
+   "logo": "logos/amazon_wordmark.svg",
+   "tem": "VÍ DỤ",
+   "so": "10.000",
+   "donVi": "USD",
+   "anh": "episodes/tnt06_amazon_10k/v3_do100_quat.jpg",
+   "sau": [
+    "Về tay",
+    "hụt?"
+   ],
+   "m": {
+    "xe": "1:hụt",
+    "logo": "1:amazon",
+    "so": "1:mười"
+   }
+  },
+  {
+   "id": "s2",
+   "kieu": "ba_o",
+   "cau": 2,
+   "vao": "2:ba-0.04",
+   "huong": "U",
+   "pill": true,
+   "tieuDe": "Hụt ở *3 chỗ*",
+   "o": [
+    {
+     "hinh": "store",
+     "chu": "Phí sàn",
+     "mau": "A"
+    },
+    {
+     "hinh": "wallet",
+     "chu": "Phí rút",
+     "mau": "B"
+    },
+    {
+     "hinh": "swap",
+     "chu": "Tỷ giá",
+     "mau": "Y"
+    }
+   ],
+   "m": {
+    "o": [
+     "2:phí sàn",
+     "2:phí rút",
+     "2:tỷ giá"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "kieu": "anh_the",
+   "cau": 3,
+   "huong": "L",
+   "muc": {
+    "so": "01",
+    "ten": "Phí sàn",
+    "hinh": "store",
+    "mau": "A",
+    "cham": 1
+   },
+   "anh": "episodes/tnt06_amazon_10k/v6_kien_nhan.jpg",
+   "pos": "50% 40%",
+   "nhan": "Phí sàn",
+   "logo": "logos/amazon_wordmark.svg",
+   "phu": "nhận tiền khách",
+   "thanh": [
+    "Tiền bán hàng",
+    "Khách đã trả",
+    "Phần trả cho bạn",
+    "− Phí"
+   ],
+   "m": {
+    "nhan": "3:phí",
+    "logo": "3:amazon",
+    "cat": "3:trừ",
+    "tra": "3:trả"
+   }
+  },
+  {
+   "id": "s45",
+   "kieu": "bang_lat",
+   "cau": [
+    4,
+    5
+   ],
+   "huong": "U",
+   "muc": "nhu_truoc",
+   "anh": "episodes/tnt06_amazon_10k/v3_gia_dung.jpg",
+   "pos": "62% 50%",
+   "fl": "brightness(1.55) contrast(0.78)",
+   "nhan": "Đồ gia dụng",
+   "logo": "logos/amazon_wordmark.svg",
+   "pct": [
+    "thu",
+    "15%",
+    "trên giá bán"
+   ],
+   "nguon": "Nguồn: sell.amazon.com",
+   "tu": "10.000",
+   "den": "8.500",
+   "donVi": "USD",
+   "nhanSo": [
+    "Bán được",
+    "Còn lại"
+   ],
+   "tru": [
+    "− 1.500 USD",
+    "phí 15%"
+   ],
+   "m": {
+    "logo": "4:amazon",
+    "nhan": "4:đồ",
+    "truoc": "4:thu",
+    "so": "4:mười",
+    "sau": "4:phần",
+    "nguon": "4:trăm",
+    "mo": "S5-0.14",
+    "go": "5:tám-0.5"
+   }
+  },
+  {
+   "id": "s6",
+   "kieu": "hoa_don",
+   "cau": 6,
+   "huong": "L",
+   "muc": "nhu_truoc",
+   "anh": "episodes/tnt06_amazon_10k/v3_kho.jpg",
+   "pos": "60% 50%",
+   "dauDe": "CHƯA TRỪ",
+   "dong": [
+    {
+     "hinh": "box",
+     "chu": "Tiền hàng",
+     "mau": "B"
+    },
+    {
+     "hinh": "truck",
+     "chu": "Ship",
+     "mau": "Y"
+    },
+    {
+     "hinh": "ad",
+     "chu": "Quảng cáo",
+     "mau": "A"
+    }
+   ],
+   "may": "Còn phải trả",
+   "m": {
+    "mo": "S6-0.14",
+    "dong": [
+     "6:tiền hàng-0.1",
+     "6:ship-0.12",
+     "6:quảng-0.1"
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "kieu": "lich",
+   "cau": 7,
+   "huong": "U",
+   "muc": {
+    "ten": "Khi nào tiền về?",
+    "hinh": "cal",
+    "mau": "B"
+   },
+   "tieuDe": "Lịch Amazon trả tiền",
+   "logo": "logos/amazon_wordmark.svg",
+   "nhan": "Thường 2 tuần 1 lần",
+   "m": {
+    "dem": "7:không",
+    "chot": "7:hai",
+    "tra": "7:trả"
+   }
+  },
+  {
+   "id": "s8",
+   "kieu": "giu_lai",
+   "cau": 8,
+   "huong": "L",
+   "muc": "nhu_truoc",
+   "logo": "logos/amazon_wordmark.svg",
+   "chu": "tiền của bạn",
+   "ngan": "Giữ lại",
+   "anh": "episodes/tnt06_amazon_10k/v3_hang_tra.jpg",
+   "pos": "50% 46%",
+   "nhan": "Khách trả hàng",
+   "m": {
+    "giu": "8:giữ",
+    "anh": "8:phòng-0.04",
+    "nhan": "8:khách"
+   }
+  },
+  {
+   "id": "s9",
+   "kieu": "dong_tien",
+   "cau": [
+    9,
+    10,
+    11
+   ],
+   "huong": "L",
+   "muc": {
+    "so": "02",
+    "ten": "Phí rút",
+    "hinh": "wallet",
+    "mau": "B",
+    "cham": 2
+   },
+   "nut": [
+    {
+     "mau": "Y",
+     "logo": "logos/amazon_wordmark.svg",
+     "chu": "Tiền bán hàng"
+    },
+    {
+     "mau": "B",
+     "logo": "logos/payoneer.svg",
+     "chu": "Ví nhận tiền"
+    },
+    {
+     "mau": "G",
+     "hinh": "bank",
+     "chu": "Ngân hàng Việt"
+    }
+   ],
+   "gan": "Gắn ví",
+   "nhan": "Chỗ hụt *thứ hai*",
+   "tru": "− Phí rút",
+   "m": {
+    "leg": [
+     "9:người-0.04",
+     "10:rút-0.02"
+    ],
+    "node": [
+     "9:dùng-0.04",
+     "10:ngân-0.04"
+    ],
+    "gan": "10:gắn",
+    "rut": "11:rút",
+    "hut": "11:hụt",
+    "phi": "11:phí",
+    "to": "S11-0.02",
+    "logo2": "9:payoneer",
+    "nhay": "9:tiền",
+    "bung": "10:vào+0.1",
+    "nhan": "11:chỗ"
+   }
+  },
+  {
+   "id": "s12",
+   "kieu": "phieu",
+   "cau": 12,
+   "huong": "U",
+   "muc": "nhu_truoc",
+   "logo": "logos/payoneer.svg",
+   "tieuDe": "Phiếu rút",
+   "dong": [
+    "Ví dụ",
+    "8.500 USD"
+   ],
+   "muc2": [
+    "Phí rút",
+    "hiện ở đây"
+   ],
+   "xem": "Xem trước đã",
+   "nut": "Bấm rút",
+   "m": {
+    "muc": "12:phí",
+    "sang": "12:nhìn",
+    "xem": "12:xem",
+    "nut": "12:khi",
+    "bam": "12:bấm+0.08"
+   }
+  },
+  {
+   "id": "s13",
+   "kieu": "the_lat",
+   "cau": [
+    13,
+    14
+   ],
+   "huong": "L",
+   "muc": {
+    "so": "03",
+    "ten": "Tỷ giá",
+    "hinh": "swap",
+    "mau": "Y",
+    "cham": 3
+   },
+   "ra": "E14",
+   "anh": "episodes/tnt06_amazon_10k/v3_do100_can.jpg",
+   "pos": "50% 12%",
+   "hinh": "swap",
+   "nhan": "1 USD = *? đồng*",
+   "truoc": {
+    "de": "Ví ghi",
+    "chu": "MIỄN PHÍ",
+    "hinh": "wallet",
+    "mau": "B"
+   },
+   "sau": {
+    "chu": "VẪN HỤT\nỞ TỶ GIÁ",
+    "hinh": "swap"
+   },
+   "m": {
+    "ro": "13:khó",
+    "nhan": "13:tỷ",
+    "the": "S14-0.2",
+    "chu": "14:miễn-0.04",
+    "lat": "14:vẫn"
+   }
+  },
+  {
+   "id": "s15",
+   "kieu": "lech",
+   "cau": [
+    15,
+    16
+   ],
+   "huong": "U",
+   "muc": "nhu_truoc",
+   "anh": "episodes/tnt06_amazon_10k/v5_tien_viet.jpg",
+   "tiLe": 0.0118,
+   "thanh": [
+    {
+     "mau": "G",
+     "hinh": "bank",
+     "chu": "Ngân hàng"
+    },
+    {
+     "mau": "B",
+     "hinh": "wallet",
+     "chu": "Ví"
+    }
+   ],
+   "lech": "300 đ",
+   "phong": "Phóng to khoảng lệch",
+   "de": "đổi mỗi 1 USD",
+   "tinh": [
+    "8.500 USD",
+    "300 đ"
+   ],
+   "kq": "2.550.000 đ",
+   "m": {
+    "lech": "15:lệch",
+    "ro": "16:hai",
+    "tinh": "16:đổi",
+    "kq": "16:hụt",
+    "de": "15:mỗi",
+    "so": "15:ba",
+    "a": "16:tám-0.22",
+    "b": "16:đô-0.04"
+   }
+  },
+  {
+   "id": "s17",
+   "kieu": "so_hai",
+   "cau": 17,
+   "huong": "L",
+   "muc": "nhu_truoc",
+   "nhan": "Trước khi rút",
+   "hai": [
+    {
+     "logo": "logos/payoneer.svg",
+     "chu": "Tỷ giá ví",
+     "dong": "1 USD = *? đ*",
+     "mau": "B"
+    },
+    {
+     "hinh": "bank",
+     "chu": "Tỷ giá ngân hàng",
+     "dong": "1 USD = *? đ*",
+     "mau": "G"
+    }
+   ],
+   "m": {
+    "hai": "17:với",
+    "dau": "17:ngân+0.12",
+    "ten": "17:so",
+    "nhan": "17:trước",
+    "dong": "17:giá"
+   }
+  },
+  {
+   "id": "s18",
+   "kieu": "ba_o",
+   "cau": 18,
+   "vao": "S18-0.36",
+   "huong": "L",
+   "muc": {
+    "ten": "Nhớ 3 chỗ hụt",
+    "hinh": "check",
+    "mau": "G",
+    "cham": "het"
+   },
+   "tieuDe": "Tiền bán hàng",
+   "o": [
+    {
+     "hinh": "store",
+     "chu": "Phí sàn",
+     "mau": "A"
+    },
+    {
+     "hinh": "wallet",
+     "chu": "Phí rút",
+     "mau": "B"
+    },
+    {
+     "hinh": "swap",
+     "chu": "Tỷ giá",
+     "mau": "Y"
+    }
+   ],
+   "m": {
+    "t0": "S18-0.34",
+    "tieuDe": "S18-0.28",
+    "o": [
+     "18:phí sàn",
+     "18:phí rút",
+     "18:tỷ giá"
+    ]
+   }
+  },
+  {
+   "id": "s19",
+   "kieu": "nhom",
+   "cau": [
+    19,
+    20
+   ],
+   "vao": "S19-0.3",
+   "huong": "L",
+   "muc": {
+    "ten": "Nên chọn ví nào?",
+    "hinh": "chat",
+    "mau": "B",
+    "cham": "het"
+   },
+   "anh": "episodes/tnt06_amazon_10k/v4_ban_lam_viec.jpg",
+   "ten": [
+    "Hỗ Trợ Seller",
+    "Kiếm Tiền Quốc Tế"
+   ],
+   "nut": "Tham gia nhóm",
+   "link": "Link nhóm ở *bình luận*",
+   "hoi": "Bán Amazon nên dùng ví nào?",
+   "tra": [
+    "Cao thủ trong nhóm",
+    "Để mình chỉ ví hợp với bạn"
+   ],
+   "m": {
+    "nut": "19:vào",
+    "nhay": "19:nhóm+0.1",
+    "link": "19:ở",
+    "hoi": "20:cứ+0.02",
+    "tra": "20:cao",
+    "hop": "20:hợp"
+   }
+  }
+ ],
+ "tro": [
+  {
+   "ten": "xe_giay",
+   "luc": "@hook.xe"
+  },
+  {
+   "ten": "go_bang",
+   "luc": "@s45.go"
+  },
+  {
+   "ten": "lay_xu",
+   "luc": "@s8.sap"
+  },
+  {
+   "ten": "bung_xu",
+   "luc": "@s9.bung"
+  },
+  {
+   "ten": "choc_nut",
+   "luc": "@s12.bam"
+  },
+  {
+   "ten": "hat_the",
+   "luc": "@s13.lat"
+  },
+  {
+   "ten": "dua_so",
+   "luc": "@s15.dua"
+  }
+ ],
+ "bua": {
+  "cau": 18,
+  "dat": "18:phí sàn",
+  "lay": "18:phí rút",
+  "nang": "18:tới+0.02",
+  "gio": "18:tỷ"
+ },
+ "dang": [
+  {
+   "p": "nguoc_nhin",
+   "x": 640
+  },
+  {
+   "t": "@hook.xe-1.42",
+   "p": "keo_xe",
+   "x": 640,
+   "flip": true
+  },
+  {
+   "cau": 2,
+   "p": "dem_ba_vui",
+   "x": 540,
+   "t": "S2-0.02"
+  },
+  {
+   "cau": 3,
+   "p": "lao",
+   "x": 430
+  },
+  {
+   "cau": 4,
+   "p": "may_tinh_vui",
+   "x": 430
+  },
+  {
+   "cau": 5,
+   "p": "go_bang",
+   "x": 430
+  },
+  {
+   "cau": 6,
+   "p": "om_vi",
+   "x": 430
+  },
+  {
+   "cau": 7,
+   "p": "dong_ho",
+   "x": 430
+  },
+  {
+   "cau": 8,
+   "p": "warning_vui",
+   "x": 430
+  },
+  {
+   "cau": 9,
+   "p": "moi_vao",
+   "x": 500
+  },
+  {
+   "cau": 10,
+   "p": "book",
+   "x": 500
+  },
+  {
+   "cau": 11,
+   "p": "om_vi",
+   "x": 500
+  },
+  {
+   "cau": 12,
+   "p": "thumbsup",
+   "x": 500
+  },
+  {
+   "cau": 13,
+   "p": "nheo_mat",
+   "x": 430
+  },
+  {
+   "cau": 14,
+   "p": "hat_the",
+   "x": 430
+  },
+  {
+   "cau": 15,
+   "p": "dem_ba_vui",
+   "x": 430
+  },
+  {
+   "cau": 16,
+   "p": "may_tinh_vui",
+   "x": 430
+  },
+  {
+   "cau": 17,
+   "p": "lao",
+   "x": 430
+  },
+  {
+   "t": "S19-0.2",
+   "p": "moi_vao",
+   "x": 430
+  },
+  {
+   "cau": 20,
+   "p": "celebrate",
+   "x": 430
+  },
+  {
+   "t": "E20+0.47",
+   "p": "nguoc_nhin",
+   "x": 640
+  }
+ ],
+ "lang_nhac": [
+  [
+   "16:đô-0.06",
+   "16:hai+0.04"
+  ]
+ ],
+ "dinh": [
+  "so tỷ giá",
+  "mười nghìn đô",
+  "về tay",
+  "phí sàn",
+  "phí rút",
+  "tỷ giá",
+  "gia dụng",
+  "phần trăm",
+  "tám nghìn rưỡi",
+  "tiền hàng",
+  "tiền ship",
+  "quảng cáo",
+  "hai tuần",
+  "một lần",
+  "một ít",
+  "trả hàng",
+  "người mới",
+  "ngân hàng Việt",
+  "thứ hai",
+  "thứ ba",
+  "nhìn thấy",
+  "trước khi",
+  "miễn phí",
+  "ba trăm đồng",
+  "hai triệu rưỡi",
+  "ngân hàng",
+  "bình luận",
+  "cao thủ",
+  "với bạn",
+  "như Payoneer",
+  "chọn ví nào"
+ ],
+ "tieng_bo": [
+  "s18: đồng tiền rơi vào ô 1",
+  "s18: đồng tiền rơi vào ô 2",
+  "s18: đồng tiền rơi vào ô 3"
+ ]
+}
