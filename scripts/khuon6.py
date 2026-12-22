@@ -144,10 +144,57 @@ def bang_kieu() -> str:
     for k, v in KIEU.items():
         o.append(f"| `{k}` | {'mở đầu' if v['mo'] else 'kết' if v['ket'] else 'thân'} | {', '.join(v['can'])} | {', '.join(v['moc'])} |")
     o += ["", "| Trò của cú | Cú làm gì | Hợp thẻ |", "|---|---|---|"]
-    o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items()]
-    o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in doc_kho("dang")["dang"].items() if not k.startswith(("bua_", "dat_de")))]
+    dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("cho_sep")}
+    o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
+    o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in dang.items() if not k.startswith(("bua_", "dat_de")))]
     o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"])]
     return "\n".join(o)
+
+
+def dang_cho_sep(C: dict) -> list[str]:
+    """dáng đang chờ Sếp quyết ("cho_sep" trong kho dáng): tập MỚI không được dùng; tập đã viết trước đó vẫn dựng được"""
+    kho, tro = doc_kho("dang")["dang"], doc_kho("tro")["tro"]
+    dung = {d["p"] for d in C["dang"]} | {x for t in C["tro"] for x in (t.get("dang") or tro[t["ten"]].get("dang"), tro[t["ten"]].get("dang2")) if x}
+    return [f"dáng {d} đang chờ Sếp quyết, chọn dáng (hoặc trò) khác trong bảng tra" for d in sorted(dung) if kho.get(d, {}).get("cho_sep")]
+
+
+# ---------------------------------------------------------------- mở đầu: số chốt phải đứng yên đủ lâu
+MO_CHOT = {"keo_rem": "them", "lat_mo": "them", "dan_mo": "them"}  # mốc hiện số / câu chốt của từng kiểu mở đầu
+CHOT_NO = 0.2  # giây để số nở xong
+CHOT_YEN = 1.2  # Sếp chê "phần tử hiện quá nhanh"
+
+
+def chot_mo_dau(c: dict, sau: float) -> float:
+    """số chốt của cảnh mở đầu đứng yên bao lâu trước khi biến mất. xe_giay: số nằm trên tờ giấy, mất lúc tờ giấy bị xé;
+    nếu mặt sau cũng có số thì số đó phải đứng đủ tới khi thẻ sau trượt vào."""
+    if c["kieu"] == "xe_giay":
+        y = c["m"]["xe"] - c["m"]["so"] - CHOT_NO
+        return round(min(y, sau - c["m"]["xe"] - CHOT_NO) if re.search(r"\d", " ".join(c.get("sau") or [])) else y, 2)
+    return round(sau - c["m"][MO_CHOT[c["kieu"]]] - CHOT_NO, 2)
+
+
+def cot_theo_ti_le(c: dict) -> dict:
+    """cong_don: chiều cao cột tính từ SỐ (100 và 20 thì cao đúng 5:1), không khai tay. Cột không có số (vd "+ thêm") vẽ nét đứt.
+    Cột cao nhất đứng đầu, các cột sau thấp -> ảnh nằm trên đầu các cột thấp; không thì ảnh đứng bên trái."""
+    gt, dv = [], set()
+    for b in c["cot"]:
+        n = re.search(r"\d[\d.,]*", str(b["so"]))
+        if n and b.get("gt") is None:
+            dv.add("%" in b["so"])
+        gt.append(float(b["gt"]) if b.get("gt") is not None else float(re.sub(r"[.,](?=\d{3}(\D|$))", "", n.group(0)).replace(",", ".").rstrip(".")) if n else None)
+    if len(dv) > 1:
+        raise LoiCanh(f"cảnh {c['id']} (cong_don): cột trộn số % với số thường, không so được chiều cao; khai \"gt\" cùng đơn vị cho từng cột")
+    co = [g for g in gt if g]
+    if not co:
+        raise LoiCanh(f"cảnh {c['id']} (cong_don): không cột nào có số để vẽ chiều cao")
+    n, day, cao = len(gt), 868, 310
+    h = [round(cao * g / max(co), 1) if g else 0 for g in gt]
+    tren = n > 1 and h[0] == cao and max(h[1:]) <= 0.36 * cao
+    x0, W = (84, 912) if tren else (400, 596)
+    w = (W - (n - 1) * 30) / n
+    cot = [dict(x=round(x0 + i * (w + 30), 1), w=round(w, 1), h=h[i] or 44, ro=not gt[i]) for i in range(n)]
+    dinh = day - max(k["h"] for k in cot[1:]) - 28 if tren else 0
+    return dict(tren=tren, day=day, cot=cot, anh=[cot[1]["x"], 552, W + x0 - cot[1]["x"], dinh - 552] if tren else [76, 552, 296, 460])
 
 
 def tim_canh(ep_json: Path) -> Path:
@@ -219,6 +266,11 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
                 except LoiCanh as e:
                     if "chưa có mốc" not in str(e) or cho == 11:
                         raise LoiCanh(f"cảnh {c['id']}, mốc {x}: {e}") from None
+        if c["kieu"] == "cong_don":
+            c["bo"] = cot_theo_ti_le(c)
+    mo = out[0]
+    if MO_CHOT.get(mo["kieu"]) == "them" and len(out) > 1:  # số chốt hiện sớm hơn chữ đọc một chút để đứng yên đủ lâu, nhưng không trước khi rèm / thẻ / biển tới nơi
+        mo["m"]["them"] = round(max(min(mo["m"]["them"], out[1]["t"] - CHOT_YEN - CHOT_NO), mo["m"][{"keo_rem": "keo", "lat_mo": "lat", "dan_mo": "dan"}[mo["kieu"]]] + 0.3), 3)
     # ---- trò
     tro = []
     for e0 in C["tro"]:
@@ -229,6 +281,11 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         e["the"] = next((c for c in reversed(out) if c["t"] <= e["luc"] + e["toi"] + 0.05), out[0])
         if isinstance(e.get("di"), list):
             e["di"] = [[M(a), x, y] for a, x, y in e["di"]]
+        if e["the"]["kieu"] == "cong_don" and e.get("dong") == "ngoi" and "x" not in e0:  # ngồi đúng lên đầu cột vừa mọc, thân nằm trước ảnh, số ở dưới chân cột nên không bị che
+            bo_, mc = e["the"]["bo"], e["the"]["m"]["cot"]
+            i = min(range(len(mc)), key=lambda j: abs(mc[j] - e["luc"]))
+            k = bo_["cot"][i]
+            e.update(x=round(k["x"] + k["w"] / 2), y=round(bo_["day"] - k["h"]), H=min(e0.get("H", 262), 262))
         for d in filter(None, (e["dang"], e.get("dang2"))):
             if d not in kho_dang:
                 raise LoiCanh(f"trò {e['ten']}: chưa có dáng {d!r} trong kho dáng — tạo ở bước asset (scripts/asset_tap.py)")
@@ -334,6 +391,11 @@ def soat(k6: dict, mix: dict) -> list[str]:
     for a, b in zip(tro, tro[1:]):
         if a["luc"] + a["giu"] + a["ve"] > b["luc"] + b["truoc"]:
             loi.append(f"trò {b['ten']} bắt đầu khi {a['ten']} chưa về chỗ")
+    that = [c for c in k6["canh"] if c["kieu"] != "lap"]
+    if that[0]["kieu"] in (*MO_CHOT, "xe_giay") and len(that) > 1:
+        y = chot_mo_dau(that[0], that[1]["t"])
+        if y < CHOT_YEN - 0.01:
+            loi.append(f"số chốt của câu mở đầu chỉ đứng yên {y:.2f} s, phải ít nhất {CHOT_YEN} s: cho hiện sớm hơn, hoặc cho cảnh sau vào muộn hơn (\"vao\")")
     if tro and tro[0]["luc"] > 3.0:
         loi.append(f"cú phá thẻ lúc {tro[0]['luc']:.1f} s, phải trong 3 s đầu")
     for e in tro:
@@ -358,7 +420,7 @@ def _nhat(o, t: float, anh: list, chu: list):
     """gom ảnh (kèm lúc hiện) và chữ vẽ trên thẻ"""
     if isinstance(o, dict):
         for k, v in o.items():
-            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra"):
+            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt"):
                 _nhat(v, t, anh, chu)
     elif isinstance(o, list):
         for v in o:
@@ -387,7 +449,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
             phu = isinstance(ts, (int, float)) and x["kieu"] == "giu_lai"  # ảnh hiện thêm giữa thẻ
             if phu:
                 anh = [(a, ts) for a, _ in anh]
-            ra = x["het"] + 0.3  # ảnh còn trên màn tới khi thẻ sau trượt vào hết
+            ra = x["m"]["tong"] if x.get("bo", {}).get("tren") and x.get("tong") else x["het"] + 0.3  # ảnh còn trên màn tới khi thẻ sau trượt vào hết
             cards.append(dict(key=x["id"], type="v6", kieu=x["kieu"], t=x["t"], items=[dict(src=a, t=t, het=ra, **({"phu": True} if phu or (j and x["kieu"] in ("chong_anh", "cong_tac")) else {})) for j, (a, t) in enumerate(anh)], chu=[a for a, _ in chu]))
         pose = next((d["p"] for d in reversed(k6["dang"]) if d["t"] <= (c["start"] + c["end"]) / 2), "nguoc_nhin")
         b = dict(id=f"b{i:02d}_{muc[i - 1][0]}_{muc[i - 1][1]}", segment=muc[i - 1][0], start=c["start"], end=c["end"], caption={**c, "pose": pose, **({"tach": k6["bua"]["tach"]} if k6["bua"].get("tach") and i == k6["bua"]["cau"] else {})}, cards=cards)

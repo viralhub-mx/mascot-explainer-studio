@@ -43,6 +43,11 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - `anh`: từng ảnh `{"cau", "vat": <1 vật chính, tiếng Anh>, "tu_khoa": […], "y": …, "ti_le", "cam": […]}`.
 - `dang_moi`: chỉ khi kho thiếu dáng. Mỗi dáng `{"ve": <tả tiếng Anh>, "mo_ta": …, "tip": [ngang, cao]}`.
 - `khong_khi`, `chu_de`: để chọn nhạc và ghi kho.
+- `cong_don` (cột tiền cộng dồn): **không khai chiều cao**. Máy vẽ theo đúng tỉ lệ con số (100 và 20 là 5:1). Cột không có số ("+ thêm") tự vẽ nét đứt.
+  Cột trộn số % với số thường thì phải khai thêm `"gt"` cùng đơn vị, không thì báo lỗi.
+- **Số chốt của câu mở đầu đứng yên ít nhất 1,2 s** trước khi thẻ sau trượt vào. Máy tự cho số hiện sớm hơn chữ đọc nếu cần; vẫn thiếu thì chặn.
+- Dáng ghi `"cho_sep"` trong `assets/kho/dang.json` (`curious, shocked, pointing, magnifier, eureka, sign`: khác nét các dáng còn lại, chờ Sếp quyết) không hiện
+  trong bảng tra và bị chặn ở tập mới. Sếp quyết xong thì xoá dòng `cho_sep` hoặc thay hình.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 
 ## 3. Bước tạo asset theo tập (có chỗ DỪNG chờ Sếp)
@@ -59,8 +64,16 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 2. Sếp xem tờ asset. Duyệt: `python scripts/make_episode.py --id <id> --approve-asset --by '<tên>'`. Ảnh được cất vào kho chung.
 3. `--resume` để dựng. Đổi ảnh, trò, dáng hay nhạc sau khi duyệt thì khoá hết hiệu lực, phải duyệt lại.
 
+**Ảnh bị cấm ở mọi tập, kể cả ảnh AI và ảnh trong kho:**
+- bản đồ, quả địa cầu, cờ, đường biên giới (dễ lộ chi tiết nhạy cảm). Nói "nước ngoài" thì dùng vật cụ thể: cây cầu, toà nhà, sân bay, kiện hàng;
+- ảnh lộ thời cũ: năm khác năm nay, logo đã đổi, giao diện app đời cũ.
+
+Chặn ở 3 chỗ: lời nhắc cho máy viết + kiểm `canh.json`, lọc tags trước khi tải, máy nhìn chấm hai mục riêng `map` và `old`.
+Ảnh nào lọt mà người chấm bắt được thì thêm mã vào `ANH_LOAI` (`scripts/pixabay_media.py`).
+
 Trần tiền mỗi lần chạy: `--tran-usd` (mặc định 2). Sắp vượt thì máy dừng để hỏi.
-Tập thử: `build_episode.py … --thu` dựng được khi chưa duyệt, nhưng **không bao giờ ra FINAL**.
+Tập thử: `build_episode.py … --thu` dựng được khi chưa duyệt, nhưng **không bao giờ ra FINAL**. Chạy thử trọn luồng một lệnh thì duyệt
+bằng tên bắt đầu là `THU NGHIEM`: máy chạy hết các bước nhưng cũng không ra FINAL.
 
 ## 4. Kho dùng chung
 
@@ -85,6 +98,9 @@ Kho đa dạng của khuôn v5 (8 kiểu trưng bày, 3 khung kết) vẫn còn 
 
 `scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video).
+
+Cổng S6 "thẻ có nội dung thật" của khuôn v6: mảng một màu phẳng (rèm, cột, nền thẻ) **không tính là nội dung**. Chỗ trống liền lớn nhất đứng yên suốt 3 s
+không được quá 16 % vùng thẻ (tập 3: 10,6 %; tập thử bản 1 bị chê: 18–21 %). Trần nằm ở `config/bang_so.json`.
 
 Vài ngưỡng `qa_safe` được nới **chỉ cho khuôn v6**, vì bản tập 3 Sếp đã duyệt chạm các ngưỡng đó: mặt bàn gỗ trơn ở đáy lúc gõ búa; ảnh phụ hiện thêm
 giữa thẻ tối thiểu 1,5 s (ảnh chính vẫn 2,5 s); tối đa 2 chỗ đổi hình cách nhau dưới 1,5 s; tối đa 3 chuyển cảnh liền cùng hướng.

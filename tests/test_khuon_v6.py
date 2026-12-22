@@ -71,6 +71,11 @@ class Luat(unittest.TestCase):
         with self.assertRaises(K.LoiCanh):
             ghep(ep, C)
 
+    def test_dang_kho_nguyen_con(self):
+        for k, d in K.doc_kho("dang")["dang"].items():
+            if not d.get("cho_sep"):
+                self.assertIsNone(asset_tap._cu_nguyen_con(d), k)
+
     def test_so_la(self):
         ep, C = mau(1)
         ep["validNumbers"] = [x for x in ep["validNumbers"] if x != "1.000"]
@@ -179,6 +184,123 @@ class Asset(unittest.TestCase):
                     self.assertEqual(asset_tap._tim_kho({"vat": "receipt"}, "moi", set())["ma"], "m1")
 
 
+class AnhCam(unittest.TestCase):
+    """3 ảnh coordinator bắt được ở tập thử bản 1: quả địa cầu có chữ và Biển Đông, lịch 2016, logo Twitter chim xanh. Không cất ảnh trong git:
+    kiểm bằng mã ảnh, tags thật và phán quyết thật của máy nhìn ghi lại 22/12/2026."""
+    GLOBE = dict(id=7510104, provider="pixabay", tags="globe, map, world map")
+    LICH = dict(id=1867752, provider="pixabay", tags="workspace, desk, tablet, calendar, keyboard, smartphone, notebook, pen, office, planner, schedule")
+    CHIM = dict(id=292988, provider="pixabay", tags="social media, connection, icons, internet, online, communication, concept, network, networking")
+
+    def test_loai_dich_danh(self):
+        import pixabay_media as PM
+        for h in (self.GLOBE, self.LICH, self.CHIM):
+            self.assertEqual(PM.banned(dict(h, tags="x"), []), "loai")
+
+    def test_loai_theo_tags_du_ma_khac(self):
+        import pixabay_media as PM
+        self.assertEqual(PM.banned(dict(self.GLOBE, id=1), []), "map")
+        for h in (self.LICH, self.CHIM):  # tags thật của hai ảnh này không lộ gì: phải nhờ máy nhìn (test_nhin_that) hoặc mã ảnh
+            self.assertIsNone(PM.banned(dict(h, id=1), [], "mat_thuong"))
+        for tg in ("calendar, 2016, date", "twitter, phone"):
+            self.assertEqual(PM.banned(dict(id=1, tags=tg), [], "mat_thuong"), "old")
+        self.assertIsNone(PM.banned(dict(id=2, tags="receipt, grocery, shopping"), [], "mat_thuong"))
+        self.assertEqual(PM.banned(dict(id=8932545, tags="ai generated, living room"), [], "mat_thuong"), "ai")
+        self.assertIsNone(PM.cam_ban_do("bordeaux", "flagship store", "roadmap"))  # chỉ bắt trọn từ
+
+    def test_may_nhin_co_truong_rieng(self):
+        import pixabay_media as PM
+        tot = dict(main_subject=True, matches=True, people=False, text=False, forbidden=False, map=False, old=False)
+        self.assertTrue(PM.ket_luan_nhin(tot, {}))
+        for k in ("map", "old"):
+            self.assertFalse(PM.ket_luan_nhin(dict(tot, **{k: True}), {}), k)
+            self.assertIn(f'"{k}"', PM.VISION_Q_NHE)
+
+    def test_canh_json_khong_duoc_xin(self):
+        ep, C = mau(1)
+        self.assertEqual(asset_tap.loi_khai_anh(C), [])
+        k = next(iter(C["anh"]))
+        for sua in ({"vat": "globe"}, {"tu_khoa": ["world map"]}, {"y": "lá cờ trên bàn"}, {"tu_khoa": ["calendar 2016"]}, {"tu_khoa": ["twitter logo"]}):
+            D = copy.deepcopy(C)
+            D["anh"][k].update(sua)
+            self.assertEqual(len(asset_tap.loi_khai_anh(D)), 1, sua)
+
+    def test_nhin_that(self):
+        """gọi máy nhìn thật trên 3 ảnh gốc; chỉ chạy khi khai VH_ANH_MAU=<thư mục có ben_ban.jpg, lich.jpg, marketing.jpg>"""
+        d = os.environ.get("VH_ANH_MAU")
+        if not d:
+            self.skipTest("chưa khai VH_ANH_MAU")
+        import build_episode as BE
+        BE.ensure_nr_key()
+        for f, v in (("ben_ban.jpg", "globe"), ("lich.jpg", "calendar"), ("marketing.jpg", "smartphone")):
+            ok, vi = asset_tap._nhin_anh(Path(d) / f, dict(vat=v, cau=1), mau(1)[0])
+            self.assertFalse(ok, f"{f}: {vi}")
+
+
+class DungYen(unittest.TestCase):
+    def test_so_chot_mo_dau(self):
+        ep, C = mau(1)
+        k6, _ = ghep(ep, C)
+        a, b = k6["canh"][:2]
+        self.assertGreaterEqual(K.chot_mo_dau(a, b["t"]), K.CHOT_YEN - 0.01)
+        a["m"]["them"] = b["t"] - 0.7  # đúng như tập thử bản 1: hiện 0,5 s rồi trượt đi
+        self.assertIn("số chốt của câu mở đầu", " | ".join(K.soat(k6, _)))
+
+    def test_xe_giay_co_so_mat_sau(self):
+        c = dict(kieu="xe_giay", sau=["Về tay", "hụt?"], m=dict(so=1.0, xe=2.7))
+        self.assertEqual(K.chot_mo_dau(c, 3.4), 1.5)
+        self.assertEqual(K.chot_mo_dau(dict(c, sau=["Còn", "80 USD"]), 3.4), 0.5)
+
+
+class CotTien(unittest.TestCase):
+    def cot(self, *so, **k):
+        return K.cot_theo_ti_le(dict(id="c", cot=[dict(so=s, **k) for s in so]))["cot"]
+
+    def test_dung_ti_le(self):
+        a, b, c = self.cot("100 USD", "+20 USD", "+ thêm")
+        self.assertAlmostEqual(a["h"] / b["h"], 5, 2)
+        self.assertTrue(c["ro"])  # không có số: nét đứt, không giả vờ là một mức
+        x, y = self.cot("1.000 USD", "250")
+        self.assertAlmostEqual(x["h"] / y["h"], 4, 2)
+
+    def test_khac_don_vi_thi_bao_loi(self):
+        with self.assertRaises(K.LoiCanh):
+            self.cot("100 USD", "20%")
+        with self.assertRaises(K.LoiCanh):
+            self.cot("thêm", "nữa")
+
+
+class TheTrong(unittest.TestCase):
+    def test_mang_phang_khong_phai_noi_dung(self):
+        import numpy as np
+        import qa_safe as Q
+        phang = np.zeros((40, 228, 326, 3), np.uint8)
+        phang[:] = (74, 122, 168)
+        cot = phang.copy()
+        cot[:, 100:, 200:] = (204, 107, 73)  # thêm một cột màu trơn: vẫn là khoảng trống
+        day = phang.copy()
+        day[:, ::12, ::3] = 255
+        self.assertGreater(Q.khoang_trong(phang, 5, 3.0)["max"], .9)
+        self.assertGreater(Q.khoang_trong(cot, 5, 3.0)["max"], .16)
+        self.assertLess(Q.khoang_trong(day, 5, 3.0)["max"], .05)
+
+
+class ChoSep(unittest.TestCase):
+    def test_6_dang_dang_cho(self):
+        self.assertEqual({k for k, v in K.doc_kho("dang")["dang"].items() if v.get("cho_sep")}, {"curious", "shocked", "pointing", "magnifier", "eureka", "sign"})
+        ep, C = mau(1)
+        C["dang"][0]["p"] = "shocked"
+        self.assertTrue(any("shocked" in x for x in K.dang_cho_sep(C)))
+
+
+class ThuNghiem(unittest.TestCase):
+    def test_duyet_thu_khong_ra_final(self):
+        with tempfile.TemporaryDirectory() as d:
+            ep = Path(d) / "episode.json"
+            for by, mong in (("THU NGHIEM - khong phai Sep duyet", True), ("Thử nghiệm", True), ("Sếp", False)):
+                (Path(d) / "asset.lock.json").write_text(json.dumps({"by": by}), encoding="utf-8")
+                self.assertEqual(asset_tap.thu_nghiem(ep), mong, by)
+
+
 class MotLenh(unittest.TestCase):
     def test_dung_12_cho_sep(self):
         import make_episode as ME
@@ -192,11 +314,28 @@ class MotLenh(unittest.TestCase):
             ME.asset_step(r)
             sh.assert_not_called()
 
+    def test_loi_khoa_pham_luat_chu_thi_dung_truoc_khi_goi_opus(self):
+        """chạy thử 22/12: lời khoá còn từ giọng hay đọc sai, câu 13 từ, trùng kiểu mở đầu; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
+        import make_episode as ME
+        class R:  # noqa: E306
+            v6, id, ep_dir, ep_json, s = True, "x", Path("/khong_co"), ROOT / "examples/khuon_v6_amazon/episode.json", {}
+        nar = {"parts": [{"part": "hook", "cau": ["Bạn đều bán được hàng cho khách Mỹ phải không?"]}], "hookType": "cau_hoi"}
+        with mock.patch.object(ME.nr, "lock_valid", return_value={"sha": "1", "cau": []}), mock.patch.object(ME.nr, "load", return_value=nar), \
+                mock.patch.object(AR, "previous", return_value=[{"hook_type": "tinh_huong"}, {"hook_type": "cau_hoi"}]), \
+                mock.patch.object(ME, "writer") as w, mock.patch.object(ME, "stop", side_effect=SystemExit(11)) as st:
+            with self.assertRaises(SystemExit):
+                ME.script_step(R())
+        w.assert_not_called()
+        self.assertIn("trùng 2 tập liền trước", st.call_args[0][3])
+        self.assertIn("đều", st.call_args[0][3])
+
     def test_loi_nhac_nguoi_viet_du_bang(self):
         import make_episode as ME
         t = ME.writer_system_file(True).read_text(encoding="utf-8")
-        for k in [*K.KIEU, *K.doc_kho("tro")["tro"]]:
+        dang = K.doc_kho("dang")["dang"]
+        for k in [*K.KIEU, *(k for k, v in K.doc_kho("tro")["tro"].items() if not dang[v["dang"]].get("cho_sep"))]:
             self.assertIn(f"`{k}`", t)
+        self.assertNotIn("`shocked`", t)  # 6 dáng chờ Sếp quyết không được mời dùng
         self.assertNotEqual(ME.writer_system_file(), ME.writer_system_file(True))
 
     def test_so_tren_the_phai_co_nguon(self):

@@ -80,7 +80,7 @@
       "kieu": "nhan_dan",
       "cau": 5,
       "muc": "nhu_truoc",
-      "anh": "episodes/khuon_v6_thue_nha_thau/ben_ban.jpg",
+      "anh": "episodes/khuon_v6_thue_nha_thau/nuoc_ngoai.jpg",
       "nhan": "Bên nước ngoài",
       "mau": "A",
       "phu": "*Bán dịch vụ* cho bạn",
@@ -137,7 +137,7 @@
           "mau": "B"
         },
         {
-          "anh": "episodes/khuon_v6_thue_nha_thau/marketing.jpg",
+          "anh": "episodes/khuon_v6_thue_nha_thau/loa.jpg",
           "nhan": "Làm marketing",
           "mau": "Y"
         }
@@ -209,26 +209,23 @@
         "mau": "A",
         "cham": 4
       },
-      "anh": "episodes/khuon_v6_thue_nha_thau/lich.jpg",
+      "anh": "episodes/khuon_v6_thue_nha_thau/dong_ho.jpg",
       "tieuDe": "Thuế khai thiếu 100 USD",
       "cot": [
         {
           "chu": "Đóng đủ",
-          "so": "100",
-          "mau": "B",
-          "cao": 140
+          "so": "100 USD",
+          "mau": "B"
         },
         {
           "chu": "Phạt 20%",
-          "so": "+20",
-          "mau": "A",
-          "cao": 84
+          "so": "+20 USD",
+          "mau": "A"
         },
         {
-          "chu": "Trễ ngày",
-          "so": "+",
-          "mau": "Y",
-          "cao": 58
+          "chu": "Trễ mỗi ngày",
+          "so": "+ thêm",
+          "mau": "Y"
         }
       ],
       "tong": [
@@ -349,10 +346,7 @@
     {
       "ten": "ngoi_len",
       "luc": "13:trễ",
-      "x": 552,
-      "y": 808,
-      "giu": 2.1,
-      "H": 290
+      "giu": 2.1
     }
   ],
   "bua": {
@@ -514,31 +508,16 @@
         "chữ tiếng Anh to"
       ]
     },
-    "episodes/khuon_v6_thue_nha_thau/ben_ban.jpg": {
-      "cau": 5,
-      "vat": "globe",
-      "tu_khoa": [
-        "globe",
-        "globe desk",
-        "world globe"
-      ],
-      "y": "quả địa cầu",
-      "ti_le": "16:9",
-      "cam": [
-        "người",
-        "chữ tiếng Anh to"
-      ]
-    },
     "episodes/khuon_v6_thue_nha_thau/ho_kd.jpg": {
       "cau": 6,
       "vat": "small shop",
       "tu_khoa": [
+        "flower shop front",
         "small shop",
-        "shop front",
-        "flower shop",
+        "bakery shop window",
         "street market stall"
       ],
-      "y": "cửa hàng nhỏ",
+      "y": "cửa hàng nhỏ ở mặt phố",
       "ti_le": "4:3",
       "cam": [
         "người",
@@ -549,9 +528,10 @@
       "cau": 7,
       "vat": "office building",
       "tu_khoa": [
-        "office buildings skyline",
+        "glass office building",
         "business district skyscrapers",
-        "office tower"
+        "office tower",
+        "office buildings skyline"
       ],
       "y": "các toà nhà văn phòng cao tầng nhìn từ ngoài",
       "ti_le": "4:3",
@@ -575,22 +555,6 @@
         "chữ tiếng Anh to"
       ]
     },
-    "episodes/khuon_v6_thue_nha_thau/marketing.jpg": {
-      "cau": 8,
-      "vat": "megaphone",
-      "tu_khoa": [
-        "megaphone",
-        "social media phone",
-        "smartphone apps",
-        "online marketing laptop"
-      ],
-      "y": "loa cầm tay, hoặc điện thoại mở mạng xã hội (tiếp thị)",
-      "ti_le": "4:3",
-      "cam": [
-        "người",
-        "chữ tiếng Anh to"
-      ]
-    },
     "episodes/khuon_v6_thue_nha_thau/ban_quyen.jpg": {
       "cau": 11,
       "vat": "laptop",
@@ -602,22 +566,6 @@
       ],
       "y": "laptop đang mở phần mềm",
       "ti_le": "16:9",
-      "cam": [
-        "người",
-        "chữ tiếng Anh to"
-      ]
-    },
-    "episodes/khuon_v6_thue_nha_thau/lich.jpg": {
-      "cau": 12,
-      "vat": "calendar",
-      "tu_khoa": [
-        "calendar",
-        "calendar date",
-        "desk calendar",
-        "planner calendar"
-      ],
-      "y": "tờ lịch",
-      "ti_le": "3:4",
       "cam": [
         "người",
         "chữ tiếng Anh to"
@@ -637,6 +585,54 @@
         "người",
         "chữ tiếng Anh to",
         "logo trên màn hình"
+      ]
+    },
+    "episodes/khuon_v6_thue_nha_thau/nuoc_ngoai.jpg": {
+      "cau": 5,
+      "vat": "Golden Gate Bridge",
+      "tu_khoa": [
+        "golden gate bridge",
+        "san francisco bridge",
+        "london tower bridge",
+        "sydney opera house"
+      ],
+      "y": "một nơi nổi tiếng ở nước ngoài, nhìn là biết không phải Việt Nam",
+      "ti_le": "16:9",
+      "cam": [
+        "người",
+        "chữ tiếng Anh to"
+      ]
+    },
+    "episodes/khuon_v6_thue_nha_thau/loa.jpg": {
+      "cau": 8,
+      "vat": "megaphone",
+      "tu_khoa": [
+        "megaphone",
+        "loudspeaker megaphone",
+        "bullhorn",
+        "blank billboard"
+      ],
+      "y": "loa cầm tay hoặc bảng quảng cáo trống (tiếp thị)",
+      "ti_le": "4:3",
+      "cam": [
+        "người",
+        "chữ tiếng Anh to"
+      ]
+    },
+    "episodes/khuon_v6_thue_nha_thau/dong_ho.jpg": {
+      "cau": 12,
+      "vat": "alarm clock",
+      "tu_khoa": [
+        "alarm clock",
+        "alarm clock desk",
+        "hourglass",
+        "clock table"
+      ],
+      "y": "đồng hồ báo thức: đã trễ hạn",
+      "ti_le": "16:9",
+      "cam": [
+        "người",
+        "chữ tiếng Anh to"
       ]
     }
   },

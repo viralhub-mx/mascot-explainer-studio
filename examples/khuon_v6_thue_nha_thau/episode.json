@@ -240,7 +240,8 @@
               "at": "tiền chậm nộp"
             }
           ],
-          "pauseAfter": 0.2
+          "pauseAfter": 0.2,
+          "ttsText": "Trễ ngày nào, cộng thêm tiền chậm nộp, từng ngày."
         },
         {
           "text": "Trăm đô thuế khai thiếu, có khi thành hơn trăm hai.",

@@ -168,6 +168,9 @@ def dung(ep_path: Path, a) -> int:
     if not r["passed"]:
         print(f"[BLOCKED] cổng QA trượt — không ra FINAL. Bản xem: {cand}")
         return 1
+    if asset_tap.thu_nghiem(ep_path):
+        print(f"[THỬ] cổng máy đạt, duyệt thử nghiệm — không ra FINAL. Bản xem: {cand}")
+        return 0
     if not (ok and ok_c0):
         print(f"[THỬ] cổng máy đạt nhưng chưa có duyệt — không ra FINAL. Bản xem: {cand}")
         return 0

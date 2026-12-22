@@ -512,7 +512,8 @@
    ],
    "nhay": "mascot_v6/warning_vui_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "tập 3 v6",
+   "kem_ky_hieu": true
   },
   "curious": {
    "src": "mascot/mascot_1_curious",
@@ -527,7 +528,8 @@
     0.869
    ],
    "mo_mo": true,
-   "nguon": "bộ gốc"
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
   },
   "shocked": {
    "src": "mascot/mascot_2_shocked",
@@ -542,7 +544,8 @@
     0.782
    ],
    "mo_mo": true,
-   "nguon": "bộ gốc"
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
   },
   "pointing": {
    "src": "mascot/mascot_3_pointing",
@@ -557,7 +560,8 @@
     0.631
    ],
    "mo_mo": true,
-   "nguon": "bộ gốc"
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
   },
   "magnifier": {
    "src": "mascot/mascot_4_magnifier",
@@ -572,7 +576,8 @@
     0.5
    ],
    "mo_mo": true,
-   "nguon": "bộ gốc"
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
   },
   "eureka": {
    "src": "mascot/mascot_5_eureka",
@@ -587,7 +592,8 @@
     0.897
    ],
    "mo_mo": true,
-   "nguon": "bộ gốc"
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
   },
   "sign": {
    "src": "mascot/mascot_6_sign",
@@ -602,7 +608,8 @@
     0.297
    ],
    "mo_mo": true,
-   "nguon": "bộ gốc"
+   "nguon": "bộ gốc",
+   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
   },
   "keo_day": {
    "src": "mascot_v6/keo_day",

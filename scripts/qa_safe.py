@@ -156,6 +156,43 @@ def dai_lien(mask, fps: float, toi_thieu: float) -> list[tuple[float, float]]:
     return out
 
 
+def _hcn_trong(m: np.ndarray) -> float:
+    """hình chữ nhật trống (False) lớn nhất, tỉ lệ trên cả lưới"""
+    h, w = m.shape
+    cao, lon = np.zeros(w, int), 0
+    for r in range(h):
+        cao = np.where(m[r], 0, cao + 1)
+        ngan: list[tuple[int, int]] = []
+        for i, c in enumerate([*cao.tolist(), 0]):
+            dau = i
+            while ngan and ngan[-1][1] >= c:
+                dau, k = ngan.pop()
+                lon = max(lon, k * (i - dau))
+            ngan.append((dau, c))
+    return lon / (h * w)
+
+
+def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
+    """z = vùng thẻ (n, h, w, 3) ở 1/3 cỡ thật. Nội dung = chỗ có góc nét (chữ, hình, ảnh chụp); nền phẳng, viền, sọc, cột màu trơn không tính.
+    Trả về khoảng trống lớn nhất không có nội dung nào trong SUỐT `giay` giây, và các đoạn vượt trần."""
+    import cv2
+    o = cv2.getStructuringElement(cv2.MORPH_RECT, (17, 17))
+    M = np.stack([cv2.dilate((cv2.cornerMinEigenVal(cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2GRAY), 5, 3) > 0.0008).astype(np.uint8), o)[::8, ::8] > 0 for f in z])
+    k = max(1, int(round(giay * fps)))
+    r = np.array([_hcn_trong(M[i:i + k].any(0)) for i in range(max(1, len(M) - k + 1))])
+
+    def doan(tran: float) -> list[tuple[float, float]]:
+        out: list[list[float]] = []
+        for i in np.nonzero(r > tran)[0]:
+            a, b = i / fps, i / fps + giay
+            if out and a <= out[-1][1]:
+                out[-1][1] = b
+            else:
+                out.append([a, b])
+        return [(round(float(a), 1), round(float(b), 1)) for a, b in out]
+    return {"max": float(r.max()), "luc": round(float(r.argmax()) / fps, 1), "doan": doan}
+
+
 def co_chu_px(text: str, h: float) -> float:
     """cỡ chữ (px, khung 1080) suy từ chiều cao hộp OCR: hộp cao ~1,12 em khi có nét lên/xuống hoặc dấu, ~0,95 em khi không"""
     co_net = bool(re.search(r"[bdfhklptgqyjBDFHKLTGQYJ]", text)) or any(unicodedata.category(c) == "Mn" for c in unicodedata.normalize("NFD", text))
@@ -320,6 +357,14 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     if tg > 0.1 * dur:
         a, b = max(trong_, key=lambda r: r[1] - r[0])
         khung_loi.append(((a + b) / 2, "S6 thẻ gần trống"))
+    if v6:  # mảng phẳng một màu không phải nội dung: tìm khoảng trống lớn nhất đứng yên suốt khung_giay giây
+        tr = khoang_trong(px[:, y(269):y(953), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
+        doan = [d for d in tr["doan"](BS["the"]["trong_dung_yen_toi_da"])]
+        dat("S6", "thẻ có nội dung thật", tg <= 0.1 * dur and not doan,
+            f"khoảng trống đứng yên {BS['the']['trong_dung_yen_giay']:g} s lớn nhất {tr['max']:.0%} vùng thẻ (trần {BS['the']['trong_dung_yen_toi_da']:.0%})" + (f"; {len(doan)} đoạn: {doan[:5]}" if doan else ""),
+            trong_max=round(tr["max"], 3), luc=tr["luc"], doan=doan[:8])
+        if doan:
+            khung_loi.append((sum(doan[0]) / 2, "S6 thẻ trống lâu"))
     co_the = (np.abs(px[:, y(290):y(1025), 17:343].astype(np.int16) - GIAY).max(axis=3) > 12).mean(axis=(1, 2))  # kể cả nền thẻ trắng
     rong = dai_lien(co_the < 0.12, FPS_PX, 0.2)
     dat("S6b", "không khung trống", not rong, f"{len(rong)} đoạn vùng thẻ trống {rong[:4]}" if rong else "không có")

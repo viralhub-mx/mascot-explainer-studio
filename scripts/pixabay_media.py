@@ -289,7 +289,37 @@ def tone_score(img) -> float:
     return max(0.0, sc - 0.6 * cold)
 
 
-def banned(hit: dict, forbid: list[str]) -> str | None:
+# 22/12/2026: bản đồ, quả địa cầu, cờ, đường biên giới bị CẤM ở mọi tập, kể cả ảnh AI (nhạy cảm với người xem Việt: Pixabay #7510104 hiện một
+# phần Biển Đông). Ảnh lộ thời cũ: năm khác năm nay, logo đã đổi (Twitter chim xanh #292988), lịch năm cũ (#1867752).
+BAN_DO = {"globe", "globes", "map", "maps", "atlas", "atlases", "flag", "flags", "border", "borders", "frontier", "cartography", "geography",
+          "continent", "continents", "earth", "worldmap"}
+BAN_DO_VI = ("bản đồ", "địa cầu", "lá cờ", "quốc kỳ", "cờ các nước", "biên giới")
+ANH_LOAI = {"7510104", "292988", "1867752"}  # ảnh đã bị loại đích danh: không bao giờ lấy lại
+THOI_CU = {"twitter", "tweet", "google+", "vine", "myspace", "blackberry"}
+
+
+def cam_ban_do(*chu) -> str | None:
+    """chữ mô tả ảnh (tags, vật chính, từ khoá, ý) có nhắc bản đồ / địa cầu / cờ / biên giới không -> trả về chữ phạm"""
+    s = " ".join(str(c) for c in chu if c).lower()
+    return next((w for w in re.findall(r"[a-z+]+", s) if w in BAN_DO), None) or next((w for w in BAN_DO_VI if w in s), None)
+
+
+def thoi_cu(*chu, nam: int | None = None) -> str | None:
+    """tags có năm khác năm nay hoặc tên mạng / máy đã đổi logo"""
+    s = " ".join(str(c) for c in chu if c).lower()
+    nam = nam or time.localtime().tm_year
+    return next((y for y in re.findall(r"(?<!\d)(?:19|20)\d\d(?!\d)", s) if int(y) != nam), None) or next((w for w in re.findall(r"[a-z+]+", s) if w in THOI_CU), None)
+
+
+def banned(hit: dict, forbid: list[str], cham: str | None = None) -> str | None:
+    if str(hit.get("id")).split(":")[-1] in ANH_LOAI and hit.get("provider", "pixabay") in ("pixabay", "library"):
+        return "loai"
+    if cam_ban_do(hit.get("tags")):
+        return "map"
+    if cham == "mat_thuong" and thoi_cu(hit.get("tags")):
+        return "old"
+    if cham == "mat_thuong" and re.search(r"\bai[ -]generated\b", f"{hit.get('tags', '')} {hit.get('page_url', '')}".lower()):
+        return "ai"  # kho ảnh có cả ảnh do AI vẽ: không được tính là ảnh thật
     tags = {t.strip().lower() for t in str(hit.get("tags", "")).split(",")}
     words = {w for t in tags for w in re.split(r"[\s.;:()]+", t) if w}
     fb = " ".join(forbid).lower()
@@ -318,7 +348,15 @@ Câu thoại: "{sentence}"
 Điều cấm: {forbid}
 Người xem liếc 1 giây phải nhận ra ngay vật chính. Vật bị cắt mép tự nhiên hoặc có đồ vật khác bên cạnh vẫn ĐƯỢC.
 LOẠI khi: không thấy vật chính, vật chính quá nhỏ hoặc mờ, ảnh dễ gây hiểu sang ý khác, có người rõ mặt.
-Trả lời JSON một dòng: {{"main_subject": true/false (nhận ra ngay vật chính), "matches": true/false (hợp với câu, không gây hiểu sai), "people": true/false (thấy mặt người, hoặc tay/người chiếm chỗ đáng kể), "text": true/false (có chữ tiếng Anh TO, nổi bật, đọc được ngay; chữ li ti hoặc số thì là false), "forbidden": true/false, "why": "<= 15 từ"}}"""
+Trả lời JSON một dòng: {{"main_subject": true/false (nhận ra ngay vật chính), "matches": true/false (hợp với câu, không gây hiểu sai), "people": true/false (thấy mặt người, hoặc tay/người chiếm chỗ đáng kể), "text": true/false (có chữ tiếng Anh TO, nổi bật, đọc được ngay; chữ li ti hoặc số thì là false), "map": true/false (có bản đồ, quả địa cầu, lá cờ hoặc đường biên giới, dù chỉ một phần hay ở hậu cảnh), "old": true/false (lộ thời cũ, kể cả chữ nhỏ: thấy năm cụ thể khác {nam}, vd lịch hoặc giấy tờ ghi 2016; logo thương hiệu đã đổi, vd Twitter chim xanh; màn hình điện thoại hiện biểu tượng hoặc giao diện app đời cũ; laptop mở phần mềm hay dòng mã chung chung thì false), "forbidden": true/false, "why": "<= 15 từ"}}"""
+
+
+def ket_luan_nhin(v: dict, spec: dict) -> bool:
+    """phán quyết của máy nhìn -> nhận hay loại (tách riêng để kiểm được không cần mạng)"""
+    fb = " ".join(spec.get("forbid") or []).lower()
+    bad = (not v.get("matches")) or (not v.get("main_subject")) or v.get("forbidden") or (v.get("people") and ("người" in fb or "tay" in fb)) or \
+          (v.get("text") and ("chữ" in fb or "logo" in fb)) or v.get("map") or v.get("old")
+    return not bad
 
 def _nr_key() -> str:
     """9router key for the vision screen (env NR_KEY, else the local 9router db) — never printed"""
@@ -348,14 +386,14 @@ def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = ""
         return True, "unchecked (no NR_KEY)"
     q = (VISION_Q_NHE if spec.get("cham") == "mat_thuong" else VISION_Q).format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
                         subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or spec.get("pixabay") or "",
-                        sentence=sentence or "(không có)")
+                        sentence=sentence or "(không có)", nam=time.localtime().tm_year)
     ck = vh_cache.key(model, q, cache_id) if cache_id else None
     if ck:
         v = vh_cache.get("px_vision", ck)
         if v:
             return v["ok"], v["why"] + " (nhớ)"
     im = img.copy()
-    im.thumbnail((768, 768))
+    im.thumbnail((1280, 1280) if spec.get("cham") == "mat_thuong" else (768, 768))  # đủ to để đọc được năm in nhỏ trên lịch
     buf = io.BytesIO()
     im.convert("RGB").save(buf, "JPEG", quality=85)
     body = {"model": model, "temperature": 0, "messages": [{"role": "user", "content": [
@@ -374,10 +412,11 @@ def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = ""
             VISION_ERRORS[0] += 1
         code = getattr(e, "code", "")
         return False, f"chưa nhìn được ({type(e).__name__} {code}) — không nhận ảnh chưa chấm"
-    fb = " ".join(spec.get("forbid") or []).lower()
-    bad = (not v.get("matches")) or (not v.get("main_subject")) or v.get("forbidden") or (v.get("people") and ("người" in fb or "tay" in fb)) or \
-          (v.get("text") and ("chữ" in fb or "logo" in fb))
-    ok, why = (not bad), str(v.get("why", ""))
+    ok, why = ket_luan_nhin(v, spec), str(v.get("why", ""))
+    if not ok:  # ghi rõ loại vì mục nào, để người đọc nhật ký biết đổi từ khoá hướng nào
+        ten = dict(map="bản đồ/cờ", old="lộ thời cũ", text="chữ to", people="có người", forbidden="phạm điều cấm")
+        cho = [n for k, n in ten.items() if v.get(k)] + [n for k, n in dict(main_subject="không rõ vật chính", matches="không khớp câu").items() if not v.get(k)]
+        why = f"[{', '.join(cho)}] {why}"
     if ck:
         vh_cache.put("px_vision", ck, {"ok": ok, "why": why})
     return ok, why
@@ -489,7 +528,7 @@ def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple]) -> list[tuple]
 def _rank(ctx: Ctx, spec: dict, words: str, hits: list[dict], q: str) -> list[tuple]:
     """drop banned / already used hits, fetch previews in parallel, score rank + tone + crop loss; best TOP first"""
     from PIL import Image
-    pool = [(rank, h) for rank, h in enumerate(hits) if (ctx.force or h["id"] not in ctx.used) and not banned(h, spec.get("forbid", []))]
+    pool = [(rank, h) for rank, h in enumerate(hits) if (ctx.force or h["id"] not in ctx.used) and not banned(h, spec.get("forbid", []), spec.get("cham"))]
 
     def prev(item):
         try:
@@ -676,7 +715,8 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
         if not is_real(sp):
             continue
         w = words_of(sp)
-        if (force or not (APP / "public" / sp["src"]).exists()) and w not in need and (force or w not in by_query):
+        if (force or not (APP / "public" / sp["src"]).exists()) and w not in need and (force or w not in by_query or sp.get("cham") == "mat_thuong"):
+            by_query.pop(w, None)  # khuôn v6: ảnh từng chọn ở lần trước phải tìm và chấm lại theo luật ảnh hiện hành, không dùng lại thẳng
             need.append(w)
     ctx = Ctx(ep["id"], shapes, sentences, used, force, float(os.environ.get("VH_IMG_BUDGET_SEC", "300")))
     results: dict[str, tuple] = dict(by_query) if not force else {}

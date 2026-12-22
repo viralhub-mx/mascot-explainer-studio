@@ -15,6 +15,22 @@ export const AnhSoLon: React.FC<{ c: any; u: number; tv: number; h?: number }> =
     <div style={{ ...abs(36, h - 204, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: 100, fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
   </>
 );
+/** mặt sau của rèm và của thẻ lật: hiện ra là đã đủ nội dung (nhắc lại vế đầu kèm ảnh, câu hỏi, ô số chờ), số chốt điền vào ô chờ */
+export const MatSau: React.FC<{ c: any; tv: number; w: number; t0: number }> = ({ c, tv, w, t0 }) => {
+  const co = tv >= c.m.them, n = 1 + 0.02 * Math.sin(Math.max(0, tv - t0) * 7);
+  return (
+    <div style={{ ...abs(0, 0, w, H) }}>
+      <div style={{ ...abs(40, 44, w - 80, 214), background: WH, borderRadius: 30, boxShadow: '0 10px 24px rgba(30,30,40,0.28)', overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
+        <Img src={staticFile(c.anh)} style={{ width: 270, height: 214, flex: 'none', objectFit: 'cover', objectPosition: c.pos || '50% 50%' }} />
+        <div style={{ flex: 1, textAlign: 'center', color: INK, fontWeight: 900, whiteSpace: 'nowrap' }}><div style={{ fontSize: vuaCo(50, c.de, w - 400, 32), lineHeight: 1.2 }}>{c.de}</div><div style={{ fontSize: vuaCo(96, `${c.so} ${c.donVi}`, w - 400, 54), lineHeight: 1.1 }}>{c.so} <span style={{ color: T.A.c }}>{c.donVi}</span></div></div>
+      </div>
+      <div style={{ ...abs(40, 280, w - 80, 170), ...mid, fontSize: vuaCo(150, c.sau[0], w - 90, 70), fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap' }}>{c.sau[0]}</div>
+      <div style={{ ...abs(40, 470, w - 80, 240), ...mid, borderRadius: 36, boxSizing: 'border-box', background: co ? T.Y.tint : 'rgba(255,253,249,0.16)', border: co ? `8px solid ${T.Y.c}` : '8px dashed rgba(255,253,249,0.85)', color: co ? A : '#FFF', fontWeight: 900, whiteSpace: 'nowrap', transform: `scale(${(co ? pulse(tv, c.m.them, 0.07, 0.4) : n).toFixed(4)})` }}>
+        {co ? <span style={{ fontSize: vuaCo(196, c.sau[1], w - 140, 80), lineHeight: 1 }}>{c.sau[1]}</span> : <span style={{ fontSize: 190, lineHeight: 1 }}>?</span>}
+      </div>
+    </div>
+  );
+};
 const giay = (ending: boolean | undefined, s: number) => ({ u: ending ? s - V.nenLoop : s, tv: ending ? -9 : s });
 
 /* ---- mở đầu 3: cú hất tung cả tấm thẻ, mặt sau là câu hỏi */
@@ -24,10 +40,7 @@ export const LatMo: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => 
     <div style={{ ...abs(48, 285, 984, H), perspective: 2600 }}>
       <div style={{ position: 'absolute', inset: 0, borderRadius: 26, overflow: 'hidden', background: truoc ? WH : `linear-gradient(165deg,${T.A.c},#B4573A)`, boxShadow: SH, transform: `translateY(${(-26 * lift).toFixed(1)}px) scale(${(1 - 0.07 * lift).toFixed(4)}) rotateX(${(truoc ? a : a - 180).toFixed(2)}deg)` }}>
         {truoc ? <AnhSoLon c={c} u={u} tv={tv} /> : (
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 30 }}>
-            <div style={{ fontSize: vuaCo(132, c.sau[0], 860, 70), fontWeight: 900, color: '#FFF', lineHeight: 1.05, whiteSpace: 'nowrap' }}>{c.sau[0]}</div>
-            <Gr s={tv} t={c.m.them} h={260} k="no"><div style={{ background: T.Y.tint, borderRadius: 34, padding: '18px 48px', fontSize: vuaCo(172, c.sau[1], 780, 80), fontWeight: 900, color: A, lineHeight: 1.1, whiteSpace: 'nowrap', boxShadow: '0 14px 30px rgba(60,25,10,0.3)' }}>{c.sau[1]}</div></Gr>
-          </div>
+          <MatSau c={c} tv={tv} w={984} t0={c.m.lat} />
         )}
       </div>
     </div>

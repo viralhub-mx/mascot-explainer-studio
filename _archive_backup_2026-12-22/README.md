@@ -14,3 +14,4 @@ Muốn dùng lại: tìm được giấy phép rõ ràng → `git mv` về `remo
 | `khuon6/Tap3.tsx` | Bản tách nháp viết riêng cho tập 3; đã thay bằng `remotion-app/src/khuon6/Khuon6.tsx` dùng chung |
 | `anh_thu/` (chỉ ở máy, không đưa lên git) | Ảnh thử của tập thử, trùng ảnh tập 3 hoặc không hợp câu |
 | `giong_thu/` (chỉ ở máy, không đưa lên git) | Giọng thử của tập thử, đã thay bằng lượt đọc rõ hơn |
+| `anh_thu/vong2/` (chỉ ở máy, không đưa lên git) | Ảnh bị loại ở tập thử: quả địa cầu có Biển Đông, lịch 2016, logo Twitter cũ, toà nhà có cờ |

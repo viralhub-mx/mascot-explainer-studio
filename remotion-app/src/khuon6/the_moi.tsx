@@ -4,7 +4,7 @@ import { Img, staticFile } from 'remotion';
 import { A, abs, bo, card, cl, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
 import { DAY_X, gatK, GAT_X0, GAT_X1, GAT_Y, remK, remY, XU_DAY, xuK } from './diem';
 import type { KP } from './the';
-import { BinhLuan, DanMo, LatMo, ThiepMoi } from './mo_ket';
+import { BinhLuan, DanMo, LatMo, MatSau, ThiepMoi } from './mo_ket';
 
 /** thẻ có đề mục bắt đầu ở 445, không có thì ở 285 */
 const top = (c: any) => (c.muc ? 445 : 285);
@@ -21,10 +21,7 @@ const KeoRem: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
         <div style={{ ...abs(40, 486, 780, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: vuaCo(52, c.de, 540, 36), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
         <div style={{ ...abs(36, 556, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: 100, fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
         <div style={{ ...abs(0, 0, 984, hr), background: `repeating-linear-gradient(180deg, ${T.B.c} 0 74px, #46709A 74px 78px)`, boxShadow: '0 12px 24px rgba(30,40,60,0.35)', overflow: 'hidden' }}>
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: H, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26, paddingRight: 120, boxSizing: 'border-box' }}>
-            <div style={{ fontSize: vuaCo(128, c.sau[0], 800, 70), fontWeight: 900, color: WH, lineHeight: 1.05, whiteSpace: 'nowrap' }}>{c.sau[0]}</div>
-            <Gr s={tv} t={c.m.them} h={250} k="no"><div style={{ background: T.Y.tint, borderRadius: 34, padding: '16px 44px', fontSize: vuaCo(160, c.sau[1], 760, 80), fontWeight: 900, color: A, lineHeight: 1.1, whiteSpace: 'nowrap', boxShadow: '0 14px 30px rgba(20,30,50,0.3)' }}>{c.sau[1]}</div></Gr>
-          </div>
+          <div style={{ position: 'absolute', left: 0, bottom: 0, width: 984, height: H }}><MatSau c={c} tv={tv} w={850} t0={c.m.keo} /></div>
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 26, background: '#345A80' }} />
         </div>
       </div>
@@ -146,25 +143,28 @@ const AnhSo: React.FC<KP> = ({ s, c }) => {
   );
 };
 
-/* ---- ảnh + các cột tiền mọc dần (cú có thể ngồi lên cột) */
+/* ---- ảnh + các cột tiền mọc dần. Chiều cao cột do scripts/khuon6.py tính đúng tỉ lệ số (c.bo); số và tên nằm dưới chân cột nên cú ngồi lên đầu cột không che số.
+   Ảnh đổi chỗ 2 lần: đầy khung -> lùi về ô trên các cột thấp (hoặc bên trái) -> nhường chỗ cho tổng */
 const CongDon: React.FC<KP> = ({ s, c }) => {
-  const n = c.cot.length, x0 = 440, W = 592, w = (W - 60 - (n - 1) * 20) / n, day = 948;
+  const B = c.bo, day = B.day, k = eio(P(s, c.m.cot[0] - 0.3, 0.44)), [ax, ay, aw, ah] = B.anh, tk = c.tong ? eio(P(s, c.m.tong - 0.06, 0.34)) : 0, tt = B.tren ? ah : 210;
+  const chon = Math.min(...c.cot.map((b: any, i: number) => vuaCo(76, b.so, B.cot[i].w - 14, 40))), ten = Math.min(...c.cot.map((b: any, i: number) => vuaCo(46, b.chu, B.cot[i].w + 22, 30)));
   return (
     <>
-      <div style={noVao(s, c.t)}><Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(48, 445, 374, 600)} pos={c.pos} /></div>
-      <div style={{ ...abs(x0, 445, W, 600), ...card('A', 6), ...noVao(s, c.t) }} />
-      <div style={{ ...abs(x0, 462, W, 76), ...mid, fontSize: vuaCo(54, c.tieuDe, W - 60, 36), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.tieuDe}</div>
-      <div style={{ ...abs(x0 + 24, day, W - 48, 7), borderRadius: 5, background: '#C9B9A2' }} />
+      <div style={{ ...abs(48, 445, 984, 600), ...card('A', 6), ...noVao(s, c.t) }} />
+      {k > 0.5 && <div style={{ ...abs(76, 462, 928, 78), ...mid, fontSize: vuaCo(60, c.tieuDe, 900, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, c.m.cot[0] - 0.06, 'no') }}>{c.tieuDe}</div>}
+      {k > 0.5 && <div style={{ ...abs(76, day, 928, 7), borderRadius: 5, background: '#C9B9A2' }} />}
       {c.cot.map((b: any, i: number) => {
-        const t = c.m.cot[i], k = bo(P(s, t, 0.42), 1.3), h = b.cao * k, x = x0 + 30 + i * (w + 20), m = b.mau as Tone;
+        const t = c.m.cot[i], q = B.cot[i], h = q.h * bo(P(s, t, 0.42), 1.3), m = b.mau as Tone;
         return s >= t && (
           <React.Fragment key={i}>
-            <div style={{ ...abs(x, day - h, w, Math.max(0, h)), borderRadius: '20px 20px 0 0', background: `repeating-linear-gradient(180deg, ${T[m].c} 0 26px, ${T[m].dk}33 26px 29px), ${T[m].c}`, border: `4px solid ${T[m].dk}`, borderBottom: 'none', boxSizing: 'border-box', ...mid }}><span style={{ fontSize: vuaCo(56, b.so, w - 16, 32), fontWeight: 900, color: T[m].on, whiteSpace: 'nowrap', opacity: cl(k * 2 - 1) }}>{b.so}</span></div>
-            <div style={{ ...abs(x - 8, day + 14, w + 16, 76), ...mid, fontSize: vuaCo(40, b.chu, w + 8, 30), fontWeight: 900, color: INK, textAlign: 'center', whiteSpace: 'nowrap', ...vao(s, t + 0.08, 'no') }}>{b.chu}</div>
+            <div style={{ ...abs(q.x, day - h, q.w, Math.max(0, h)), borderRadius: '18px 18px 0 0', background: q.ro ? `repeating-linear-gradient(135deg, ${T[m].tint} 0 16px, ${T[m].mid} 16px 32px)` : `repeating-linear-gradient(180deg, ${T[m].c} 0 26px, ${T[m].dk}33 26px 29px), ${T[m].c}`, border: `4px ${q.ro ? 'dashed' : 'solid'} ${T[m].dk}`, borderBottom: 'none', boxSizing: 'border-box' }} />
+            <div style={{ ...abs(q.x - 12, day + 12, q.w + 24, 86), ...mid, fontSize: chon, fontWeight: 900, color: T[m].dk, whiteSpace: 'nowrap', ...vao(s, t + 0.06, 'so') }}>{b.so}</div>
+            <div style={{ ...abs(q.x - 12, day + 98, q.w + 24, 58), ...mid, fontSize: ten, fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, t + 0.12, 'no') }}>{b.chu}</div>
           </React.Fragment>
         );
       })}
-      {c.tong && s >= c.m.tong && <div style={{ ...abs(x0 + W - 372, 556, 348, 170), ...vao(s, c.m.tong, 'nay') }}><div style={{ width: '100%', height: '100%', borderRadius: 30, background: A, color: '#FFF', ...mid, flexDirection: 'column', boxShadow: SH }}><span style={{ fontSize: vuaCo(40, c.tong[0], 310, 30), fontWeight: 900, lineHeight: 1.15 }}>{c.tong[0]}</span><span style={{ fontSize: vuaCo(74, c.tong[1], 310, 44), fontWeight: 900, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{c.tong[1]}</span></div></div>}
+      {(tk < 1 || !B.tren) && <div style={{ position: 'absolute', inset: 0, opacity: B.tren ? 1 - tk : 1, ...(k === 0 ? noVao(s, c.t) : {}) }}><Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(lerp(48, ax, k), lerp(445, ay, k), lerp(984, aw, k), lerp(600, ah, k))} pos={c.pos} z={[1.04, 1.2]} /></div>}
+      {c.tong && s >= c.m.tong && <div style={{ ...abs(ax, ay, aw, tt), ...vao(s, c.m.tong, 'nay') }}><div style={{ width: '100%', height: '100%', borderRadius: 30, background: A, color: '#FFF', ...mid, flexDirection: 'column', gap: 6, boxShadow: SH }}><span style={{ fontSize: vuaCo(56, c.tong[0], aw - 40, 30), fontWeight: 900, lineHeight: 1.12 }}>{c.tong[0]}</span><span style={{ fontSize: vuaCo(120, c.tong[1], aw - 50, 44), fontWeight: 900, lineHeight: 1.06, whiteSpace: 'nowrap' }}>{c.tong[1]}</span></div></div>}
     </>
   );
 };
