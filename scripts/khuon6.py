@@ -286,6 +286,13 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             i = min(range(len(mc)), key=lambda j: abs(mc[j] - e["luc"]))
             k = bo_["cot"][i]
             e.update(x=round(k["x"] + k["w"] / 2), y=round(bo_["day"] - k["h"]), H=min(e0.get("H", 262), 262))
+        if e["ten"] == "nhin_xa" and e["the"]["kieu"] == "nhan_dan" and "x" not in e0:  # đứng sát mép trái, không che nhãn vừa dán
+            e.update(x=215, H=min(e["H"], 380))
+        if e["ten"] == "khen" and e["the"]["kieu"] == "phieu" and "x" not in e0:  # cột số nằm bên phải phiếu: cú thò vào ở góc dưới, không che giá
+            e.update(x=880, y=905, H=min(e["H"], 230))
+        sau = min((c["t"] for c in out if e["luc"] + e["toi"] < c["t"]), default=1e9)
+        if e["luc"] + e["giu"] > sau >= e["luc"] + 0.5:  # giọng thật đọc nhanh hơn dự tính: cú rời đi sớm hơn một chút để không vắt qua lúc đổi thẻ
+            e["giu"] = round(sau - e["luc"], 3)
         for d in filter(None, (e["dang"], e.get("dang2"))):
             if d not in kho_dang:
                 raise LoiCanh(f"trò {e['ten']}: chưa có dáng {d!r} trong kho dáng — tạo ở bước asset (scripts/asset_tap.py)")
@@ -303,6 +310,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     B = dict(cau=s, s=M(f"S{s}"), ban=b0.get("ban", "lien"), ra=M(f"S{s + 1}") - 0.3)
     for x in ("dat", "lay", "nang", "gio"):
         B[x] = M(b0[x])
+    B["dat"] = max(B["dat"], round(B["s"] + 0.35, 3))  # bàn trượt lên xong mới đặt đế; đặt sớm hơn thì đế trôi theo bàn qua vùng đáy
     tach = tach_cau_bua(caps[s - 1])
     if tach:  # phụ đề 2 dòng: vế đầu đọc xong thì nhường chỗ, búa chỉ giơ lên khi phụ đề còn 1 dòng
         B["tach"] = tach

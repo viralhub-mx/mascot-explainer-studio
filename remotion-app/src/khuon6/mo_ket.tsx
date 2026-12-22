@@ -12,7 +12,7 @@ export const AnhSoLon: React.FC<{ c: any; u: number; tv: number; h?: number }> =
     <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: h, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${(1.05 + 0.012 * u).toFixed(4)})` }} />
     <div style={{ ...abs(0, h - 430, 984, 430), background: 'linear-gradient(transparent, rgba(255,250,240,0.95) 38%)' }} />
     <div style={{ ...abs(40, h - 274, 880, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: vuaCo(52, c.de, 600, 36), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
-    <div style={{ ...abs(36, h - 204, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: 100, fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
+    <div style={{ ...abs(36, h - 204, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(/\d/.test(c.so) ? 196 : 150, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: 100, fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
   </>
 );
 /** mặt sau của rèm và của thẻ lật: hiện ra là đã đủ nội dung (nhắc lại vế đầu kèm ảnh, câu hỏi, ô số chờ), số chốt điền vào ô chờ */

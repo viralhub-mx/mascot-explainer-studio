@@ -219,7 +219,10 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
                 ok, vi = _nhin_anh(PUB / k, v, ep)
                 if not ok:  # không xoá: dời sang thư mục nháp của tập, chạy lại lệnh sẽ vẽ ảnh khác
                     (od / "anh_loai").mkdir(exist_ok=True)
-                    shutil.move(PUB / k, od / "anh_loai" / f"{time.strftime('%H%M%S')}_{Path(k).name}")
+                    dau_ = time.strftime("%H%M%S")
+                    for f in (PUB / k, (PUB / k).with_suffix(".prompt.txt")):  # file prompt đi kèm: để lại thì ảnh thật thay vào sau bị tính nhầm là ảnh AI
+                        if f.exists():
+                            shutil.move(f, od / "anh_loai" / f"{dau_}_{f.name}")
                     print(f"[ASSET] {k}: ảnh AI bị loại, {vi}")
                     continue
                 _ghi_credit(ep_path, dict(src=k, provider="9router", id=k, kind="ai", license="ảnh AI tự tạo"))

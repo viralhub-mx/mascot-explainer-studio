@@ -39,7 +39,7 @@ const SoiHoaDon: React.FC<KP> = ({ s, c }) => {
       <div style={noVao(s, c.t)}><Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(48, y0, pw, H)} pos={c.pos} /></div>
       {k > 0.02 && <div style={{ ...abs(lerp(1040, px, k), y0, 566, H), overflow: 'hidden', opacity: cl(k * 4) }}>
         <div style={{ ...abs(0, 0, 566, H - 6), ...card('N', 5), borderRadius: 24 }} />
-        <div style={{ ...abs(34, 30, 498, 90), display: 'flex', alignItems: 'center', gap: 18 }}><Ico k="doc" s={70} col={T.B.c} /><span style={{ fontSize: vuaCo(60, c.tieuDe, 400, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.tieuDe}</span></div>
+        <div style={{ ...abs(34, 30, 498, 90), display: 'flex', alignItems: 'center', gap: 18 }}><Ico k="doc" s={70} col={T.B.c} /><span style={{ fontSize: vuaCo(60, c.tieuDe, 400, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}><Nhan s={c.tieuDe} /></span></div>
         <div style={{ ...abs(34, 136, 498, 4), background: '#D8CDBB' }} />
         {c.dong.map((d: any, i: number) => <div key={i} style={{ ...abs(34, 156 + i * hr, 498, hr), display: 'flex', alignItems: 'center', justifyContent: 'space-between', ...vao(s, c.m.dong[i], 'no') }}><span style={{ fontSize: vuaCo(46, d[0], 280, 32), fontWeight: 900, color: SUB }}>{d[0]}</span><span style={{ fontSize: vuaCo(50, d[1], 200, 32), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{d[1]}</span></div>)}
         <div style={{ ...abs(24, H - 172, 518, 140), borderRadius: 26, border: `6px dashed ${lo ? A : '#D8CDBB'}`, background: lo ? T.A.tint : 'transparent', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', transform: `scale(${pulse(s, c.m.thieu, 0.08, 0.4)})` }}>
@@ -69,7 +69,7 @@ const NhanDan: React.FC<KP> = ({ s, c }) => {
 
 /* ---- 2-3 ảnh in đặt chồng lên nhau, mỗi ảnh 1 nhãn */
 const ChongAnh: React.FC<KP> = ({ s, c }) => {
-  const y0 = top(c), H = 1045 - y0, n = c.anhs.length, w = n > 2 ? 440 : 466, h = Math.min(H - 60, w * 1.04);
+  const y0 = top(c), H = 1045 - y0, n = c.anhs.length, w = n > 2 ? 318 : 466, h = Math.min(H - 60, n > 2 ? 470 : w * 1.04);  // 3 ảnh: chỉ gối mép nhau, không che nhãn của nhau
   return (
     <>
       <div style={{ ...abs(48, y0, 984, H), ...card((c.nen || 'Y') as Tone, 6) }} />
@@ -79,7 +79,7 @@ const ChongAnh: React.FC<KP> = ({ s, c }) => {
         return (
           <div key={i} style={{ ...abs(x, y, w, h), background: WH, borderRadius: 18, padding: 16, boxSizing: 'border-box', boxShadow: `0 ${lerp(50, 14, k)}px ${lerp(70, 28, k)}px rgba(60,40,20,0.28)`, opacity: cl((d + 0.02) / 0.08), transform: `translateY(${(-120 * (1 - k)).toFixed(1)}px) rotate(${lerp(r * 2.6, r, k).toFixed(2)}deg) scale(${(lerp(1.18, 1, k) + 0.012 * ring(d - 0.3, 0.08, 30)).toFixed(4)})` }}>
             <div style={{ position: 'relative', width: '100%', height: h - 122, overflow: 'hidden', borderRadius: 10 }}><Img src={staticFile(a.anh)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: a.pos || 'center', transform: `scale(${(1.02 + 0.014 * Math.max(0, d)).toFixed(4)})` }} /></div>
-            <div style={{ height: 88, ...mid, fontSize: vuaCo(54, a.nhan, w - 60, 34), fontWeight: 900, color: T[(a.mau || 'B') as Tone].dk, whiteSpace: 'nowrap' }}>{a.nhan}</div>
+            <div style={{ height: 88, ...mid, fontSize: vuaCo(n > 2 ? 46 : 54, a.nhan, w - 60, 34), fontWeight: 900, color: T[(a.mau || 'B') as Tone].dk, whiteSpace: 'nowrap' }}>{a.nhan}</div>
           </div>
         );
       })}
@@ -120,7 +120,7 @@ const ChiaXu: React.FC<KP> = ({ s, c }) => {
     <>
       <div style={{ ...abs(48, 445, 984, 600), ...card('Y', 6), ...noVao(s, c.t) }} />
       <div style={{ ...abs(80, 468, 920, 150), display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 34 * h }}>
-        <span style={{ fontSize: vuaCo(68, c.tieuDe, 560, 40), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.tieuDe}</span>
+        <span style={{ fontSize: vuaCo(68, c.tieuDe, 560, 40), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}><Nhan s={c.tieuDe} /></span>
         <div style={{ width: 330 * h, height: 150, ...mid, overflow: 'visible' }}>{s >= c.m.pct && <span style={{ ...vao(s, c.m.pct, 'so'), fontSize: vuaCo(128, c.pct, 320, 70), fontWeight: 900, color: A, whiteSpace: 'nowrap', letterSpacing: -4 }}>{c.pct}</span>}</div>
       </div>
       {Array.from({ length: n }, (_, i) => { const t = c.t + 0.18 + i * 0.05, x = 112 + i * 74 + (i === n - 1 ? XU_DAY * k : 0), v = eo(P(s, t, 0.26)); return s >= t && <div key={i} style={{ position: 'absolute', inset: 0, transform: `translateY(${(-60 * (1 - v)).toFixed(1)}px)`, opacity: v }}><Coc x={x} y={y} /></div>; })}
@@ -151,7 +151,7 @@ const CongDon: React.FC<KP> = ({ s, c }) => {
   return (
     <>
       <div style={{ ...abs(48, 445, 984, 600), ...card('A', 6), ...noVao(s, c.t) }} />
-      {k > 0.5 && <div style={{ ...abs(76, 462, 928, 78), ...mid, fontSize: vuaCo(60, c.tieuDe, 900, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, c.m.cot[0] - 0.06, 'no') }}>{c.tieuDe}</div>}
+      {k > 0.5 && <div style={{ ...abs(76, 462, 928, 78), ...mid, fontSize: vuaCo(60, c.tieuDe, 900, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, c.m.cot[0] - 0.06, 'no') }}><Nhan s={c.tieuDe} /></div>}
       {k > 0.5 && <div style={{ ...abs(76, day, 928, 7), borderRadius: 5, background: '#C9B9A2' }} />}
       {c.cot.map((b: any, i: number) => {
         const t = c.m.cot[i], q = B.cot[i], h = q.h * bo(P(s, t, 0.42), 1.3), m = b.mau as Tone;

@@ -57,7 +57,7 @@ export const XeGiay: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) =>
 /* 3 chỗ hụt: thẻ tiền có 6 đồng; mỗi từ khoá 1 đồng rơi vào ô vừa nở. Dùng ở câu 2 và nhắc lại ở câu 18 */
 export const BaO: React.FC<KP> = ({ s, c }) => {
   const t0 = c.m.t0, ts = c.m.o as number[], y0 = c.muc ? 445 : 285, y1 = 1045, tt = c.m.tieuDe, THREE = c.o as { hinh: string; chu: string; mau: Tone }[];
-  const title = c.pill ? <Pill size={84} t="A"><span style={{ whiteSpace: 'pre' }}><Nhan s={c.tieuDe} /></span></Pill> : <div style={{ fontSize: vuaCo(86, c.tieuDe, 760, 60), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.tieuDe}</div>;
+  const title = c.pill ? <Pill size={84} t="A"><span style={{ whiteSpace: 'pre' }}><Nhan s={c.tieuDe} /></span></Pill> : <div style={{ fontSize: vuaCo(86, c.tieuDe, 760, 60), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}><Nhan s={c.tieuDe} /></div>;
   const H = y1 - y0, k = eio(P(s, ts[0] - 0.12, 0.44)), bh = lerp(H, 190, k), R = hang(s, ts.map((t) => t - 0.06), 48, 984, 18), cy = y0 + bh + 20, ch = Math.max(0, y1 - cy);
   const cs = lerp(130, 84, k), cx0 = (i: number) => lerp(150 + i * 156, 546 + i * 86, Math.sqrt(k)), yb = lerp(y0 + H * 0.66, y0 + 95, k);
   return (
@@ -188,7 +188,7 @@ export const Lich: React.FC<KP> = ({ s, c }) => {
   return (
     <div style={{ ...abs(48, 459, 984, 586), ...card('B'), transformOrigin: '50% 0%', transform: `rotate(${(hit * 0.15).toFixed(3)}deg) scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
       <div style={{ ...abs(-5, -5, 984, 108), background: T.B.c, borderRadius: '30px 30px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 40px 0', boxSizing: 'border-box' }}>
-        <span style={{ fontSize: 54, fontWeight: 900, color: '#FFF' }}>{c.tieuDe}</span>
+        <span style={{ fontSize: 54, fontWeight: 900, color: '#FFF' }}><Nhan s={c.tieuDe} /></span>
         {c.logo && <div style={{ background: '#FFF', borderRadius: 14, padding: '9px 20px' }}><Img src={staticFile(c.logo)} style={{ height: 52, display: 'block' }} /></div>}
       </div>
       {[120, 320, 640, 840].map((x) => <div key={x} style={{ ...abs(x, -24, 18, 48), borderRadius: 10, background: T.B.dk }} />)}
@@ -274,7 +274,7 @@ export const Phieu: React.FC<KP> = ({ s, c }) => {
   const row: CS = { width: 900, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 34px', borderRadius: 26, boxSizing: 'border-box', fontSize: 52, fontWeight: 900, color: INK, whiteSpace: 'nowrap' };
   return (
     <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
-      <Gr s={s} t={t0} h={118} k="nay"><div style={{ width: 900, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>{c.logo ? <Img src={staticFile(c.logo)} style={{ width: 410, maxHeight: 100, objectFit: 'contain' }} /> : <Ico k={c.hinh} s={92} col={T.B.dk} />}<span style={{ fontSize: 58, fontWeight: 900, color: T.B.dk }}>{c.tieuDe}</span></div></Gr>
+      <Gr s={s} t={t0} h={118} k="nay"><div style={{ width: 900, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>{c.logo ? <Img src={staticFile(c.logo)} style={{ width: 410, maxHeight: 100, objectFit: 'contain' }} /> : <Ico k={c.hinh} s={92} col={T.B.dk} />}<span style={{ fontSize: 58, fontWeight: 900, color: T.B.dk }}><Nhan s={c.tieuDe} /></span></div></Gr>
       <Gr s={s} t={t0 + 0.22} h={112}><div style={{ ...row, height: 98, background: T.Y.tint, border: `4px solid ${T.Y.c}` }}><span>{c.dong[0]}</span><span style={{ fontSize: 60 }}>{c.dong[1]}</span></div></Gr>
       <Gr s={s} t={c.m.muc} h={118}><div style={{ ...row, height: 104, background: on > 0 ? T.A.mid : WH, border: `${4 + 3 * on}px solid ${on > 0 ? A : T.N.c}` }}><span style={{ fontSize: 58 }}>{c.muc2[0]}</span><span style={{ color: T.A.dk, display: 'flex', alignItems: 'center', gap: 16, ...vao(s, tN, 'lat') }}><Ico k="eye" s={74} col={T.A.dk} />{c.muc2[1]}</span></div></Gr>
       <Gr s={s} t={tX} h={106}><div style={{ ...mid, gap: 18, fontSize: 54, fontWeight: 900, color: T.G.dk }}><Ico k="check" s={76} col={T.G.c} />{c.xem}</div></Gr>

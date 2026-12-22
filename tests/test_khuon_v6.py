@@ -76,6 +76,21 @@ class Luat(unittest.TestCase):
             if not d.get("cho_sep"):
                 self.assertIsNone(asset_tap._cu_nguyen_con(d), k)
 
+    def test_de_go_cho_ban_dung_yen(self):
+        ep, C = mau(1)
+        C["bua"]["dat"] = f"S{C['bua']['cau']}"
+        b = ghep(ep, C)[0]["bua"]
+        self.assertGreaterEqual(b["dat"], b["s"] + 0.35 - 1e-6)
+
+    def test_tro_tu_rut_ngan_khi_the_sap_doi(self):
+        ep, C = mau(1)
+        k6, _ = ghep(ep, C)
+        t = next(c["t"] for c in k6["canh"] if c["t"] > k6["tro"][1]["luc"])
+        i = next(i for i, x in enumerate(C["tro"]) if x["ten"] == k6["tro"][1]["ten"])
+        C["tro"][i]["giu"] = t - k6["tro"][1]["luc"] + 0.1  # dài quá lúc đổi thẻ 0,1 s
+        k6, mix = ghep(ep, C)
+        self.assertFalse([x for x in K.soat(k6, mix) if "thẻ đổi trong lúc" in x])
+
     def test_so_la(self):
         ep, C = mau(1)
         ep["validNumbers"] = [x for x in ep["validNumbers"] if x != "1.000"]
@@ -328,6 +343,16 @@ class MotLenh(unittest.TestCase):
         w.assert_not_called()
         self.assertIn("trùng 2 tập liền trước", st.call_args[0][3])
         self.assertIn("đều", st.call_args[0][3])
+
+    def test_duyet_lai_loi_thi_go_khoa_cu(self):
+        """chạy thử 22/12: duyệt lời mới xong luồng vẫn dựng lời cũ vì khoá của file cảnh còn nguyên"""
+        import make_episode as ME
+        class R:  # noqa: E306
+            v6, id, ep_dir, ep_json, save = False, "x", Path("/khong_co"), ROOT / "examples/khuon_v6_amazon/episode.json", staticmethod(lambda: None)
+        R.s = {"locked_sha": "loi_cu"}
+        with mock.patch.object(ME.nr, "lock_valid", return_value={"sha": "1", "cau": ME.ep_lines(R.ep_json)}):
+            self.assertIn("dùng lại", ME.script_step(R()))
+        self.assertEqual((R.s.get("locked_sha"), R.s["unlocks"]), (None, ["loi_cu"]))
 
     def test_loi_nhac_nguoi_viet_du_bang(self):
         import make_episode as ME
