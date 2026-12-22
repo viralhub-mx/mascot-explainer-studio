@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""qa_v6.py — cổng QA của khuôn v6 (dung_v6.py gọi sau khi trộn). Dùng lại máy đo có sẵn của run_qa / qa_safe / anti_repeat;
+bỏ các cổng chỉ đo được thẻ khuôn cũ. Báo cáo: outputs/<id>/qc/qa_report.json (cùng dạng với run_qa).
+
+Chặn: định dạng · độ to −14 ±1 LUFS, búa to nhất · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
+      luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active  # noqa: E402
+import vh_paths  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PUB = ROOT / "remotion-app" / "public"
+
+
+def bua_to_nhat(mp4: Path, go: float) -> dict:
+    """đỉnh 50 ms của nhát búa so với đỉnh 50 ms của phần còn lại"""
+    a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], stdout=subprocess.PIPE,
+                                     stdin=subprocess.DEVNULL, check=True).stdout, np.float32)
+    n = len(a) // 800
+    r = 20 * np.log10(np.sqrt((a[:n * 800].reshape(n, 800) ** 2).mean(1)) + 1e-9)
+    t = (np.arange(n) + .5) * .05
+    trong = (t > go - .06) & (t < go + .35)
+    b, k = float(r[trong].max()), float(r[~trong].max())
+    return dict(**{"pass": b >= k}, bua_db=round(b, 1), con_lai_db=round(k, 1), con_lai_luc=round(float(t[~trong][r[~trong].argmax()]), 2))
+
+
+def cap_mo(k6: dict) -> dict:
+    from PIL import Image
+    from mascot_pair_qc import check_pair
+    dung = {d["p"] for d in k6["dang"]} | {e["dang"] for e in k6["tro"]}
+    loi, khong = [], []
+    for n in sorted(dung):
+        d = k6["cu"][n]
+        o = PUB / f"{d['src']}_open.png"
+        if not o.exists():
+            khong.append(n)
+            continue
+        a, b = (np.array(Image.open(PUB / f"{d['src']}_{s}.png").convert("RGBA")) for s in ("closed", "open"))
+        ch = int((np.abs(a.astype(int) - b).sum(2) > 25).sum()) if a.shape == b.shape else 0
+        r, _ = check_pair(a, b)
+        if ch < 350 or r.get("outside_px"):
+            loi.append(f"{n}: đổi {ch} px, ngoài mỏ {r.get('outside_px')} px")
+    return {"pass": not loi, "loi": loi, "dang": len(dung), "khong_co_mo_mo": khong}
+
+
+def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
+    import anti_repeat as AR
+    import khuon6
+    import run_qa as RQ
+    from bang_so import BS
+    from qa_safe import kiem as safe
+    from qa_v38 import g5b_lipsync
+    qc = od / "qc"
+    qc.mkdir(parents=True, exist_ok=True)
+    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    src, pub = active.src_dir(ep["id"]), active.pub_dir(ep["id"])
+    doc = lambda n: json.loads((src / n).read_text(encoding="utf-8"))  # noqa: E731
+    k6, mix, scene, timings = doc("k6_props.json")["k6"], doc("k6_mix.json"), doc("scene.json"), doc("timings.json")
+    vr = od / "_work" / "voice_report.json"
+    voice = json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None
+    G: dict[str, dict] = {}
+    with ThreadPoolExecutor(5) as ex:
+        f_loi = ex.submit(RQ.wer_gate, mp4, timings) if chep_loi else None
+        f_safe = ex.submit(safe, mp4, scene, ep, None, voice, PUB, qc / "qa_safe")
+        f_lufs, f_bua = ex.submit(RQ.loudness, mp4), ex.submit(bua_to_nhat, mp4, mix["hit"])
+        f_mo = ex.submit(cap_mo, k6)
+        info = RQ.probe(mp4)
+        v = next(s for s in info["streams"] if s["codec_type"] == "video")
+        a = next((s for s in info["streams"] if s["codec_type"] == "audio"), {})
+        G["G6_format"] = {"pass": (v.get("width"), v.get("height"), v.get("pix_fmt"), v.get("color_range"), v.get("color_space"), v.get("color_primaries"), v.get("color_transfer"),
+                                   a.get("sample_rate"), a.get("channels")) == (1080, 1920, "yuv420p", "tv", "bt709", "bt709", "bt709", "48000", 2)}
+        G["G5b_lipsync"] = g5b_lipsync(doc("lipsync.json")["mouthCues"])
+        loi = [x for x in khuon6.soat(k6, mix)]
+        G["V6_luat_khuon"] = {"pass": not [x for x in loi if not x.startswith("(nhắc)")], "loi": loi}
+        la = khuon6.so_la(ep, k6)
+        G["G9_numbers"] = {"pass": not la, "so_chua_khai": la}
+        fp = AR.fingerprint_from(ep, scene, made_at=next((f.get("made_at") for f in AR.all_fingerprints() if f.get("id") == ep["id"]), None), hook_type=ep.get("hookType"))
+        r = AR.check(fp)
+        G["G20_anti_repeat"] = {"pass": r["pass"], "fails": [AR.mo_ta(k, r["rules"][k]) for k in r["fails"]], "so_voi": r["compared_with"][:3], "blocking": bool(BS["chong_lap"]["chan"])}
+        lufs = f_lufs.result()
+        G["G7_loudness"] = {"pass": abs(lufs + 14.0) <= 1.0, "lufs": lufs, "dich": -14.0}
+        G["V6_bua_to_nhat"] = f_bua.result()
+        G["G5_beak_pairs"] = f_mo.result()
+        for k, g in f_safe.result()["cong"].items():
+            if k != "S9":  # chống lặp đã có G20
+                G[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "blocking": g["chan"]}
+        if f_loi:
+            rows = f_loi.result()
+            sai = [{"text": x["text"], "both_wrong": x["both_wrong"], "mlx": x["heard"], "fw": x["heard_fw"]} for x in rows if x["both_wrong"]]
+            nghi = RQ.pause_gate(timings, 0.15, voice=pub / "voice.mp3")
+            G["G4_voice"] = {"pass": not sai and nghi["pass"], "ca_hai_nghe_sai": sai, "nghi_ngan": nghi["too_short"]}
+        else:
+            G["G4_voice"] = {"pass": True, "blocking": False, "bo_qua": True}
+    from qa_extra import contact_1s
+    contact_1s(mp4, float(info["format"]["duration"]), qc / "qc_contact_1s.jpg")
+    for g in G.values():
+        g.setdefault("blocking", True)
+    dat = all(g["pass"] for g in G.values() if g["blocking"])
+    canh = [k for k, g in G.items() if not g["blocking"] and not g["pass"]]
+    if dat:
+        AR.write(fp)
+    rep = {"mp4": str(mp4), "khuon": "v6", "passed": dat, "warnings": canh, "gates": G}
+    (qc / "qa_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    for k, g in G.items():
+        ct = {a: b for a, b in g.items() if a not in ("pass", "blocking", "ten") and b not in ([], None)}
+        print(f"  [{'ĐẠT ' if g['pass'] else 'CHẶN' if g['blocking'] else 'BÁO '}] {k}: {json.dumps(ct, ensure_ascii=False, default=str)[:260]}")
+    print(f"[QA v6] {'ĐẠT' if dat else 'TRƯỢT'} · {sum(g['pass'] for g in G.values())}/{len(G)} cổng" + (f" · cảnh báo {', '.join(canh)}" if canh else "") + f" -> {qc / 'qa_report.json'}")
+    return rep
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("mp4")
+    ap.add_argument("--episode", required=True)
+    ap.add_argument("--khong-chep-loi", action="store_true", help="bỏ cổng giọng (chỉ để soát nhanh)")
+    a = ap.parse_args()
+    p = Path(a.episode).resolve()
+    i = json.loads(p.read_text(encoding="utf-8-sig"))["id"]
+    active.use(i)
+    sys.exit(0 if chay(Path(a.mp4).resolve(), p, vh_paths.out_root() / i, not a.khong_chep_loi)["passed"] else 1)
+
+
+if __name__ == "__main__":
+    main()

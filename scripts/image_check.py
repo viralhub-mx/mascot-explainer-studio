@@ -30,6 +30,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
@@ -121,20 +122,20 @@ def check_once(ep_id: str, model: str) -> list[dict]:
     scene = json.loads((active.src_dir(ep_id) / "scene.json").read_text(encoding="utf-8"))
     if scene["id"] != ep_id:
         sys.exit(f"scene.json is for {scene['id']}, not {ep_id} — run compose_scene.py first")
-    qc = ROOT / "outputs" / ep_id / "qc"
+    qc = vh_paths.out_root() / ep_id / "qc"
     slot_dir = qc / "slots"
     slot_dir.mkdir(parents=True, exist_ok=True)
     beats = {b["id"]: b for b in scene["beats"]}
     rsig = renderer_sig()
     keys = {}
     for p in scene["probes"]:
-        keys[p["slot"]] = vh_cache.key("imgcheck-v2", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
+        keys[p["slot"]] = vh_cache.key("imgcheck-v3" if scene.get("khuon") else "imgcheck-v2", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
                                        p["slot"], p["sentence"], p.get("meaning"), p.get("forbid"), p["aspect"])
     cached = {sl: vh_cache.get("imgcheck", k) for sl, k in keys.items()}
     frames = None
     if any(v is None for v in cached.values()):
-        frames = render_probe(ROOT / "outputs" / ep_id / "_work" / "probe")
-    geo = geometry(scene, ROOT / "outputs" / ep_id / "_work" / "probe", frames)
+        frames = render_probe(vh_paths.out_root() / ep_id / "_work" / "probe")
+    geo = geometry(scene, vh_paths.out_root() / ep_id / "_work" / "probe", frames)
 
     def one(i_p):
         i, p = i_p
@@ -154,6 +155,8 @@ def check_once(ep_id: str, model: str) -> list[dict]:
         aw, ah = (float(v) for v in p["aspect"].split(":"))
         measured = w / h
         aspect_ok = abs(math.log(measured / (aw / ah))) <= ASPECT_TOL
+        if scene.get("khuon") == "v5":  # khuôn mới tự co ô theo bố cục: ảnh được cắt tới 45 % miễn là máy nhìn không thấy cắt vật chính
+            aspect_ok = min(measured, aw / ah) / max(measured, aw / ah) >= 0.55
         v = ask_vision(model, crop, real, p)
         ok = (not v.get("error") and v.get("minh_hoa_dung") is True and not v.get("vat_chinh_bi_cat")
               and not v.get("co_dieu_cam") and not v.get("co_nguoi_hoac_tay") and not v.get("co_chu_tieng_anh"))
@@ -229,7 +232,7 @@ def main():
             draw_one(sent, spec, feedback=r["reason"])
         subprocess.run([sys.executable, str(ROOT / "scripts" / "compose_scene.py"), str(ep_path)], check=False)
         results = check_once(ep["id"], a.model)
-    out = ROOT / "outputs" / ep["id"] / "qc" / "image_check.json"
+    out = vh_paths.out_root() / ep["id"] / "qc" / "image_check.json"
     out.write_text(json.dumps({"model": a.model, "redraw_rounds": rounds, "slots": results}, ensure_ascii=False, indent=2),
                    encoding="utf-8")
     bad = [r["slot"] for r in results if not r["passed"]]

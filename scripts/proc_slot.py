@@ -14,6 +14,7 @@ import os
 import time
 from contextlib import contextmanager
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MAX = {"neon": int(os.environ.get("VH_NEON_MAX", "2")), "tts": 1,
@@ -23,7 +24,7 @@ DEFAULT_MAX = {"neon": int(os.environ.get("VH_NEON_MAX", "2")), "tts": 1,
 
 def lock_dir() -> Path:
     vh = os.environ.get("VH_HOME")
-    d = Path(vh) / "locks" if vh and (Path(vh) / "locks").is_dir() else ROOT / "outputs" / "_cache" / "locks"
+    d = Path(vh) / "locks" if vh and (Path(vh) / "locks").is_dir() else vh_paths.cache_dir() / "locks"
     d.mkdir(parents=True, exist_ok=True)
     return d
 

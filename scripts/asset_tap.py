@@ -1,0 +1,540 @@
+#!/usr/bin/env python3
+"""asset_tap.py — bước TẠO ASSET THEO TẬP của khuôn v6 (Sếp duyệt 22/12/2026). Đứng sau khi lời đã khoá và máy đã viết
+episodes/<id>/canh.json, TRƯỚC khi dựng. Xong thì DỪNG chờ Sếp duyệt tờ asset (mã thoát 12).
+
+  VH_MODE=edit python scripts/asset_tap.py lam   episodes/<id>/episode.json [--tran-usd 2]   # bảng asset -> kho / tạo mới -> tự kiểm -> tờ asset
+  python scripts/asset_tap.py kiem  episodes/<id>/episode.json                                # chỉ tự kiểm lại
+  python scripts/asset_tap.py duyet episodes/<id>/episode.json --by '<tên>'                   # Sếp duyệt: khoá sha + cất vào kho chung
+
+canh.json khai thêm cho bước này:
+  "khong_khi": một trong 5 không khí của assets/kho/nhac.json (bỏ trống: máy chọn bài ít dùng nhất)
+  "chu_de":    vài chữ, ghi vào kho để lần sau tìm
+  "anh":  {"episodes/<id>/<ten>.jpg": {"cau": 3, "vat": "1 vật chính, tiếng Anh", "tu_khoa": ["…","…"], "ti_le": "4:3", "cam": ["…"], "y": "ảnh nói ý gì", "loai": "photo|ai"}}
+  "dang_moi": {"<dáng>": {"ve": "mô tả tiếng Anh", "mo_ta": "tiếng Việt", "tip": [ngang, cao]}}        # vẽ bằng ve_dang.py
+Nguồn ảnh theo thứ tự: kho chung (không trùng 3 tập gần nhất) -> Pixabay / Pexels / Wikimedia có giấy phép -> 9router codex (ghi rõ là ảnh AI).
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active  # noqa: E402
+import anti_repeat as AR  # noqa: E402
+import khuon6  # noqa: E402
+import vh_paths  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+PUB = ROOT / "remotion-app" / "public"
+GIA_ANH_AI = 0.17  # USD / ảnh (ước tính) — chỉ để chặn trần chi
+
+
+def _doc(p: Path) -> dict:
+    return json.loads(p.read_text(encoding="utf-8-sig"))
+
+
+def _canh(ep_path: Path) -> dict:
+    return _doc(khuon6.tim_canh(ep_path))
+
+
+# ---------------------------------------------------------------- kho ảnh chung (ngoài git, mọi workspace cùng thấy)
+def _kho_goc() -> Path:
+    return AR.kho_ghi().parent / "_kho-asset"
+
+
+def kho_doc() -> list[dict]:
+    out = []
+    for d in AR.kho_doc():
+        f = d.parent / "_kho-asset" / "muc.json"
+        if f.exists():
+            out += [{**m, "_goc": str(f.parent)} for m in _doc(f)["muc"]]
+    return out
+
+
+def _gan_day(ep_id: str, n: int = 3) -> list[dict]:
+    fp = next((f for f in AR.all_fingerprints() if f.get("id") == ep_id), None)
+    return AR.previous(fp or {"id": ep_id})[:n]
+
+
+CAM_LUON = ["bản đồ", "quả địa cầu", "lá cờ", "đường biên giới", "lịch hoặc giấy tờ in năm cũ", "logo cũ, giao diện app đời cũ", "biển hiệu hoặc tên ngân hàng, cơ quan nước ngoài đọc được trên toà nhà"]
+
+
+def _cam_anh(*chu) -> str | None:
+    """loại ảnh cấm ở mọi tập (bản đồ, địa cầu, cờ, biên giới) hoặc lộ thời cũ: đọc từ chữ mô tả và tags"""
+    import pixabay_media as PM
+    phang = [x for c in chu for x in (c if isinstance(c, list) else [c])]
+    w = PM.cam_ban_do(*phang)
+    if w:
+        return f"bản đồ / địa cầu / cờ / biên giới («{w}»)"
+    w = PM.thoi_cu(*phang)
+    return f"lộ thời cũ («{w}»)" if w else None
+
+
+def loi_khai_anh(C: dict) -> list[str]:
+    """canh.json xin loại ảnh bị cấm (make_episode.py --validate và máy tự kiểm cùng gọi)"""
+    return [f"ảnh {k}: xin loại ảnh bị cấm, {e}; đổi vật chính và từ khoá" for k, v in C.get("anh", {}).items()
+            for e in [_cam_anh(v.get("vat"), v.get("tu_khoa"), v.get("y"))] if e]
+
+
+def _tim_kho(spec: dict, ep_id: str, da: set) -> dict | None:
+    """ảnh trong kho khớp vật chính, chưa dùng ở 3 tập gần nhất và chưa dùng ở ô khác của tập này"""
+    gan = {f["id"] for f in _gan_day(ep_id)} | {ep_id}
+    can = set(re.findall(r"[a-z]{3,}", " ".join([spec.get("vat", ""), *spec.get("tu_khoa", [])]).lower()))
+    tot = None
+    for m in kho_doc():
+        if m["loai"] != "anh" or _cam_anh(m.get("vat"), m.get("tu_khoa"), (m.get("credit") or {}).get("tags")) or m["ma"] in da or gan & set(m.get("tap", [])) or not (Path(m["_goc"]) / m["file"]).exists():
+            continue
+        co = set(re.findall(r"[a-z]{3,}", " ".join([m.get("vat", ""), *m.get("tu_khoa", [])]).lower()))
+        diem = len(can & co) / max(1, len(can))
+        if diem >= 0.75 and (tot is None or diem > tot[0]):
+            tot = (diem, m)
+    return tot[1] if tot else None
+
+
+# ---------------------------------------------------------------- 1. bảng asset theo câu
+def lap(ep: dict, C: dict) -> dict:
+    kho_tro, kho_dang = khuon6.doc_kho("tro")["tro"], khuon6.doc_kho("dang")["dang"]
+    loi = [p["text"] for s in ep["segments"] for p in s["phrases"]]
+    cau = [dict(cau=i + 1, loi=t, the=[], anh=[], logo=[]) for i, t in enumerate(loi)]
+    for c in C["canh"]:
+        cs = c["cau"] if isinstance(c["cau"], list) else [c["cau"]]
+        anh: list = []
+        khuon6._nhat(c, 0, anh, [])
+        for i in cs:
+            cau[i - 1]["the"].append(c["kieu"])
+        for a, _ in anh:
+            cau[cs[0] - 1]["logo" if a.startswith("logos/") else "anh"].append(a)
+    tro = []
+    for t in C["tro"]:
+        k = kho_tro.get(t["ten"], {})
+        tro.append(dict(ten=t["ten"], mo_ta=k.get("mo_ta", "?"), dang=[d for d in (t.get("dang") or k.get("dang"), k.get("dang2")) if d], tieng=[x[0] for x in k.get("tieng", [])]))
+    dung = {d["p"] for d in C["dang"]} | {d for t in tro for d in t["dang"]}
+    return dict(id=ep["id"], chu_de=C.get("chu_de", ""), cau=cau, tro=tro, dang=[dict(ten=d, trang_thai="có trong kho" if d in kho_dang else "cần vẽ") for d in sorted(dung)],
+                bua="gõ búa SIGNATURE (giữ y mọi tập)", nhac=None, chi_phi_usd=0.0)
+
+
+def chon_nhac(ep: dict, C: dict) -> dict:
+    kho = khuon6.doc_kho("nhac")["bai"]
+    prev = AR.previous({"id": ep["id"]})
+    gan = [f.get("bgm") for f in prev[:3]]
+    dem = [f.get("bgm") for f in prev]
+    kk = C.get("khong_khi")
+    dung = [b for b in kho if b["file"] not in gan] or kho
+    hop = [b for b in dung if b["khong_khi"] == kk] or dung
+    return min(hop, key=lambda b: (dem.count(b["file"]), kho.index(b)))
+
+
+# ---------------------------------------------------------------- 2. lấy / tạo asset
+def _ep_anh(ep_path: Path, ep: dict, anh: dict) -> Path:
+    """bọc danh sách ảnh thành 1 episode nhỏ để dùng lại nguyên máy tìm ảnh (pixabay_media) và máy vẽ (gen_image)"""
+    loi = [p["text"] for s in ep["segments"] for p in s["phrases"]]
+    ph = [dict(text=loi[v["cau"] - 1], cards=[dict(key=f"a{i}", type="image", image=dict(src=k, aspect=v.get("ti_le", "4:3"), subject=v["vat"], meaning=v.get("y", v["vat"]), forbid=[*v.get("cam", []), *CAM_LUON], cham="mat_thuong",
+               **({} if v.get("loai") == "ai" else {"pixabay": (v.get("tu_khoa") or [v["vat"]])[0], "pixabayAlt": (v.get("tu_khoa") or [])[1:]}),
+               **({"webSrc": v["web"]} if v.get("web") else {})))]) for i, (k, v) in enumerate(anh.items())]
+    p = ep_path.parent / "_anh_ep.json"
+    tranh = [m["id"].split(":", 1)[1] for f in _gan_day(ep["id"], 10) for m in f.get("media", []) if ":" in m["id"] and m["kind"] != "logo"]
+    tranh = [int(x) if x.isdigit() else x for x in tranh]
+    p.write_text(json.dumps(dict(id=ep["id"], schema=2, tranhAnh=tranh, segments=[dict(id="anh", phrases=ph)]), ensure_ascii=False, indent=1), encoding="utf-8")
+    return p
+
+
+def _nhin_anh(p: Path, v: dict, ep: dict) -> tuple[bool, str]:
+    """ảnh AI và ảnh trong kho cũng qua đúng máy nhìn của ảnh thật (bản đồ, cờ, năm cũ, người, chữ)"""
+    import pixabay_media as PM
+    loi = [q["text"] for s in ep["segments"] for q in s["phrases"]]
+    return PM.vision_ok(PM.open_rgb(p), dict(cham="mat_thuong", subject=v["vat"], meaning=v.get("y", v["vat"]), forbid=[*v.get("cam", []), *CAM_LUON]), sentence=loi[v["cau"] - 1])
+
+
+def _credits(ep_path: Path) -> dict:
+    p = ep_path.parent / "credits.json"
+    return {c.get("src"): c for c in (_doc(p).get("images", []) if p.exists() else [])}
+
+
+def _ghi_credit(ep_path: Path, c: dict) -> None:
+    p = ep_path.parent / "credits.json"
+    d = _doc(p) if p.exists() else {}
+    d["images"] = [x for x in d.get("images", []) if x.get("src") != c["src"]] + [c]
+    p.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
+    ep, C = _doc(ep_path), _canh(ep_path)
+    od = vh_paths.out_root() / ep["id"] / "asset"
+    od.mkdir(parents=True, exist_ok=True)
+    B = lap(ep, C)
+    chi = 0.0
+    anh = C.get("anh", {})
+    dung_anh = sorted({a for c in B["cau"] for a in c["anh"]})
+    la = [a for a in dung_anh if a not in anh and not (PUB / a).exists()]
+    if la:
+        print(f"[ASSET] ảnh dùng trong thẻ mà chưa khai ở canh.json \"anh\": {la}")
+        return 2
+    cam = loi_khai_anh(C)
+    if cam:
+        for x in cam:
+            print("[ASSET] LỖI", x)
+        return 3
+    # kho chung trước
+    da: set = set()
+    for k, v in anh.items():
+        if (PUB / k).exists():
+            continue
+        m = _tim_kho(v, ep["id"], da)
+        if m:
+            ok, vi = _nhin_anh(Path(m["_goc"]) / m["file"], v, ep)  # ảnh trong kho cũng chấm lại theo câu của tập này và luật ảnh hiện hành
+            if not ok:
+                print(f"[ASSET] kho {m['ma']} không hợp {k}: {vi}")
+                m = None
+        if m:
+            (PUB / k).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(Path(m["_goc"]) / m["file"], PUB / k)
+            da.add(m["ma"])
+            _ghi_credit(ep_path, {**m.get("credit", {}), "src": k, "tu_kho": m["ma"]})
+            print(f"[ASSET] {k} <- kho ({m['ma']})")
+    # nguồn thật có giấy phép
+    thieu = {k: v for k, v in anh.items() if not (PUB / k).exists()}
+    if thieu:
+        import build_episode as BE
+        import pixabay_media
+        BE.ensure_nr_key()
+        pixabay_media.resolve(_ep_anh(ep_path, ep, thieu))
+    # còn thiếu -> ảnh AI (ghi rõ)
+    thieu = {k: v for k, v in anh.items() if not (PUB / k).exists()}
+    if thieu:
+        if chi + len(thieu) * GIA_ANH_AI > tran_usd:
+            print(f"[ASSET] cần {len(thieu)} ảnh AI, ước {len(thieu) * GIA_ANH_AI:.2f} USD, vượt trần {tran_usd}: DỪNG, hỏi Sếp")
+            return 5
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_image.py"), str(_ep_anh(ep_path, ep, thieu)), "--missing"], check=False)
+        for k, v in thieu.items():
+            if (PUB / k).exists():
+                chi += GIA_ANH_AI
+                ok, vi = _nhin_anh(PUB / k, v, ep)
+                if not ok:  # không xoá: dời sang thư mục nháp của tập, chạy lại lệnh sẽ vẽ ảnh khác
+                    (od / "anh_loai").mkdir(exist_ok=True)
+                    dau_ = time.strftime("%H%M%S")
+                    for f in (PUB / k, (PUB / k).with_suffix(".prompt.txt")):  # file prompt đi kèm: để lại thì ảnh thật thay vào sau bị tính nhầm là ảnh AI
+                        if f.exists():
+                            shutil.move(f, od / "anh_loai" / f"{dau_}_{f.name}")
+                    print(f"[ASSET] {k}: ảnh AI bị loại, {vi}")
+                    continue
+                _ghi_credit(ep_path, dict(src=k, provider="9router", id=k, kind="ai", license="ảnh AI tự tạo"))
+    # dáng cú mới
+    kho_dang = khuon6.doc_kho("dang")["dang"]
+    ve = {n: v for n, v in C.get("dang_moi", {}).items() if n not in kho_dang}
+    if ve:
+        import ve_dang
+        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi) or ve_dang.nap(ve, od / "dang_tho", f"vẽ cho {ep['id']}")
+        if rc:
+            print("[ASSET] vẽ dáng cú chưa xong, chạy lại lệnh này để làm tiếp (dáng đã vẽ không tốn thêm)")
+            return 1
+        chi += 2 * len(ve) * GIA_ANH_AI
+    # nhạc
+    b = chon_nhac(ep, C) if not C.get("nhac") else next(x for x in khuon6.doc_kho("nhac")["bai"] if x["file"] == C["nhac"])
+    if ep.get("bgmFile") != b["file"]:
+        ep["bgmFile"] = b["file"]
+        ep_path.write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
+    B = lap(ep, C)
+    cr = _credits(ep_path)
+    B.update(nhac=b, chi_phi_usd=round(chi, 2), nguon_anh={a: _nguon(cr.get(a)) for a in dung_anh}, dang_moi=sorted(C.get("dang_moi", {})), lam_luc=time.strftime("%Y-%m-%d %H:%M"))
+    (ep_path.parent / "asset.json").write_text(json.dumps(B, ensure_ascii=False, indent=1), encoding="utf-8")
+    loi = kiem(ep_path)
+    to_asset(ep_path, od / "to-asset.jpg", loi)
+    for x in loi:
+        print("[ASSET] LỖI", x)
+    print(f"[ASSET] {len(dung_anh)} ảnh · {len(B['tro'])} trò + búa · {len(B['dang'])} dáng ({len(B['dang_moi'])} mới) · nhạc «{b['ten']}» ({b['khong_khi']}) · chi ước {chi:.2f} USD")
+    print(f"[ASSET] tờ asset: {od / 'to-asset.jpg'}")
+    if loi:
+        return 3
+    if da_duyet(ep_path)[0]:
+        return 0
+    print(f"[ASSET] DỪNG chờ Sếp duyệt. Duyệt: python scripts/asset_tap.py duyet {ep_path} --by '<tên>'")
+    return 12
+
+
+def _nguon(c: dict | None) -> str:
+    if not c:
+        return "chưa rõ nguồn"
+    if c.get("kind") == "ai" or c.get("provider") in ("9router", "ai-fallback"):
+        return "ảnh AI"
+    return f"{c.get('provider', '?')} #{c.get('id', '?')}, {c.get('license') or '?'}"
+
+
+# ---------------------------------------------------------------- 3. máy tự kiểm
+def _cu_nguyen_con(d: dict) -> str | None:
+    import cv2
+    import numpy as np
+    from PIL import Image
+    p = PUB / f"{d['src']}_closed.png"
+    if not p.exists():
+        return "thiếu file"
+    a = np.array(Image.open(p).convert("RGBA"))[..., 3] > 40
+    _, _, st, _ = cv2.connectedComponentsWithStats(a.astype(np.uint8))
+    s = np.sort(st[1:, 4])[::-1]
+    if len(s) > 1 and s[1] > (0.15 if d.get("kem_ky_hieu") else 0.03) * s[0]:  # vd dấu "!" bay cạnh cú của dáng cảnh báo
+        return "cú bị tách làm nhiều mảnh"
+    return None
+
+
+def van_tay(ep: dict, k6: dict, mix: dict) -> dict:
+    old = next((f for f in AR.all_fingerprints() if f.get("id") == ep["id"]), {})
+    return AR.fingerprint_from(ep, khuon6.ban_do(ep, k6, mix), made_at=old.get("made_at"), hook_type=ep.get("hookType"))
+
+
+def kiem(ep_path: Path) -> list[str]:
+    from PIL import Image
+    import pixabay_media as PM
+    ep, C = _doc(ep_path), _canh(ep_path)
+    loi: list[str] = []
+    tim = active.src_dir(ep["id"]) / "timings.json"
+    try:
+        caps = [c for s in _doc(tim)["segments"] for c in s["captions"]] if tim.exists() else khuon6._caps_gia(ep)
+        if [c["text"] for c in caps] != [p["text"] for s in ep["segments"] for p in s["phrases"]]:
+            caps = khuon6._caps_gia(ep)
+        k6, mix = khuon6.ghep(ep, C, caps)
+    except khuon6.LoiCanh as e:
+        return [str(e)]
+    loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]
+    cr = _credits(ep_path)
+    B = lap(ep, C)
+    loi += loi_khai_anh(C)
+    loi += [f"ảnh {a} ({_nguon(cr[a])}): {e}" for a in {a for c in B["cau"] for a in c["anh"]} if a in cr for e in [_cam_anh(cr[a].get("tags")) or (PM.banned(cr[a], []) and "ảnh đã bị loại đích danh")] if e]
+    thay = {}
+    for c in B["cau"]:
+        for a in c["anh"]:
+            if not (PUB / a).exists():
+                loi.append(f"thiếu ảnh {a}")
+                continue
+            if a in thay and thay[a] != c["cau"]:
+                loi.append(f"ảnh {a} dùng 2 lần (câu {thay[a]} và {c['cau']})")
+            thay[a] = c["cau"]
+            if min(Image.open(PUB / a).size) < 500:
+                loi.append(f"ảnh {a} nhỏ quá {Image.open(PUB / a).size}")
+            if a not in cr or not (cr[a].get("license") or cr[a].get("kind") == "ai"):
+                loi.append(f"ảnh {a} chưa rõ nguồn / giấy phép (credits.json)")
+        for a in c["logo"]:
+            if not (PUB / a).exists():
+                loi.append(f"thiếu logo {a} (scripts/fetch_logo.py)")
+    ai = [a for a in thay if cr.get(a, {}).get("kind") == "ai"]
+    if thay and len(ai) > 0.5 * len(thay):
+        loi.append(f"ảnh AI {len(ai)}/{len(thay)}, phải quá nửa là ảnh thật")
+    for n, d in k6["cu"].items():
+        e = _cu_nguyen_con(d)
+        if e:
+            loi.append(f"dáng {n}: {e}")
+    nh = next((b for b in khuon6.doc_kho("nhac")["bai"] if b["file"] == ep.get("bgmFile")), None)
+    if not nh:
+        loi.append(f"nhạc {ep.get('bgmFile')} không có trong kho nhạc")
+    r = AR.check(van_tay(ep, k6, mix))
+    loi += [f"lặp tập trước: {AR.mo_ta(k, r['rules'][k])}" for k in r["fails"]]
+    return loi
+
+
+# ---------------------------------------------------------------- tờ asset
+def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
+    from PIL import Image, ImageDraw, ImageFont
+    ep, C, B = _doc(ep_path), _canh(ep_path), _doc(ep_path.parent / "asset.json")
+    ft = lambda s, k="Bold": ImageFont.truetype(str(PUB / "fonts" / f"BeVietnamPro-{k}.ttf"), s)  # noqa: E731
+    W, LE = 1800, 50
+    kho_dang = khuon6.doc_kho("dang")["dang"]
+    cau_anh = [(c, a) for c in B["cau"] for a in c["anh"]]
+    moi = set(B.get("dang_moi") or [])
+    cu_ds = sorted({d["p"] for d in C["dang"]} | {d for t in B["tro"] for d in t["dang"]}, key=lambda d: (d not in moi, d))
+    c1, c2 = 5, 8
+    h1 = -(-len(cau_anh) // c1) * 330
+    h2 = -(-len(cu_ds) // c2) * 250
+    H = 190 + 70 + h1 + 70 + h2 + 70 + 44 * ((len(B["tro"]) + 2) // 1) + 190 + 30 * len(loi)
+    im = Image.new("RGB", (W, H), "#F5F1E8")
+    d = ImageDraw.Draw(im)
+    ink, dat, mo = "#1F1F1F", "#CC6B49", "#6B6255"
+    d.text((LE, 36), f"TỜ ASSET: {B.get('chu_de') or ep['id']}", font=ft(50, "Black"), fill=ink)
+    d.text((LE, 108), f"{ep['id']} · {len(cau_anh)} ảnh · {len(B['tro'])} trò + gõ búa · nhạc: {B['nhac']['ten']} ({B['nhac']['khong_khi']}, {B['nhac']['giay_phep']}) · chi ước {B['chi_phi_usd']:.2f} USD", font=ft(26), fill=mo)
+    y = 180
+
+    def muc(t):
+        nonlocal y
+        d.rectangle((LE, y + 8, LE + 12, y + 44), fill=dat)
+        d.text((LE + 28, y), t, font=ft(34, "ExtraBold"), fill=ink)
+        y += 66
+
+    def gon(t, f, w):
+        while d.textlength(t, font=f) > w:
+            t = t[:-2].rstrip() + "…"
+        return t
+    muc("Ảnh từng câu")
+    cw = (W - 2 * LE) // c1
+    for i, (c, a) in enumerate(cau_anh):
+        x, yy = LE + i % c1 * cw, y + i // c1 * 330
+        p = PUB / a
+        if p.exists():
+            q = Image.open(p).convert("RGB")
+            k = max((cw - 16) / q.width, 216 / q.height)
+            q = q.resize((round(q.width * k), round(q.height * k)), Image.LANCZOS)
+            l, t = (q.width - cw + 16) // 2, (q.height - 216) // 2
+            im.paste(q.crop((l, t, l + cw - 16, t + 216)), (x, yy))
+        d.text((x, yy + 222), gon(f"Câu {c['cau']}: {c['loi']}", ft(20), cw - 16), font=ft(20), fill=ink)
+        ng = B["nguon_anh"].get(a, "?")
+        d.text((x, yy + 250), gon(ng, ft(18, "SemiBold"), cw - 16), font=ft(18, "SemiBold"), fill=dat if "AI" in ng or "chưa" in ng else mo)
+    y += h1
+    muc("Dáng cú (viền cam = dáng mới vẽ cho tập này)")
+    cw = (W - 2 * LE) // c2
+    for i, n in enumerate(cu_ds):
+        x, yy = LE + i % c2 * cw, y + i // c2 * 250
+        z = kho_dang.get(n)
+        d.rounded_rectangle((x, yy, x + cw - 14, yy + 236), 18, fill="#FFFDF9", outline=dat if n in moi else "#D8CDBB", width=6 if n in moi else 2)
+        if z:
+            q = Image.open(PUB / f"{z['src']}_closed.png").convert("RGBA")
+            q = q.crop(q.getbbox())
+            q.thumbnail((cw - 34, 186), Image.LANCZOS)
+            im.paste(q, (x + (cw - 14 - q.width) // 2, yy + 8 + 186 - q.height), q)
+        d.text((x + 10, yy + 202), gon(z["mo_ta"] if z else f"{n}: CHƯA CÓ", ft(19), cw - 34), font=ft(19), fill=ink)
+    y += h2
+    muc("Trò của cú trong tập")
+    for i, t in enumerate([*B["tro"], dict(mo_ta=B["bua"], tieng=["bua"])], 1):
+        d.text((LE + 28, y), f"{i}. {t['mo_ta']}", font=ft(25), fill=ink)
+        d.text((W - 480, y + 3), "tiếng: " + (", ".join(t["tieng"]) or "không"), font=ft(20, "SemiBold"), fill=mo)
+        y += 44
+    y += 16
+    d.text((LE, y), "MÁY TỰ KIỂM: " + ("ĐẠT (ảnh đủ nguồn, cú nguyên con, không lặp 3 tập gần nhất)" if not loi else f"{len(loi)} LỖI"), font=ft(28, "ExtraBold"), fill="#3F5A2C" if not loi else dat)
+    y += 46
+    for x in loi:
+        d.text((LE + 20, y), gon("• " + x, ft(22), W - 2 * LE), font=ft(22), fill=dat)
+        y += 30
+    im.crop((0, 0, W, min(H, y + 40))).save(out, quality=90)
+    return out
+
+
+# ---------------------------------------------------------------- 4. duyệt + cất kho
+def dau(ep_path: Path) -> str:
+    """vân tay của mọi thứ Sếp nhìn thấy trên tờ asset: ảnh, dáng, trò, nhạc"""
+    ep, C = _doc(ep_path), _canh(ep_path)
+    B = lap(ep, C)
+    h = hashlib.sha1()
+    h.update(json.dumps([[c["anh"], c["logo"], c["the"]] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile")], ensure_ascii=False).encode())
+    kho_dang = khuon6.doc_kho("dang")["dang"]
+    for f in [PUB / a for c in B["cau"] for a in c["anh"]] + [PUB / f"{kho_dang[d['ten']]['src']}_closed.png" for d in B["dang"] if d["ten"] in kho_dang]:
+        h.update(f.read_bytes() if f.exists() else b"-")
+    return h.hexdigest()
+
+
+def da_duyet(ep_path: Path) -> tuple[bool, str]:
+    k = ep_path.parent / "asset.lock.json"
+    if not (ep_path.parent / "asset.json").exists():
+        return False, "chưa làm bước tạo asset (scripts/asset_tap.py lam …)"
+    if not k.exists():
+        return False, "tờ asset chưa được Sếp duyệt"
+    if _doc(k)["dau"] != dau(ep_path):
+        return False, "ảnh, trò, dáng hoặc nhạc đã đổi sau khi duyệt: làm lại tờ asset và xin duyệt lại"
+    return True, f"tờ asset đã duyệt bởi {_doc(k)['by']}"
+
+
+def thu_nghiem(ep_path: Path) -> bool:
+    """tờ asset hoặc lời được duyệt bằng tên "THU NGHIEM…": chạy trọn luồng để thử, KHÔNG bao giờ ra file FINAL"""
+    for f, k in (("asset.lock.json", "by"), ("narration.lock.json", "approved_by")):
+        p = ep_path.parent / f
+        if p.exists() and re.match(r"\s*th[uử]\s*nghi[eệ]m", str(_doc(p).get(k, "")), re.I):
+            return True
+    return False
+
+
+def duyet(ep_path: Path, by: str) -> int:
+    if not (ep_path.parent / "asset.json").exists():
+        print("[ASSET] chưa có tờ asset để duyệt")
+        return 2
+    loi = kiem(ep_path)
+    if loi:
+        print("[ASSET] máy tự kiểm chưa đạt, không khoá:\n  " + "\n  ".join(loi))
+        return 3
+    (ep_path.parent / "asset.lock.json").write_text(json.dumps(dict(by=by, luc=time.strftime("%Y-%m-%d %H:%M"), dau=dau(ep_path)), ensure_ascii=False, indent=1), encoding="utf-8")
+    n = cat_kho(ep_path)
+    print(f"[ASSET] đã khoá theo duyệt của {by}; cất {n} ảnh vào kho chung {_kho_goc()}")
+    return 0
+
+
+def _ghi_muc(sua) -> None:
+    from proc_slot import slot
+    g = _kho_goc()
+    g.mkdir(parents=True, exist_ok=True)
+    f = g / "muc.json"
+    with slot("kho_asset", 1):
+        d = _doc(f) if f.exists() else {"muc": []}
+        sua(d["muc"])
+        tam = f.with_suffix(".tmp")
+        tam.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tam, f)
+
+
+def cat_kho(ep_path: Path) -> int:
+    ep, C = _doc(ep_path), _canh(ep_path)
+    cr, g, them = _credits(ep_path), _kho_goc(), []
+    (g / "anh").mkdir(parents=True, exist_ok=True)
+    for a, v in C.get("anh", {}).items():
+        p = PUB / a
+        if not p.exists():
+            continue
+        ma = hashlib.sha1(p.read_bytes()).hexdigest()[:16]
+        q = g / "anh" / f"{ma}{p.suffix}"
+        if not q.exists():
+            shutil.copy2(p, q)
+        them.append(dict(loai="anh", ma=ma, file=f"anh/{q.name}", vat=v["vat"], tu_khoa=v.get("tu_khoa", []), chu_de=C.get("chu_de", ""), credit=cr.get(a, {}), tap=[ep["id"]]))
+
+    def sua(ds):
+        co = {m["ma"]: m for m in ds}
+        for t in them:
+            if t["ma"] in co:
+                co[t["ma"]]["tap"] = sorted(set(co[t["ma"]]["tap"]) | {ep["id"]})
+            else:
+                ds.append(t)
+    _ghi_muc(sua)
+    return len(them)
+
+
+def ghi_da_dung(ep_path: Path) -> None:
+    """sau khi ra FINAL: ghi tập này đã dùng trò, dáng, nhạc nào (ảnh ghi lúc duyệt)"""
+    ep, C = _doc(ep_path), _canh(ep_path)
+    B = lap(ep, C)
+
+    def sua(ds):
+        co = {(m["loai"], m["ma"]): m for m in ds}
+        for loai, ma in [("tro", t["ten"]) for t in B["tro"]] + [("dang", d["ten"]) for d in B["dang"]] + [("nhac", ep.get("bgmFile"))]:
+            m = co.get((loai, ma))
+            if not m:
+                m = dict(loai=loai, ma=ma, tap=[], chu_de=[])
+                ds.append(m)
+            m["tap"] = [x for x in m["tap"] if x != ep["id"]] + [ep["id"]]
+            if C.get("chu_de") and isinstance(m.get("chu_de"), list) and C["chu_de"] not in m["chu_de"]:
+                m["chu_de"].append(C["chu_de"])
+    _ghi_muc(sua)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("viec", choices=["lam", "kiem", "duyet"])
+    ap.add_argument("episode_json")
+    ap.add_argument("--by")
+    ap.add_argument("--tran-usd", type=float, default=2.0)
+    a = ap.parse_args()
+    if not os.environ.get("VH_MODE"):
+        sys.exit("[ASSET] thiếu VH_MODE (run | edit)")
+    p = Path(a.episode_json).resolve()
+    active.use(_doc(p)["id"])
+    if a.viec == "duyet":
+        if not a.by:
+            sys.exit("[ASSET] thiếu --by '<tên người duyệt>'")
+        sys.exit(duyet(p, a.by))
+    if a.viec == "kiem":
+        loi = kiem(p)
+        print("\n".join(["[ASSET] LỖI " + x for x in loi]) or "[ASSET] ĐẠT")
+        sys.exit(3 if loi else 0)
+    sys.exit(lam(p, a.tran_usd))
+
+
+if __name__ == "__main__":
+    main()

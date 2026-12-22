@@ -49,6 +49,6 @@ layout `"sections"`, nền giấy kẻ ô kem, nhấn cam đất; vùng thẻ �
 | `cta` | câu cuối, kêu gọi bình luận 2 lựa chọn rõ ràng | **key, question, commentSample, promptPill, typeAt, heartAt, followAt**, heartTarget (CHỈ khi có số thật, có trong validNumbers + nguồn; không khai → chỉ tim đập, không số) | `{"key":"cta","type":"cta","commentSample":"1 · 2","promptPill":"bình luận số 1 hoặc 2 bên dưới","question":"…?","typeAt":"số một","heartAt":"số hai","followAt":"<chữ cuối câu>"}` |
 
 **Trường của câu (phrase):** **text**, hl[] (cụm tô cam, nguyên văn), **pose**, cards[], cues[{sfx, at}] (sfx: question, check, coin,
-money, stamp, mark, strike…), pauseAfter (0,15–0,25), enter (chỉ khi cần: pop_up/slide_left/slide_right/drop_in),
+money, stamp, mark, strike…), pauseAfter (0,22; sang mục 0,52, máy tự đặt), enter (chỉ khi cần: pop_up/slide_left/slide_right/drop_in),
 `ttsText` (CHỈ khi cần viết khác cho giọng, theo `config/tts_lexicon.json`; phụ đề vẫn là `text`).
 Không đặt `extraTakes` (luồng mới đọc 1 bản/câu).

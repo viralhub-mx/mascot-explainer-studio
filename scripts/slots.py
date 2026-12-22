@@ -17,6 +17,7 @@ import math
 import subprocess
 import sys
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vh_cache  # noqa: E402
@@ -37,11 +38,12 @@ def _strip(o):
 
 
 def renderer_sig() -> str:
-    return vh_cache.key(APP / "src" / "MascotExplainer.tsx", APP / "src" / "design_tokens.json", APP / "src" / "Root.tsx")
+    return vh_cache.key(APP / "src" / "MascotExplainer.tsx", APP / "src" / "design_tokens.json", APP / "src" / "Root.tsx",
+                        *sorted((APP / "src" / "khuon").glob("*.ts*")), ROOT / "config" / "bang_so.json")
 
 
 def layout_sig(beat: dict, rsig: str | None = None) -> str:
-    return vh_cache.key("layout-v1", rsig or renderer_sig(), _strip(beat["cards"]))
+    return vh_cache.key("layout-v1", rsig or renderer_sig(), _strip(beat["cards"]), beat.get("boCuc", ""))
 
 
 def aspect_of(s: str) -> float:
@@ -151,7 +153,7 @@ def precheck(ep_path: Path) -> list[str]:
         import active
         active.ensure(ep["id"])
         (active.src_dir(ep["id"]) / "scene.json").write_text(json.dumps(scene, ensure_ascii=False), encoding="utf-8")
-    geo = geometry(scene, ROOT / "outputs" / ep["id"] / "_work" / "probe_pre")
+    geo = geometry(scene, vh_paths.out_root() / ep["id"] / "_work" / "probe_pre")
     errs = []
     for p in scene["probes"]:
         g = geo.get(p["slot"])

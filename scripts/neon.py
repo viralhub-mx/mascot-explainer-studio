@@ -27,6 +27,7 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
@@ -80,7 +81,7 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
         shutil.copy2(f, work / f.name)
     full = prompt + (JSON_TAIL if add_json_tail else "")
     (work / "prompt.txt").write_text(full, encoding="utf-8")
-    out_dir = ROOT / "outputs" / ep_id / "qc" / "neon"
+    out_dir = vh_paths.out_root() / ep_id / "qc" / "neon"
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = out_dir / f"{name}_{ts}"
     Path(f"{stem}.prompt.txt").write_text(full, encoding="utf-8")

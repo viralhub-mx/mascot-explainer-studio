@@ -27,6 +27,7 @@ import time
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "ai_style_patterns.json"
@@ -136,7 +137,13 @@ def build_prompt(lines: list[str], tts: dict, hits: list[dict], cfg: dict, keep:
     script = "\n".join(f"{i}. {t}" + (f"   [ttsText: {tts[i]}]" if tts.get(i) else "")
                        + (f"   [giữ: {' | '.join(keep[i])}]" if keep.get(i) else "") for i, t in enumerate(lines, 1))
     return PROMPT.format(patterns=pats, ex_id=ex.get("id", "-"), example="\n".join(f"{i}. {t}" for i, t in enumerate(ex.get("lines", []), 1)),
-                         hits=hits_t, script=script)
+                         hits=hits_t, script=script) + humanizer_excerpt()
+
+
+def humanizer_excerpt() -> str:
+    """item 47 (cắt skill): bước lọc văn phong chỉ nạp TRÍCH humanizer (config/skills/humanizer_excerpt.md), không cả skill"""
+    f = ROOT / "config" / "skills" / "humanizer_excerpt.md"
+    return ("\n\n## Tham khảo (trích skill humanizer)\n" + f.read_text(encoding="utf-8")) if f.exists() else ""
 
 
 def call_opus(prompt: str, out_dir: Path, tag: str) -> tuple[dict | None, dict]:
@@ -286,7 +293,7 @@ def main():
     ap.add_argument("--out", help="thư mục báo cáo (mặc định outputs/<id>/_make)")
     a = ap.parse_args()
     ep_path = Path(a.episode_json).resolve()
-    out = Path(a.out) if a.out else ROOT / "outputs" / ep_path.parent.name / "_make"
+    out = Path(a.out) if a.out else vh_paths.out_root() / ep_path.parent.name / "_make"
     rep = run(ep_path, out, scan_only=a.scan_only)
     print((out / "LOC_VAN_PHONG.md").read_text(encoding="utf-8"))
     sys.exit(0 if not rep["hits_after"] else 1)

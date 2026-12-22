@@ -38,6 +38,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parent.parent
@@ -51,7 +52,7 @@ PHOTO_PAD = 24
 SAME_DIFF = 0.35    # mean |grey diff| (half-res) under which a frame is the same picture as the last OCR'd one
 INK_CLIP = 200      # grey clipped at 200 before that diff: the drifting ruled-paper grid / glow (all > 200) never counts
 MIN_CONF = 0.4      # Vision gives 0.3 to texture guesses (box icons in a photo read '190'); card text reads 0.5-1.0
-OCR_BIN = ROOT / "outputs" / "_cache" / "bin" / "ocr_vision"
+OCR_BIN = vh_paths.cache_dir() / "bin" / "ocr_vision"
 CONFUSABLE = str.maketrans({"З": "3", "з": "3", "О": "0", "о": "0", "O": "0"})
 TIME_KEYS = ("newT", "afterT", "resultT", "amountT", "totalT", "vsT")
 
@@ -142,6 +143,12 @@ def allowed_for(scene: dict, t: float) -> set[str]:
     if b.get("enter") and t < b["enter"].get("t", b["start"]) + 0.8:
         near += [x for x in scene["beats"] if x["end"] <= b["start"] + 1e-6][-1:]  # old scene still drawn under a transition
     return {norm_num(m) for x in near for c in x["cards"] for _, s in drawn_strings(c) for m in NUM_RE.findall(s)}
+
+
+def so_trong_anh(o) -> list:
+    if isinstance(o, dict):
+        return list(o.get("soTrongAnh") or []) + [n for v in o.values() for n in so_trong_anh(v)]
+    return [n for v in o for n in so_trong_anh(v)] if isinstance(o, list) else []
 
 
 def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = True) -> dict:
@@ -244,6 +251,8 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
         p = files[i]
         t = i / FPS
         allowed = allowed_for(scene, t)
+        # khuôn v5: số in sẵn trong ảnh chụp (mặt máy tính, tờ tiền), khai ở ô ảnh "soTrongAnh": ["12"]
+        trong_anh = {norm_num(str(n)) for b in scene["beats"] if b["start"] <= t < b["end"] for c in b["cards"] for n in so_trong_anh(c)}
         g = grey[i]
         H, W = g.shape
         rgb = None
@@ -276,7 +285,7 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
             if len(re.sub(r"\s", "", text)) <= 1:
                 stats["coin"] += 1
                 continue
-            unknown = [n for n in toks if n not in allowed]
+            unknown = [n for n in toks if n not in allowed and n not in trong_anh]
             if not unknown:
                 stats["checked"] += 1
                 continue

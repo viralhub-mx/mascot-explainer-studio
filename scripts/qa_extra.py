@@ -31,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
@@ -47,7 +48,10 @@ NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meanin
              "noteT", "noteAt", "thresholdFrac", "coinT", "amountT", "amountAt", "totalT", "totalAt", "markT", "markAt", "coins",
              "pixabay", "pixabayAlt", "webSrc", "wikimedia", "focus", "lang", "fallbackSrc", "subject", "emphasis", "endT", "endAt", "frac", "morph", "parallax", "size",
              # v4 emphasis fields (not drawn)
-             "hlT", "circleT", "highlightAt", "circleAt", "circleRow", "compare", "reason", "morphFrom", "flag", "check", "negate"}
+             "hlT", "circleT", "highlightAt", "circleAt", "circleRow", "compare", "reason", "morphFrom", "flag", "check", "negate",
+             # khuôn v5 (hienThi / khungCuoi): mốc giờ và khai báo, không vẽ ra
+             "soT", "soAt", "phuT", "phuAt", "matT", "matAt", "temT", "temAt", "goT", "guiT", "guiAt", "moiT", "moiAt", "buaT", "sangT", "pos", "kieu",
+             "nghia", "nhanNghia", "temNghia", "pillNghia", "soTrongAnh"}
 
 
 def font(size: int):
@@ -373,7 +377,7 @@ def main():
     ep = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))
     import active
     scene = json.loads((active.src_dir(ep["id"]) / "scene.json").read_text(encoding="utf-8"))
-    qc = ROOT / "outputs" / ep["id"] / "qc"
+    qc = vh_paths.out_root() / ep["id"] / "qc"
     qc.mkdir(parents=True, exist_ok=True)
     mp4 = Path(a.mp4)
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp4)],

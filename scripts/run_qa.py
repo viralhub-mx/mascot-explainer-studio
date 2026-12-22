@@ -30,6 +30,11 @@ Gates
   G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: kiểu mở đầu + bài nhạc khác 2 tập liền trước, trùng
                 cảnh thân bài <= 50 % (65 % khi thư viện nhỏ) với 5 tập gần, ảnh không dùng lại trong 10 tập, chuyển cảnh
                 không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
+  G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 12 s (re-hook mỗi 10–12 s).
+  G22 direction (qa_cuts.py, chặn) 2 lần chuyển cảnh liền nhau không cùng hướng (scene.json enter + cắt thật trên video).
+  S1–S12 safe    (qa_safe.py) máy tự kiểm theo lỗi Sếp đã chê: chặn với khuôn v5, khuôn cũ chỉ cảnh báo.
+  pre-render    (dry_check.py, cùng báo cáo: "pre_render") D1 thời lượng, D2 neo chữ, D3 ô ảnh — chạy trước render, lỗi
+                gộp vào CÙNG 1 vòng sửa với các cổng dưới (item 47: lớp MÁY 1 lượt, 1 báo cáo).
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
   G7 loudness   integrated loudness -14.5 LUFS +- 1.0.
   G8 images     outputs/<id>/qc/image_check.json: every image slot passed the AI check, same files as now.
@@ -57,6 +62,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
+import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập đang dựng
@@ -91,6 +97,8 @@ CORE_GATES = {
     "8 bố cục v4 (nền tối ≤ 10 %, không khung chỉ chữ > 0,5 s, căn giữa, ô chờ ≤ 0,3 s)":
         ("G16_dark_background", "G17_text_only_frame", "G18_off_centre", "G19_waiting_slot"),
 }
+# item 47 (lớp MÁY gộp 1 lượt, Sếp duyệt 21/12/2026): PySceneDetect — 2 lần chuyển cảnh liền nhau không cùng hướng (qa_cuts.py)
+CORE_GATES["10 chuyển cảnh không cùng hướng 2 lần liền (PySceneDetect + scene.json)"] = ("G22_transition_direction",)
 ANTI_REPEAT_BLOCKING = False  # G20 chống lặp: cảnh báo tới khi Sếp bật (xem scripts/anti_repeat.py)
 if ANTI_REPEAT_BLOCKING:
     CORE_GATES["9 chống lặp (mở đầu, nhạc, cảnh thân bài, ảnh, chuyển cảnh)"] = ("G20_anti_repeat",)
@@ -455,7 +463,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         gates["G3_length"].update(tail_after_last_word=tail, tail_max=tmax, pass_=None)
         gates["G3_length"].pop("pass_")
         gates["G3_length"]["pass"] = gates["G3_length"]["pass"] and tail <= tmax
-        vr = ROOT / "outputs" / (ep_id or "") / "_work" / "voice_report.json"
+        vr = vh_paths.out_root() / (ep_id or "") / "_work" / "voice_report.json"
         if vr.exists():
             gates["G4_voice_wer"]["all_takes_deviate (warn)"] = json.loads(vr.read_text(encoding="utf-8"))["summary"]["phrases_all_takes_deviate"]
     if not par:  # sequential (old order): G4 right here
@@ -543,6 +551,19 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from anti_repeat import gate_for_run_qa
     gates["G20_anti_repeat"] = gate_for_run_qa(ep_id, scene)
     lap("G20 chống lặp (dấu vân tay)")
+    # item 47: nhịp cắt (G21, cảnh báo) + hướng chuyển cảnh (G22, chặn) — PySceneDetect trên video thật, cùng báo cáo
+    from qa_cuts import run as cuts_run
+    gates.update(cuts_run(mp4, scene))
+    lap("G21/G22 nhịp cắt + hướng chuyển (PySceneDetect)")
+    # Đợt 1.4 (Sếp duyệt 22/12/2026): máy tự kiểm theo lỗi Sếp đã chê — chặn với khuôn v5, chỉ báo với tập khuôn cũ
+    from qa_safe import kiem as safe_run
+    vr = out_dir / "_work" / "voice_report.json"
+    safe = safe_run(mp4, scene, ep, None, json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None, ROOT / "remotion-app" / "public", qc / "qa_safe")
+    from bang_so import BS
+    v5 = scene.get("khuon") == "v5"
+    for k, g in safe["cong"].items():
+        gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"]}
+    lap("S1–S12 máy tự kiểm (qa_safe)")
     if not par:
         f_g10 = timed("G10 hình khớp câu (AI, song song)", g10_job)
         f_g10.result()
@@ -561,7 +582,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     # run_qa FAIL_* checks); every other check still runs but only WARNS (table "kiểm thêm, chỉ cảnh báo" in
     # docs/QUY_TRINH_CHUAN.md) until Sếp decides to keep or drop it
     for k, g in gates.items():
-        g["blocking"] = any(k in grp for grp in CORE_GATES.values())
+        g["blocking"] = any(k in grp for grp in CORE_GATES.values()) or bool(v5 and g.get("chan_v5"))
+        if k in ("G16_dark_background", "G18_off_centre") and v5:
+            g["blocking"] = False  # đo theo thẻ giấy kem của khuôn cũ: ảnh thật tối màu / cú và số lệch trái bị tính nhầm là lỗi
+        if k == "G20_anti_repeat" and v5:
+            g["blocking"] = bool(BS["chong_lap"]["chan"])  # khuôn v5 có thư viện kiểu đủ rộng -> lặp là chặn
+        if k == "G22_transition_direction" and not v5:
+            g["blocking"] = False  # khuôn cũ luôn trượt trái: chỉ báo, để tập cũ dựng lại không bị kẹt
     gates["core_gates"] = {"pass": True, "blocking": False, "six": {name: all(gates[k]["pass"] for k in ks if k in gates)
                                                                   for name, ks in CORE_GATES.items()}}
     passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))
@@ -573,7 +600,10 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         if ep:
             fp_write(fingerprint_from(ep, scene, made_at=old_fp.get("made_at"), hook_type=ep.get("hookType") or old_fp.get("hook_type")))
     warnings = [k for k, g in gates.items() if not g.get("blocking", True) and not g["pass"]]
+    pre = out_dir / "_make" / "dry_check.json"  # lớp MÁY 1 báo cáo (item 47): kết quả kiểm trước render nằm cùng file
+    pre_render = json.loads(pre.read_text(encoding="utf-8")) if pre.exists() else None
     report = {"mp4": str(mp4), "sha1": sha1(mp4), "passed": passed, "timing": tim, "warnings": warnings, "gates": gates,
+              "pre_render": pre_render,
               "sheets": {"contact_1s": sheet_1s, "phone_390": phone_sheet, "contact_30": str(qc / "qc_contact_30.jpg"), "contact_step_sec": step, "grid9": str(qc / "qc_sheet_9grid.jpg"),
                          "closeup": str(qc / "qc_closeup_1x1.jpg"), "coverage": str(qc / "qc_coverage.png"),
                          "mascot_pairs": str(qc / "qc_mascot_pairs.jpg"), "lipsync_strip": str(qc / "qc_lipsync_strip_2s.jpg"),
@@ -599,7 +629,7 @@ def main():
     a = ap.parse_args()
     mp4 = Path(a.mp4).resolve()
     ep_id = json.loads(Path(a.episode).read_text(encoding="utf-8-sig"))["id"] if a.episode else None
-    out = Path(a.out_dir) if a.out_dir else (ROOT / "outputs" / ep_id if ep_id else mp4.parent)
+    out = Path(a.out_dir) if a.out_dir else (vh_paths.out_root() / ep_id if ep_id else mp4.parent)
     r = run_qa(mp4, out, ep_id, a.skip_wer)
     sys.exit(0 if r["passed"] else 1)
 
