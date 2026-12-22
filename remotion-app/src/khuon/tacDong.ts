@@ -1,4 +1,4 @@
-// Cú tác động lên thẻ (Đợt 2, mục 2.2; tách từ tập 3 v3/v4). MỘT công thức duy nhất cho cả hai bên:
+// Cú tác động lên thẻ (Đợt 2, mục 2.2; mục dùng chung). MỘT công thức duy nhất cho cả hai bên:
 //   dich(...)  = vật bị chạm đang dịch / xoay bao nhiêu ở giây s   -> thẻ vẽ vật theo số này
 //   diemCham() = điểm chạm trên vật SAU khi dịch / xoay            -> cú đặt đầu ngón tay theo số này
 // nên ngón tay và vật luôn trùng nhau, không phải canh tay từng cảnh.

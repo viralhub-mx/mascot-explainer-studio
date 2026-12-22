@@ -66,4 +66,4 @@ Kết luận: ĐẠT | TRƯỢT   Điểm: <x>/100   Lỗi chặn: <không | X?:
 ```
 
 Checker ghi rõ **giây** cho mọi lỗi để maker tìm lại được trên `qc_contact_1s.jpg`.
-Tập mẫu nội bộ (`"internalSample": true`, hiện là ep01): số ví dụ không cần nguồn nhưng thẻ phải ghi "VÍ DỤ"; không chấm X1 cho số đó. Checker không ghi vào cột duyệt của Sếp.
+Tập mẫu nội bộ (`"internalSample": true`): số ví dụ không cần nguồn nhưng thẻ phải ghi "VÍ DỤ"; không chấm X1 cho số đó. Checker không ghi vào cột duyệt của Sếp.

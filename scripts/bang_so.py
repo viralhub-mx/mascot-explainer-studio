@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILE = ROOT / "config" / "bang_so.json"
 BS: dict = json.loads(FILE.read_text(encoding="utf-8"))
 KHUON_MOI = "v5"                      # episode.json "khuon": "v5" = bật khuôn mới; không khai = dựng như cũ
-KHUON_V6 = "v6"                       # khuôn tập 3 v6 (docs/KHUON_V6.md), khuôn chuẩn cho tập mới từ 22/12/2026
+KHUON_V6 = "v6"                       # khuôn v6 (docs/KHUON_V6.md), khuôn chuẩn cho tập mới từ 22/12/2026
 BO_CUC = ("B", "C", "A")
 NGHIA = ("canh_bao", "thong_tin", "da_kiem", "vi_du")
 
@@ -23,7 +23,7 @@ def la_khuon_moi(ep: dict) -> bool:
 
 
 def nhip_moi(ep: dict) -> bool:
-    """bộ chỉnh nhịp tập 3 là MẶC ĐỊNH; chỉ tập cũ (không khai khuôn mới) còn ghi "voiceTempo" mới đi đường 1 hệ số như lúc dựng"""
+    """bộ chỉnh nhịp chuẩn là MẶC ĐỊNH; chỉ tập cũ (không khai khuôn mới) còn ghi "voiceTempo" mới đi đường 1 hệ số như lúc dựng"""
     return la_khuon_moi(ep) or ep.get("khuon") == KHUON_V6 or "voiceTempo" not in ep
 
 

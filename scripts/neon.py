@@ -5,8 +5,8 @@ neon.py — gọi Neon (gemini-4-neon-*, mức theo từng bước — STEP_MODE
 "Claude làm, Neon kiểm" (docs/QUY_TRINH_CHUAN.md mục 1b). Neon chỉ thấy các file được đưa vào thư mục tạm
 (chấm mù: KHÔNG đưa kết quả/điểm của bên kia vào).
 
-  python scripts/neon.py --id ep03_x --name cham_mu --prompt-file p.txt --file a.txt --file b.txt
-  python scripts/neon.py --id ep03_x --name chu_de --prompt "..." --timeout 1500
+  python scripts/neon.py --id <id> --name cham_mu --prompt-file p.txt --file a.txt --file b.txt
+  python scripts/neon.py --id <id> --name chu_de --prompt "..." --timeout 1500
 
 - Thư mục tạm: $VH_HOME/tmp/neon/<id>/<name>_<ts>/ (chỉ chứa prompt.txt + file được --file).
 - Lưu: outputs/<id>/qc/neon/<name>_<ts>.prompt.txt | .raw.json | .err.txt | .json (JSON đã tách) | .meta.json

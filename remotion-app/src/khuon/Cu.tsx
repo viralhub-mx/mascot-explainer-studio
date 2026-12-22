@@ -86,7 +86,7 @@ export const trangThaiNen = (s: number, beats: any[]): TrangThai => {
   };
 };
 
-/* ------------------------------------------------------------ cú nhảy lên chạm vật (tách từ tập 3) */
+/* ------------------------------------------------------------ cú nhảy lên chạm vật (dùng chung) */
 const NGON = { x: 0.943, y: 0.372 }; // đầu ngón tay trong ảnh dáng chỉ tay
 const LAY = 0.44; // lấy đà bắt đầu trước lúc chạm
 const BAY = 0.3; // rời đất trước lúc chạm

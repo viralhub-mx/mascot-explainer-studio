@@ -1,0 +1,187 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "v6",
+ "id": "mau_v6_dong_goi",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "bgmFile": "bgm/bgm_cang_asking_questions_cc0.mp3",
+ "signTextLines": [
+  "Đến lượt",
+  "bạn!"
+ ],
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "tailHoldSec": 1.5,
+ "hookType": "tinh_huong",
+ "validNumbers": [
+  "1.000",
+  "100",
+  "10%",
+  "20",
+  "120",
+  "1",
+  "2",
+  "3"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Bạn gửi hàng dễ vỡ cho khách ở xa mỗi tháng?",
+     "hl": [
+      "dễ vỡ"
+     ],
+     "pose": "book"
+    },
+    {
+     "text": "Nghìn đô tiền hàng, có khi vỡ mất trăm đô.",
+     "hl": [
+      "trăm đô"
+     ],
+     "pose": "sad"
+    }
+   ]
+  },
+  {
+   "id": "s01_lot",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Lỗi hay nằm ở cái thùng, bên trong còn chỗ trống.",
+     "hl": [
+      "chỗ trống"
+     ],
+     "pose": "warning"
+    },
+    {
+     "text": "Bạn lót giấy vụn hoặc tấm xốp cho kín chỗ.",
+     "hl": [
+      "cho kín"
+     ],
+     "pose": "thumbsup"
+    },
+    {
+     "text": "Cốc sứ thì bọc riêng từng cái cho chắc.",
+     "hl": [
+      "bọc riêng"
+     ],
+     "pose": "thumbsup"
+    },
+    {
+     "text": "Đừng để hai món cứng chạm vào nhau trong thùng.",
+     "hl": [
+      "chạm vào nhau"
+     ],
+     "pose": "warning"
+    }
+   ]
+  },
+  {
+   "id": "s02_tien",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Chừa tiền đóng gói bao nhiêu? Cỡ mười phần trăm.",
+     "hl": [
+      "mười phần trăm"
+     ],
+     "pose": "book"
+    },
+    {
+     "text": "Nghìn đô tiền hàng, bạn để riêng ra trăm đô.",
+     "hl": [
+      "trăm đô"
+     ],
+     "pose": "thumbsup"
+    },
+    {
+     "text": "Số đó mua thùng dày, băng keo và giấy lót.",
+     "hl": [
+      "thùng dày"
+     ],
+     "pose": "book"
+    }
+   ]
+  },
+  {
+   "id": "s03_vo",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Lỡ vỡ một món, bạn gửi lại một món mới.",
+     "hl": [
+      "gửi lại"
+     ],
+     "pose": "sad"
+    },
+    {
+     "text": "Cộng thêm hai mươi đô tiền gửi lần hai.",
+     "hl": [
+      "hai mươi đô"
+     ],
+     "pose": "warning"
+    },
+    {
+     "text": "Món trăm đô, giờ tốn của bạn hơn trăm hai.",
+     "hl": [
+      "hơn trăm hai"
+     ],
+     "pose": "sad"
+    },
+    {
+     "text": "Trước khi dán thùng, bạn lắc thử một cái xem.",
+     "hl": [
+      "lắc thử"
+     ],
+     "pose": "thumbsup"
+    },
+    {
+     "text": "Nghe tiếng lọc cọc là phải lót thêm ngay.",
+     "hl": [
+      "lót thêm"
+     ],
+     "pose": "warning"
+    }
+   ]
+  },
+  {
+   "id": "s04_tom",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Nhớ nhé: lót kín, bọc riêng, lắc thử rồi mới dán.",
+     "hl": [
+      "lắc thử"
+     ],
+     "pose": "gavel",
+     "goBua": true
+    }
+   ]
+  },
+  {
+   "id": "s05_moi",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Còn lo chuyện gửi hàng thì vào nhóm ở bình luận.",
+     "hl": [
+      "vào nhóm"
+     ],
+     "pose": "sign"
+    },
+    {
+     "text": "Trong nhóm nhiều người làm lâu, hỏi là có người chỉ.",
+     "hl": [
+      "có người chỉ"
+     ],
+     "pose": "sign"
+    }
+   ]
+  }
+ ]
+}

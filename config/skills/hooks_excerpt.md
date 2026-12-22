@@ -3,7 +3,7 @@
 Nguồn: rediumvex/viral-hooks-skill @ e26b339, `hooks-database.md` (MIT, © 2026 Roman Knox — xem config/skills/LICENSES.md).
 Chỉ giữ 4 nhóm hợp kênh (câu 1 luôn là CÂU HỎI người mới thắc mắc): 06 câu hỏi · 08 đập hiểu lầm · 09 con số cụ thể · 01 khoảng trống tò mò.
 Cách dùng: chọn 1 công thức, ĐIỀN bằng nỗi đau / con số có nguồn của tập, viết lại thành CÂU HỎI tiếng Việt nói miệng 7–12 từ.
-Không dịch nguyên văn, không chép ví dụ tiếng Anh. Không lặp kiểu hook 5 tập gần nhất (anti_repetition_log).
+Không dịch nguyên văn, không chép ví dụ tiếng Anh. Không lặp kiểu hook 5 tập gần nhất (mục LỊCH SỬ trong lời dặn).
 
 ## Category 06 — Question Hooks
 | 051 | "Why does [common annoyance] keep happening?" | "Why does my plant keep dying even though I water it?" | All |

@@ -14,8 +14,8 @@ Usage:
   python scripts/gen_image.py episodes/<id>/episode.json --src <path> [--feedback "lý do lần trước trượt"]
 An existing file is never deleted: it is renamed to <name>.prevN.jpg before the new one is written.
 
-Song song (Sếp duyệt 20/12/2026 sau tnt04b: 8 ảnh vẽ lần lượt 24–38 s/ảnh = 222 s, chặn đường găng sau giọng 414 s/tập):
-  --missing vẽ tối đa VH_IMG_AI_PAR ảnh cùng lúc (mặc định 6; đo tnt04b 8 ảnh: 256 s lần lượt, 66 s với 4, 45 s với 8, 0 lỗi 429). Lỗi 429 / 5xx / mạng -> thử lại tối đa VH_IMG_AI_RETRY lần
+Song song (Sếp duyệt 20/12/2026: đo 8 ảnh vẽ lần lượt 24–38 s/ảnh = 222 s, chặn đường găng sau giọng 414 s/tập):
+  --missing vẽ tối đa VH_IMG_AI_PAR ảnh cùng lúc (mặc định 6; đo 8 ảnh: 256 s lần lượt, 66 s với 4, 45 s với 8, 0 lỗi 429). Lỗi 429 / 5xx / mạng -> thử lại tối đa VH_IMG_AI_RETRY lần
   (mặc định 4), chờ theo Retry-After hoặc lũy thừa 2 (4, 8, 16 s … trần 60 s) + ngẫu nhiên. Thứ tự nguồn không đổi: script
   này chỉ chạy cho ô đã trượt kho -> Pixabay/Pexels -> web/Wikimedia (build_episode.py gọi sau pixabay_media).
 """

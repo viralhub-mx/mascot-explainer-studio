@@ -2,7 +2,7 @@
 """
 topics.py — BƯỚC CHỦ ĐỀ (Đợt 3, Sếp duyệt 20/12/2026). Chạy TRƯỚC bước viết, lệnh riêng; dừng chờ Sếp duyệt.
 
-  VH_MODE=run .venv/bin/python scripts/topics.py [--series tnt] [--hours 24] [--min 10] [--pick 3]
+  VH_MODE=run .venv/bin/python scripts/topics.py [--series bh] [--hours 24] [--min 10] [--pick 3]
 
 1. Neon (mức Med, neon.model_for("topics") — biến VH_NEON_MODEL_TOPICS) tìm tin ecom quốc tế trong 24 giờ qua (ít tin thì
    nới 48–72 giờ, hoặc chủ đề kiến thức nền), trả ≥ 10 chủ đề; mỗi chủ đề ≥ 2 link nguồn + ngày đăng, ưu tiên nguồn chính
@@ -95,8 +95,8 @@ def done_episodes() -> list[dict]:
     """episodes already made / in progress: episodes/<id>/ and outputs/<id>/ (id + topic line from BRIEF.md / title)"""
     out, seen = [], set()
     for base in (ROOT / "episodes", ROOT / "outputs", vh_paths.out_root()):
-        for d in sorted(base.iterdir()):
-            if not d.is_dir() or d.name.startswith(("_", ".")) or d.name in seen or d.name in ("episodes", "mascot_v2", "plan_series"):
+        for d in sorted(base.iterdir()) if base.is_dir() else []:
+            if not d.is_dir() or d.name.startswith(("_", ".", "zz_")) or d.name in seen or d.name in ("episodes", "mascot_v2", "plan_series"):
                 continue
             seen.add(d.name)
             parts = []
@@ -114,6 +114,11 @@ def done_episodes() -> list[dict]:
                 except Exception:  # noqa: BLE001
                     pass
             out.append({"id": d.name, "chu_de": " · ".join(parts)[:400]})
+    from anti_repeat import all_fingerprints, log_tay
+    for f in all_fingerprints() + log_tay():  # workspace sạch: tập dựng ở nơi khác chỉ còn dấu vân tay trong kho chung
+        if f.get("id") and f["id"] not in seen:
+            seen.add(f["id"])
+            out.append({"id": f["id"], "chu_de": f["id"].replace("_", " ")})
     return out
 
 
@@ -170,7 +175,7 @@ def caption_issues(cap: str) -> list[str]:
 
 
 def next_ids(series: str, n: int) -> list[str]:
-    nums = [int(m.group(1)) for d in (ROOT / "episodes").glob(f"{series}[0-9]*") if (m := re.match(rf"{series}(\d+)", d.name))]
+    nums = [int(m.group(1)) for e in done_episodes() if (m := re.match(rf"{series}(\d+)", e["id"]))]
     start = max(nums, default=0) + 1
     return [f"{series}{start + i:02d}" for i in range(n)]
 

@@ -2,10 +2,10 @@
 """
 make_episode.py — MỘT LỆNH CẢ LUỒNG làm 1 tập (đề xuất tối ưu luồng "Kiến thức Ecom", mục E–F, Sếp duyệt 18/12/2026).
 
-  python scripts/make_episode.py --topic '<chủ đề>' --series tnt --id tnt02_xxx [--resume]
+  python scripts/make_episode.py --topic '<chủ đề>' --series bh --id bh01_xxx [--resume]
   python scripts/make_episode.py --id <id> --resume                              (chạy tiếp / tập đã có episode.json: cache)
   python scripts/make_episode.py --id <id> --approve-narration --by '<tên>'      (Sếp duyệt lời -> khoá sha; rồi --resume)
-  python scripts/make_episode.py --validate examples/tnt04b_ban_etsy_tu_viet_nam/episode.json   (tập mẫu trong repo, xem docs/DNA.md)
+  python scripts/make_episode.py --validate examples/mau_v6_dong_goi/episode.json   (ví dụ mẫu trong repo, xem docs/DNA.md)
   python scripts/make_episode.py --validate episodes/<id>/episode.json          (Opus/agent tự kiểm file cảnh, không dựng)
 
 Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json; --resume bỏ qua bước đã xong):
@@ -23,7 +23,7 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
                nguồn) thay cho Neon C0 -> khoá lời -> đi thẳng sang giọng, ảnh, render, chấm (không có cổng duyệt kịch bản).
                Tập cũ đã có episode.json mà không có narration.json chạy luồng cũ (2 write -> 2b -> 3 c0).
   2 write      (luồng cũ) Opus (`claude -p --model opus --effort medium`, chỉ được sửa episodes/<id>/) viết episode.json theo thẻ nghiên cứu, luật
-               docs/QUY_TAC_HIEU_UNG.md, lịch sử 5 tập gần nhất (anti_repetition_log.json + dấu vân tay nếu có);
+               docs/QUY_TAC_HIEU_UNG.md, lịch sử 5 tập gần nhất (dấu vân tay + log ghi tay cục bộ, nếu có);
                tự kiểm bằng --validate. Không gọi được Opus (hoặc --writer manual) -> DỪNG, in hướng dẫn, chạy lại --resume.
   2b style     LỌC VĂN PHONG AI (scripts/ai_style.py, Sếp chốt 20/12/2026) sau mỗi lần Opus viết/sửa lời, TRƯỚC C0 và trước
                khi trình Sếp: lớp máy (mẫu cấm config/ai_style_patterns.json) + Opus 5.5 Med viết lại câu văn AI (giữ ý, số,
@@ -41,7 +41,7 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
 Mức model (Đợt 3, Sếp chốt 20/12/2026): Neon Med cho nghiên cứu / C0 / chấm K5 — mỗi bước 1 biến (VH_NEON_MODEL_RESEARCH,
 VH_NEON_MODEL_C0, VH_NEON_MODEL_QC; mặc định gemini-4-neon-medium, xem scripts/neon.py STEP_MODELS); Claude luôn --effort medium
 (VH_CLAUDE_EFFORT đổi được): MỌI lệnh claude đều là Opus 5.5 (`--model opus`) — viết, sửa sau C0, sửa sau kiểm trước
-render / cổng máy / QC (Sếp chốt 20/12/2026 sau tnt04: KHÔNG dùng Sonnet ở bất kỳ khâu nào).
+render / cổng máy / QC (Sếp chốt 20/12/2026: KHÔNG dùng Sonnet ở bất kỳ khâu nào).
 Trần tạm (mục F): > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG, báo.
 Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
@@ -78,7 +78,7 @@ CAP_GATE_FIX = 2  # Opus fix + rebuild rounds when machine gates fail (no Neon)
 CAP_USD = float(os.environ.get("VH_CAP_USD", "7"))  # spec_A2 việc 6: Claude ≤ 7 USD/tập
 CAP_C0 = 3  # Đợt 3: C0 Neon Med tối đa 3 vòng
 CLAUDE_EFFORT = os.environ.get("VH_CLAUDE_EFFORT", "medium")  # Đợt 3: Claude --effort medium
-CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026 (sau tnt04): mọi khâu dùng Opus 5.5 Med, KHÔNG Sonnet
+CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026: mọi khâu dùng Opus 5.5 Med, KHÔNG Sonnet
 
 
 # ---------------------------------------------------------------- state / log
@@ -274,7 +274,7 @@ def validate(ep_path: Path) -> list[str]:
     errs += [e if e.startswith("cảnh báo") or not (c0_ok or old_ep) else "cảnh báo: (lời đã qua C0) " + e
              for e in lint_words(ep, lines, lint)]
     errs += lint_numbers(ep, ep_path.parent)
-    from subject_rule import subject_issues  # "subject" chỉ 1 vật chính (Sếp duyệt 20/12/2026, tnt04b): cảnh báo, máy tự rút gọn
+    from subject_rule import subject_issues  # "subject" chỉ 1 vật chính (Sếp duyệt 20/12/2026): cảnh báo, máy tự rút gọn
     errs += subject_issues(ep)
     n_ai = len(ai_images(ep))
     if n_ai > CAP_AI_IMG:
@@ -413,7 +413,7 @@ mọi loại thẻ và trường đã có ở BẢNG THẺ CẢNH bên dưới. 
 `episodes/<id>/BRIEF.md` / `research.json`; điều gì nằm ở mục "KHÔNG được nói" thì không nói. Số minh hoạ -> trên thẻ ghi "VÍ DỤ".
 
 Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
-- Giữ nguyên các trường kênh như mẫu `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập chuẩn Sếp chấm 9/10; chỉ đọc PHẦN ĐẦU file mẫu để lấy các
+- Giữ nguyên các trường kênh như mẫu `examples/mau_khuon_cu/episode.json` (ví dụ mẫu khuôn cũ; chỉ đọc PHẦN ĐẦU file mẫu để lấy các
   trường kênh): schema 2, layout "sections", channelName, channelTagline, voice "Hải Đăng", bgmFile,
   signTextLines, tailHoldSec 1.5. Đặt "voiceTakes": 1, "voiceRetakes": 2, "validNumbers": [mọi chuỗi số hiện trên màn hình].
 - Thời lượng ~50 s (cổng 45–60 s): 15–17 câu, MỖI CÂU 7–12 TỪ (câu CTA cuối ≤ 14), 1 ý chính/câu, 4,46 tiếng/giây; KHÔNG ghi voiceTempo,
@@ -427,12 +427,12 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
   "src": "episodes/<id>/ai_<ten>_<4x5|16x9|1x1>.jpg" + "draw" (tả 1 cảnh chụp thật, 1 vật chính) — TỐI ĐA {cap_ai} ảnh AI.
   "subject" = MỘT vật chính đơn giản ảnh kho chụp được (vd "một hộp carton"), KHÔNG ghi bối cảnh / chất liệu / đạo cụ
   ("trên bàn gỗ", "buộc dây gai") và KHÔNG gộp 3–4 món vào 1 ô: người chấm ảnh đòi đủ từng chi tiết trong subject
-  (tnt04: 0/8 ô có ảnh thật; chỉ nới subject -> 3/8 qua). Điều cấm để ở "forbid". Từ khoá ngắn 2–3 từ tiếng Anh.
+  (đo thật: 0/8 ô có ảnh thật; chỉ nới subject -> 3/8 qua). Điều cấm để ở "forbid". Từ khoá ngắn 2–3 từ tiếng Anh.
   ĐÚNG: "nến thơm", "một hộp carton", "thẻ ngân hàng". SAI: "nến thơm trên bàn gỗ buộc dây gai", "len đan + gốm + vòng hạt".
   Tối đa 5 từ, không dấu phẩy / "+" / "trên" / "với" / "đặt" / "buộc"...: máy cắt bỏ phần sau các chữ đó khi tìm + chấm ảnh
   (scripts/subject_rule.py) và --validate cảnh báo.
   Logo thật lấy bằng scripts/fetch_logo.py và PHẢI commit vào remotion-app/public/logos/ (+ credits.json), không để
-  chỉ trên 1 máy/worktree (tnt04b: lần dựng đầu hỏng vì thiếu logos/etsy.svg).
+  chỉ trên 1 máy/worktree (thiếu file logo là lần dựng đầu hỏng).
   Mọi ô ảnh có "aspect", "meaning", "forbid" (người, bàn tay, khuôn mặt, chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
 - Dáng cú ("pose") khớp nghĩa câu: khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
@@ -448,7 +448,7 @@ bằng "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,", "Hãy cùng", "B
 (máy + Opus) chạy trước C0 và có thể viết lại câu.
 
 LUẬT VIẾT KỊCH BẢN — DNA của kênh (Sếp duyệt 20/12/2026, đủ ở docs/DNA.md; C0 soát các luật này):
-1. Hook là câu người mới thắc mắc, viết như câu nói (vd "Ở Việt Nam mà bán hàng cho khách Mỹ được không?"); câu 2 trả lời ngay.
+1. Hook là câu người mới thắc mắc, viết như câu nói (vd "Chụp ảnh sản phẩm có cần máy xịn mấy nghìn đô?"); câu 2 trả lời ngay.
 2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Nhưng", "Thực tế,";
    cấm định nghĩa kiểu sách, liệt kê kiểu thẻ.
 3. Giải thích thuật ngữ bằng VIỆC người xem phải làm, không định nghĩa ("LLC là pháp nhân…" -> "Bạn lập 1 công ty nhỏ ở Mỹ…").
@@ -492,13 +492,13 @@ WRITER_HEAD_V6 = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh v
 linh vật cú luật sư), dùng KHUÔN v6. Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao: `episode.json` (lời, tên kênh,
 validNumbers, "khuon": "v6") và `canh.json` (cảnh, trò, dáng, ảnh). KHÔNG sửa code, docs, config, assets/kho. KHÔNG đọc code dựng cảnh.
 Không bịa số liệu: số trên màn hình phải khớp lời và nguồn trong BRIEF.md / research.json; số minh hoạ -> thẻ ghi "VÍ DỤ".
-Đọc 2 tập mẫu trước khi viết: `examples/khuon_v6_amazon/` và `examples/khuon_v6_thue_nha_thau/` (episode.json + canh.json).
+Đọc 2 ví dụ mẫu trước khi viết: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (episode.json + canh.json).
 Thẻ mở đầu: đọc liền `tem` + `de` + `so` + `donVi` phải ra ĐÚNG ý câu 1 (vd câu 1 nêu hiểu lầm thì mặt trước là hiểu lầm đó, không ghép thành câu nghĩa
 ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ hiện ở mặt sau (`sau`), khi giọng đọc tới. `so` là con số hoặc tối đa 3 chữ.
 Mỗi tập phải KHÁC 3 tập gần nhất: kiểu mở đầu, bộ trò, ảnh, khung kết. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; màn hình đầy biểu tượng app, logo mạng xã hội.
 Muốn nói "nước ngoài" thì dùng vật khác: hộ chiếu, máy bay, cây cầu hay toà nhà nổi tiếng. Muốn nói "trễ hạn" thì dùng đồng hồ, đồng hồ cát.
-CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy trong tập mẫu mà bảng không có thì KHÔNG dùng.
+CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy trong ví dụ mẫu mà bảng không có thì KHÔNG dùng.
 Phần luật viết lời bên dưới giữ nguyên; mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" của khuôn cũ thì bỏ qua."""
 
 WRITER_EPISODE = """# TẬP: `{id}` — thư mục `episodes/{id}/`, "id": "{id}", "voiceSession": "{session}".
@@ -553,16 +553,14 @@ def writer_system_file(v6: bool = False) -> Path:
 def episode_text(r: "Run") -> str:
     plan = r.s.get("plan")
     ptxt = ("KẾ HOẠCH SERIES cho tập này (make_batch.py, đã chống lặp — làm đúng): " + json.dumps(plan, ensure_ascii=False)) if plan else ""
-    return WRITER_EPISODE.format(id=r.id, session=f"{datetime.now():%Y-%m-%d}-{r.id[:6]}", history=history_text(), plan=ptxt) + \
+    return WRITER_EPISODE.format(id=r.id, session=f"{datetime.now():%Y-%m-%d}-{r.id[:6]}", history=history_text(r.id), plan=ptxt) + \
         (LOCKED_NOTE.format(id=r.id) if r.s.get("locked_sha") else "")
 
 
-def history_text() -> str:
-    parts = [f"`{p.relative_to(ROOT)}`" for p in sorted((ROOT / "episodes").glob("*/fingerprint.json"),
-                                                         key=lambda q: q.stat().st_mtime)[-5:]]
-    if (ROOT / "anti_repetition_log.json").exists():
-        parts.append("`anti_repetition_log.json`")
-    txt = ", ".join(parts) + " (đọc các file này)" if parts else "(chưa có file lịch sử)"
+def history_text(ep_id: str | None = None) -> str:
+    from anti_repeat import lich_su_gon
+    ls = lich_su_gon(ep_id)
+    txt = json.dumps(ls, ensure_ascii=False)[:6000] if ls else "(chưa có tập nào)"
     if (ROOT / "scripts" / "anti_repeat.py").exists():
         txt += (". Luật chống lặp ở đầu `scripts/anti_repeat.py` (R1 kiểu mở đầu, R2 nhạc, R3 trùng cảnh thân bài ≤ 50 %, "
                 "R4 không dùng lại ảnh 10 tập, R5 không quá 2 lần liền cùng chuyển cảnh): đặt \"hookType\" (cau_hoi | hieu_lam | "
@@ -634,7 +632,7 @@ def manual_stop(r: Run, task: str, name: str):
 # ---------------------------------------------------------------- errors that live in the LOCKED WORDS (Sếp duyệt 20/12/2026)
 # After the word lock (script_sha approved by C0) nobody may change phrases[].text in a layout pass, so an error that only a word
 # change can fix is NOT blocking for dry_fix / gate_fix / qc_fix (nor the writer's own "_fix" pass): it goes to BAO_CAO as
-# "lời đã khoá, chỉ báo cho Sếp" and costs no Opus fix pass (tnt04b: 3 wasted fix passes on «đều» + a 13-word approved
+# "lời đã khoá, chỉ báo cho Sếp" and costs no Opus fix pass (seen: 3 wasted fix passes on «đều» + a 13-word approved
 # sentence, ~0,5 USD). Pronunciation stays fixable (ttsText is not part of script_sha) -> G4 / "đọc sai" are NOT word errors.
 LOCKED_TAG = "lời đã khoá, chỉ báo cho Sếp"
 WORD_ERRORS = ("câu ngoài 7–12 từ", "từ VieNeu hay đọc sai", "độ dài ước lượng", nr.MISMATCH_TAG)  # validate()
@@ -1205,20 +1203,8 @@ def narration_system_file() -> Path:
 
 def narration_context(r: "Run") -> str:
     """everything the narration writer needs, in the message (no tools: 1 turn): topic, plan, hook history, BRIEF, research"""
-    hist = []
-    for p in sorted((ROOT / "episodes").glob("*/fingerprint.json"), key=lambda q: q.stat().st_mtime)[-5:]:
-        try:
-            f = json.loads(p.read_text(encoding="utf-8"))
-            hist.append({"id": f.get("id"), "hook_type": f.get("hook_type"), "mo_dau": f.get("opening_segment")})
-        except Exception:  # noqa: BLE001
-            pass
-    arl = ROOT / "anti_repetition_log.json"
-    if arl.exists():
-        try:
-            for e in json.loads(arl.read_text(encoding="utf-8")).get("recent_episodes", [])[:5]:
-                hist.append({"id": e.get("id"), "hook_type": e.get("hook_type"), "cta_type": e.get("cta_type")})
-        except Exception:  # noqa: BLE001
-            pass
+    from anti_repeat import lich_su_gon
+    hist = [{k: e[k] for k in ("id", "hook_type", "mo_dau", "cta_type") if k in e} for e in lich_su_gon(r.id)]
     plan = r.s.get("plan")
     out = [f"# TẬP `{r.id}` — chủ đề: {r.s.get('topic') or '(xem BRIEF.md)'}"]
     if plan:

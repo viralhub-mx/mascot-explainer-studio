@@ -182,7 +182,7 @@ def g15_number_frames(mp4: Path, scene: dict, qc: Path, keep_evidence: bool = Tr
 
     def grab_span(span):
         """frames f0..f1 decoded ONCE, streamed (one seek per span, not one per short run: each seek re-decoded from
-        the key frame — 130 s of ffmpeg CPU for tnt02); keeps only the needed frames"""
+        the key frame — 130 s of ffmpeg CPU for one episode); keeps only the needed frames"""
         from qa_v38 import FFMPEG
         f0, f1 = span
         x, y, w, h = (v - v % 2 for v in crop)

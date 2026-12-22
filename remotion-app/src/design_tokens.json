@@ -135,7 +135,7 @@
     ]
   },
   "bgMotion": {
-    "_doc": "v4.2: nền giấy kẻ ô trôi chéo (px/giây) theo bước nguyên điểm ảnh, x và y cùng bước stepHz lần/giây (5 px/s mỗi trục, ~7 px/s chéo) + quầng sáng 'thở' rất nhẹ (chu kỳ giây, độ đậm tối đa). Đo 10 s tnt02 nén crf 18: trôi lẻ điểm ảnh +65 % dung lượng, bước 1 px riêng từng trục +22 %, bước chéo 5 lần/giây +13 % (cả tập tnt02: +15,3 % có quầng sáng → quầng tắt, glowAlpha 0). 0 = tắt. QA (run_qa G1) dựng nền tham chiếu theo cùng số này.",
+    "_doc": "v4.2: nền giấy kẻ ô trôi chéo (px/giây) theo bước nguyên điểm ảnh, x và y cùng bước stepHz lần/giây (5 px/s mỗi trục, ~7 px/s chéo) + quầng sáng 'thở' rất nhẹ (chu kỳ giây, độ đậm tối đa). Đo 10 s nén crf 18: trôi lẻ điểm ảnh +65 % dung lượng, bước 1 px riêng từng trục +22 %, bước chéo 5 lần/giây +13 % (cả tập: +15,3 % có quầng sáng → quầng tắt, glowAlpha 0). 0 = tắt. QA (run_qa G1) dựng nền tham chiếu theo cùng số này.",
     "dx": 5,
     "dy": 5,
     "stepHz": 5,

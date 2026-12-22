@@ -8,7 +8,7 @@ Chạy sau mỗi lần Opus viết / sửa lời và TRƯỚC C0 (và trước k
             "X là hệ thống/nền tảng…"; liệt kê kiểu thẻ; từ sáo "vô cùng", "cực kỳ quan trọng", "hành trình", "bí quyết", "chìa khoá".
   Lớp model Opus 5.5 Med (`claude -p --model opus --effort medium`, không công cụ) đọc toàn kịch bản như người Việt nói chuyện
             với bạn, đánh dấu câu/từ văn AI và viết lại tự nhiên (khẩu ngữ: nhé, luôn, cỡ, tầm; xưng "bạn"), giữ nguyên ý,
-            số liệu, 7–12 từ/câu (câu cuối ≤ 14). Ví dụ giọng chuẩn: 17 câu tnt04 Sếp duyệt (trong file config).
+            số liệu, 7–12 từ/câu (câu cuối ≤ 14). Ví dụ giọng chuẩn: mẫu trung tính trong file config.
   Máy soát lại từng câu Opus sửa: đúng số câu, độ dài, KHÔNG đổi số (chữ số + từ chỉ số), câu có "ttsText" phải kèm bản đọc
   mới, không làm file cảnh có lỗi kiểm mới (neo chữ của thẻ…) — câu nào trượt thì giữ câu cũ và ghi lý do.
   Báo cáo: <out>/LOC_VAN_PHONG.md + .json — mẫu máy bắt được, câu nào sửa (trước/sau/lý do), câu bị từ chối, mẫu còn lại.
@@ -114,7 +114,7 @@ LUẬT BẮT BUỘC:
 MẪU CẤM (lớp máy, config/ai_style_patterns.json):
 {patterns}
 
-VÍ DỤ GIỌNG CHUẨN (tập {ex_id}, Sếp duyệt — học cách nói, KHÔNG chép nội dung):
+VÍ DỤ GIỌNG CHUẨN ({ex_id} — học cách nói, KHÔNG chép nội dung):
 {example}
 
 MÁY ĐÃ ĐÁNH DẤU TRONG KỊCH BẢN NÀY:

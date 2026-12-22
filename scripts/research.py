@@ -4,7 +4,7 @@ research.py — BƯỚC NGHIÊN CỨU CHỦ ĐỀ (luồng make_episode.py, đ�
 — biến VH_NEON_MODEL_RESEARCH) đọc nguồn
 chính thống và trả "thẻ nghiên cứu" JSON; chỉ tra phần THIẾU so với bộ kiến thức series đã có.
 
-  python scripts/research.py --topic '<chủ đề>' --series tnt --id tnt02_xxx [--force]
+  python scripts/research.py --topic '<chủ đề>' --series bh --id bh01_xxx [--force]
 
 Bộ kiến thức series (đọc trước, đưa cho Neon để khỏi tra lại):
   episodes/_series/<series>/KIEN_THUC.md          (nếu có — tích luỹ sau mỗi tập)

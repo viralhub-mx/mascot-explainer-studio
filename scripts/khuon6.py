@@ -138,7 +138,7 @@ MO_DAU = [k for k, v in KIEU.items() if v["mo"]]
 KET = [k for k, v in KIEU.items() if v["ket"]]
 
 
-# chỗ dễ dùng sai của từng thẻ (máy chấm bắt ở tập chạy thử một lệnh 22/12): hình có sẵn trong thẻ phải đúng ý câu đang nói
+# chỗ dễ dùng sai của từng thẻ (máy chấm hay bắt): hình có sẵn trong thẻ phải đúng ý câu đang nói
 LUU_Y = {
     "ba_o": "luôn có đồng xu rơi vào từng ô: chỉ dùng khi câu nói tới tiền bị thu hoặc chia ra ba khoản",
     "giu_lai": "có đồng tiền bị khoá lại: chỉ dùng khi tiền bị giữ",

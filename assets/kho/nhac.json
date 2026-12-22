@@ -1,5 +1,5 @@
 {
- "_doc": "Kho nhạc nền (7 bài, 5 không khí). Chỉ dùng bài trong bảng này: make_batch.py và asset_tap.py cùng đọc. Thêm bài = thêm 1 dòng, bắt buộc có giấy phép rõ và nguồn. Hai bài o3, o4 giấy phép chưa rõ: không dùng.",
+ "_doc": "Kho nhạc nền (7 bài, 5 không khí). Chỉ dùng bài trong bảng này: make_batch.py và asset_tap.py cùng đọc. Thêm bài = thêm 1 dòng, bắt buộc có giấy phép rõ và nguồn. Hai bài Freesound 707899 và 608392 giấy phép không chắc: không dùng.",
  "khong_khi": [
   "nhẹ/giải thích",
   "cảnh báo/căng",

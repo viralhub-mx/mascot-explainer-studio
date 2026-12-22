@@ -1,4 +1,7 @@
-"""Benchmark: faster-whisper medium (CPU int8) vs mlx-whisper models on the ep02 chosen takes (WER vs script)."""
+"""Benchmark: faster-whisper medium (CPU int8) vs mlx-whisper models on one built episode's takes (WER vs script).
+
+  python scripts/asr_bench.py <episode_id> [mlx-repo ...]      # đọc outputs/<episode_id>/_work (tập đã đọc giọng xong)
+"""
 import json, sys, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -7,8 +10,11 @@ import numpy as np
 from build_audio import pcm16k, find_ffmpeg
 from vi_text import load_pron, wer_vs_script
 pron = load_pron(); ff = find_ffmpeg()
-rep = json.load(open(ROOT / 'outputs/ep02_phi_san_don_re/_work/voice_report.json'))
-takes = ROOT / 'outputs/ep02_phi_san_don_re/_work/audio_parts/takes'
+if len(sys.argv) < 2 or sys.argv[1].startswith('-'):
+    sys.exit(__doc__)
+WORK = ROOT / 'outputs' / sys.argv[1] / '_work'
+rep = json.load(open(WORK / 'voice_report.json'))
+takes = WORK / 'audio_parts/takes'
 import hashlib
 items = []
 for r in rep['phrases'] if 'phrases' in rep else rep['report']:
@@ -26,7 +32,7 @@ for txt, a in items:
     ws.append(wer_vs_script(txt, ' '.join(s.text for s in segs), pron)[0])
 res['faster-whisper medium int8 CPU'] = (time.time() - t0, float(np.mean(ws)), max(ws))
 import mlx_whisper
-for repo in sys.argv[1:]:
+for repo in sys.argv[2:]:
     mlx_whisper.transcribe(items[0][1], path_or_hf_repo=repo, language='vi')  # load/warm
     t0 = time.time(); ws = []
     for txt, a in items:

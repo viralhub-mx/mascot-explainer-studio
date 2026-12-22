@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import active  # noqa: E402
 
-EXAMPLE = ROOT / "examples" / "tnt04b_ban_etsy_tu_viet_nam"
+EXAMPLE = ROOT / "examples" / "mau_khuon_cu"
 
 
 def snapshot(*dirs: Path) -> dict:
@@ -104,7 +104,7 @@ class RenderSlot(unittest.TestCase):
             self.assertEqual(proc_slot.DEFAULT_MAX["render"], 1)
 
 
-@unittest.skipUnless((EXAMPLE / "episode.json").exists(), "examples/tnt04b missing")
+@unittest.skipUnless((EXAMPLE / "episode.json").exists(), "examples/mau_khuon_cu missing")
 class ValidateTwoInParallel(unittest.TestCase):
     def test_two_validates_at_once_do_not_touch_shared_or_each_other(self):
         shared = [ROOT / "remotion-app" / "src" / "active_episode", ROOT / "remotion-app" / "public" / "active_episode"]

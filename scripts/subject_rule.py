@@ -1,6 +1,6 @@
-"""subject_rule.py — luật `subject` của ô ảnh: chỉ MỘT vật chính (Sếp duyệt 20/12/2026 sau tnt04b).
+"""subject_rule.py — luật `subject` của ô ảnh: chỉ MỘT vật chính (Sếp duyệt 20/12/2026).
 
-Vì sao: người chấm ảnh (pixabay_media._screen) đòi đủ từng chi tiết ghi trong "subject". tnt04b viết
+Vì sao: người chấm ảnh (pixabay_media._screen) đòi đủ từng chi tiết ghi trong "subject". Viết
 "nến thơm trên bàn gỗ buộc dây gai" -> mọi ảnh thật bị loại (1/8 ô có ảnh thật); chỉ giữ vật chính -> 3/8 qua.
 
   main_subject("nến thơm trên bàn gỗ buộc dây gai") -> "nến thơm"

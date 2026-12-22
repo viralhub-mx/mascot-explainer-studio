@@ -401,7 +401,7 @@ if __name__ == "__main__":
 # ---------------- G15 (blocking) ----------------
 # v4.1 (18/12/2026, đề xuất KTE đã duyệt): G15 chuyển sang scripts/qa_g15.py — chỉ đọc số khi số ĐỨNG YÊN (khung đang
 # lăn/đếm/morph/trượt bỏ qua), bỏ chữ trên ảnh chụp (bản đồ, con dấu, mã vạch), ký hiệu đồng xu, số tiêu đề phần.
-# Bản cũ (so khung đã đứng yên cuối câu) báo nhầm trên tnt01 (bản đồ, mã vạch hộp, '? ? ?', ô chờ nét đứt).
+# Bản cũ (so khung đã đứng yên cuối câu) báo nhầm (bản đồ, mã vạch hộp, '? ? ?', ô chờ nét đứt).
 
 
 def g15_number_frames(mp4: Path, scene: dict, qc: Path, window: float | None = None) -> dict:

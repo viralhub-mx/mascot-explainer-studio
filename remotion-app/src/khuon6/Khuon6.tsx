@@ -61,7 +61,7 @@ const CAPY = GOC ? 1062 : 960, CAPH = GOC ? 160 : 136;
 const GLUE = V.glue;
 const capBreak = (t: string) => GLUE.reduce((a, g) => a.replace(new RegExp(g, 'gi'), (x) => x.replace(/ /g, '\u00a0')), t);
 const Caption: React.FC<{ s: number; i: number; dx?: number }> = ({ s, i, dx = 0 }) => {
-  // như AnimatedCaption (MascotExplainer.tsx) của tập 1-2: từ khoá màu cam, vệt bút dạ 26 % cao 34 % quét trái sang phải 0,3 s đúng lúc đọc tới từ
+  // như AnimatedCaption (MascotExplainer.tsx) của khuôn cũ: từ khoá màu cam, vệt bút dạ 26 % cao 34 % quét trái sang phải 0,3 s đúng lúc đọc tới từ
   const T2 = !GOC && V.bua?.cau === i ? V.bua.tach : undefined, bo = T2 && s >= T2.t ? T2.tu : 0; // câu búa 2 dòng: từ vế sau chỉ còn 1 dòng, đầu búa giơ cao không chạm chữ
   const c = V.caps[i - 1], toks = c.text.split(' '), low = c.text.toLowerCase(), at = (g: string) => { const o: [number, number][] = []; let p = low.indexOf(g.toLowerCase()); while (p >= 0) { o.push([p, p + g.length]); p = low.indexOf(g.toLowerCase(), p + g.length); } return o; };
   const hl = c.hl.flatMap(at), gl = GLUE.concat(c.hl).flatMap(at), pos: number[] = []; toks.reduce((p, k) => { pos.push(p); return p + k.length + 1; }, 0);

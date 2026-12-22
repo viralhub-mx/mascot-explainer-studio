@@ -9,7 +9,7 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 | Luật | Ngưỡng |
 |---|---|
 | R1 kiểu mở đầu | khác 2 tập liền trước (thiếu `hookType` = trượt) |
-| R2 bài nhạc | khác 2 tập liền trước; **chỉ cảnh báo** khi `remotion-app/public/bgm` có < 3 bài (hiện 1 bài) |
+| R2 bài nhạc | khác 2 tập liền trước; **chỉ cảnh báo** khi `remotion-app/public/bgm` có < 3 bài (hiện 7 bài: luật chặn) |
 | R3 trùng cảnh thân bài | ≤ 50 % với từng tập trong 5 tập gần nhất; ≤ 65 % khi thư viện cảnh mẫu < 12 × 2 |
 | R4 ảnh/video minh hoạ | không dùng lại trong 10 tập gần nhất (logo, văn bản luật, giao diện được dùng lại) |
 | R5 chuyển cảnh | không quá 2 lần liền cùng kiểu; layout `sections`: `slide_left` cố định khi đổi phần **không tính** |
@@ -18,13 +18,22 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 - Sau render: `run_qa` cổng **G20_anti_repeat** (hiện **chỉ cảnh báo**; bật chặn: `ANTI_REPEAT_BLOCKING = True` trong
   `scripts/run_qa.py`). Tập ĐẠT mọi cổng chặn → `run_qa` ghi `fingerprint.json`.
 - CLI: `python scripts/anti_repeat.py check|write <id> [--scene …] [--hook …]`.
-- Đã có: `ep02_phi_san_don_re` (con_so, 17/12) và `tnt01_thue_nha_thau_la_gi` (hieu_lam, 18/12).
+- Lịch sử nằm **ngoài git**, repo mới clone về là rỗng và vẫn chạy được (không có tập trước thì luật so sánh tự qua):
+
+| Ở đâu | Ai ghi | Xoá thì mất gì |
+|---|---|---|
+| `$VH_HOME/data/kien-thuc-ecom/_dau-van-tay/<id>.json` (`VH_MODE=run`); `$VH_HOME/data/_sandbox/kien-thuc-ecom/_dau-van-tay/` (`VH_MODE=edit`, đọc cả hai kho, chỉ ghi kho sandbox). Đổi chỗ bằng `VH_FP_DIR` | máy, khi tập qua mọi cổng chặn | máy quên tập cũ: có thể lặp kiểu mở đầu, nhạc, khung kết, bộ trò và ảnh của các tập đó; `topics.py` có thể đề xuất lại chủ đề cũ và đánh số id lại từ 01 |
+| `episodes/<id>/fingerprint.json` (gitignore) | máy, bản trong workspace | như trên, nếu kho chung không có bản đó |
+| `anti_repetition_log.local.json` ở gốc repo (gitignore) | người, 1 dòng khi đăng (bước 6), dạng như `anti_repetition_log.json` | mất ghi chú tay về kiểu mở đầu và CTA; cổng máy G20 không dùng file này |
+| `_kho-asset/` nằm cạnh `_dau-van-tay/` (cùng cách chọn thư mục) | máy, khi Sếp duyệt tờ asset | ảnh đã duyệt không dùng lại được, phải tìm hoặc vẽ lại; mất sổ nguồn ảnh |
+
+`anti_repetition_log.json` trong git là file mẫu, luôn rỗng.
 
 ## 2. Kho ảnh/video/logo — `assets/LIBRARY.json` + `scripts/asset_library.py`
 
-59 mục từ `remotion-app/public` (ep02_assets, logos, sample_assets, episodes/*): thẻ (Việt không dấu + Anh), nguồn,
-giấy phép, định danh, đã dùng ở tập nào. 15 mục **chưa rõ nguồn** (`usable: false`, `TODO(Sếp)`) — không được lấy cho
-tập mới tới khi rõ. Ảnh AI ghi `TODO(Sếp)`: quyền thương mại của mô hình vẽ + 9router.
+`assets/LIBRARY.json` (trong git) chỉ có tài sản dùng chung: logo ở `remotion-app/public/logos/`, kèm thẻ, nguồn, giấy phép, định danh.
+`assets/LIBRARY.local.json` (gitignore) do `asset_library.py build` sinh ra: thêm ảnh của các tập trên máy này và tập nào đã dùng.
+Mục **chưa rõ nguồn** ghi `usable: false`, không được lấy cho tập mới tới khi rõ. Ảnh AI ghi `TODO(Sếp)`: quyền thương mại của mô hình vẽ + 9router.
 
 Thứ tự lấy ảnh 1 ô (Sếp chốt 20/12/2026, tự động trong `scripts/pixabay_media.py`): **kho trước** (`find_for_slot(spec, ep_id)`,
 bỏ ảnh đã dùng 10 tập gần, bỏ ảnh AI) → Pixabay + Pexels song song (Pexels chỉ khi có `PEXELS_API_KEY`; thiếu → bỏ qua êm)

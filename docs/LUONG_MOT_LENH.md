@@ -3,7 +3,7 @@
 ## Khuôn v6 (Sếp duyệt 22/12/2026) — thêm bước tạo asset, có 2 chỗ dừng chờ Sếp
 
 ```bash
-make_episode.py --topic '…' --series tnt --id <id> --khuon v6     # nghiên cứu + lời -> DỪNG 9: Sếp duyệt lời
+make_episode.py --topic '…' --series bh --id <id> --khuon v6     # nghiên cứu + lời -> DỪNG 9: Sếp duyệt lời
 make_episode.py --id <id> --approve-narration --by '<tên>'
 make_episode.py --id <id> --resume                                # kịch bản cảnh + TẠO ASSET -> DỪNG 12: Sếp duyệt tờ asset
 make_episode.py --id <id> --approve-asset --by '<tên>'            # khoá asset, cất ảnh vào kho chung
@@ -17,8 +17,8 @@ Lô nhiều tập (`make_batch.py --khuon v6`): sau khi duyệt lời, từng t�
 ## Đợt 3 (Sếp duyệt 20/12/2026) — chủ đề → duyệt → kịch bản → duyệt → dựng
 
 ```bash
-VH_MODE=run .venv/bin/python scripts/topics.py [--series tnt]                       # 0 chủ đề -> dừng chờ Sếp duyệt
-VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series tnt \
+VH_MODE=run .venv/bin/python scripts/topics.py [--series bh]                       # 0 chủ đề -> dừng chờ Sếp duyệt
+VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series bh \
       --topics outputs/_topics/<ts>/topics.txt                                       # 3 tập: nghiên cứu + LỜI + lọc + C0 lời -> dừng chờ Sếp duyệt lời
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --approve-narration --by '<tên>' --approved
                                                                                      # khoá lời -> kịch bản tự động + dựng + cổng máy + QC Neon
@@ -26,7 +26,7 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --approve-narra
 
 **Bước 0 — chủ đề (`scripts/topics.py`, lệnh riêng):** Neon Med tìm tin ecom quốc tế 24 giờ qua (ít tin → 48–72 giờ hoặc
 chủ đề kiến thức nền), ≥ 10 chủ đề, mỗi chủ đề ≥ 2 link nguồn + ngày đăng (ưu tiên sàn, IRS, cơ quan thuế), loại chủ đề trùng
-các tập đã làm (đối chiếu `episodes/` + `outputs/`, file `DA_LAM.md`). Máy lọc chủ đề thiếu nguồn/ngày. Opus Med
+các tập đã làm (đối chiếu `episodes/` + `outputs/` + kho dấu vân tay chung, file `DA_LAM.md`). Máy lọc chủ đề thiếu nguồn/ngày. Opus Med
 (`claude -p --model opus --effort medium`, không công cụ) chọn 3 → `outputs/_topics/<ts>/CHU_DE.md` (Chủ đề · Tóm tắt · Vì sao nên
 chọn · Nguồn · Caption ≤ 5 hashtag, không bịa "hot"; link lấy nguyên từ Neon, Opus không gõ link) + `topics.txt` (dòng
 `<id> | <chủ đề>` cho make_batch) + `topics.json`. **Dừng chờ Sếp duyệt** (xoá/sửa dòng trong `topics.txt`).
@@ -53,7 +53,7 @@ miễn phí về thuế, LLC Mỹ (không đọc tên nhóm). `research.py` cũn
 Sau khi Sếp duyệt chủ đề, **một lệnh** chạy từ nghiên cứu tới video đã chấm:
 
 ```bash
-VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series tnt --id tnt02_<ten> [--resume]
+VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id bh01_<ten> --khuon v6 [--resume]
 ```
 
 | # | Bước | Ai / script | Dừng khi |
@@ -90,14 +90,11 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus không sửa code trong luồng: lỗi nằm trong code cảnh mẫu
 → ghi `episodes/<id>/LOI_KY_THUAT.md`, báo kỹ thuật.
 
-## Bài học tập chuẩn "Bán Etsy từ Việt Nam" (Sếp chấm 9/10, 20/12/2026) — luật cho các tập sau
+## Luật rút ra từ các vòng làm trước (Sếp duyệt 20/12/2026)
 
-Tập này (dựng bằng luồng Opus mọi khâu + ảnh nhiều nguồn + lọc văn phong) là **mốc chất lượng**: Neon 96/100, 48 s, 17 câu,
-34 phút luồng, Claude ~2,4 USD. Video và file tập KHÔNG nằm trong repo; các luật rút ra:
-
-1. **Giọng lời:** 17 câu khẩu ngữ, xưng "bạn", câu 7–12 từ, số tròn ("cỡ 15%", "tầm 21 đô"), mở bằng câu hỏi nỗi đau
-   ("Ở Việt Nam mà bán hàng cho khách Mỹ được không?"), CTA mời vào nhóm ở bình luận. Đây là ví dụ giọng chuẩn trong
-   `config/ai_style_patterns.json` → `good_example` (bước 2b dùng làm mẫu).
+1. **Giọng lời:** 15–17 câu khẩu ngữ, xưng "bạn", câu 7–12 từ, số tròn ("cỡ 15%", "tầm 20 đô"), mở bằng câu hỏi nỗi đau,
+   CTA mời vào nhóm ở bình luận. Ví dụ giọng (lời mẫu trung tính) nằm trong `config/ai_style_patterns.json` → `good_example`
+   (bước 2b dùng làm mẫu).
 2. **Ảnh thật:** `subject` chỉ 1 vật chính, không bối cảnh/chất liệu/đạo cụ — người chấm ảnh đòi đủ từng chi tiết
    (subject chi tiết: 0/8 ô có ảnh thật; nới subject: 3/8 qua). Điều cấm để ở `forbid`. `--validate` **cảnh báo** subject
    nhiều hơn 1 vật / có bối cảnh / > 5 từ, và máy tự cắt phần sau «,» «+» «trên» «với» «đặt» «buộc»… khi tìm + chấm ảnh
@@ -108,7 +105,7 @@ Tập này (dựng bằng luồng Opus mọi khâu + ảnh nhiều nguồn + l�
 4. **Từ C0 nghi giọng đọc sai** (vd «đều»): không đổi lời đã duyệt — thử bằng `scripts/pron_test.py`, ghi kết quả vào
    `episodes/<id>/NGUON_GOC_THU_GIONG.md` (C0 đọc mọi `NGUON_GOC*.md`); đọc đúng ≥ 8/9 bản thì giữ lời.
 5. **Cổng G4 trượt ngẫu nhiên theo lượt đọc:** dùng lại `ttsText` đã qua G4 ở lần dựng trước; tên riêng bị chép sai
-   (vd "Etsy bền" → "SCBN") thì thêm `asr_alias` trong `config/pronunciation_vi.json`, không đổi lời.
+   thì thêm `asr_alias` trong `config/pronunciation_vi.json`, không đổi lời.
 6. **Lời đã khoá** (có `script_sha` đã duyệt): lỗi chỉ sửa được bằng đổi lời **không chặn** các lượt sửa `dry_fix`,
    `gate_fix`, `qc_fix` (và lượt `_fix` của người viết): máy lọc ra, ghi vào `BAO_CAO.md` mục "lời đã khoá, chỉ báo cho
    Sếp", không tốn lượt Opus. Gồm: `--validate` độ dài câu / từ VieNeu khó / độ dài ước lượng / từ giọng không đọc được;
@@ -117,13 +114,13 @@ Tập này (dựng bằng luồng Opus mọi khâu + ảnh nhiều nguồn + l�
    lại vô ích: kiểm trước render vẫn render; cổng máy dừng báo Sếp; sau QC giữ bản tốt nhất. Trước đây tốn ~0,5 USD/tập.
    Test: `.venv/bin/python -m unittest discover -s tests -v`.
 7. **CTA:** không hiện số tim mặc định (số bịa); chỉ hiện khi file cảnh khai `heartTarget` thật.
-8. **Điểm Neon còn trừ (làm tốt hơn ở tập sau):** câu cuối cần 1 điểm nhấn hình riêng; vùng thẻ không đứng yên > 1,5 s
+8. **Điểm hay bị trừ:** câu cuối cần 1 điểm nhấn hình riêng; vùng thẻ không đứng yên > 1,5 s
    (thêm mục bật giữa đoạn); `TODO(Sếp)`: renderer còn `fontSize: 38` viết cứng (cảnh báo G2_fonts) — sửa qua PR code cảnh.
 
 ## Cả lô — `scripts/make_batch.py` (spec_A2 việc 7)
 
 ```bash
-VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --series tnt --topics topics.txt   # pha A -> cổng duyệt lời
+VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --series bh --topics topics.txt   # pha A -> cổng duyệt lời
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narration --by '<tên>' --approved   # khoá lời + pha C + D
 ```
 
@@ -139,7 +136,7 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narrat
 - **Pha D**: `outputs/_batch/<lô>/TONG_KET.html` — video, bảng ảnh 1 khung/giây, điểm Neon, lỗi còn lại, chi phí, thời gian từng tập.
 - Mỗi tập chạy tiếp riêng được bằng `make_episode.py --id <id> --resume`; chạy lại `make_batch` bỏ qua tập đã xong pha.
 
-## Chạy 2–3 tập cùng lúc (PR #3, 20/12/2026)
+## Chạy 2–3 tập cùng lúc (20/12/2026)
 
 - **Thư mục làm việc riêng mỗi tập:** cảnh/giọng/nhép mỏ của tập `<id>` nằm ở `outputs/<id>/_active/`
   (`scene.json`, `timings.json`, `lipsync.json`, `beats.json`, `remotion_props.json`) và `remotion-app/public/active/<id>/voice.mp3`.
@@ -161,7 +158,7 @@ Một cổng Sếp duy nhất: **duyệt lời**. Sau khi khoá lời, kịch b�
 giọng, ảnh, render, chấm.
 
 ```bash
-VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series tnt --id <id>     # -> narration.md, thoát 9
+VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id <id> --khuon v6   # -> narration.md, thoát 9
 VH_MODE=run .venv/bin/python scripts/make_episode.py --id <id> --approve-narration --by '<tên>'    # khoá sha của lời
 VH_MODE=run .venv/bin/python scripts/make_episode.py --id <id> --resume                            # kịch bản -> … -> video
 .venv/bin/python scripts/narration.py episodes/<id>/narration.json                                  # xem sha / ước tính / khoá
@@ -182,8 +179,6 @@ Luật khoá:
   lại; khi duyệt lại, kịch bản tự cập nhật theo lời mới (khoá lời cũ của kịch bản cũng bỏ).
 - Lỗi chỉ sửa được bằng đổi lời ở các bước sau (mã 8, `CAN_DOI_LOI.md`) → sửa trong `narration.md`, duyệt lại.
 
-**Số đo chạy thật bước lời (20/12/2026, chủ đề "Bán Etsy/Amazon cho khách Mỹ: ai nộp sales tax", `--until narration`):**
-nghiên cứu Neon 195 s (chạy trước) + bước lời **7,7 phút** (459 s): Opus viết 75 s → 1 lượt sửa lỗi máy (8 câu 13 từ) 45 s →
-lọc văn phong 21 s → C0 vòng 1 trượt (câu 1 chưa là câu hỏi) → Opus sửa → C0 vòng 2 trượt → Opus sửa → **C0 vòng 3 QUA** →
-`narration.md` (17 câu, 197 từ, ước tính 51,5 s) → dừng mã 9. Chi phí **Claude Opus 5.5 Med ~2,08 USD (8 lượt)**, Neon Med
-3 lượt. Sau lần chạy này prompt viết lời nhấn thêm "câu 1 luôn là câu hỏi" để bớt vòng C0.
+**Số đo bước lời** (20/12/2026, `--until narration`): nghiên cứu Neon ~3 phút + bước lời ~8 phút (viết, sửa lỗi máy, lọc văn phong,
+C0 tới 3 vòng), Claude Opus 5.5 Med ~2 USD (8 lượt), Neon Med 3 lượt. C0 hay trượt nhất vì câu 1 chưa phải câu hỏi: prompt đã nhấn
+"câu 1 luôn là câu hỏi".

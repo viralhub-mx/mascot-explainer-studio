@@ -1,6 +1,6 @@
-# QUY TẮC HIỆU ỨNG VÀ ÂM THANH THEO NGHĨA CÂU (v4 — Sếp giao 18/12/2026, tập mẫu tnt01 v4)
+# QUY TẮC HIỆU ỨNG VÀ ÂM THANH THEO NGHĨA CÂU (v4 — Sếp giao 18/12/2026)
 
-> Áp cho mọi tập từ tnt01 v4. Trước khi dựng: viết **bảng hiệu ứng từng câu** (`BANG_HIEU_UNG.md`: lời đọc · vào cảnh ·
+> Áp cho mọi tập. Trước khi dựng: viết **bảng hiệu ứng từng câu** (`BANG_HIEU_UNG.md`: lời đọc · vào cảnh ·
 > nhấn (từ khoá + thời điểm) · chuyển cảnh ra · SFX · lý do theo bảng dưới) và gửi soát. Checker chấm tiêu chí
 > "hiệu ứng hợp nghĩa câu" (`docs/RUBRIC_CHECKER.md` X11, phần 7).
 
@@ -37,10 +37,10 @@ Nguyên tắc: mỗi hiệu ứng mang một nghĩa. Chỉ dùng khi lời đọ
 | Morph / phần tử chung | Cùng đối tượng đổi trạng thái | Logo, hoá đơn, số đi tiếp sang cảnh sau | Hai thứ không liên quan |
 | Wipe / đổi tiêu đề số | Sang phần mới | Đầu phần 01, 02, 03, 04, Chốt | Giữa một ý |
 
-Lỗi thấy ở bản xem trước tnt01 v4 14:39 (đã sửa):
-- Hoá đơn (câu 2–3): gạch đỏ ngang dòng "Tiền quảng cáo" và "Thuế" → trông như bị huỷ. Phải là highlight dòng "+1.000.000đ" rồi khoanh tròn khi đọc "một triệu đó".
-- Câu 4: "Nhà ở VS Công trường" → không phải so sánh. Dùng 2–3 ảnh cạnh nhau (nhà, công trường, sổ đỏ) dưới nhãn "Nhiều người tưởng…".
-- Câu 5 "Không phải đâu": dấu X đỏ lớn phủ cả nhóm ảnh đúng lúc đọc "không phải"; nhãn đầu phần không được lộ "KHÔNG PHẢI NHÀ ĐẤT" từ câu 4.
+Lỗi hay gặp:
+- Gạch đỏ ngang một dòng đúng trên hoá đơn → trông như bị huỷ. Dùng highlight dòng đó, rồi khoanh tròn khi giọng đọc tới số.
+- Hai ví dụ cùng loại mà đặt VS ở giữa → không phải so sánh. Dùng 2–3 ảnh cạnh nhau dưới một nhãn chung.
+- Dấu X phủ định phải hiện đúng lúc đọc chữ phủ định; nhãn đầu phần không được lộ đáp án từ câu trước.
 
 ---
 
@@ -54,22 +54,22 @@ Lỗi thấy ở bản xem trước tnt01 v4 14:39 (đã sửa):
 5. Hướng có nghĩa: trái → phải = tiến tới/nguyên nhân → kết quả; dưới lên = thêm vào; tiền đi theo chiều thật của dòng tiền.
 
 ## B. Bảng chọn hiệu ứng hình theo loại câu
-| Loại câu | Hiệu ứng chính | Ví dụ trong tập |
-|---|---|---|
-| Mở vấn đề (hook) | Ảnh thật Ken Burns chậm + chữ khoá bật | câu 1 |
-| Nêu số | Thẻ/hoá đơn, số hiện đúng lúc đọc + highlight | câu 2 |
-| Chỉ vào chi tiết | Khoanh tròn vẽ nét / mũi tên | câu 3 |
-| Liệt kê cùng loại | Lưới ảnh/logo hiện lần lượt theo lời | câu 4, 10 |
-| Phủ định, đính chính | Dấu X / gạch vẽ nét đỏ | câu 5 |
-| Định nghĩa A = B | Hai phần tử ghép lại (A morph vào nhãn B) | câu 6 |
-| Tiền đi | Dòng tiền + đồng xu đúng chiều | câu 7, 11, 14 |
-| Chia thành phần | Ô tách ra từ một khối (split) | câu 8 |
-| So sánh A với B | VS / chia đôi (chỉ khi thật sự so sánh) | — |
-| Xác nhận, đúng | Dấu tích xanh | câu 12 |
-| Phép tính | Bảng tính dựng dòng, kết quả morph vào ô | câu 15 |
-| Cảnh báo / ý chốt | Tem đóng + rung (tối đa 2/video) | câu 15, 16 |
-| Câu hỏi | Linh vật dáng hỏi + nhãn "?" | câu 11, 17, 19 |
-| Kêu gọi bình luận | Ô bình luận gõ chữ, nút gửi | câu 20 |
+| Loại câu | Hiệu ứng chính |
+|---|---|
+| Mở vấn đề (hook) | Ảnh thật Ken Burns chậm + chữ khoá bật |
+| Nêu số | Thẻ/hoá đơn, số hiện đúng lúc đọc + highlight |
+| Chỉ vào chi tiết | Khoanh tròn vẽ nét / mũi tên |
+| Liệt kê cùng loại | Lưới ảnh/logo hiện lần lượt theo lời |
+| Phủ định, đính chính | Dấu X / gạch vẽ nét đỏ |
+| Định nghĩa A = B | Hai phần tử ghép lại (A morph vào nhãn B) |
+| Tiền đi | Dòng tiền + đồng xu đúng chiều |
+| Chia thành phần | Ô tách ra từ một khối (split) |
+| So sánh A với B | VS / chia đôi (chỉ khi thật sự so sánh) |
+| Xác nhận, đúng | Dấu tích xanh |
+| Phép tính | Bảng tính dựng dòng, kết quả morph vào ô |
+| Cảnh báo / ý chốt | Tem đóng + rung (tối đa 2/video) |
+| Câu hỏi | Linh vật dáng hỏi + nhãn "?" |
+| Kêu gọi bình luận | Ô bình luận gõ chữ, nút gửi |
 
 ## C. Âm thanh (SFX) theo nghĩa
 Nguyên tắc (tổng hợp từ các hướng dẫn sound design cho explainer):
@@ -104,10 +104,10 @@ nhỏ hơn tiếng đơn 5 dB (4–6 dB), cao độ tăng dần theo thứ tự 
 giữa các tiếng **khác** sự kiện; khi chạm nhau, tiếng có nghĩa mạnh hơn được giữ (tem > X đỏ > đổi phần > khoanh/hỏi >
 tích > số/xu > pop > thẻ vào). Chuỗi CTA (gõ, gửi, tim) giữ nhịp riêng.
 
-## D2. Tiêu đề phần không lộ đáp án (Neon K5 tnt01 v4)
-Pill và phụ đề của tiêu đề số chỉ nêu **chủ đề hoặc câu hỏi trung tính** ("KHÁI NIỆM · Hiểu đúng chữ "nhà thầu"",
-"AI NỘP THUẾ? · Shop nộp hay hãng nước ngoài nộp?", "LƯU Ý · Một trường hợp ngoại lệ"). Đáp án chỉ hiện ở thẻ/tem
-đúng lúc giọng đọc tới (tem "NỘP THAY", tích "Đã đăng ký").
+## D2. Tiêu đề phần không lộ đáp án (người chấm hay bắt)
+Pill và phụ đề của tiêu đề số chỉ nêu **chủ đề hoặc câu hỏi trung tính** ("KHÁI NIỆM · Hiểu đúng một chữ",
+"AI TRẢ PHÍ? · Người bán hay người mua trả?", "LƯU Ý · Một trường hợp ngoại lệ"). Đáp án chỉ hiện ở thẻ/tem
+đúng lúc giọng đọc tới.
 
 ## E. Code
 - Họ âm: `SFX_FAMILY`, `SFX_LIST`, `CARD_SFX`, `SFX_PRIORITY` trong `scripts/compose_scene.py`; tiếng mới tạo bằng

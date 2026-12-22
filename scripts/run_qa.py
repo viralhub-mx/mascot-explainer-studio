@@ -89,10 +89,10 @@ CORE_GATES = {
     "4 dáng khớp câu (curious chỉ câu hỏi)": ("G5c_pose_context",),
     "5 không trùng ảnh (mỗi ảnh tối đa 1 lần)": ("G14_duplicate_images",),
     "6 giọng đúng chữ (2 mô hình Whisper, không chữ cả 2 cùng sai)": ("G4_voice_wer",),
-    # v3.9 r2 (Sếp soát ep02_motion_demo 18/12/2026: số lăn hiện "2¹%", "8 305", "80%"): luật cũ "ô số không bao giờ
+    # v3.9 r2 (Sếp soát 18/12/2026: số lăn hiện "2¹%", "8 305", "80%"): luật cũ "ô số không bao giờ
     # hiện giá trị sai" thành cổng chặn — OCR (Apple Vision) mọi khung 1 s đầu của mỗi số (qa_extra.g15_number_frames)
     "7 số trên màn hình luôn đúng (OCR mọi khung 1 s đầu mỗi số)": ("G15_number_frames",),
-    # v4 (Sếp 18/12/2026, tnt01 v4): bố cục — không nền tối phủ rộng, không khung chỉ có chữ, nội dung thẻ căn giữa,
+    # v4 (Sếp 18/12/2026): bố cục — không nền tối phủ rộng, không khung chỉ có chữ, nội dung thẻ căn giữa,
     # không ô chờ trống (scripts/qa_v4.py)
     "8 bố cục v4 (nền tối ≤ 10 %, không khung chỉ chữ > 0,5 s, căn giữa, ô chờ ≤ 0,3 s)":
         ("G16_dark_background", "G17_text_only_frame", "G18_off_centre", "G19_waiting_slot"),
@@ -393,7 +393,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
                 tim[name] = round(_time.time() - ts, 1)
         return pool.submit(run)
 
-    # Song song (Sếp duyệt 20/12/2026 sau tnt04b: G4 = 220 s / 5 lần render, các cổng khác 172 s, trước đây chạy nối
+    # Song song (Sếp duyệt 20/12/2026: đo thật G4 = 220 s / 5 lần render, các cổng khác 172 s, trước đây chạy nối
     # tiếp): G4 chép lời (mlx GPU + faster-whisper CPU), G10 nhìn AI (mạng) và tờ soát (ffmpeg) chạy ở luồng phụ, các cổng
     # còn lại (đọc khung / OCR / numpy) chạy ở luồng chính. Các cổng ghi file khác nhau trong qc/; G3 đợi G4 (đuôi sau
     # chữ cuối). VH_QA_PAR=0 -> chạy nối tiếp như cũ (so sánh / gỡ lỗi).

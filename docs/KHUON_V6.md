@@ -1,4 +1,4 @@
-# Khuôn v6 (Sếp duyệt 22/12/2026, lấy tập 3 làm gốc)
+# Khuôn v6 (Sếp duyệt 22/12/2026)
 
 Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không khai dòng này dựng y như trước. Tập mới làm bằng một lệnh:
 `make_episode.py --topic '…' --series … --id <id> --khuon v6`.
@@ -15,7 +15,7 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 | Cú lên thẻ 6–8 lần (kể cả gõ búa), không hai câu liền nhau, giữa các trò cú đứng yên | bài nhạc theo không khí |
 | **Gõ búa cuối là signature**: bàn trượt lên, đặt đế, lấy búa, giơ cao, nhạc lặng, gõ 1 phát to nhất video, rồi mời nhóm | |
 
-**18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản tập 3, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
+**18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
 mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có gỗ trơn. Phụ đề câu gõ búa dài quá 1 dòng thì máy tự tách 2 vế,
 để lúc búa giơ cao chỉ còn 1 dòng, đầu búa không chạm chữ (`tach_cau_bua`). Phương án bàn thấp có chân (`"ban": "chan"`) để sẵn, tắt mặc định.
 
@@ -28,7 +28,7 @@ mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có g�
 | `asset.json` | `asset_tap.py` | bảng asset đã chốt |
 | `asset.lock.json` | lệnh duyệt | ai duyệt, dấu vân tay ảnh + trò + dáng + nhạc |
 
-Tập mẫu để chép cách khai: `examples/khuon_v6_amazon/` (tập 3) và `examples/khuon_v6_thue_nha_thau/`.
+Ví dụ để chép cách khai: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (nội dung bịa, trung tính, chưa có ảnh).
 Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 
 ### Cách khai `canh.json`
@@ -74,14 +74,14 @@ Chặn ở 3 chỗ: lời nhắc cho máy viết + kiểm `canh.json`, lọc tag
 Ảnh nào lọt mà người chấm bắt được thì thêm mã vào `ANH_LOAI` (`scripts/pixabay_media.py`).
 
 Trần tiền mỗi lần chạy: `--tran-usd` (mặc định 2). Sắp vượt thì máy dừng để hỏi.
-Tập thử: `build_episode.py … --thu` dựng được khi chưa duyệt, nhưng **không bao giờ ra FINAL**. Chạy thử trọn luồng một lệnh thì duyệt
+Dựng thử: `build_episode.py … --thu` dựng được khi chưa duyệt, nhưng **không bao giờ ra FINAL**. Chạy thử trọn luồng một lệnh thì duyệt
 bằng tên bắt đầu là `THU NGHIEM`: máy chạy hết các bước nhưng cũng không ra FINAL.
 
 ## 4. Kho dùng chung
 
 | Kho | Ở đâu | Có gì |
 |---|---|---|
-| Dáng cú | `assets/kho/dang.json` + `remotion-app/public/mascot*` | dáng gốc, 11 dáng tập 3, 5 dáng búa, 5 dáng mới |
+| Dáng cú | `assets/kho/dang.json` + `remotion-app/public/mascot*` | dáng gốc, 11 dáng khuôn v6, 5 dáng búa, 5 dáng mới |
 | Trò | `assets/kho/tro.json` | 18 trò: cú làm gì, hợp thẻ nào, tiếng gì |
 | Nhạc | `assets/kho/nhac.json` | 7 bài, 5 không khí, có nguồn và giấy phép |
 | Tiếng động | `remotion-app/public/sfx/v6/` | gõ, bật, trượt, đồng xu, ổ khoá, giấy… |
@@ -102,8 +102,8 @@ Kho đa dạng của khuôn v5 (8 kiểu trưng bày, 3 khung kết) vẫn còn 
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video).
 
 Cổng S6 "thẻ có nội dung thật" của khuôn v6: mảng một màu phẳng (rèm, cột, nền thẻ) **không tính là nội dung**. Chỗ trống liền lớn nhất đứng yên suốt 3 s
-không được quá 16 % vùng thẻ (tập 3: 10,6 %; tập thử bản 1 bị chê: 18–21 %). Trần nằm ở `config/bang_so.json`.
+không được quá 16 % vùng thẻ (bản đạt đo được 10,6 %; bản bị chê thẻ trống 18–21 %). Trần nằm ở `config/bang_so.json`.
 
-Vài ngưỡng `qa_safe` được nới **chỉ cho khuôn v6**, vì bản tập 3 Sếp đã duyệt chạm các ngưỡng đó: mặt bàn gỗ trơn ở đáy lúc gõ búa; ảnh phụ hiện thêm
+Vài ngưỡng `qa_safe` được nới **chỉ cho khuôn v6**, vì bản gốc Sếp đã duyệt chạm các ngưỡng đó: mặt bàn gỗ trơn ở đáy lúc gõ búa; ảnh phụ hiện thêm
 giữa thẻ tối thiểu 1,5 s (ảnh chính vẫn 2,5 s); tối đa 2 chỗ đổi hình cách nhau dưới 1,5 s; tối đa 3 chuyển cảnh liền cùng hướng.
 Máy không chấm được "mở đầu yếu" hay "tương tác gượng": người chấm vẫn phải xem trọn video.
