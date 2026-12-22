@@ -129,7 +129,7 @@ def check_once(ep_id: str, model: str) -> list[dict]:
     rsig = renderer_sig()
     keys = {}
     for p in scene["probes"]:
-        keys[p["slot"]] = vh_cache.key("imgcheck-v2", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
+        keys[p["slot"]] = vh_cache.key("imgcheck-v3" if scene.get("khuon") else "imgcheck-v2", model, QUESTION, APP / "public" / p["src"], layout_sig(beats[p["beat"]], rsig),
                                        p["slot"], p["sentence"], p.get("meaning"), p.get("forbid"), p["aspect"])
     cached = {sl: vh_cache.get("imgcheck", k) for sl, k in keys.items()}
     frames = None
@@ -155,6 +155,8 @@ def check_once(ep_id: str, model: str) -> list[dict]:
         aw, ah = (float(v) for v in p["aspect"].split(":"))
         measured = w / h
         aspect_ok = abs(math.log(measured / (aw / ah))) <= ASPECT_TOL
+        if scene.get("khuon") == "v5":  # khuôn mới tự co ô theo bố cục: ảnh được cắt tới 45 % miễn là máy nhìn không thấy cắt vật chính
+            aspect_ok = min(measured, aw / ah) / max(measured, aw / ah) >= 0.55
         v = ask_vision(model, crop, real, p)
         ok = (not v.get("error") and v.get("minh_hoa_dung") is True and not v.get("vat_chinh_bi_cat")
               and not v.get("co_dieu_cam") and not v.get("co_nguoi_hoac_tay") and not v.get("co_chu_tieng_anh"))

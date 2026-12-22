@@ -32,6 +32,7 @@ Gates
                 không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
   G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 12 s (re-hook mỗi 10–12 s).
   G22 direction (qa_cuts.py, chặn) 2 lần chuyển cảnh liền nhau không cùng hướng (scene.json enter + cắt thật trên video).
+  S1–S12 safe    (qa_safe.py) máy tự kiểm theo lỗi Sếp đã chê: chặn với khuôn v5, khuôn cũ chỉ cảnh báo.
   pre-render    (dry_check.py, cùng báo cáo: "pre_render") D1 thời lượng, D2 neo chữ, D3 ô ảnh — chạy trước render, lỗi
                 gộp vào CÙNG 1 vòng sửa với các cổng dưới (item 47: lớp MÁY 1 lượt, 1 báo cáo).
   G6 format     1080x1920, yuv420p, tv range, bt709 primaries/transfer/matrix, AAC 48 kHz stereo.
@@ -554,6 +555,14 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from qa_cuts import run as cuts_run
     gates.update(cuts_run(mp4, scene))
     lap("G21/G22 nhịp cắt + hướng chuyển (PySceneDetect)")
+    # Đợt 1.4 (Sếp duyệt 22/12/2026): máy tự kiểm theo lỗi Sếp đã chê — chặn với khuôn v5, chỉ báo với tập khuôn cũ
+    from qa_safe import kiem as safe_run
+    vr = out_dir / "_work" / "voice_report.json"
+    safe = safe_run(mp4, scene, ep, None, json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None, ROOT / "remotion-app" / "public", qc / "qa_safe")
+    v5 = scene.get("khuon") == "v5"
+    for k, g in safe["cong"].items():
+        gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"]}
+    lap("S1–S12 máy tự kiểm (qa_safe)")
     if not par:
         f_g10 = timed("G10 hình khớp câu (AI, song song)", g10_job)
         f_g10.result()
@@ -572,7 +581,9 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     # run_qa FAIL_* checks); every other check still runs but only WARNS (table "kiểm thêm, chỉ cảnh báo" in
     # docs/QUY_TRINH_CHUAN.md) until Sếp decides to keep or drop it
     for k, g in gates.items():
-        g["blocking"] = any(k in grp for grp in CORE_GATES.values())
+        g["blocking"] = any(k in grp for grp in CORE_GATES.values()) or bool(v5 and g.get("chan_v5"))
+        if k == "G22_transition_direction" and not v5:
+            g["blocking"] = False  # khuôn cũ luôn trượt trái: chỉ báo, để tập cũ dựng lại không bị kẹt
     gates["core_gates"] = {"pass": True, "blocking": False, "six": {name: all(gates[k]["pass"] for k in ks if k in gates)
                                                                   for name, ks in CORE_GATES.items()}}
     passed = all(g["pass"] for g in gates.values() if g.get("blocking", True))

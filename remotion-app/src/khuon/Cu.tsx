@@ -3,7 +3,7 @@ import React from 'react';
 import { Img, staticFile } from 'remotion';
 import mascotMeta from '../mascot_meta.json';
 import { OwlPose } from '../types';
-import { boCucCua, cl, eo, lerp, P, soDo } from './kit';
+import { boCucCua, cl, eio, eo, lerp, P, soDo } from './kit';
 
 export type TrangThai = { cx: number; chan: number; cao: number; sx: number; sy: number; rot: number; lat: boolean; dang: OwlPose };
 const TEN: Record<OwlPose, string> = {
@@ -57,14 +57,27 @@ export const trangThaiNen = (s: number, beats: any[]): TrangThai => {
   if (doi && d < 0.34) nhun = Math.exp(-d / 0.07) * Math.cos(d * 14);
   const sau = beats[i + 1];
   if (sau && choDung(sau).dang !== cur.dang) nhun = Math.max(nhun, eo(P(s, sau.start - 0.1, 0.1)) * (s < sau.start ? 1 : 0));
-  const k = i > 0 && xa > 4 ? P(s, beats[i].start, NHAY) : 1;
+  // rời bố cục A thì đi TRƯỚC khi cắt cảnh (phụ đề mới nằm bên trái, đi sau sẽ quệt qua chữ); các trường hợp khác đi sau khi cắt
+  const tuA = i > 0 && boCucCua(beats[i - 1]) === 'A' && boCucCua(beats[i]) !== 'A';
+  const sapRoiA = !!sau && boCucCua(beats[i]) === 'A' && boCucCua(sau) !== 'A';
+  const sapVaoA = !!sau && boCucCua(beats[i]) !== 'A' && boCucCua(sau) === 'A';
+  if (sapRoiA && s > sau.start - NHAY) {
+    const den = choDung(sau);
+    const h = eio(P(s, sau.start - NHAY, NHAY));
+    return { cx: lerp(cur.cx, den.cx, h), chan: lerp(cur.chan, den.chan, h), cao: cur.cao, sx: 1, sy: 1, rot: 3 * Math.sin(Math.PI * h), lat: cur.lat, dang: cur.dang };
+  }
+  const k = i > 0 && xa > 4 && !tuA ? P(s, beats[i].start, NHAY) : 1;
   const em = 0.5 - 0.5 * Math.cos(Math.PI * k);
-  const bay = 4 * k * (1 - k) * Math.min(70, 20 + xa * 0.12);
+  const vaoA = boCucCua(beats[i]) === 'A';
+  const bay = vaoA ? 0 : 4 * k * (1 - k) * Math.min(70, 20 + xa * 0.12);
+  // vào A: thu nhỏ TRƯỚC khi cắt để mũ không chạm phụ đề nằm sát trên đầu
+  const thu = sapVaoA ? P(s, sau.start - 0.2, 0.2) : 0;
+  const caoNen = vaoA ? cur.cao : tuA ? lerp(truoc.cao, cur.cao, eo(P(s, beats[i].start, 0.24))) : lerp(truoc.cao, cur.cao, em);
   const tho = Math.sin(s * 2.3);
   return {
     cx: lerp(truoc.cx, cur.cx, em),
     chan: lerp(truoc.chan, cur.chan, em) - bay,
-    cao: lerp(truoc.cao, cur.cao, em),
+    cao: thu > 0 ? lerp(caoNen, Math.min(caoNen, choDung(sau).cao), eio(thu)) : caoNen,
     sx: (1 - 0.005 * tho) * (1 + 0.06 * nhun),
     sy: (1 + 0.01 * tho) * (1 - 0.12 * nhun),
     rot: nghiengTheoLoi(s, beats[i].caption) + 0.7 * Math.sin(s * 1.3),

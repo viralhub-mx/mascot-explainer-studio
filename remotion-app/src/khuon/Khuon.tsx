@@ -5,7 +5,7 @@ import { AbsoluteFill } from 'remotion';
 import { Cu, trangThaiNen } from './Cu';
 import { boCucCua, INK, soDo } from './kit';
 
-export const KhungMoi: React.FC<{ sec: number; beat: any; beats: any[]; moMo: boolean; the: React.ReactNode; phuDe: React.ReactNode }> = ({ sec, beat, beats, moMo, the, phuDe }) => {
+export const KhungMoi: React.FC<{ sec: number; beat: any; beats: any[]; moMo: boolean; the: React.ReactNode; phuDe: React.ReactNode; anCu?: boolean }> = ({ anCu, sec, beat, beats, moMo, the, phuDe }) => {
   const b = boCucCua(beat);
   const L = soDo(b);
   const tt = trangThaiNen(sec, beats);
@@ -18,7 +18,7 @@ export const KhungMoi: React.FC<{ sec: number; beat: any; beats: any[]; moMo: bo
       <div style={{ position: 'absolute', left: L.phu_de.x, top: L.phu_de.y, width: L.phu_de.w, height: L.phu_de.h, display: 'flex', alignItems: 'center', justifyContent: trai ? 'flex-start' : 'center', textAlign: trai ? 'left' : 'center', transform: `translateY(${((1 - vao) * 10).toFixed(1)}px)` }}>
         <div style={{ fontSize: L.phu_de.co, fontWeight: 900, color: INK, lineHeight: 1.26, letterSpacing: -0.3 }}>{phuDe}</div>
       </div>
-      <Cu tt={tt} moMo={moMo} vien={b === 'C'} />
+      {anCu ? null : <Cu tt={tt} moMo={moMo} vien={b === 'C'} />}
     </AbsoluteFill>
   );
 };

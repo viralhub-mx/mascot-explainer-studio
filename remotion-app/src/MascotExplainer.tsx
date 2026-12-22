@@ -1343,7 +1343,7 @@ export const paperBackground = (sec: number): React.CSSProperties => {
   };
 };
 
-export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: string; silent?: boolean }> = ({ frameOverride, debugSlot, silent }) => {
+export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: string; silent?: boolean; anCu?: boolean }> = ({ frameOverride, debugSlot, silent, anCu }) => {
   const realFrame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const frame = frameOverride ?? realFrame;
@@ -1413,7 +1413,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
         ))}
 
       {KHUON_MOI ? (
-        <KhungMoi sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={cards} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
+        <KhungMoi anCu={anCu} sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={cards} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
       ) : (
         <>
       {cards}
@@ -1454,7 +1454,7 @@ export const SlotProbe: React.FC = () => {
   const f = useCurrentFrame();
   const p = SCENE.probes[Math.floor(f / 2)];
   if (!p) return <AbsoluteFill style={{ background: '#000' }} />;
-  return <MascotExplainer frameOverride={Math.round(p.t * SCENE.fps)} debugSlot={f % 2 === 1 ? p.slot : undefined} silent />;
+  return <MascotExplainer frameOverride={Math.round(p.t * SCENE.fps)} debugSlot={f % 2 === 1 ? p.slot : undefined} silent anCu />;
 };
 
 /** Review stills (Cổng Boss 2): frame i = the middle of sentence i, silent. */
