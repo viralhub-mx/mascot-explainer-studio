@@ -17,19 +17,20 @@
     "nghi_giua_cau_khoang": [0.18, 0.3],
     "nghi_sang_muc": 0.52,
     "nghi_sang_muc_khoang": [0.45, 0.7],
+    "nghi_go_bua": 1.25,
     "nghi_trong_cau_max": 0.22,
     "nghi_cho_khac_max": 0.09
   },
   "video": { "dai_min": 45, "dai_max": 60, "hieu_ung_lon": [2, 3], "nhac_db_duoi_giong": -14 },
   "chu": { "nho_nhat_px_390": 10, "dien_thoai_px": 390 },
-  "anh": { "hien_toi_thieu_giay": 2.5, "ti_le_that_toi_thieu": 0.5 },
+  "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5 },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0 },
   "cu": {
     "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây. Dáng gavel KHÔNG nằm trong nhóm nào: búa chỉ gõ 1 phát ở khung cuối go_bua, ngay trước câu mời nhóm.",
     "che_chu_toi_da_giay": 0.3,
     "tuong_tac_toi_da": 4,
     "moi_viec_mot_lan": true,
-    "bua": { "_doc": "Nhát búa trước lời mời. go_vao: mat = gõ lên mặt khung chữ, canh = hất vào cạnh dưới thẻ. bo_dang: cu = dáng gavel có sẵn, moi = bộ dáng vung búa ở public/mascot_new (chờ Sếp duyệt mới đặt làm mặc định).", "go_vao": "canh", "bo_dang": "cu" },
+    "bua": { "_doc": "Nhát búa trước lời mời. go_vao: mat = gõ lên mặt khung chữ, canh = hất vào cạnh dưới thẻ. bo_dang: cu = dáng gavel có sẵn, moi = bộ dáng vung búa ở public/mascot_new (chờ Sếp duyệt mới đặt làm mặc định). tu_chon: máy xoay vòng có được tự chọn go_bua không; Sếp chốt 22/12/2026: false.", "go_vao": "canh", "bo_dang": "cu", "tu_chon": false },
     "nhom_dang": { "noi": ["pointing", "book", "magnifier", "eureka"], "tot": ["thumbsup", "celebrate", "eureka"], "xau": ["warning", "sad", "shocked"], "hoi": ["curious"] }
   },
   "mau": {
@@ -40,5 +41,6 @@
     "da_kiem": { "ten": "xanh lá", "nghia": "đã kiểm tra, làm được", "tone": "green", "c": "#5F7F48", "nen": "#EDF3E6", "vua": "#CBDBBB", "dam": "#3F5A2C", "chu": "#FFFFFF" },
     "vi_du": { "ten": "vàng", "nghia": "ví dụ", "tone": "yellow", "c": "#E3AC45", "nen": "#FCF3DD", "vua": "#F4DCA2", "dam": "#7A5410", "chu": "#1F1F1F" }
   },
-  "chong_lap": { "_doc": "chan: khuôn v5 lặp tập trước thì KHÔNG ra FINAL (Sếp chốt quyết định 6, bật ở Đợt 2). Khuôn cũ chỉ cảnh báo.", "chan": true, "so_tap_truoc": 2, "dang_cu_toi_da": 0.4, "chuyen_canh_trung_toi_da": 0.6, "kieu_hien_thi_trung_toi_da": 0.5 }
+  "chong_lap": { "_doc": "chan: khuôn v5 lặp tập trước thì KHÔNG ra FINAL (Sếp chốt quyết định 6, bật ở Đợt 2). Khuôn cũ chỉ cảnh báo.", "chan": true, "so_tap_truoc": 2, "dang_cu_toi_da": 0.4, "chuyen_canh_trung_toi_da": 0.6, "kieu_hien_thi_trung_toi_da": 0.5,
+    "v6": { "_doc": "khuôn v6: so với 3 tập gần nhất (Sếp chốt 22/12/2026)", "so_tap_truoc": 3, "tro_trung_toi_da": 0.5, "chuyen_canh_trung_toi_da": 0.7 } }
 }

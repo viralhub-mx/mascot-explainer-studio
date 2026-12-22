@@ -310,6 +310,16 @@ Chấm nghiêm: vật chính phải nhìn thấy ngay, nằm trọn (không bị
 Trả lời JSON một dòng: {{"main_subject": true/false (vật chính đúng như yêu cầu, rõ, trọn, là tâm điểm), "matches": true/false (khớp ý câu), "people": true/false (có người hoặc bộ phận cơ thể: tay, tóc, mặt), "text": true/false (có chữ/số/logo đọc được), "forbidden": true/false, "why": "<= 15 từ"}}"""
 
 
+# 22/12/2026 (khuôn v6): bước tạo asset có Sếp duyệt tờ asset bằng mắt, nên máy chỉ loại cái SAI (lạc ý, có người, chữ Anh to),
+# không loại ảnh thật chỉ vì vật chính bị cắt mép tự nhiên. Bật bằng spec["cham"] == "mat_thuong"; tập cũ không khai -> chấm như cũ.
+VISION_Q_NHE = """Bạn chọn ảnh thật minh hoạ cho video giải thích (khán giả Việt Nam). Ảnh đính kèm là ĐÚNG phần sẽ hiện trong ô.
+Câu thoại: "{sentence}"
+Ảnh cần cho thấy: {meaning} (vật chính: {subject})
+Điều cấm: {forbid}
+Người xem liếc 1 giây phải nhận ra ngay vật chính. Vật bị cắt mép tự nhiên hoặc có đồ vật khác bên cạnh vẫn ĐƯỢC.
+LOẠI khi: không thấy vật chính, vật chính quá nhỏ hoặc mờ, ảnh dễ gây hiểu sang ý khác, có người rõ mặt.
+Trả lời JSON một dòng: {{"main_subject": true/false (nhận ra ngay vật chính), "matches": true/false (hợp với câu, không gây hiểu sai), "people": true/false (thấy mặt người, hoặc tay/người chiếm chỗ đáng kể), "text": true/false (có chữ tiếng Anh TO, nổi bật, đọc được ngay; chữ li ti hoặc số thì là false), "forbidden": true/false, "why": "<= 15 từ"}}"""
+
 def _nr_key() -> str:
     """9router key for the vision screen (env NR_KEY, else the local 9router db) — never printed"""
     if os.environ.get("NR_KEY"):
@@ -336,7 +346,7 @@ def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = ""
     key = _nr_key()
     if not key:
         return True, "unchecked (no NR_KEY)"
-    q = VISION_Q.format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
+    q = (VISION_Q_NHE if spec.get("cham") == "mat_thuong" else VISION_Q).format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
                         subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or spec.get("pixabay") or "",
                         sentence=sentence or "(không có)")
     ck = vh_cache.key(model, q, cache_id) if cache_id else None
@@ -523,7 +533,7 @@ def _nohit_key(spec: dict, words: str, sentence: str, stage: str) -> str:
     old "no hit"), meaning, forbid, sentence. tnt04b: an old "no hit" made the real-photo stage skip every slot."""
     return vh_cache.key("nohit-v3", stage, words, spec.get("pixabay"), spec.get("pixabayAlt"), spec.get("meaning"),
                         spec.get("subject"), main_subject(spec.get("subject") or ""), spec.get("forbid"), sentence,
-                        spec.get("wikimedia"))
+                        spec.get("wikimedia"), *([spec["cham"]] if spec.get("cham") else []))
 
 
 def _nohit_fresh(nk: str, now: float | None = None) -> bool:
@@ -637,7 +647,7 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
     cred_p = folder / "credits.json"
     credits = json.loads(cred_p.read_text(encoding="utf-8")) if cred_p.exists() else {}
     imgs = credits.setdefault("images", [])
-    used = {c.get("id") for c in imgs}
+    used = {c.get("id") for c in imgs} | set(ep.get("tranhAnh", []))  # tranhAnh: ảnh các tập trước đã dùng (khuôn v6, asset_tap.py)
     done, failed, kept = [], [], []
     # photos already chosen for this episode (credits.json) are reused for the same words (re-cropped per slot)
     by_query: dict[str, tuple] = {}

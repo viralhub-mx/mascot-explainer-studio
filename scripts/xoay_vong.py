@@ -60,6 +60,8 @@ def chon(ep: dict, truoc: list[dict]) -> dict[str, str]:
         k = c.get("kieu")
         if k in (None, "auto"):
             ds = hop(c, ph, ep)
+            if not BS["cu"]["bua"].get("tu_chon"):  # Sếp chốt 22/12/2026: búa signature của khuôn v6; kiểu gõ vào khung chữ chỉ còn khi tập ghi rõ "go_bua"
+                ds = [x for x in ds if x != "go_bua"] or ds
             if not ds:
                 raise KhuonError(f"{cho}: không kiểu nào đủ dữ liệu; xem docs/KHUON_V5.md mục 5 để biết mỗi kiểu cần gì")
             def diem(x):

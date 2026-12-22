@@ -1,5 +1,8 @@
 # Khuôn v5 (Sếp duyệt 22/12/2026)
 
+> **Tập mới dùng khuôn v6** (`docs/KHUON_V6.md`, lấy tập 3 làm gốc). Khuôn v5 giữ nguyên cho tập đã khai v5 và làm nguồn biến thể.
+> Khung cuối `go_bua` (cú quay lại gõ búa vào khung chữ) **tắt mặc định** theo Sếp chốt 22/12/2026: máy không tự chọn nữa, chỉ dùng khi tập ghi rõ.
+
 Bật bằng **một dòng** trong `episode.json`: `"khuon": "v5"`. Tập không khai dòng này dựng y như trước.
 
 ## 1. Ba bố cục (`"boCuc"` ở cả tập hoặc ở từng câu)
