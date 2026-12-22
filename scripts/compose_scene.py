@@ -373,7 +373,7 @@ def compose(ep: dict, timings: dict) -> dict:
     prev_start = 0.0
     for bi, (seg, i, ph, cap) in enumerate(caps):
         where = f"{seg['id']}#{i}"
-        start = 0.0 if bi == 0 else max(prev_start, khuon.dau_canh(ph, cap, caps[bi - 1][3], tm["beatLeadSec"]))
+        start = 0.0 if bi == 0 else max(prev_start, cap["start"] - tm["beatLeadSec"])
         prev_start = start
         words = cap["words"]
 
@@ -634,18 +634,22 @@ def compose(ep: dict, timings: dict) -> dict:
                           "words": [{"w": x["w"], "start": x["start"], "end": x["end"]} for x in words]},
                       "cards": [dict(c) for c in stack]})
         if moi:
-            ket = khuon.dau_canh(caps[bi + 1][2], caps[bi + 1][3], cap, tm["beatLeadSec"]) - (0.25 if khuon.la_go_bua(caps[bi + 1][2]) else 0) if bi + 1 < len(caps) else duration
+            ket = caps[bi + 1][3]["start"] - tm["beatLeadSec"] if bi + 1 < len(caps) else duration
+            if bi + 1 < len(caps) and ph.get("cuLam") and khuon.la_go_bua(caps[bi + 1][2]):
+                ket -= khuon.BUA_TRUOC + khuon.BUA_LAY  # cú còn phải lấy đà gõ búa
             try:
                 viec, tieng = khuon.moc_cu(ph, stack, at, start, ket, where, warn)
             except khuon.KhuonError as e:
                 raise ComposeError(str(e)) from e
             if viec:
                 beats[-1]["cuLam"] = viec
+                if viec["viec"] == "bua":
+                    shakes.append(viec["t"])
             extra_cues += tieng
             beats[-1]["cards"] = [dict(c) for c in stack]  # mốc theo tay cú vừa điền
         # a new scene (fresh cards, none kept) enters with a transform-only stage transition; consecutive scenes
         # get consecutive indices into ENTER_ANIMS, so two adjacent scenes never share one
-        if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack) and not (moi and khuon.la_go_bua(ph)):  # cảnh bục: cắt thẳng
+        if "cards" in ph and stack and all(c.get("_first_beat") == bi for c in stack) and not (moi and khuon.la_go_bua(ph)):  # thẻ câu trước ở lại để búa gõ vào
             scene_no += 1
             if ph.get("enter") and ph["enter"] not in ALL_ENTER:
                 raise ComposeError(f"{where}: enter {ph['enter']!r} not in {ALL_ENTER}")

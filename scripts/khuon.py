@@ -56,8 +56,9 @@ TIENG = {"go": "cu_go", "day": "cu_day", "keo": "cu_keo", "bam": "send", "hat": 
 TU_CHAY = ("dong_tien", "khung_may", "lo_ra", "binh_luan", "the_nhom")  # kiểu có vật chính luôn phải chuyển động
 VAO_THE = 0.7   # thẻ vào xong, đứng yên rồi mới được chạm
 LAY_DA, ROI = 0.44, 0.26
-CHE_LAU, LO_LAU = 1.2, 1.4
-BUA_TRUOC, BUA_SAU = 0.55, 0.4  # cảnh bục mở trước chữ đầu câu mời 0,55 s; búa xuống 0,4 s sau đó, tức trong khoảng lặng trước lời
+CHE_LAU, LO_LAU = 1.5, 1.4  # tờ che ≥ 1,5 s: khớp cổng S4b (hai lần đổi hình cách nhau ≥ 1,5 s)
+BUA_TRUOC = 0.17  # búa gõ 0,17 s trước khi sang câu mời (0,29 s trước chữ đầu): nằm trong khoảng lặng, thẻ câu chốt còn trên màn
+BUA_LAY = 0.74    # cú lấy đà từ lúc này trước nhát búa: việc khác của cú ở câu trước phải xong
 GIU = {"go": 0.16, "day": 0.42, "keo": 0.42, "bam": 0.16, "hat": 0.16, "xe": 0.26}
 
 
@@ -81,13 +82,6 @@ def la_go_bua(ph: dict) -> bool:
     return any(c.get("type") == "khungCuoi" and c.get("kieu") == "go_bua" for c in ph.get("cards") or [])
 
 
-def dau_canh(ph: dict, cap: dict, truoc: dict | None, lead: float) -> float:
-    """giây mở cảnh của một câu. Cảnh gõ búa mở sớm hơn, nằm trong khoảng lặng giữa hai câu (không cắt vào lời câu trước)"""
-    if la_go_bua(ph) and truoc:
-        return min(cap["start"] - lead, max(truoc["end"] + 0.05, cap["start"] - BUA_TRUOC))
-    return cap["start"] - lead
-
-
 def loi_bua(beats: list[dict]) -> list[str]:
     """Sếp chốt 22/12/2026: búa đúng MỘT lần, ngay trước câu mời nhóm; không ở kiểu trưng bày nào, không làm hiện chữ"""
     loi = [f"{b['id']}: cú cầm búa ngoài cảnh kết" for b in beats if (b.get("caption") or {}).get("pose") == "gavel"]
@@ -98,6 +92,8 @@ def loi_bua(beats: list[dict]) -> list[str]:
     for i in go:
         if i not in co:
             loi.append(f"{beats[i]['id']}: gõ búa ngoài khung cuối go_bua")
+    if co and co[0] == 0:
+        loi.append("trước nhát búa phải có thẻ của câu chốt để gõ vào")
     if co and co != list(range(co[0], len(beats))):
         loi.append(f"{beats[co[0]]['id']}: cảnh gõ búa phải là khung cuối, sau nó chỉ có lời mời")
     if co and any(b.get("segment") == beats[co[0]].get("segment") for b in beats[:co[0]] if b.get("segment")):
@@ -159,8 +155,10 @@ def moc_the(c: dict, at, start: float, w: str, image_meta) -> None:
         c["guiT"] = round(max(t + 1.2, at(c.get("guiAt"), t + 2.0, w)), 3)
         c["moiT"] = round(max(c["t"] + 0.4, at(c.get("moiAt"), c["guiT"] + 0.4, w)), 3)
     if c["kieu"] == "go_bua":
+        if c.get("goVao", "mat") not in ("mat", "canh") or c.get("dangBua", "cu") not in ("cu", "moi"):
+            raise KhuonError(f"{w}: goVao chỉ có mat | canh, dangBua chỉ có cu | moi")
         c.pop("items", None)  # búa không làm hiện chữ: dòng chữ khai sẵn cho khung cuối khác thì bỏ
-        c["buaT"] = round(t + BUA_SAU, 3)  # một nhát duy nhất
+        c["buaT"] = round(t - BUA_TRUOC, 3)  # một nhát duy nhất
         c["moiT"] = round(max(c["buaT"] + 0.9, at(c["moiAt"], t, w)), 3)
 
 

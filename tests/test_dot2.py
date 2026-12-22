@@ -47,8 +47,8 @@ class Cham(unittest.TestCase):
             subprocess.run([str(ESB), str(ROOT / "tests" / "cham_kiem.ts"), "--bundle", "--platform=node", "--loader:.json=json", "--jsx=automatic", f"--outfile={d}/c.cjs",
                             "--log-level=error", f"--alias:remotion={nm}/remotion", f"--alias:react={nm}/react"], check=True, stdin=subprocess.DEVNULL)
             j = json.loads(subprocess.run(["node", f"{d}/c.cjs"], check=True, stdout=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True).stdout)
-        self.assertGreaterEqual(j["cam"][0], 1.6)  # cầm búa chỉ từ lúc cắt sang cảnh bục…
-        self.assertLess(j["cam"][1], 3.6)  # …tới trước lời mời
+        self.assertGreaterEqual(j["cam"][0], 2 - khuon.BUA_LAY)  # cầm búa chỉ quanh nhát búa
+        self.assertLess(j["cam"][1], 2.9)  # cất trước lời mời
         co = {r["ten"].split("/", 1)[1] for r in j["ra"]}
         for k, ds in khuon.VIEC_KIEU.items():
             for v in ds:
@@ -105,16 +105,16 @@ class The(unittest.TestCase):
     def test_bua_mot_nhat_khong_hien_chu(self):
         c = {"type": "khungCuoi", "kieu": "go_bua", "t": 0.0, "image": IMG, "items": [{"text": "a", "at": "một"}], "moi": "m", "moiAt": "mời"}
         khuon.moc_the(c, self.AT, 0, "x", lambda s, w: s)
-        self.assertEqual(c["buaT"], khuon.BUA_SAU)
+        self.assertEqual(c["buaT"], -khuon.BUA_TRUOC)
         self.assertNotIn("items", c)
         self.assertGreaterEqual(c["moiT"], c["buaT"] + 0.9)
 
     def test_bua_nam_trong_khoang_lang(self):
-        ph = {"cards": [{"type": "khungCuoi", "kieu": "go_bua"}]}
-        d = khuon.dau_canh(ph, {"start": 10.7}, {"end": 10.0}, 0.12)
-        self.assertGreater(d, 10.0)
-        self.assertLess(d + khuon.BUA_SAU, 10.7)
-        self.assertAlmostEqual(khuon.dau_canh({"cards": []}, {"start": 10.7}, {"end": 10.0}, 0.12), 10.58)
+        """nghỉ ngắn nhất khi sang mục 0,45 s: búa vẫn sau chữ cuối câu trước và trước chữ đầu câu mời"""
+        lead = json.loads((ROOT / "remotion-app/src/design_tokens.json").read_text(encoding="utf-8"))["timing"]["beatLeadSec"]
+        truoc_chu = lead + khuon.BUA_TRUOC
+        self.assertGreater(truoc_chu, 0.2)
+        self.assertLess(truoc_chu, BS["giong"]["nghi_sang_muc_khoang"][0] - 0.1)
 
     def test_viec_sai_kieu(self):
         c = {"type": "hienThi", "kieu": "khung_may", "t": 0.0}

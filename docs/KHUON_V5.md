@@ -76,7 +76,7 @@ Một câu = một thẻ, đứng một mình dưới thanh mục (không ghép 
 `go` gõ · `day` đẩy · `keo` kéo · `bam` bấm nút · `hat` hất tờ che · `xe` xé tờ che. Hai việc sau cần `"che"` (chữ trên tờ che).
 
 - Cú và vật dùng chung một công thức (`remotion-app/src/khuon/tacDong.ts`), nên đầu ngón tay luôn trùng vật; `tests/test_dot2.py` đo mọi tổ hợp, lệch phải < 1 px.
-- Máy tự dời lúc chạm nếu thẻ chưa đứng yên hoặc cú không kịp về chỗ. Tờ che phải ở trên màn ≥ 1,2 s, thứ lộ ra ≥ 1,4 s (thiếu thì báo).
+- Máy tự dời lúc chạm nếu thẻ chưa đứng yên hoặc cú không kịp về chỗ. Tờ che phải ở trên màn ≥ 1,5 s, thứ lộ ra ≥ 1,4 s (thiếu thì báo).
 - Mỗi việc có họ tiếng động riêng.
 - **Cú vừa phải (Sếp chốt 22/12/2026):** cú lên thẻ khoảng **4 lần mỗi video** (tính cả gõ búa), chỉ ở ý chốt, **mỗi lần một động tác khác nhau**.
   Câu khác cú đứng dưới, đổi dáng, không nhảy. Thẻ vẫn tự chuyển động đúng chữ: `"tuLam": {"vao": "..."}` (bỏ trống thì máy tự đặt).
@@ -88,12 +88,13 @@ Một câu = một thẻ, đứng một mình dưới thanh mục (không ghép 
 
 | `kieu` | Diễn biến | Bắt buộc |
 |---|---|---|
-| `go_bua` | cảnh bục gỗ không chữ: cú gõ **một phát** xuống đế gỗ như kết phiên toà, đứng yên; tới chữ `moiAt` bục trượt đi, hiện ảnh và lời mời | `image`, `moi`, `moiAt` |
+| `go_bua` | thẻ của câu chốt vẫn trên màn; cú quay về phía thẻ, gõ **một phát** vào đó trong khoảng lặng, thẻ giật và nghiêng nhẹ; tới chữ `moiAt` thẻ văng đi, hiện ảnh và lời mời | `image`, `moi`, `moiAt` |
 | `the_nhom` | thẻ nhóm, cú bấm nút | `image`, `tieuDe`, `phu`, `nut`, `nutXong` |
 | `binh_luan` | gõ câu hỏi, cú bấm gửi | `image`, `tieuDe`, `cauHoi`, `moi` |
 
 **Luật búa (Sếp chốt 22/12/2026):** búa dùng đúng MỘT lần, ngay trước câu mời nhóm. Không dùng búa để hiện chữ, thẻ hay nhãn; không cầm búa ở cảnh khác.
-Máy mở cảnh bục trong khoảng lặng trước câu mời (nghỉ 0,7 s, mức cao nhất trong khoảng cho phép) nên tiếng búa không đè lời.
+`"goVao"`: `canh` hất vào cạnh dưới thẻ, cú đứng tại chỗ (mặc định); `mat` cú bật lên gõ vào mặt khung chữ. `"dangBua"`: `cu` dáng có sẵn, `moi` bộ dáng vung búa
+(ảnh ở `public/mascot_new/`, chờ Sếp duyệt nên chưa nằm trong repo). Không bục, không đế gỗ. Khoảng nghỉ trước câu mời là 0,7 s để tiếng búa không đè lời.
 Dáng `gavel` khai ở câu khác tự đổi sang `pointing`; gõ quá 1 lần hoặc sai chỗ thì không ghép được cảnh, và S14 chặn FINAL.
 
 `"auto"`: máy tránh khung cuối của 2 tập liền trước. Khung cuối kéo dài qua câu sau: câu sau chỉ ghi lại `{"key": "..."}`.

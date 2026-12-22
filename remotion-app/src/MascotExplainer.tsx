@@ -11,6 +11,7 @@ import mascotMeta from './mascot_meta.json';
 import TOK from './design_tokens.json';
 import { VungHienThi } from './khuon/HienThi';
 import { KhungMoi } from './khuon/Khuon';
+import { BuaVaoThe } from './khuon/BuaVaoThe';
 import { theKhuon } from './khuon/tacDong';
 import { boCucCua, soDo } from './khuon/kit';
 import { EnterAnim, OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
@@ -1410,7 +1411,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
         overflow: 'hidden',
         // v3.8: balanced line breaks for EVERY text block (inherited) — no single word alone on the last line
         textWrap: 'balance',
-        transform: `translate(${shakeX}px, ${shakeY}px)`,
+        transform: KHUON_MOI ? undefined : `translate(${shakeX}px, ${shakeY}px)`, // khuôn mới: chỉ nội dung rung, nền đứng yên (không lộ mép)
       }}
     >
       {!silent && <Audio src={staticFile(VOICE_SRC)} volume={1.0} />}
@@ -1422,7 +1423,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
         ))}
 
       {KHUON_MOI ? (
-        <KhungMoi anCu={anCu} sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={cards} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
+        <KhungMoi rung={[shakeX, shakeY]} anCu={anCu} sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={<BuaVaoThe sec={sec} beat={beat} beats={SCENE.beats} the={cards} veThe={(b) => <CardStack beat={b} ctx={ctx} noEnter />} />} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
       ) : (
         <>
       {cards}

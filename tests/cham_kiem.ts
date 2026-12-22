@@ -1,6 +1,6 @@
 // bundle bằng esbuild (có sẵn trong node_modules): đo sai số giữa đầu ngón tay / mặt búa của cú và điểm chạm trên vật, mọi khung khi chạm
-import { ngonTay, matBua, trangThai } from '../remotion-app/src/khuon/Cu';
-import { diemBua } from '../remotion-app/src/khuon/HienThi';
+import { choDung, ngonTay, trangThai } from '../remotion-app/src/khuon/Cu';
+import { diemBua, khungBua, matBua, timBua } from '../remotion-app/src/khuon/bua';
 import { DAU_GAP, DAU_H, diemCham, GIU, rectHT, Viec } from '../remotion-app/src/khuon/tacDong';
 import BS from '../config/bang_so.json';
 const V = { anh_tran: ['go', 'day', 'keo', 'hat', 'xe'], anh_so: ['go', 'hat', 'xe'], chong_anh: ['day', 'go', 'keo'], khung_may: ['bam'], logo_vat: ['go', 'day'], dong_tien: ['keo'], lo_ra: ['xe', 'hat'], anh_nen_cu: ['go', 'day', 'keo'], binh_luan: ['bam'], the_nhom: ['bam'] };
@@ -21,12 +21,15 @@ for (const bc of ['B', 'C']) {
     }
   }
 }
-const b = beat('khungCuoi', 'go_bua', 'B', 'bua', { buaT: 2, moiT: 3.6 });
-b.start = 1.6; // cảnh bục mở 0,4 s trước nhát búa
-const truoc = beat('hienThi', 'anh_tran', 'B', undefined); delete truoc.cuLam;
-let lech = 0, day = 0;
-for (const t0 of [2]) for (const d of [0, 0.03, 0.06]) { const [x, y] = matBua(trangThai(t0 + d, [truoc, b])), [u, w] = diemBua(b); lech = Math.max(lech, Math.hypot(x - u, y - w)); }
-for (let f = 0; f <= 150; f++) day = Math.max(day, trangThai(f / 30, [truoc, b]).chan);
-const cam = []; for (let f = 0; f <= 150; f++) if (trangThai(f / 30, [truoc, b]).dang === 'gavel') cam.push(f / 30);
-ra.push({ ten: 'B/go_bua/bua', lech, day });
-console.log(JSON.stringify({ ra, cam: [cam[0], cam[cam.length - 1]], dayMax: BS.khung.day_sach_tu_y }));
+const cam = [9, 0];
+for (const goVao of ['mat', 'canh']) for (const dangBua of ['cu', 'moi']) for (const bc of ['B', 'C']) {
+  const b = beat('khungCuoi', 'go_bua', 'B', 'bua', { buaT: 2, moiT: 3.6, goVao, dangBua });
+  b.start = 2.17;
+  const truoc = beat('hienThi', 'anh_tran', bc, undefined); delete truoc.cuLam;
+  const ds = [truoc, b], q = timBua(ds);
+  let lech = 0, day = 0;
+  for (const d of [0, 0.03, 0.06]) { const [x, y] = matBua(khungBua(2 + d, q, choDung(truoc)), q.vao), [u, w] = diemBua(q); lech = Math.max(lech, q.vao === 'mat' ? Math.hypot(x - u, y - w) : Math.abs(y - w)); }
+  for (let f = 0; f <= 150; f++) { const t = trangThai(f / 30, ds); day = Math.max(day, t.chan); if (/gavel|bua/.test(t.dang)) { cam[0] = Math.min(cam[0], f / 30); cam[1] = Math.max(cam[1], f / 30); } }
+  ra.push({ ten: `${bc}/go_bua/bua`, lech, day });
+}
+console.log(JSON.stringify({ ra, cam, dayMax: BS.khung.day_sach_tu_y }));

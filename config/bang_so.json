@@ -29,6 +29,7 @@
     "che_chu_toi_da_giay": 0.3,
     "tuong_tac_toi_da": 4,
     "moi_viec_mot_lan": true,
+    "bua": { "_doc": "Nhát búa trước lời mời. go_vao: mat = gõ lên mặt khung chữ, canh = hất vào cạnh dưới thẻ. bo_dang: cu = dáng gavel có sẵn, moi = bộ dáng vung búa ở public/mascot_new (chờ Sếp duyệt mới đặt làm mặc định).", "go_vao": "canh", "bo_dang": "cu" },
     "nhom_dang": { "noi": ["pointing", "book", "magnifier", "eureka"], "tot": ["thumbsup", "celebrate", "eureka"], "xau": ["warning", "sad", "shocked"], "hoi": ["curious"] }
   },
   "mau": {

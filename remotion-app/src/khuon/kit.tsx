@@ -25,6 +25,7 @@ export const MAU: Record<Nghia, Mau> = {
   vi_du: M.vi_du,
   thuong: { c: '#D8CDBB', nen: '#FFF9F0', vua: '#EFE6D6', dam: '#1F1F1F', chu: '#1F1F1F' },
 };
+export const KEM = '#FFFDF9';
 export const BONG = '0 2px 4px rgba(60,40,20,0.08), 0 14px 32px rgba(70,45,20,0.15)';
 
 export const cl = (x: number) => Math.max(0, Math.min(1, x));
@@ -48,6 +49,7 @@ export const ngang = (text: string) => [...text].reduce((n, ch) => n + (ch === '
 /** chữ dài thì nhỏ lại cho vừa 1 dòng, không dưới sàn */
 export const vua = (base: number, text: string, w: number, san: number = TOK.min.body) => Math.max(san, Math.min(base, Math.floor(w / Math.max(0.6, ngang(text)))));
 
+export const BS_CU = (BS as any).cu as { bua: { go_vao: 'mat' | 'canh'; bo_dang: 'cu' | 'moi' } };
 export const boCucCua = (beat: any): BoCuc => (beat?.boCuc as BoCuc) || (BS.bo_cuc.mac_dinh as BoCuc);
 export const soDo = (b: BoCuc) => (BS.bo_cuc as any)[b] as {
   the: Rect;

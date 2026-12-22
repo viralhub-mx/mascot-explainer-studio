@@ -119,7 +119,7 @@ const vaoThe = (kieu: string, s: number, t: number): CS => {
   const k = eo(P(s, t, 0.4));
   const b = bo(P(s, t, 0.42));
   switch (kieu) {
-    case 'go_bua': // cắt thẳng: đế gỗ phải đứng yên lúc búa xuống
+    case 'go_bua': // nằm sẵn dưới thẻ vừa bị gõ, thẻ kia văng đi là lộ ra
       return {};
     case 'anh_tran':
       return { transform: `translateX(${((1 - k) * 150).toFixed(1)}px)` };
@@ -368,79 +368,21 @@ const TheNhom: React.FC<KP> = (p) => {
     </Khung>
   );
 };
-/* gõ búa kết phiên: cảnh bục gỗ không chữ, một nhát xuống đế; tới chữ mời thì cả bục trượt đi, lộ ảnh và lời mời.
-   Búa không làm hiện chữ / thẻ / nhãn nào (Sếp chốt 22/12/2026). */
-const GO = { sang: '#D9A066', vua: '#B57A45', dam: '#8A5428', vien: '#5A3417' };
-const BucGo: React.FC<{ x: number; y: number; w: number; h: number; d: number }> = ({ x, y, w, h, d }) => {
-  const lun = d >= 0 ? 5 * ring(d, 0.08, 34) : 0; // đế lún rồi nảy
-  const san = h - 150;
-  const vien = `5px solid ${GO.vien}`;
-  return (
-    <>
-      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(#F6E9D2, #EBD6B4)' }} />
-      {[0, 1, 2, 3].map((i) => (
-        <div key={i} style={{ position: 'absolute', left: 36 + (i * (w - 48)) / 4, top: 44, width: (w - 48) / 4 - 24, height: san - 88, borderRadius: 14, border: '5px solid #D9BE94', boxShadow: 'inset 0 0 0 10px #F3E3C8, inset 0 0 0 13px #E2CAA3', boxSizing: 'border-box' }} />
-      ))}
-      <div style={{ position: 'absolute', left: 0, right: 0, top: san, bottom: 0, background: `linear-gradient(${GO.sang}, ${GO.vua})`, borderTop: vien }} />
-      {/* bục */}
-      <div style={{ position: 'absolute', left: x - 150, top: y + 104, width: 300, bottom: 34, background: `linear-gradient(90deg, ${GO.dam}, ${GO.vua} 30%, ${GO.vua} 70%, ${GO.dam})`, border: vien, borderRadius: '0 0 12px 12px', boxSizing: 'border-box', boxShadow: '0 16px 20px rgba(60,35,10,0.3)' }}>
-        <div style={{ position: 'absolute', left: 36, right: 36, top: 44, bottom: 34, border: `5px solid ${GO.dam}`, borderRadius: 12 }} />
-      </div>
-      <div style={{ position: 'absolute', left: x - 182, top: y + 68, width: 364, height: 44, background: GO.sang, border: vien, borderRadius: 14, boxSizing: 'border-box' }} />
-      {/* đế gõ */}
-      <div style={{ position: 'absolute', left: x - 112, top: y + 44 + lun * 0.4, width: 224, height: 32, background: GO.dam, border: vien, borderRadius: 14, boxSizing: 'border-box' }} />
-      <div style={{ position: 'absolute', left: x - 88, top: y + lun, width: 176, height: 52, background: `linear-gradient(${GO.vua}, ${GO.dam})`, border: vien, borderRadius: '16px 16px 8px 8px', boxSizing: 'border-box' }}>
-        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 8, height: 8, background: '#E3AC45' }} />
-      </div>
-      {/* lực: vệt toé quanh chỗ chạm */}
-      {d >= 0 && d < 0.26 && [-68, -40, 40, 68].map((g) => {
-        const k = eo(d / 0.26);
-        return <div key={g} style={{ position: 'absolute', left: x - 6, top: y - 34, width: 12, height: 34 + 26 * (1 - k), borderRadius: 6, background: GO.dam, opacity: 1 - k, transformOrigin: '50% 100%', transform: `rotate(${g * 1.25}deg) translateY(${-100 - 70 * k}px)` }} />;
-      })}
-    </>
-  );
-};
+/* lời mời sau nhát búa. Trước chữ mời, thẻ của câu trước vẫn ở trên màn (TheBiGo trong BuaVaoThe.tsx); búa không làm hiện chữ nào */
 const GoBua: React.FC<KP> = (p) => {
   const { c, R, ctx } = p;
-  const s = ctx.sec;
-  const moi = eio(P(s, c.moiT, 0.36));
-  const [hx, hy] = diemBua(p.beat);
-  const d = s - c.buaT;
-  const rung = d >= 0 ? 9 * ring(d, 0.09, 40) : 0;
+  const moi = eio(P(ctx.sec, c.moiT + 0.08, 0.36));
   return (
-    <Khung R={{ ...R, x: 0, y: 0 }} nghia="da_kiem" st={{ transform: `translateY(${rung.toFixed(2)}px)` }}>
-      {(moi > 0 || ctx.debugSlot) && <Anh a={c.image} slot={c.key} ctx={ctx} t={c.moiT} st={{ position: 'absolute', inset: 0 }} />}
-      {moi < 1 && !ctx.debugSlot && (
-        <div style={{ position: 'absolute', inset: 0, transform: `translateY(${(moi * (R.h + 20)).toFixed(1)}px)` }}><BucGo x={hx - R.x} y={hy - R.y} w={R.w} h={R.h} d={d} /></div>
-      )}
-      {moi > 0 && (
-        <div style={{ position: 'absolute', left: 34, right: 34, top: 40, zIndex: 5, transform: `translateY(${((1 - moi) * -340).toFixed(1)}px)`, background: MAU.da_kiem.c, color: '#FFF', borderRadius: 26, padding: '18px 34px 24px', boxShadow: BONG }}>
-          {String(c.moi).split('\n').map((x: string, i: number, ds: string[]) => (
-            <div key={i} style={{ fontSize: Math.min(...ds.map((q) => vua(124, q, 840, 50))), fontWeight: DAM, lineHeight: 1.12, whiteSpace: 'nowrap' }}>{x}</div>
-          ))}
-          {c.phu && <div style={{ fontSize: vua(46, c.phu, 850, 36), fontWeight: 800, lineHeight: 1.25, whiteSpace: 'nowrap' }}>{c.phu}</div>}
-        </div>
-      )}
+    <Khung R={{ ...R, x: 0, y: 0 }} nghia="da_kiem">
+      <Anh a={c.image} slot={c.key} ctx={ctx} t={c.moiT} st={{ position: 'absolute', inset: 0 }} />
+      <div style={{ position: 'absolute', left: 34, right: 34, top: 40, zIndex: 5, transform: `translateY(${((1 - moi) * -340).toFixed(1)}px)`, background: MAU.da_kiem.c, color: '#FFF', borderRadius: 26, padding: '18px 34px 24px', boxShadow: BONG }}>
+        {String(c.moi).split('\n').map((x: string, i: number, ds: string[]) => (
+          <div key={i} style={{ fontSize: Math.min(...ds.map((q) => vua(124, q, 840, 50))), fontWeight: DAM, lineHeight: 1.12, whiteSpace: 'nowrap' }}>{x}</div>
+        ))}
+        {c.phu && <div style={{ fontSize: vua(46, c.phu, 850, 36), fontWeight: 800, lineHeight: 1.25, whiteSpace: 'nowrap' }}>{c.phu}</div>}
+      </div>
     </Khung>
   );
-};
-/* hình học gõ búa: chân đứng ở mép dưới thẻ, mặt búa (pose gavel) chạm mặt đế */
-export const BUA = { H: 520, th: 22 };
-export const dauBua = (deg: number, ar: number) => {
-  const r = (-deg * Math.PI) / 180;
-  const hx = (0.06 - 0.5) * ar * BUA.H;
-  const hy = -0.62 * BUA.H;
-  return { x: hx * Math.cos(r) - hy * Math.sin(r), y: hx * Math.sin(r) + hy * Math.cos(r) };
-};
-export const AR_BUA = 0.848;
-export const choBua = (beat: any) => {
-  const R = rectHT(beat);
-  return { cx: 800, chan: R.y + Math.min(R.h, 613) - 8 };
-};
-export const diemBua = (beat: any): [number, number] => {
-  const g = choBua(beat);
-  const d = dauBua(BUA.th, AR_BUA);
-  return [g.cx + d.x, g.chan + d.y];
 };
 
 /* ------------------------------------------------------------ thanh mục gọn + cổng vào */
