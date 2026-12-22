@@ -35,6 +35,7 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 
 - `canh`: mỗi cảnh có `id`, `kieu`, `cau` (số câu hoặc dãy câu), các trường của kiểu thẻ, và `m` là các mốc hiện.
   `muc` là đề mục: `{"so": "01", "ten": …, "hinh": …, "mau": "A|B|G|Y", "cham": 1}`, hoặc `"nhu_truoc"`.
+  `hinh` của đề mục chỉ nhận: `store, wallet, swap, check, cal, chat, doc, user, pct, warn, card, globe` (khác thì `--validate` báo lỗi).
 - Mốc luôn neo vào chữ trong giọng: `"5:tám-0.5"` (chữ "tám" ở câu 5, sớm 0,5 s), `"S8"` / `"E8+0.2"` (đầu / cuối câu 8),
   `"@s8.sap"` (mốc của cảnh khác). Không ghi số giây cứng.
 - `tro`: `{"ten": <trò trong kho>, "luc": <mốc>}`; chỉnh thêm được `x`, `y`, `H`, `giu`.

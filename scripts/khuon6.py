@@ -234,6 +234,10 @@ def _caps_gia(ep: dict) -> list:
     return out
 
 
+HINH_MUC = ("store", "wallet", "swap", "check", "cal", "chat", "doc", "user", "pct", "warn", "card", "globe")  # = POLY trong khuon6/Khuon6.tsx
+MAU_MUC = ("A", "B", "G", "Y")
+
+
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]
@@ -258,6 +262,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if c.get("muc") == "nhu_truoc":
             c["muc"] = next(x["muc"] for x in reversed(out) if x.get("muc"))
         c["mucMoi"] = moi
+        if moi and (c["muc"].get("hinh") not in HINH_MUC or c["muc"].get("mau") not in MAU_MUC):  # không bắt ở đây thì tới lúc render mới hỏng
+            raise LoiCanh(f"cảnh {c.get('id')}: đề mục phải có \"hinh\" thuộc {', '.join(HINH_MUC)} và \"mau\" thuộc {', '.join(MAU_MUC)}; "
+                          f"đang ghi {c['muc'].get('hinh')!r}, {c['muc'].get('mau')!r}")
         c["t"] = -1.0 if i == 0 else M(c["vao"]) if c.get("vao") else M(f"S{cau[0]}") - LEAD - (0.1 if moi and c["muc"].get("so") else 0)
         m0, c["m"] = {**k["san"], **c0.get("m", {})}, {}
         c["het"] = M(c["ra"]) if c.get("ra") else None

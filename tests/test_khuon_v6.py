@@ -150,6 +150,17 @@ class Kho(unittest.TestCase):
             self.assertRegex(ma, rf"\b{k}:", k)
 
 
+class DeMuc(unittest.TestCase):
+    def test_hinh_de_muc_la_thi_bao_truoc_khi_render(self):
+        import re
+        tsx = (ROOT / "remotion-app" / "src" / "khuon6" / "Khuon6.tsx").read_text(encoding="utf-8")
+        self.assertEqual(set(K.HINH_MUC), set(re.findall(r"^  ([a-z]+): \[\[", tsx, re.M)))
+        ep, C = mau(1)
+        next(c for c in C["canh"] if isinstance(c.get("muc"), dict))["muc"]["hinh"] = "box"
+        with self.assertRaises(K.LoiCanh):
+            ghep(ep, C)
+
+
 class Asset(unittest.TestCase):
     def tap(self, d):
         p = Path(d) / "zz_x"
