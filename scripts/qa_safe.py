@@ -18,6 +18,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S10 khung cuối   không còn bảng "Đến lượt bạn!" / khung cuối giống tập trước
   S11 nguồn ảnh    tỉ lệ ảnh thật / ảnh AI; ảnh không rõ nguồn = trượt
   S12 màu          không chỉ 1 màu nhấn suốt video
+  S13 cú vừa phải  cú lên thẻ <= 4 lần, không lặp động tác, dáng không lặp 2 câu liền / không dồn 1 dáng (cảnh báo)
 
   python scripts/qa_safe.py <video.mp4> [--scene scene.json] [--episode episode.json] [--props remotion_props.json] [--voice voice_report.json]
          [--public <remotion-app/public của workspace dựng video>] [--out thư_mục]
@@ -50,7 +51,7 @@ W, H = 360, 640                      # khung đo điểm ảnh (1/3 cỡ thật)
 GIAY = np.array([245, 241, 232], np.int16)
 Y_DAY, Y_DAU = BS["khung"]["day_sach_tu_y"], BS["khung"]["dau_khong_chu_den_y"]
 SO_CHU = set("mot hai ba bon nam sau bay tam chin muoi tram nghin ngan trieu ty ruoi phay phan do dong".split())
-CANH_BAO = {"S3b", "S9", "S10", "S12"}  # không chặn
+CANH_BAO = {"S3b", "S9", "S10", "S12", "S13"}  # không chặn
 
 
 # ------------------------------------------------------------------ đọc video
@@ -401,6 +402,19 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         r_, g_, b_ = q[:, 0], q[:, 1], q[:, 2]
         cam = ((r_ > g_) & (g_ >= b_) & ((g_ - b_) < 0.42 * (r_ - b_))).mean()
         dat("S12", "nhiều màu có nghĩa", float(cam) < 0.8, f"cam đất chiếm {cam:.0%} phần có màu", cam=round(float(cam), 2))
+
+    # S13 cú: số lần lên thẻ, động tác và dáng lặp (chỉ đo được khi có file cảnh)
+    if scene and scene.get("beats"):
+        import khuon
+        C, bs = BS["cu"], scene["beats"]
+        n, lap = khuon.viec_lap(bs)
+        ps = [b["caption"].get("pose") or "pointing" for b in bs]
+        lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]
+        nhieu = Counter(ps).most_common(1)[0]
+        don_ = len(ps) >= 6 and nhieu[1] / len(ps) > BS["chong_lap"]["dang_cu_toi_da"]
+        loi = ([f"lên thẻ {n} lần (> {C['tuong_tac_toi_da']})"] if n > C["tuong_tac_toi_da"] else []) + ([f"lặp động tác {lap}"] if lap else []) + \
+            ([f"{len(lien_)} lần hai câu liền cùng dáng {sorted(set(lien_))}"] if lien_ else []) + ([f"dáng {nhieu[0]} chiếm {nhieu[1]}/{len(ps)} câu"] if don_ else [])
+        dat("S13", "cú vừa phải, không lặp", not loi, "; ".join(loi) or f"lên thẻ {n} lần, {len(set(ps))} dáng khác nhau", so_lan=n, dang=dict(Counter(ps)))
 
     chan = [k for k, g in G.items() if g["chan"] and g["dat"] is False]
     kq = {"video": str(mp4), "dai": round(dur, 2), "dat": not chan, "truot_chan": chan, "canh_bao": [k for k, g in G.items() if not g["chan"] and g["dat"] is False], "cong": G}

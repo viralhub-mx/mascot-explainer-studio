@@ -154,10 +154,10 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
         if _beat_segment(b["id"]) in (opening, ending):
             continue
         for c in b.get("cards", []):
-            if c.get("type") in NOT_SCENES or c.get("type") == "cta" or c["key"] in seen:
+            if c.get("type") in NOT_SCENES or c.get("type") in ("cta", "khungCuoi") or c["key"] in seen:
                 continue
             seen.add(c["key"])
-            body.append(f"{c['type']}:{c.get('variant') or c.get('template') or 'a'}")
+            body.append(f"{c['type']}:{c.get('variant') or c.get('template') or c.get('kieu') or 'a'}")
     # layout "sections" (luật v4 Sếp): mọi lần đổi phần compose ép slide_left = nhận diện cố định của kênh, không phải
     # kiểu chuyển cảnh xoay vòng -> không tính vào R5 (chỉ tính hiệu ứng vào cảnh được chọn thật)
     sections = episode.get("layout") == "sections"
@@ -187,6 +187,7 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
             "sfx": dict(Counter(x.get("kind") or Path(x["file"]).stem for x in scene.get("sfx", []))),
             "fx": [x.get("code") or x.get("ma") for x in (scene.get("fx") or scene.get("hieuUngLon") or [])],
             "end_frame": (f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
+            "cu_viec": [b["cuLam"]["viec"] for b in beats if b.get("cuLam") and b["cuLam"].get("cu") is not False],
             "displays": [c.get("kieu") for c in cards.values() if c.get("type") == "hienThi"],
             "bo_cuc": [b.get("boCuc") for b in beats if b.get("boCuc")]}
 

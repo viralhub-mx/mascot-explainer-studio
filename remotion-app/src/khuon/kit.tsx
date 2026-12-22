@@ -43,8 +43,10 @@ export const P = (s: number, t: number, d = 0.5) => cl((s - t) / d);
 export const ring = (d: number, tau = 0.1, w = 26) => (d >= 0 && d < 1 ? Math.exp(-d / tau) * Math.cos(d * w) : 0);
 export const abs = (r: Rect): CS => ({ position: 'absolute', left: r.x, top: r.y, width: r.w, height: r.h });
 export const mid: CS = { display: 'flex', alignItems: 'center', justifyContent: 'center' };
+/** bề ngang ước lượng của chữ đậm 900, tính theo cỡ chữ (chữ hoa rộng hơn chữ thường) */
+export const ngang = (text: string) => [...text].reduce((n, ch) => n + (ch === ' ' ? 0.28 : /[ijlI.,!:;'|]/.test(ch) ? 0.36 : /[MWmw%≈@]/.test(ch) ? 0.92 : ch !== ch.toLowerCase() ? 0.745 : 0.62), 0);
 /** chữ dài thì nhỏ lại cho vừa 1 dòng, không dưới sàn */
-export const vua = (base: number, text: string, w: number, san: number = TOK.min.body) => Math.max(san, Math.min(base, Math.floor(w / (0.6 * Math.max(1, text.length)))));
+export const vua = (base: number, text: string, w: number, san: number = TOK.min.body) => Math.max(san, Math.min(base, Math.floor(w / Math.max(0.6, ngang(text)))));
 
 export const boCucCua = (beat: any): BoCuc => (beat?.boCuc as BoCuc) || (BS.bo_cuc.mac_dinh as BoCuc);
 export const soDo = (b: BoCuc) => (BS.bo_cuc as any)[b] as {

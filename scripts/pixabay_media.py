@@ -138,7 +138,8 @@ def iter_specs(ep: dict, with_sentence: bool = False):
     for seg in ep["segments"]:
         for ph in seg["phrases"]:
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
-                for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "mid", "right", "before", "after")]:
+                for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "mid", "right", "before", "after", "tu", "den")] + \
+                        [it.get("image") for it in card.get("items") or [] if isinstance(it, dict)]:
                     if spec:
                         yield (spec, ph["text"]) if with_sentence else spec
 

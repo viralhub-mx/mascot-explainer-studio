@@ -9,7 +9,9 @@ import lipsyncRaw from './active_episode/lipsync.json';
 import beatsRaw from './active_episode/beats.json';
 import mascotMeta from './mascot_meta.json';
 import TOK from './design_tokens.json';
+import { VungHienThi } from './khuon/HienThi';
 import { KhungMoi } from './khuon/Khuon';
+import { theKhuon } from './khuon/tacDong';
 import { boCucCua, soDo } from './khuon/kit';
 import { EnterAnim, OwlPose, RhubarbCue, Scene, SceneBeat, SceneCard, SceneImage, Tone } from './types';
 
@@ -1221,6 +1223,13 @@ const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx; noEnter?: boolean }> = ({
       </div>
     );
   };
+  if (KHUON_MOI && theKhuon(beat)) {
+    return (
+      <div style={{ position: 'absolute', inset: 0, transform: noEnter ? undefined : stageTransform(ctx, beat.enter) }}>
+        <VungHienThi beat={beat} ctx={ctx} />
+      </div>
+    );
+  }
   return (
     <div style={{ position: 'absolute', ...zoneOf(beat), display: 'flex', flexDirection: 'column', gap: Z.gap, transform: noEnter ? undefined : stageTransform(ctx, beat.enter) }}>
       {head && one(head)}
@@ -1456,6 +1465,11 @@ export const SlotProbe: React.FC = () => {
   if (!p) return <AbsoluteFill style={{ background: '#000' }} />;
   return <MascotExplainer frameOverride={Math.round(p.t * SCENE.fps)} debugSlot={f % 2 === 1 ? p.slot : undefined} silent anCu />;
 };
+
+/** khung ở các giây khai trong --props "giay" (xem nhanh chuyển động, scripts/xem_khung.py) */
+const GIAY: number[] = INPUT.giay || [0];
+export const SO_KHUNG_GIAY = GIAY.length;
+export const KhungGiay: React.FC = () => <MascotExplainer frameOverride={Math.round(GIAY[Math.min(useCurrentFrame(), GIAY.length - 1)] * SCENE.fps)} silent />;
 
 /** Review stills (Cổng Boss 2): frame i = the middle of sentence i, silent. */
 export const ReviewStills: React.FC = () => {

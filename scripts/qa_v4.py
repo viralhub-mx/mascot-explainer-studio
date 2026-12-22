@@ -36,7 +36,7 @@ CENTRE_MAX_PX, CENTRE_MAX_SEC = 40, 0.5
 WAIT_MAX_SEC = 0.3
 PAPER = np.array([0xF5, 0xF1, 0xE8], np.int16)
 GRAPHIC = {"image", "flow", "invoice", "calc", "cta", "bars", "bar_threshold", "stat", "bigstat", "steps", "beforeafter",
-           "strike", "boxes", "progress"}
+           "strike", "boxes", "progress", "hienThi", "khungCuoi"}
 
 
 def zone_frames(mp4: Path) -> np.ndarray:

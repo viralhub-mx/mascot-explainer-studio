@@ -559,6 +559,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from qa_safe import kiem as safe_run
     vr = out_dir / "_work" / "voice_report.json"
     safe = safe_run(mp4, scene, ep, None, json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None, ROOT / "remotion-app" / "public", qc / "qa_safe")
+    from bang_so import BS
     v5 = scene.get("khuon") == "v5"
     for k, g in safe["cong"].items():
         gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"]}
@@ -582,6 +583,10 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     # docs/QUY_TRINH_CHUAN.md) until Sếp decides to keep or drop it
     for k, g in gates.items():
         g["blocking"] = any(k in grp for grp in CORE_GATES.values()) or bool(v5 and g.get("chan_v5"))
+        if k in ("G16_dark_background", "G18_off_centre") and v5:
+            g["blocking"] = False  # đo theo thẻ giấy kem của khuôn cũ: ảnh thật tối màu / cú và số lệch trái bị tính nhầm là lỗi
+        if k == "G20_anti_repeat" and v5:
+            g["blocking"] = bool(BS["chong_lap"]["chan"])  # khuôn v5 có thư viện kiểu đủ rộng -> lặp là chặn
         if k == "G22_transition_direction" and not v5:
             g["blocking"] = False  # khuôn cũ luôn trượt trái: chỉ báo, để tập cũ dựng lại không bị kẹt
     gates["core_gates"] = {"pass": True, "blocking": False, "six": {name: all(gates[k]["pass"] for k in ks if k in gates)
