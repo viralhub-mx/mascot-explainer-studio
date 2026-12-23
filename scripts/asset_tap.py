@@ -36,6 +36,7 @@ import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
+MAY_NHIN_LOI = 6  # mã thoát: máy nhìn lỗi / hết hạn mức, khác hẳn "không có ảnh thật hợp"
 MAY_KHOA = "máy tự kiểm"  # tên ghi trong asset.lock.json khi máy tự khoá
 GIA_ANH_AI = 0.17  # USD / ảnh (ước tính) — chỉ để chặn trần chi
 
@@ -107,7 +108,7 @@ def lap(ep: dict, C: dict) -> dict:
     kho_tro, kho_dang = khuon6.doc_kho("tro")["tro"], khuon6.doc_kho("dang")["dang"]
     loi = [p["text"] for s in ep["segments"] for p in s["phrases"]]
     cau = [dict(cau=i + 1, loi=t, the=[], anh=[], logo=[]) for i, t in enumerate(loi)]
-    for c in C["canh"]:
+    for c in map(khuon6.bo_anh_thua, C["canh"]):
         cs = c["cau"] if isinstance(c["cau"], list) else [c["cau"]]
         anh: list = []
         khuon6._nhat(c, 0, anh, [])
@@ -168,6 +169,14 @@ def _ghi_credit(ep_path: Path, c: dict) -> None:
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def _doi_anh(a: Path, b: Path) -> None:
+    """dời ảnh AI kèm file prompt: prompt nằm lại một mình thì ảnh thật thay vào sau bị tính nhầm là ảnh AI"""
+    b.parent.mkdir(parents=True, exist_ok=True)
+    for x, y in ((a, b), (a.with_suffix(".prompt.txt"), b.with_suffix(".prompt.txt"))):
+        if x.exists():
+            shutil.move(x, y)
+
+
 def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     ep, C = _doc(ep_path), _canh(ep_path)
     od = vh_paths.out_root() / ep["id"] / "asset"
@@ -187,14 +196,23 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
         for x in cam:
             print("[ASSET] LỖI", x)
         return 3
+    thua = sorted(k for k in anh if k not in dung_anh)
+    if thua:
+        print(f"[ASSET] không tìm ảnh khai thừa, không thẻ nào vẽ: {thua}")
+        anh = {k: v for k, v in anh.items() if k in dung_anh}
     # kho chung trước
+    import pixabay_media as PM
     da: set = set()
+    kho_chua: list = []
     for k, v in anh.items():
         if (PUB / k).exists():
             continue
         m = _tim_kho(v, ep["id"], da)
         if m:
             ok, vi = _nhin_anh(Path(m["_goc"]) / m["file"], v, ep)  # ảnh trong kho cũng chấm lại theo câu của tập này và luật ảnh hiện hành
+            if not ok and PM.CHUA_CHAM in vi:
+                kho_chua.append(m["ma"])
+                continue
             if not ok:
                 print(f"[ASSET] kho {m['ma']} không hợp {k}: {vi}")
                 m = None
@@ -204,24 +222,42 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
             da.add(m["ma"])
             _ghi_credit(ep_path, {**m.get("credit", {}), "src": k, "tu_kho": m["ma"]})
             print(f"[ASSET] {k} <- kho ({m['ma']})")
+    if kho_chua:
+        print(f"[ASSET] DỪNG: máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm được ảnh trong kho {kho_chua}. Không tìm hay vẽ ảnh khác thay. Đợi máy nhìn chạy lại rồi chạy lại lệnh này.")
+        return MAY_NHIN_LOI
+    # ảnh AI đã trả tiền mà lần trước máy nhìn chưa chấm được nằm ở cho_nhin: chấm tiếp, không tìm hay vẽ lại
+    cho, chua = od / "cho_nhin", []
+    cu = {k: v for k, v in anh.items() if not (PUB / k).exists() and (cho / Path(k).name).exists()}
     # nguồn thật có giấy phép
-    thieu = {k: v for k, v in anh.items() if not (PUB / k).exists()}
+    thieu = {k: v for k, v in anh.items() if k not in cu and not (PUB / k).exists()}
     if thieu:
         import build_episode as BE
-        import pixabay_media
         BE.ensure_nr_key()
-        pixabay_media.resolve(_ep_anh(ep_path, ep, thieu))
+        for lan in (1, 2):  # lỗi mạng thoáng qua: thử lại một lần (ảnh đã chấm được nhớ, không hỏi lại)
+            loi_nhin = PM.resolve(_ep_anh(ep_path, ep, {k: v for k, v in thieu.items() if not (PUB / k).exists()}))["loi_nhin"]
+            if not loi_nhin:
+                break
+        if loi_nhin:
+            print(f"[ASSET] DỪNG: máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm được ảnh thật cho {loi_nhin}. Không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại lệnh này.")
+            return MAY_NHIN_LOI
     # còn thiếu -> ảnh AI (ghi rõ)
-    thieu = {k: v for k, v in anh.items() if not (PUB / k).exists()}
-    if thieu:
-        if chi + len(thieu) * GIA_ANH_AI > tran_usd:
+    thieu = {k: v for k, v in anh.items() if k not in cu and not (PUB / k).exists()}
+    if thieu or cu:
+        if thieu and chi + len(thieu) * GIA_ANH_AI > tran_usd:
             print(f"[ASSET] cần {len(thieu)} ảnh AI, ước {len(thieu) * GIA_ANH_AI:.2f} USD (tập đã chi {chi:.2f}), vượt trần {tran_usd}: DỪNG, hỏi Sếp")
             return 5
-        subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_image.py"), str(_ep_anh(ep_path, ep, thieu)), "--missing"], check=False)
-        for k, v in thieu.items():
+        for k in cu:
+            _doi_anh(cho / Path(k).name, PUB / k)
+        if thieu:
+            subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_image.py"), str(_ep_anh(ep_path, ep, thieu)), "--missing"], check=False)
+        for k, v in {**thieu, **cu}.items():
             if (PUB / k).exists():
-                chi += GIA_ANH_AI
+                chi += 0 if k in cu else GIA_ANH_AI
                 ok, vi = _nhin_anh(PUB / k, v, ep)
+                if not ok and PM.CHUA_CHAM in vi:  # để lại PUB thì lần sau bị coi là ảnh đã đạt
+                    _doi_anh(PUB / k, cho / Path(k).name)
+                    chua.append(k)
+                    continue
                 if not ok:  # không xoá: dời sang thư mục nháp của tập, chạy lại lệnh sẽ vẽ ảnh khác
                     (od / "anh_loai").mkdir(exist_ok=True)
                     dau_ = time.strftime("%H%M%S")
@@ -231,6 +267,10 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
                     print(f"[ASSET] {k}: ảnh AI bị loại, {vi}")
                     continue
                 _ghi_credit(ep_path, dict(src=k, provider="9router", id=k, kind="ai", license="ảnh AI tự tạo"))
+        if chua:
+            f_as.write_text(json.dumps({**(_doc(f_as) if f_as.exists() else {}), "chi_phi_usd": round(chi, 2)}, ensure_ascii=False, indent=1), encoding="utf-8")  # tiền đã chi vẫn phải tính vào trần
+            print(f"[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa chấm được ảnh AI vừa vẽ {chua}; đã cất ở {cho}, chạy lại lệnh này là chấm tiếp, không vẽ lại.")
+            return MAY_NHIN_LOI
     # dáng cú mới
     kho_dang = khuon6.doc_kho("dang")["dang"]
     ve = {n: v for n, v in C.get("dang_moi", {}).items() if n not in kho_dang}
@@ -590,6 +630,8 @@ def main():
     if a.viec == "kiem":
         loi = kiem(p)
         print("\n".join(["[ASSET] LỖI " + x for x in loi]) or "[ASSET] ĐẠT")
+        for x in AR.canh_bao(_doc(p)["id"]):
+            print("[ASSET] cảnh báo:", x)
         sys.exit(3 if loi else 0)
     sys.exit(lam(p, a.tran_usd))
 

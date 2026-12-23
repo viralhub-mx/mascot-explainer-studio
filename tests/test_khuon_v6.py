@@ -244,7 +244,7 @@ class Asset(unittest.TestCase):
             (e.parent / "asset.json").write_text('{"chi_phi_usd": 1.99}', encoding="utf-8")
             khoa = e.parent / "asset.lock.json"
             with mock.patch.object(asset_tap.vh_paths, "out_root", return_value=Path(d) / "o"), mock.patch.object(asset_tap, "_tim_kho", return_value=None), \
-                    mock.patch.object(BE, "ensure_nr_key"), mock.patch.object(PM, "resolve"), mock.patch.object(asset_tap, "_ep_anh", return_value=e), \
+                    mock.patch.object(BE, "ensure_nr_key"), mock.patch.object(PM, "resolve", return_value={"loi_nhin": []}), mock.patch.object(asset_tap, "_ep_anh", return_value=e), \
                     mock.patch.object(asset_tap.subprocess, "run") as ve:
                 self.assertEqual(asset_tap.lam(e, 2.0), 5)
                 ve.assert_not_called()

@@ -1008,6 +1008,8 @@ def asset_step(r: Run):
             return
         if rc == 5:
             stop(r, 5, "bước asset cần vẽ thêm quá trần tiền — hỏi Sếp")
+        if rc == asset_tap.MAY_NHIN_LOI:
+            stop(r, 7, f"máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm hết ảnh, không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại với --resume. Xem {r.mk / 'asset.log'}")
         if rc == 3 and lan == 1 and not r.no_fix:
             writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời):\n- " + "\n- ".join(asset_tap.kiem(r.ep_json)), "asset_fix")
             continue

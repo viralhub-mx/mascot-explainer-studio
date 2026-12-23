@@ -2,7 +2,7 @@
 // Toạ độ trong thẻ giữ như v6 (khung 1080×1920 gốc); việc thu và kéo lên khỏi vùng đáy làm ở Khuon6.tsx.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, bo, Canh, card, cl, Coin, CS, eio, eo, F, Gr, hang, Ico, INK, lerp, Logo, LogoHinh, mid, Nhan, P, Photo, Pill, pulse, ring, rise, SH, Spark, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
+import { A, abs, bo, Canh, card, cl, coChu, Coin, CS, eio, eo, F, Gr, hang, Ico, INK, lerp, Logo, LogoHinh, mid, Nhan, P, Photo, Pill, pulse, ring, rise, SH, Spark, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
 import { BOARD_X, CARD14, KNOCK_Y, taut, TEAR, tearAng, tearDx } from './diem';
 
 type Pt = [number, number];
@@ -156,8 +156,8 @@ export const BangLat: React.FC<KP> = ({ s, c }) => {
 /** máy in hoá đơn: in ra từng dòng theo lời */
 export const HoaDon: React.FC<KP> = ({ s, c }) => {
   const step = (t: number, h: number) => { const k = cl((s - t) / 0.36); return h * (Math.floor(k * 6) + eo((k * 6) % 1)) / 6; };
-  const tD = c.m.dong as number[], tC = tD[tD.length - 1];
-  const yTop = 950 - step(c.m.mo, 88) - tD.reduce((q, t, i) => q + step(t, i === tD.length - 1 ? 144 : 128), 0);
+  const tD = c.m.dong as number[], tC = tD[tD.length - 1], dh = tD.length > 3 ? 384 / tD.length : 128, dk = dh / 128; // 4, 5 dòng: thu dòng lại cho vừa tờ giấy
+  const yTop = 950 - step(c.m.mo, 88) - tD.reduce((q, t, i) => q + step(t, i === tD.length - 1 ? dh + 16 : dh), 0);
   const act = [c.m.mo, ...tD].some((t) => s > t && s < t + 0.36), jit = act ? Math.sin(s * 170) * 1.6 : 0;
   const wav = ring(s - tC - 0.36, 0.14, 18) * 0.5;
   return (
@@ -167,8 +167,8 @@ export const HoaDon: React.FC<KP> = ({ s, c }) => {
         <div style={{ ...abs(28, yTop - 441, 552, 520), background: WH, boxShadow: '0 10px 26px rgba(70,45,20,0.18)', transformOrigin: '50% 100%', transform: `rotate(${wav.toFixed(2)}deg)`, clipPath: `polygon(0 100%,100% 100%,${Array.from({ length: 27 }, (_, i) => `${(100 - (i * 100) / 26).toFixed(2)}% ${i % 2 ? '0%' : '3%'}`).join(',')})` }}>
           <div style={{ ...abs(0, 22, 552, 74), ...mid, fontSize: 48, fontWeight: 900, color: A }}>{c.dauDe}</div>
           {(c.dong as { hinh: string; chu: string; mau: Tone }[]).map(({ hinh: ic, chu: tx, mau: t }, i) => (
-            <div key={tx} style={{ ...abs(22, 100 + i * 128, 508, 118), borderRadius: 22, background: T[t].tint, border: `3px solid ${T[t].mid}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 26, paddingLeft: 26 }}>
-              <div style={{ width: 88, height: 88, borderRadius: 24, background: T[t].c, ...mid }}><Ico k={ic} s={62} col={T[t].on} /></div><span style={{ fontSize: vuaCo(58, tx, 370, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{tx}</span>
+            <div key={i} style={{ ...abs(22, 100 + i * dh, 508, dh - 10), borderRadius: 22, background: T[t].tint, border: `3px solid ${T[t].mid}`, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 26, paddingLeft: 26 }}>
+              <div style={{ width: 88 * dk, height: 88 * dk, borderRadius: 24 * dk, background: T[t].c, ...mid }}><Ico k={ic} s={62 * dk} col={T[t].on} /></div><span style={{ fontSize: vuaCo(Math.max(42, 58 * dk), tx, 370, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{tx}</span>
             </div>
           ))}
         </div>
@@ -274,11 +274,11 @@ export const Phieu: React.FC<KP> = ({ s, c }) => {
   const row: CS = { width: 900, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 34px', borderRadius: 26, boxSizing: 'border-box', fontSize: 52, fontWeight: 900, color: INK, whiteSpace: 'nowrap' };
   return (
     <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
-      <Gr s={s} t={t0} h={118} k="nay"><div style={{ width: 900, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>{c.logo ? <Img src={staticFile(c.logo)} style={{ width: 410, maxHeight: 100, objectFit: 'contain' }} /> : <Ico k={c.hinh} s={92} col={T.B.dk} />}<span style={{ fontSize: 58, fontWeight: 900, color: T.B.dk }}><Nhan s={c.tieuDe} /></span></div></Gr>
-      <Gr s={s} t={t0 + 0.22} h={112}><div style={{ ...row, height: 98, background: T.Y.tint, border: `4px solid ${T.Y.c}` }}><span>{c.dong[0]}</span><span style={{ fontSize: 60 }}>{c.dong[1]}</span></div></Gr>
-      <Gr s={s} t={c.m.muc} h={118}><div style={{ ...row, height: 104, background: on > 0 ? T.A.mid : WH, border: `${4 + 3 * on}px solid ${on > 0 ? A : T.N.c}` }}><span style={{ fontSize: 58 }}>{c.muc2[0]}</span><span style={{ color: T.A.dk, display: 'flex', alignItems: 'center', gap: 16, ...vao(s, tN, 'lat') }}><Ico k="eye" s={74} col={T.A.dk} />{c.muc2[1]}</span></div></Gr>
-      <Gr s={s} t={tX} h={106}><div style={{ ...mid, gap: 18, fontSize: 54, fontWeight: 900, color: T.G.dk }}><Ico k="check" s={76} col={T.G.c} />{c.xem}</div></Gr>
-      <Gr s={s} t={tB} h={120}><div style={{ width: 900, height: 100, borderRadius: 28, background: ok ? T.G.dk : T.G.c, ...mid, fontSize: 60, fontWeight: 900, color: '#FFF', transform: `translateY(${(8 * pr).toFixed(1)}px) scale(${(1 - 0.03 * pr).toFixed(3)})`, boxShadow: `0 ${lerp(9, 2, pr)}px 0 ${T.G.dk}` }}>{c.nut}</div></Gr>
+      <Gr s={s} t={t0} h={118} k="nay"><div style={{ width: 900, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>{c.logo ? <Img src={staticFile(c.logo)} style={{ width: 410, maxHeight: 100, objectFit: 'contain' }} /> : <Ico k={c.hinh} s={92} col={T.B.dk} />}<span style={{ fontSize: coChu(c, 'tieuDe', 58), fontWeight: 900, color: T.B.dk, whiteSpace: 'nowrap' }}><Nhan s={c.tieuDe} /></span></div></Gr>
+      <Gr s={s} t={t0 + 0.22} h={112}><div style={{ ...row, height: 98, background: T.Y.tint, border: `4px solid ${T.Y.c}` }}><span style={{ fontSize: coChu(c, 'dong', 52, 0) }}>{c.dong[0]}</span><span style={{ fontSize: coChu(c, 'dong', 60, 1) }}>{c.dong[1]}</span></div></Gr>
+      <Gr s={s} t={c.m.muc} h={118}><div style={{ ...row, height: 104, background: on > 0 ? T.A.mid : WH, border: `${4 + 3 * on}px solid ${on > 0 ? A : T.N.c}` }}><span style={{ fontSize: coChu(c, 'muc2', 58, 0) }}>{c.muc2[0]}</span><span style={{ fontSize: coChu(c, 'muc2', 52, 1), color: T.A.dk, display: 'flex', alignItems: 'center', gap: 16, ...vao(s, tN, 'lat') }}><Ico k="eye" s={74} col={T.A.dk} />{c.muc2[1]}</span></div></Gr>
+      <Gr s={s} t={tX} h={106}><div style={{ ...mid, gap: 18, fontSize: coChu(c, 'xem', 54), whiteSpace: 'nowrap', fontWeight: 900, color: T.G.dk }}><Ico k="check" s={76} col={T.G.c} />{c.xem}</div></Gr>
+      <Gr s={s} t={tB} h={120}><div style={{ width: 900, height: 100, borderRadius: 28, background: ok ? T.G.dk : T.G.c, ...mid, fontSize: coChu(c, 'nut', 60), whiteSpace: 'nowrap', fontWeight: 900, color: '#FFF', transform: `translateY(${(8 * pr).toFixed(1)}px) scale(${(1 - 0.03 * pr).toFixed(3)})`, boxShadow: `0 ${lerp(9, 2, pr)}px 0 ${T.G.dk}` }}>{c.nut}</div></Gr>
     </div>
   );
 };

@@ -25,6 +25,12 @@ Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
   R10, R11 (khuôn v6) kiểu mở đầu, bộ trò cú, nhạc, khung kết so với 3 tập gần nhất
   R9 kiểu hiển thị ảnh/logo trùng 2 tập trước <= 50 %; hiệu ứng lớn không lặp lại nguyên bộ của tập liền trước
 
+  R0 (23/12/2026) chạy thật mà kho thật rỗng trong khi kho thử có tập: báo trượt, vì so với kho rỗng thì tập nào cũng "đạt"
+
+Bổ sung kho (mặc định chỉ in ra, thêm --ghi mới ghi; không bao giờ ghi đè cái đã có):
+  dong-bo                      chép các tập kho thật còn thiếu từ kho thử (tập làm ở VH_MODE=edit chỉ nằm ở kho thử)
+  bo-sung <id> ...             thêm kiểu mở đầu, khung kết, trò cú cho dấu vân tay ghi trước khi có ba mục này
+
 KHO DẤU VÂN TAY CHUNG (22/12/2026): nằm NGOÀI git để mọi workspace cùng thấy —
   VH_FP_DIR, nếu không có: $VH_HOME/data/kien-thuc-ecom/_dau-van-tay/ (VH_MODE=run) hoặc
   $VH_HOME/data/_sandbox/kien-thuc-ecom/_dau-van-tay/ (VH_MODE=edit). Bản edit ĐỌC cả hai kho, chỉ GHI vào kho sandbox.
@@ -80,6 +86,71 @@ def kho_doc() -> list[Path]:
 
 def kho_ghi() -> Path:
     return kho_doc()[-1]
+
+
+KHOA_V6 = ("mo_dau", "ket", "tro")  # dấu vân tay ghi trước 22/12/2026 không có
+
+
+def _ma_trong(d: Path) -> set[str]:
+    return {p.stem for p in d.glob("*.json") if not p.stem.startswith("zz_")} if d.is_dir() else set()  # zz_ = tập thử máy
+
+
+def thieu_kho(bo: str | None = None) -> tuple[bool, list[str]]:
+    """chạy thật: (kho thật rỗng?, các tập chỉ có ở kho thử). Kho thật chỉ được ghi khi VH_MODE=run, nên tập làm ở edit không tự sang."""
+    if os.environ.get("VH_FP_DIR") or os.environ.get("VH_MODE") == "edit":
+        return False, []
+    run = kho_doc()[0]
+    co = _ma_trong(run) - {bo}
+    return not co, sorted(_ma_trong(run.parents[1] / "_sandbox" / FP_REL) - co - {bo})
+
+
+def _la_v6(f: dict) -> bool:
+    return f.get("khuon") != "cu"  # "cu" = đã xác nhận là khuôn cũ (bo-sung --khuon-cu), không có ba mục này để so
+
+
+def canh_bao(ep_id: str | None = None) -> list[str]:
+    """điều làm cổng chống lặp so thiếu mà không ai thấy"""
+    rong, thieu = thieu_kho(ep_id)
+    out = [f"kho dấu vân tay chạy thật thiếu {len(thieu)} tập so với kho thử: {', '.join(thieu)}. Xem trước: anti_repeat.py dong-bo"] if thieu else []
+    for f in previous({"id": ep_id})[:int(BS["chong_lap"]["v6"]["so_tap_truoc"])]:
+        t = [k for k in KHOA_V6 if not f.get(k)]
+        if t and _la_v6(f):
+            out.append(f"dấu vân tay {f['id']} thiếu {', '.join(t)} nên chưa so được phần đó. Bổ sung: anti_repeat.py bo-sung {f['id']}")
+    return out
+
+
+def dong_bo(ghi: bool = False) -> list[Path]:
+    """chép tập còn thiếu từ kho thử sang kho thật; không đụng tập đã có"""
+    if os.environ.get("VH_MODE") != "run" or os.environ.get("VH_FP_DIR"):
+        raise SystemExit("[anti_repeat] dong-bo cần VH_MODE=run và không đặt VH_FP_DIR")
+    run = kho_doc()[0]
+    out = []
+    for i in thieu_kho()[1]:
+        q = run / f"{i}.json"
+        if ghi:
+            run.mkdir(parents=True, exist_ok=True)
+            with q.open("x", encoding="utf-8") as f:
+                f.write((run.parents[1] / "_sandbox" / FP_REL / f"{i}.json").read_text(encoding="utf-8"))
+        out.append(q)
+    return out
+
+
+def bo_sung(ep_id: str, them: dict, ghi: bool = False) -> tuple[Path, dict]:
+    """thêm các mục còn thiếu vào dấu vân tay cũ; mục đã có thì giữ nguyên -> (file, phần được thêm)"""
+    f = next((x for x in all_fingerprints() if x.get("id") == ep_id), None)
+    if not f:
+        raise SystemExit(f"[anti_repeat] không có dấu vân tay {ep_id} trong {', '.join(map(str, kho_doc()))}")
+    import khuon6
+    tro = khuon6.doc_kho("tro")["tro"]
+    la = [x for x in (them.get("tro") or []) if x not in tro] + [x for x in (them.get("mo_dau"),) if x and x not in khuon6.MO_DAU] + [x for x in (them.get("ket"),) if x and x not in khuon6.KET]
+    if la:
+        raise SystemExit(f"[anti_repeat] tên không có trong kho: {', '.join(la)}")
+    q = kho_ghi() / f"{ep_id}.json"
+    moi = {k: v for k, v in them.items() if v and not f.get(k)}
+    if ghi and moi:
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.write_text(json.dumps({**f, **moi}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return q, moi
 
 
 # ---------------------------------------------------------------- fingerprint
@@ -208,7 +279,8 @@ def all_fingerprints() -> list[dict]:
     for p in files:  # kho chung thắng bản cũ trong workspace
         try:
             f = json.loads(p.read_text(encoding="utf-8"))
-            seen[f["id"]] = f
+            cu = seen.get(f["id"], {})  # bản ghi sau thắng, nhưng không làm mất mục đã bổ sung ở bản kia
+            seen[f["id"]] = {**{k: cu[k] for k in (*KHOA_V6, "khuon") if cu.get(k)}, **{k: v for k, v in f.items() if v or not cu.get(k)}}
         except (OSError, json.JSONDecodeError, KeyError):
             pass
     out = list(seen.values())
@@ -265,6 +337,9 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
     prev = previous(fp, fps)
     L = LIMITS
     rules, fails = {}, []
+    rong, thieu = thieu_kho(fp.get("id")) if fps is None else (False, [])
+    if thieu:
+        rules["R0_kho"] = {"pass": not rong, "thieu": thieu}
     # R1 hook
     last = [p.get("hook_type") for p in prev[:L["hook_prev"]]]
     if not fp.get("hook_type"):
@@ -355,9 +430,11 @@ def luat_v6(fp: dict, prev: list[dict]) -> dict:
     """khuôn v6 (Sếp chốt 22/12/2026): so với 3 tập gần nhất — kiểu mở đầu, bộ trò cú, nhạc, khung kết (ảnh: R4)"""
     L = BS["chong_lap"]["v6"]
     gan = prev[:int(L["so_tap_truoc"])]
+    ket = [f"v6:{p['ket']}" if p.get("ket") and not str(p.get("end_frame")).startswith("v6:") else p.get("end_frame") for p in gan]
+    chua = lambda k: {"chua_so_duoc": x} if (x := [p["id"] for p in gan if not p.get(k) and _la_v6(p)]) else {}  # noqa: E731
     out = {"R2_bgm": {"pass": fp.get("bgm") not in [p.get("bgm") for p in gan], "bgm": fp.get("bgm"), "previous": [p.get("bgm") for p in gan]},
-           "R8_end_frame": {"pass": fp.get("end_frame") not in [p.get("end_frame") for p in gan], "end_frame": fp.get("end_frame"), "previous": [p.get("end_frame") for p in gan]},
-           "R10_mo_dau": {"pass": fp.get("mo_dau") not in [p.get("mo_dau") for p in gan], "mo_dau": fp.get("mo_dau"), "previous": [p.get("mo_dau") for p in gan]}}
+           "R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")},
+           "R10_mo_dau": {"pass": fp.get("mo_dau") not in [p.get("mo_dau") for p in gan], "mo_dau": fp.get("mo_dau"), "previous": [p.get("mo_dau") for p in gan], **chua("mo_dau")}}
     rows = []
     for p in gan:
         cu = set(p.get("tro") or [])
@@ -371,12 +448,14 @@ def luat_v6(fp: dict, prev: list[dict]) -> dict:
         dem = dem + 1 if i and x == ds[i - 1] else 1
         dai = max(dai, dem)
     out["R5_transition_runs"] = {"pass": dai <= 3, "max_in_a_row": 3, "runs": dai}  # bản gốc khuôn v6 Sếp duyệt có 3 lần liền
-    out["R11_tro"] = {"pass": all(r["overlap"] <= L["tro_trung_toi_da"] + 1e-9 for r in rows), "max": L["tro_trung_toi_da"], "vs": rows}
+    out["R11_tro"] = {"pass": all(r["overlap"] <= L["tro_trung_toi_da"] + 1e-9 for r in rows), "max": L["tro_trung_toi_da"], "vs": rows, **chua("tro")}
     return out
 
 
 def mo_ta(ma: str, r: dict) -> str:
     """1 dòng tiếng Việt cho luật bị trượt"""
+    if ma == "R0_kho":
+        return f"kho dấu vân tay chạy thật đang rỗng, chưa so với tập nào, trong khi kho thử có {', '.join(r['thieu'])}. Xem rồi chép sang: anti_repeat.py dong-bo [--ghi]"
     if ma == "R1_hook":
         return f"kiểu câu mở đầu {r.get('hook_type')} trùng 1 trong {len(r.get('previous') or [])} tập gần nhất {r.get('previous')}" if r.get("hook_type") else "thiếu hookType"
     if ma == "R2_bgm":
@@ -431,15 +510,35 @@ def gate_for_run_qa(ep_id: str | None, scene: dict) -> dict:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("check", "write", "show", "nap"))
-    ap.add_argument("episode_id")
+    ap.add_argument("cmd", choices=("check", "write", "show", "nap", "dong-bo", "bo-sung"))
+    ap.add_argument("episode_id", nargs="?")
     ap.add_argument("--scene")
     ap.add_argument("--hook", choices=HOOK_TYPES)
     ap.add_argument("--episode-json")
     ap.add_argument("--end-frame")
     ap.add_argument("--made-at")
     ap.add_argument("--transitions", help="comma list (for old episodes whose scene.json has no enter anims)")
+    ap.add_argument("--mo-dau")
+    ap.add_argument("--ket")
+    ap.add_argument("--tro", help="các trò cú, cách nhau bằng dấu phẩy")
+    ap.add_argument("--tu-van-tay", type=Path, help="lấy ba mục trên từ một fingerprint.json khác của cùng tập")
+    ap.add_argument("--khuon-cu", action="store_true", help="tập dựng bằng khuôn cũ, không có ba mục này")
+    ap.add_argument("--ghi", action="store_true", help="ghi thật; không có thì chỉ in ra")
     a = ap.parse_args()
+    if a.cmd == "dong-bo":
+        ds = dong_bo(a.ghi)
+        print("\n".join(f"[anti_repeat] {'đã chép' if a.ghi else 'sẽ chép'} {q}" for q in ds) or "[anti_repeat] kho thật không thiếu tập nào")
+        return
+    if not a.episode_id:
+        ap.error("thiếu mã tập")
+    if a.cmd == "bo-sung":
+        g = json.loads(a.tu_van_tay.read_text(encoding="utf-8")) if a.tu_van_tay else {}
+        them = {"khuon": "cu"} if a.khuon_cu else {"khuon": "v6", "mo_dau": a.mo_dau or g.get("mo_dau"), "ket": a.ket or g.get("ket"), "tro": a.tro.split(",") if a.tro else g.get("tro")}
+        if not any(them.get(k) for k in KHOA_V6) and not a.khuon_cu:
+            ap.error("bo-sung cần --mo-dau, --ket, --tro, --tu-van-tay hoặc --khuon-cu")
+        q, moi = bo_sung(a.episode_id, them, a.ghi)
+        print(f"[anti_repeat] {q}: " + (f"{'đã thêm' if a.ghi else 'sẽ thêm'} {json.dumps(moi, ensure_ascii=False)}" if moi else "không thiếu gì"))
+        return
     if a.cmd == "show":
         print((EPISODES / a.episode_id / "fingerprint.json").read_text(encoding="utf-8"))
         return

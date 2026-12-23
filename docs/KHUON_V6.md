@@ -78,6 +78,9 @@ vẫn chạy được (vẫn từ chối khi máy kiểm trượt) nhưng không
 Chặn ở 3 chỗ: lời nhắc cho máy viết + kiểm `canh.json`, lọc tags trước khi tải, máy nhìn chấm hai mục riêng `map` và `old`.
 Ảnh nào lọt mà người chấm bắt được thì thêm mã vào `ANH_LOAI` (`scripts/pixabay_media.py`).
 
+**Máy nhìn lỗi hoặc hết hạn mức** khác với "không có ảnh thật hợp": `asset_tap.py lam` thử lại một lần rồi dừng, mã thoát 6, không vẽ ảnh AI thay.
+Ảnh AI đã vẽ mà chưa chấm được thì cất ở `outputs/<id>/asset/cho_nhin/`; đợi máy nhìn chạy lại rồi chạy lại đúng lệnh đó.
+
 Trần tiền ảnh của cả tập, cộng dồn qua các lần chạy lại: `--tran-usd` (mặc định 2). Sắp vượt thì máy dừng để hỏi.
 Dựng thử: `build_episode.py … --thu` dựng được khi asset chưa đạt, nhưng **không bao giờ ra FINAL**. FINAL khuôn v6 cần **lời đã được Sếp duyệt và
 khoá** (`narration.lock.json` khớp lời của tập). Chạy thử trọn luồng thì duyệt lời hoặc asset bằng tên bắt đầu là `THU NGHIEM`: chạy hết các bước
@@ -102,7 +105,15 @@ So với **3 tập gần nhất**: kiểu mở đầu, khung kết, bài nhạc 
 Kho đa dạng của khuôn v5 (8 kiểu trưng bày, 3 khung kết) vẫn còn cho tập khuôn v5; hướng "cú quay lại gõ búa vào khung chữ" đã
 **tắt mặc định** theo quyết định 22/12/2026, khuôn v6 không dùng.
 
+Tập ghi trước khi có ba mục kiểu mở đầu, khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/CHONG_LAP_VA_KHO.md` mục 1.
+
 ## 6. Máy tự kiểm
+
+**Chữ tràn khung** (`khuon6.khop_chu`): đề mục, `phieu`, `anh_so` và mặt trước của `dan_mo`, `lat_mo`, `keo_rem` được đo bằng phông thật. Vừa thì giữ
+nguyên cỡ gốc; tràn thì thu nhỏ; thu tới sàn vẫn tràn thì `khuon6.py kiem` báo lỗi kèm độ dài nên rút còn. `hoa_don` nhận tối đa 5 dòng, và ở mọi thẻ
+có danh sách, số mục phải bằng số mốc.
+
+**Mức nhạc:** đo trên đúng đoạn nhạc dùng trong video (kể cả đoạn lặp lại) và trên cả bài giọng; nhạc luôn dưới giọng 14 dB, áp cho mọi tập.
 
 `scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video).

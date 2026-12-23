@@ -31,7 +31,7 @@ def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) ->
     """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; độ to theo bang_so.json (−14,5 LUFS).
     Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video."""
     import build_episode as BE
-    bgm, vol = BE.bgm_volume(ffmpeg, ep, voice)
+    bgm, vol = BE.bgm_volume(ffmpeg, ep, voice, mix["dur"])
     curve = BE.bgm_level_curve(ffmpeg, bgm, mix["dur"])
     lang = ",".join(f"volume=0:enable='between(t,{a},{b})'" for a, b in mix["music_cut"])
     pub = APP / "public"

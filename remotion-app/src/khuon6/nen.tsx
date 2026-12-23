@@ -8,7 +8,7 @@ export type Word = { w: string; start: number; end: number };
 export type Cap = { text: string; hl: string[]; start: number; end: number; words: Word[] };
 export type CS = React.CSSProperties;
 export const IN = (getInputProps() || {}) as any;
-export type Muc = { so?: string; ten: string; hinh: string; mau: Tone; cham?: number | 'het' };
+export type Muc = { so?: string; ten: string; hinh: string; mau: Tone; cham?: number | 'het'; co?: number };
 export type Canh = { id: string; kieu: string; t: number; het: number; huong: 'L' | 'U'; muc?: Muc; mucMoi?: boolean; m: any; [k: string]: any };
 export type Tro = { ten: string; luc: number; x?: number; y?: number; [k: string]: any };
 export const V = (IN.k6 || { caps: [], dur: 10, canh: [], dang: [], tro: [], cu: {}, glue: [] }) as { caps: Cap[]; dur: number; canh: Canh[]; tro: Tro[]; dang: { t: number; p: string; x: number; flip?: boolean }[]; cu: Record<string, any>; bua?: any; nenLoop: number; het: number; glue: string[]; clip?: [number, number] };
@@ -102,6 +102,8 @@ export const HL: React.FC<{ s: number; t: number; tone?: Tone; children: React.R
 
 /** cỡ chữ vừa 1 dòng trong w (không dưới sàn) */
 export const vuaCo = (base: number, text: string, w: number, san = 32) => Math.max(san, Math.min(base, Math.floor(w / Math.max(0.6, ngang(text)))));
+/** cỡ chữ do scripts/khuon6.py (khop_chu) đo bằng phông thật: chỉ có khi dòng chữ tràn khung, không có thì giữ cỡ gốc */
+export const coChu = (c: any, k: string, goc: number, i?: number): number => (i === undefined ? c.co?.[k] : c.co?.[k]?.[i]) ?? goc;
 /** "Hụt ở *3 chỗ*" -> phần trong * * đổi màu nhấn */
 export const Nhan: React.FC<{ s: string; c?: string }> = ({ s, c = A }) => <>{s.split('*').map((x, i) => (i % 2 ? <span key={i} style={{ color: c }}>{x}</span> : <React.Fragment key={i}>{x}</React.Fragment>))}</>;
 export const LogoHinh: React.FC<{ o: any; w: number; h: number; t: Tone }> = ({ o, w, h, t }) => (o.logo ? <Logo src={o.logo} w={w} h={h} /> : <div style={{ width: h, height: h, borderRadius: h * 0.27, background: T[t].c, ...mid }}><Ico k={o.hinh} s={h * 0.76} col={T[t].on} /></div>);

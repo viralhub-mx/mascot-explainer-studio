@@ -1,7 +1,7 @@
 // Kiểu thẻ thêm cho khuôn v6 để các tập không giống nhau. Cùng thẻ kem, màu, cỡ chữ; mọi chữ, ảnh, mốc lấy từ canh.json.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, bo, card, cl, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
+import { A, abs, bo, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
 import { DAY_X, gatK, GAT_X0, GAT_X1, GAT_Y, remK, remY, XU_DAY, xuK } from './diem';
 import type { KP } from './the';
 import { BinhLuan, DanMo, LatMo, MatSau, ThiepMoi } from './mo_ket';
@@ -18,8 +18,8 @@ const KeoRem: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
       <div style={{ ...abs(48, 285, 984, H), background: WH, borderRadius: 26, overflow: 'hidden', boxShadow: SH }}>
         <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: H, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${(1.05 + 0.012 * u).toFixed(4)})` }} />
         <div style={{ ...abs(0, 330, 984, 430), background: 'linear-gradient(transparent, rgba(255,250,240,0.95) 38%)' }} />
-        <div style={{ ...abs(40, 486, 780, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: vuaCo(52, c.de, 540, 36), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
-        <div style={{ ...abs(36, 556, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: 100, fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
+        <div style={{ ...abs(40, 486, 780, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 540, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
+        <div style={{ ...abs(36, 556, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: coChu(c, 'donVi', 100), whiteSpace: 'nowrap', fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
         <div style={{ ...abs(0, 0, 984, hr), background: `repeating-linear-gradient(180deg, ${T.B.c} 0 74px, #46709A 74px 78px)`, boxShadow: '0 12px 24px rgba(30,40,60,0.35)', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', left: 0, bottom: 0, width: 984, height: H }}><MatSau c={c} tv={tv} w={850} t0={c.m.keo} /></div>
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 26, background: '#345A80' }} />
@@ -137,8 +137,8 @@ const AnhSo: React.FC<KP> = ({ s, c }) => {
   return (
     <>
       <div style={noVao(s, c.t)}><Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(48, y0, 984, H - h - (h > 1 ? 18 : 0))} pos={c.pos} /></div>
-      {c.tag && <div style={{ ...abs(82, y0 + 30), ...vao(s, c.m.tag ?? c.t + 0.2, 'no') }}><Pill solid t={(c.tagMau || 'B') as Tone} size={48}>{c.tag}</Pill></div>}
-      {h > 1 && <div style={{ ...abs(48, 1045 - h, 984, h), ...card((c.mau || 'A') as Tone, 6), overflow: 'hidden' }}><div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 214, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 34 }}><span style={{ ...vao(s, c.m.so, 'so'), fontSize: vuaCo(168, c.so, 480, 80), fontWeight: 900, color: T[(c.mau || 'A') as Tone].c, letterSpacing: -5, whiteSpace: 'nowrap' }}>{c.so}</span><span style={{ fontSize: 52, fontWeight: 900, color: INK, lineHeight: 1.12, whiteSpace: 'pre', ...vao(s, c.m.so + 0.16, 'no') }}>{c.nhan}</span></div></div>}
+      {c.tag && <div style={{ ...abs(82, y0 + 30), ...vao(s, c.m.tag ?? c.t + 0.2, 'no') }}><Pill solid t={(c.tagMau || 'B') as Tone} size={coChu(c, 'tag', 48)}>{c.tag}</Pill></div>}
+      {h > 1 && <div style={{ ...abs(48, 1045 - h, 984, h), ...card((c.mau || 'A') as Tone, 6), overflow: 'hidden' }}><div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 214, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 34 }}><span style={{ ...vao(s, c.m.so, 'so'), fontSize: coChu(c, 'so', vuaCo(168, c.so, 480, 80)), fontWeight: 900, color: T[(c.mau || 'A') as Tone].c, letterSpacing: -5, whiteSpace: 'nowrap' }}>{c.so}</span><span style={{ fontSize: coChu(c, 'nhan', 52), fontWeight: 900, color: INK, lineHeight: 1.12, whiteSpace: 'pre', ...vao(s, c.m.so + 0.16, 'no') }}>{c.nhan}</span></div></div>}
     </>
   );
 };

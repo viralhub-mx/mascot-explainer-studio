@@ -128,6 +128,8 @@ def nhac(d: dict | None, v6: bool | None = None) -> list[str]:
     d = d or {}
     if d.get(KHOA) is None:
         return []
+    if isinstance(d[KHOA], dict) and "doNhac" in d[KHOA] and set(d[KHOA]) <= {"doNhac", "ghiChu"}:
+        return ["cảnh báo: mục doNhac không còn cần, mọi tập đều đo nhạc trên đúng đoạn dùng trong video (build_episode.bgm_volume)"]
     k, e = khoang(d, v6), loi_khai(d)
     if not k.khai:
         return [f"cảnh báo: mục ngoaiLe không dùng được, coi như không khai: {e or 'chỉ áp cho khuôn v6'}"]

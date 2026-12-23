@@ -56,11 +56,16 @@ def ensure_nr_key() -> None:
             os.environ["NR_KEY"] = row[0]
 
 
-def measure_mean_db(ffmpeg: str, audio_path: Path, limit_sec: float = 48.0) -> float:
-    cmd = [ffmpeg, "-i", str(audio_path), "-t", str(limit_sec), "-af", "volumedetect", "-f", "null", "-"]
-    p = subprocess.run(cmd, stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+def measure_mean_db(ffmpeg: str, audio_path: Path, dur: float | None = None, af: str = "") -> float:
+    """độ to trung bình (dB) của cả file; có dur: của đúng dur giây đầu, file ngắn hơn thì lặp lại như lúc trộn. af: bộ lọc chạy trước khi đo.
+    Đo không được thì báo lỗi, không trả số đoán: số đoán làm nhạc sai mức mà không ai biết."""
+    loc = ",".join([*([f"atrim=0:{dur:.3f}"] if dur else []), "aresample=48000,aformat=channel_layouts=stereo", *([af] if af else []), "volumedetect"])
+    p = subprocess.run([ffmpeg, "-hide_banner", *(["-stream_loop", "-1"] if dur else []), "-i", str(audio_path), "-af", loc, "-f", "null", "-"],
+                       stderr=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     m = re.search(r"mean_volume:\s*(-?[\d.]+)\s*dB", p.stderr)
-    return float(m.group(1)) if m else -18.0
+    if p.returncode or not m:
+        raise RuntimeError(f"không đo được độ to của {audio_path}: {p.stderr.strip()[-300:]}")
+    return float(m.group(1))
 
 
 BGM_CHAIN = "lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5"  # Sếp: lowpass 2800 Hz, -3.5 dB @ 1800 Hz
@@ -91,10 +96,16 @@ def bgm_level_curve(ffmpeg: str, bgm_mp3: Path, dur: float) -> str:
     return f"volume='{expr}':eval=frame"
 
 
-def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path) -> tuple[Path, float]:
-    """steady BGM at 20 % = -14 dB under the voice RMS, no ducking"""
+def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path, dur: float | None = None) -> tuple[Path, float]:
+    """steady BGM at 20 % = -14 dB under the voice RMS, no ducking.
+    Đo nhạc trên đúng dur giây dùng trong video (bỏ trống: dài bằng giọng), kể cả đoạn lặp lại, sau cùng bộ lọc và đường san mức lúc trộn; đo giọng
+    trên cả bài. Trước 23/12/2026 chỉ đo 48 giây đầu file gốc: bài mở đầu nhỏ rồi to dần bị trộn to hơn luật tới 4,4 dB."""
     bgm_mp3 = ROOT / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
-    voice_db, bgm_db = measure_mean_db(ffmpeg, voice_mp3), measure_mean_db(ffmpeg, bgm_mp3)
+    if dur is None:
+        from build_audio import get_duration
+        dur = get_duration(ffmpeg, voice_mp3)
+    voice_db = measure_mean_db(ffmpeg, voice_mp3)
+    bgm_db = measure_mean_db(ffmpeg, bgm_mp3, dur, f"{BGM_CHAIN},{bgm_level_curve(ffmpeg, bgm_mp3, dur)}")
     gain_db = (voice_db - 14.0) - bgm_db
     vol = round(10 ** (gain_db / 20.0), 4)
     print(f"[AUDIO] voice={voice_db:.1f}dB bgm={bgm_db:.1f}dB -> BGM gain {gain_db:.1f}dB (vol={vol})")
@@ -132,11 +143,11 @@ def bgm_graph(bgm_in: str, sc_in: str, mix_in: str, curve: str, vol: float, duck
 
 
 def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
-    bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3)
+    dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
+    bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3, dur)
     duck = bool(ep.get("musicDuck", True))
     inputs = ["-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3)] + (["-i", str(voice_mp3)] if duck else [])
-    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((active.src_dir() / "scene.json")
-                                                             .read_text(encoding="utf-8"))["durationSec"]))
+    curve = bgm_level_curve(ffmpeg, bgm_mp3, dur)
     pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
     ln = loudnorm_linear(ffmpeg, inputs, pre)
     vcodec = (["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "veryfast"] if preview else [
@@ -192,10 +203,10 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     T.add("B2 ảnh tĩnh từng câu (render)", _t.time() - t0, f"{len(files)} câu, {len(changed)} đổi")
     t1 = _t.time()
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
-    bgm_mp3, vol = bgm_volume(ffmpeg, ep, active_pub / "voice.mp3")
+    dur = float(scene["durationSec"])
+    bgm_mp3, vol = bgm_volume(ffmpeg, ep, active_pub / "voice.mp3", dur)
     inputs = ["-i", str(active_pub / "voice.mp3"), "-stream_loop", "-1", "-i", str(bgm_mp3)]
-    curve = bgm_level_curve(ffmpeg, bgm_mp3, float(json.loads((active.src_dir() / "scene.json")
-                                                             .read_text(encoding="utf-8"))["durationSec"]))
+    curve = bgm_level_curve(ffmpeg, bgm_mp3, dur)
     duck = bool(ep.get("musicDuck", True))
     inputs += ["-i", str(active_pub / "voice.mp3")] if duck else []
     pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
@@ -378,10 +389,12 @@ def main():
         t0 = _time.time()
         try:  # real pictures first (library -> Pixabay/Pexels -> official web / Wikimedia); the rest falls to the AI drawing below
             from pixabay_media import resolve as pixabay_resolve
-            pixabay_resolve(ep_path)
+            side["loi_nhin"] = pixabay_resolve(ep_path)["loi_nhin"]
         except Exception as e:
             print(f"[PHOTO] skipped: {type(e).__name__}: {e}")
         side["px_sec"] = _time.time() - t0
+        if side.get("loi_nhin"):  # máy nhìn hỏng: chưa biết có ảnh thật hợp hay không, đừng trả tiền vẽ ảnh AI
+            return
         missing = [sp["src"] for _, sp in iter_images(ep) if not (ROOT / "remotion-app" / "public" / sp["src"]).exists()]
         if missing:
             print(f"[IMG] drawing {len(missing)} missing image(s) while the voice is built: {missing}")
@@ -405,6 +418,10 @@ def main():
     T.add("1a ảnh thật kho/Pixabay/Pexels/web (song song)", side.get("px_sec", 0.0))
     T.add("1b ảnh thiếu (song song với giọng)", side["img_sec"])
     T.add("1c kiểm tỉ lệ ô sớm (song song)", side["pre_sec"], f"chờ thêm {_time.time() - t_wait:.1f} s sau giọng")
+    if side.get("loi_nhin"):
+        T.table()
+        print(f"[STOP] máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm được {len(side['loi_nhin'])} ảnh, không vẽ ảnh AI thay: {side['loi_nhin']}. Đợi máy nhìn chạy lại rồi dựng lại.")
+        sys.exit(4)
     if side["errors"]:  # v3.8: a warning (only the 6 run_qa gates block); VH_STRICT_RULES=1 stops as before
         print("[WARN] declared image-slot aspect does not fit the layout — fix \"aspect\" in episode.json:\n  " + "\n  ".join(side["errors"]))
         if os.environ.get("VH_STRICT_RULES") == "1":

@@ -13,6 +13,7 @@ import argparse
 import json
 import re
 import sys
+from functools import lru_cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -133,7 +134,7 @@ KIEU = {
     "dien_thoai": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "gui", "tra"], {},
                      [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "gui", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="dien_thoai"),
     "binh_luan": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "gui", "tra"], {}, [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "gui", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="binh_luan"),
-    "thiep_moi": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "gui", "tra"], {"mo": "@.t+0.3"}, [["mở phong bì", "mo", "foley-paper-touch", 0, .8]] + [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "gui", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="thiep_moi"),
+    "thiep_moi": _k(["ten", "nut", "link", "hoi", "tra"], ["nut", "link", "gui", "tra"], {"mo": "@.t+0.3"}, [["mở phong bì", "mo", "foley-paper-touch", 0, .8]] + [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "gui", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="thiep_moi"),
 }
 MO_DAU = [k for k, v in KIEU.items() if v["mo"]]
 KET = [k for k, v in KIEU.items() if v["ket"]]
@@ -147,6 +148,9 @@ LUU_Y = {
     "chia_xu": "các cọc tiền: chỉ dùng khi nói một phần trăm của số tiền",
     "cong_don": "cột cao đúng tỉ lệ số: chỉ dùng cho các số tiền so được với nhau",
     "bang_lat": "thẻ đã in sẵn chữ VÍ DỤ, đừng viết lại trong nhanSo",
+    "hoa_don": "tối đa 5 dòng; mỗi dòng một mốc",
+    "binh_luan": "ảnh nằm ở nửa dưới thẻ, mờ đi khi bình luận hiện lên",
+    "thiep_moi": "thẻ không có chỗ cho ảnh, đừng khai anh",
 }
 
 
@@ -168,6 +172,112 @@ def dang_an(C: dict) -> list[str]:
     kho, tro = doc_kho("dang")["dang"], doc_kho("tro")["tro"]
     dung = {d["p"] for d in C["dang"]} | {x for t in C["tro"] for x in (t.get("dang") or tro[t["ten"]].get("dang"), tro[t["ten"]].get("dang2")) if x}
     return [f"dáng {d} đã ẩn ở khuôn v6, chọn dáng (hoặc trò) khác trong bảng tra" for d in sorted(dung) if kho.get(d, {}).get("an")]
+
+
+KHONG_VE_ANH = ("thiep_moi",)  # thẻ không vẽ "anh": tập cũ còn khai thì bỏ, khỏi tìm và trả tiền cho ảnh không ai thấy
+SO_MUC = {"hoa_don": ("dong", "dong"), "soi_hoa_don": ("dong", "dong"), "ba_o": ("o", "o"), "ba_the_lat": ("o", "o"), "chong_anh": ("anhs", "anh"), "cong_don": ("cot", "cot")}  # trường danh sách -> mốc: mỗi mục một mốc
+HOA_DON_TOI_DA = 5
+
+
+def bo_anh_thua(c: dict) -> dict:
+    return {k: v for k, v in c.items() if k != "anh"} if c.get("kieu") in KHONG_VE_ANH else c
+
+
+def soat_so_muc(c: dict) -> None:
+    """thiếu mốc thì mục cuối mất lặng lẽ trên màn hình, nên bắt ngay ở đây"""
+    if c["kieu"] not in SO_MUC:
+        return
+    ds, moc = SO_MUC[c["kieu"]]
+    a, b = len(c[ds]), len(c["m"][moc]) if isinstance(c["m"][moc], list) else 1
+    if a != b:
+        raise LoiCanh(f"cảnh {c['id']} ({c['kieu']}): {a} mục trong \"{ds}\" nhưng {b} mốc trong \"m\".\"{moc}\", phải bằng nhau")
+    if c["kieu"] == "hoa_don" and a > HOA_DON_TOI_DA:
+        raise LoiCanh(f"cảnh {c['id']} (hoa_don): {a} dòng, tờ hoá đơn chỉ đủ chỗ cho {HOA_DON_TOI_DA} dòng")
+
+
+# ---------------------------------------------------------------- chữ tràn khung: đo bằng phông thật, tràn mới thu nhỏ, thu tới sàn vẫn tràn thì báo lỗi
+CO_SAN = 34
+
+
+@lru_cache(maxsize=1)
+def _phong():
+    from PIL import ImageFont
+    return ImageFont.truetype(str(PUB / "fonts" / "BeVietnamPro-Black.ttf"), 200)
+
+
+def rong_chu(text: str, co: float, gian: float = 0) -> float:
+    """bề rộng thật (px) của một dòng chữ đậm 900; gian = letterSpacing"""
+    t = text.replace("*", "")
+    return _phong().getlength(t) / 200 * co + gian * len(t)
+
+
+def be_ngang(t: str) -> float:
+    """= ngang() trong khuon/kit.tsx: thẻ dùng số ước lượng này để chọn cỡ chữ ban đầu"""
+    return sum(.28 if c == " " else .36 if c in "ijlI.,!:;'|" else .92 if c in "MWmw%≈@" else .745 if c != c.lower() else .62 for c in t)
+
+
+def vua_co(base: float, text: str, w: float, san: float = 32) -> float:
+    """= vuaCo() trong khuon6/nen.tsx"""
+    return max(san, min(base, int(w / max(.6, be_ngang(text)))))
+
+
+def _khe_chu(c: dict) -> list[tuple]:
+    """các dòng chữ cần đo: (khoá trong c["co"], các mảnh cùng dòng [(chữ, cỡ, giãn)], bề rộng được phép, cỡ sàn)"""
+    k, o = c["kieu"], []
+    if k == "phieu":
+        o = [("tieuDe", [(c["tieuDe"], 58, 0)], 880 - (410 if c.get("logo") else 92), CO_SAN),
+             ("dong", [(c["dong"][0], 52, 0), (c["dong"][1], 60, 0)], 800, CO_SAN), ("muc2", [(c["muc2"][0], 58, 0), (c["muc2"][1], 52, 0)], 704, CO_SAN),
+             ("xem", [(c["xem"], 54, 0)], 806, CO_SAN), ("nut", [(c["nut"], 60, 0)], 852, CO_SAN)]
+    elif k == "anh_so":
+        so, ds = vua_co(168, c["so"], 480, 80), c["nhan"].split("\n")
+        o = [("so", [(c["so"], so, -5)], 560, 60), ("nhan", [(max(ds, key=lambda x: rong_chu(x, 1)), 52, 0)], 890 - min(560, rong_chu(c["so"], so, -5)), CO_SAN)]
+        if c.get("tag"):
+            o.append(("tag", [(c["tag"], 48, 0)], 852, CO_SAN))
+    elif k in ("dan_mo", "lat_mo", "keo_rem"):
+        so = vua_co(196 if k == "keo_rem" or re.search(r"\d", c["so"]) else 150, c["so"], 620, 90)
+        o = [("de", [(c["de"], vua_co(52, c["de"], 540 if k == "keo_rem" else 600, 36), 0)], 834 - rong_chu(c["tem"], 40), CO_SAN),
+             ("donVi", [(c["donVi"], 100, 0)], 888 - rong_chu(c["so"], so, -7), 56)]
+        if k == "dan_mo":
+            o += [("sau0", [(c["sau"][0], vua_co(96, c["sau"][0], 640, 54), 0)], 672, 44), ("sau1", [(c["sau"][1], vua_co(138, c["sau"][1], 640, 70), 0)], 672, 50)]
+    return o
+
+
+def khe_de_muc(muc: dict, so_cham: int) -> float:
+    """bề rộng còn lại cho tên đề mục, bên trái dãy chấm tiến độ"""
+    trai = 276 if muc.get("so") else 162
+    if not muc.get("cham") or not so_cham:
+        return 940 - trai - 12
+    return 940 - (54 + 36 * (so_cham - 1)) - trai - (28 if so_cham > 3 else 12)
+
+
+def khop_chu(c: dict, so_cham: int = 0) -> tuple[dict, float | None, list[str]]:
+    """-> (cỡ chữ phải thay trên thẻ, cỡ chữ đề mục phải thay, lỗi). Chữ vừa chỗ thì không thay gì, thẻ giữ nguyên từng điểm ảnh."""
+    co, co_muc, loi = {}, None, []
+
+    def thu(ten, manh, w, san):
+        r = sum(rong_chu(t, s, g) for t, s, g in manh)
+        if r <= w:
+            return None
+        gian = sum(g * len(t.replace("*", "")) for t, _, g in manh)
+        he = (w - gian) / (r - gian)
+        moi = [int(s * he) for _, s, _ in manh]
+        if min(moi) < san:
+            loi.append(f"cảnh {c['id']} ({c['kieu']}): chữ {ten} tràn khung, «{' | '.join(t for t, _, _ in manh)}» quá dài: rút ngắn còn khoảng {int(sum(len(t) for t, _, _ in manh) * min(moi) / san)} chữ cái")
+            moi = [max(san, x) for x in moi]
+        return moi if len(moi) > 1 else moi[0]
+
+    for khoa, manh, w, san in _khe_chu(c):
+        x = thu(khoa, manh, w, san)
+        if x is not None:
+            co[khoa] = x
+    if c.get("mucMoi") and c.get("muc"):
+        m = c["muc"]
+        co_muc = thu("đề mục", [(m["ten"], vua_co(56, m["ten"], 520 if m.get("so") else 640, 40), 0)], khe_de_muc(m, so_cham) - 12, CO_SAN)
+    return co, co_muc, loi
+
+
+def dem_cham(canh: list) -> int:
+    return sum(1 for c in canh if c.get("mucMoi") and c["muc"].get("so"))
 
 
 def bo_vi_du(x: str) -> str:
@@ -248,7 +358,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     het = caps[-1]["end"]
     out, tieng, cu = [], [], None
     for i, c0 in enumerate(C["canh"]):
-        c = dict(c0)
+        c = dict(bo_anh_thua(c0))
         k = KIEU.get(c["kieu"])
         if not k:
             raise LoiCanh(f"cảnh {c.get('id')}: không có kiểu thẻ {c['kieu']!r}; có: {', '.join(KIEU)}")
@@ -292,10 +402,17 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
                 except LoiCanh as e:
                     if "chưa có mốc" not in str(e) or cho == 11:
                         raise LoiCanh(f"cảnh {c['id']}, mốc {x}: {e}") from None
+        soat_so_muc(c)
         if c["kieu"] == "cong_don":
             c["bo"] = cot_theo_ti_le(c)
         if c["kieu"] == "bang_lat":
             c["nhanSo"] = [bo_vi_du(x) for x in c["nhanSo"]]
+    for c in out:
+        co, co_muc, _ = khop_chu(c, dem_cham(out))  # chữ vẫn tràn ở cỡ sàn: soat() báo lỗi
+        if co:
+            c["co"] = co
+        if co_muc:
+            c["muc"] = {**c["muc"], "co": co_muc}
     mo = out[0]
     if MO_CHOT.get(mo["kieu"]) == "them" and len(out) > 1:  # số chốt hiện sớm hơn chữ đọc một chút để đứng yên đủ lâu, nhưng không trước khi rèm / thẻ / biển tới nơi
         mo["m"]["them"] = round(max(min(mo["m"]["them"], out[1]["t"] - CHOT_YEN - CHOT_NO), mo["m"][{"keo_rem": "keo", "lat_mo": "lat", "dan_mo": "dan"}[mo["kieu"]]] + 0.3), 3)
@@ -430,6 +547,8 @@ def soat(k6: dict, mix: dict) -> list[str]:
         if a["luc"] + a["giu"] + a["ve"] > b["luc"] + b["truoc"]:
             loi.append(f"trò {b['ten']} bắt đầu khi {a['ten']} chưa về chỗ")
     that = [c for c in k6["canh"] if c["kieu"] != "lap"]
+    for c in that:
+        loi += khop_chu(c, dem_cham(that))[2]
     if that[0]["kieu"] in (*MO_CHOT, "xe_giay") and len(that) > 1:
         y = chot_mo_dau(that[0], that[1]["t"])
         if y < CHOT_YEN - 0.01:
@@ -459,7 +578,7 @@ def _nhat(o, t: float, anh: list, chu: list):
     """gom ảnh (kèm lúc hiện) và chữ vẽ trên thẻ"""
     if isinstance(o, dict):
         for k, v in o.items():
-            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt"):
+            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt", "co"):
                 _nhat(v, t, anh, chu)
     elif isinstance(o, list):
         for v in o:
