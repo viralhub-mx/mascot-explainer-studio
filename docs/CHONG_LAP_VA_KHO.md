@@ -29,6 +29,12 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 
 `anti_repetition_log.json` trong git là file mẫu, luôn rỗng.
 
+- **R0 kho rỗng:** tập làm ở `VH_MODE=edit` chỉ được ghi vào kho sandbox, nên kho thật có thể rỗng hoặc thiếu. Chạy thật mà kho thật rỗng trong khi
+  kho sandbox có tập thì cổng trượt; chỉ thiếu vài tập thì in cảnh báo. Chép sang: `VH_MODE=run python scripts/anti_repeat.py dong-bo`.
+- **Dấu vân tay cũ thiếu kiểu mở đầu, khung kết, trò:** `anti_repeat.py bo-sung <id> --mo-dau … --ket … --tro a,b,c`, hoặc `--tu-van-tay <file>`;
+  tập khuôn cũ dùng `--khuon-cu`.
+- Hai lệnh trên chỉ in ra việc sẽ làm; thêm `--ghi` mới ghi, và không bao giờ đè lên cái đã có.
+
 ## 2. Kho ảnh/video/logo — `assets/LIBRARY.json` + `scripts/asset_library.py`
 
 `assets/LIBRARY.json` (trong git) chỉ có tài sản dùng chung: logo ở `remotion-app/public/logos/`, kèm thẻ, nguồn, giấy phép, định danh.

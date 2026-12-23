@@ -371,6 +371,7 @@ def _nr_key() -> str:
     return ""
 
 
+CHUA_CHAM = "không nhận ảnh chưa chấm"  # có câu này trong lý do = máy nhìn lỗi, KHÔNG phải ảnh bị chê
 VISION_ERRORS = [0]  # lượt nhìn lỗi (mạng / 9router rate limit) trong tiến trình này
 _VERR_LOCK = threading.Lock()
 
@@ -411,7 +412,7 @@ def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = ""
         with _VERR_LOCK:
             VISION_ERRORS[0] += 1
         code = getattr(e, "code", "")
-        return False, f"chưa nhìn được ({type(e).__name__} {code}) — không nhận ảnh chưa chấm"
+        return False, f"chưa nhìn được ({type(e).__name__} {code}) — {CHUA_CHAM}"
     ok, why = ket_luan_nhin(v, spec), str(v.get("why", ""))
     if not ok:  # ghi rõ loại vì mục nào, để người đọc nhật ký biết đổi từ khoá hướng nào
         ten = dict(map="bản đồ/cờ", old="lộ thời cũ", text="chữ to", people="có người", forbidden="phạm điều cấm")
@@ -477,6 +478,7 @@ class Ctx:
         self.deadline = time.time() + budget
         self.keys = {"pixabay": _key("PIXABAY_API_KEY"), "pexels": _key("PEXELS_API_KEY")}
         self.log_lock = threading.Lock()
+        self.loi_nhin: set[str] = set()  # nhóm từ khoá có ảnh mà máy nhìn chưa chấm được
 
     def late(self) -> bool:
         return time.time() > self.deadline
@@ -506,6 +508,8 @@ def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple]) -> list[tuple]
             ok_, why_ = vision_ok(fit(im, a_, hit, spec.get("focus", "center")), spec, sentence=ctx.sentences.get(words, ""),
                                   cache_id=f"{hit.get('_local') or hit['webformatURL']}|{a_:.3f}|{spec.get('focus', 'center')}|{hit.get('provider')}")
             whys.append(f"{a_:.2f}: {why_}")
+            if CHUA_CHAM in why_:
+                ctx.loi_nhin.add(words)
             if not ok_:
                 return False, " | ".join(whys)
         return True, " | ".join(whys)
@@ -584,6 +588,9 @@ def _nohit_fresh(nk: str, now: float | None = None) -> bool:
     return ((now or time.time()) - float(v.get("at") or 0)) < NOHIT_TTL_H * 3600
 
 
+LOI_NHIN = "máy nhìn lỗi, chưa chấm hết ảnh thật"
+
+
 def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
     """-> (passing candidates in preference order, stage name). Stages follow the source order in the header."""
     sentence = ctx.sentences.get(words, "")
@@ -658,7 +665,7 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
                     return ok, "wikimedia"
             if screened and not ctx.late() and VISION_ERRORS[0] == verr0:
                 vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
-    return [], ("hết giờ" if ctx.late() else "không ảnh nào qua")
+    return [], (LOI_NHIN if words in ctx.loi_nhin else "hết giờ" if ctx.late() else "không ảnh nào qua")
 
 
 def _credit(spec: dict, hit: dict, q: str, score: float, size) -> dict:
@@ -777,8 +784,11 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
         cred_p.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
     # r2: no real picture passed -> "fallbackSrc" (an AI picture already approved, e.g. from an earlier episode) cropped to
     # every slot of the same words, so all those scenes show ONE picture; without it gen_image.py draws each slot
-    left = []
+    left, loi_nhin = [], [src for src, why in failed if why == LOI_NHIN]
     for src, why in failed:
+        if why == LOI_NHIN:  # hết hạn mức / mất mạng không có nghĩa là thiếu ảnh thật: không vẽ AI, không lấy ảnh dự phòng
+            print(f"[PHOTO] {src}: {why} -> chờ máy nhìn, KHÔNG chuyển sang ảnh AI")
+            continue
         spec = next(sp for sp in iter_specs(ep) if sp.get("src") == src)
         fb = APP / "public" / spec["fallbackSrc"] if spec.get("fallbackSrc") else None
         if fb and fb.exists() and not dry:
@@ -802,8 +812,9 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
     if failed and not dry:
         cred_p.write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
     sec = time.time() - t0
-    print(f"[PHOTO] xong khâu ảnh thật: {sec:.0f} s ({len(done)} lấy, {len(kept)} có sẵn, {len(left)} cần vẽ AI)", flush=True)
-    return {"fetched": done, "kept": kept, "failed": left, "sec": round(sec, 1)}
+    print(f"[PHOTO] xong khâu ảnh thật: {sec:.0f} s ({len(done)} lấy, {len(kept)} có sẵn, {len(left)} cần vẽ AI"
+          + (f", {len(loi_nhin)} chờ máy nhìn" if loi_nhin else "") + ")", flush=True)
+    return {"fetched": done, "kept": kept, "failed": left, "loi_nhin": loi_nhin, "sec": round(sec, 1)}
 
 
 def main():

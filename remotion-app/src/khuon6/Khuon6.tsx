@@ -40,7 +40,7 @@ const Header: React.FC<{ s: number }> = ({ s }) => {
     <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', transform: `translateY(${dy.toFixed(1)}px)` }}>
       <div style={{ width: x.so ? 148 : 34, flex: 'none', textAlign: 'center', fontSize: 86, fontWeight: 900, color: A, letterSpacing: -2, lineHeight: 1 }}>{x.so}</div>
       <div style={{ width: 128, flex: 'none' }} />
-      <div style={{ fontSize: vuaCo(F.h2, x.ten, x.so ? 520 : 640, 40), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}><HL s={live ? s : 999} t={t + 0.45} tone={x.mau}>{x.ten}</HL></div>
+      <div style={{ fontSize: x.co ?? vuaCo(F.h2, x.ten, x.so ? 520 : 640, 40), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}><HL s={live ? s : 999} t={t + 0.45} tone={x.mau}>{x.ten}</HL></div>
     </div>
   );
   const icoX = lerp(prev.so ? 148 : 34, cur.so ? 148 : 34, k);
