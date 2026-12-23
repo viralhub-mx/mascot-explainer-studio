@@ -607,6 +607,38 @@ class MotSo(unittest.TestCase):
                 self.assertIsNone(re.search(mau_cu, t), f"{p.relative_to(ROOT)}: {ten}")
 
 
+class NhipHinh(unittest.TestCase):
+    """G21: nhịp đổi HÌNH có số riêng, không đi theo luật câu giữ người xem trong LỜI"""
+
+    def nap(self, sua):
+        """nạp một bản qa_cuts riêng với bảng số đã sửa, không đụng bản đang dùng"""
+        import importlib.util
+        import bang_so
+        bs = copy.deepcopy(bang_so.BS)
+        sua(bs)
+        with mock.patch.object(bang_so, "BS", bs):
+            spec = importlib.util.spec_from_file_location("qa_cuts_thu", ROOT / "scripts/qa_cuts.py")
+            m = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(m)
+        return m
+
+    def test_doi_so_cua_loi_khong_doi_nguong_hinh(self):
+        m = self.nap(lambda bs: bs["loi"]["dai"].update(giu_nguoi_xem_giay=[40, 50]))
+        self.assertEqual(m.g21_rhythm([], 5)["max_sec"], 12)
+        m = self.nap(lambda bs: bs["video"].update(hinh_dung_toi_da_giay=9))  # số của hình thì phải ăn
+        self.assertEqual(m.g21_rhythm([], 5)["max_sec"], 9)
+
+    def test_g21_canh_bao_khi_qua_12_giay(self):
+        import bang_so
+        import qa_cuts
+        self.assertEqual(bang_so.BS["loi"]["dai"]["giu_nguoi_xem_giay"], [20, 25])
+        qua, vua = qa_cuts.g21_rhythm([12.1], 20), qa_cuts.g21_rhythm([12.0], 20)
+        self.assertFalse(qua["pass"])
+        self.assertEqual(qua["longest_from_to"], [0.0, 12.1])
+        self.assertTrue(vua["pass"])
+        self.assertFalse(qua["blocking"])  # cảnh báo, không chặn
+
+
 class LuuYThe(unittest.TestCase):
     """máy chấm từng trừ điểm: chữ VÍ DỤ in hai lần, đồng xu rơi ở câu không nói về tiền, ảnh toà nhà có tên ngân hàng Ý"""
 
