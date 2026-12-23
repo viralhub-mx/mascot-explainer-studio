@@ -3,7 +3,7 @@
 ai_style.py — LỌC VĂN PHONG AI trước khi chốt kịch bản (Sếp chốt 20/12/2026).
 
 Chạy sau mỗi lần Opus viết / sửa lời và TRƯỚC C0 (và trước khi trình Sếp duyệt); lời chỉ khoá sau bước này.
-  Lớp máy   mẫu cấm trong config/ai_style_patterns.json (thêm mẫu = thêm 1 dòng): mở câu "Bước một:", "Ví dụ:", "Nhưng",
+  Lớp máy   mẫu cấm trong config/ai_style_patterns.json (thêm mẫu = thêm 1 dòng): mở câu "Bước một:", "Ví dụ:",
             "Thực tế,", "Hãy cùng", "Bạn có biết"; "Không chỉ… mà còn"; "Điều quan trọng là"; "Tóm lại"; câu định nghĩa
             "X là hệ thống/nền tảng…"; liệt kê kiểu thẻ; từ sáo "vô cùng", "cực kỳ quan trọng", "hành trình", "bí quyết", "chìa khoá".
   Lớp model Opus 5.5 Med (`claude -p --model opus --effort medium`, không công cụ) đọc toàn kịch bản như người Việt nói chuyện
@@ -30,6 +30,8 @@ from pathlib import Path
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import ngoai_le as NL  # noqa: E402
 CFG = ROOT / "config" / "ai_style_patterns.json"
 OPUS_TIMEOUT = 900
 NUM_WORDS = {"hai", "ba", "bốn", "tư", "năm", "lăm", "sáu", "bảy", "tám", "chín", "mười", "mươi", "mốt", "trăm", "nghìn",
@@ -80,11 +82,11 @@ def numbers(s: str) -> list[str]:
     return sorted(digits + words)
 
 
-def check_edit(i: int, n: int, old: str, new: str, has_tts: bool, tts: str | None) -> str | None:
+def check_edit(i: int, n: int, old: str, new: str, has_tts: bool, tts: str | None, kh: NL.Khoang = NL.CU) -> str | None:
     """None = ok, else the reason the edit is refused"""
     if not new.strip():
         return "câu rỗng"
-    lo, hi = 7, (14 if i == n else 12)
+    lo, hi = kh.tieng[0], (kh.cuoi if i == n else kh.tieng[1])
     wn, wo = n_words(new), n_words(old)
     if not (lo <= wn <= hi) and not (not (lo <= wo <= hi) and abs(wn - min(max(wn, lo), hi)) <= abs(wo - min(max(wo, lo), hi))):
         return f"{wn} từ (cần {lo}–{hi})"
@@ -97,15 +99,17 @@ def check_edit(i: int, n: int, old: str, new: str, has_tts: bool, tts: str | Non
     return None
 
 
-PROMPT = """Bạn là biên tập viên người Việt, chuyên sửa lời đọc video ngắn (Facebook Reels, giọng đọc máy, linh vật cú luật sư,
-kênh "Kiến thức Ecom" cho người Việt bán hàng quốc tế). Đọc TOÀN BỘ kịch bản dưới đây như một người Việt đang nói chuyện với
+PROMPT = NL.dien("""Bạn là biên tập viên người Việt, chuyên sửa lời đọc video ngắn (Facebook Reels, giọng đọc máy, linh vật cú luật sư,
+kênh "Kiến thức Ecom" cho người Việt bán hàng, kiếm tiền trên mạng). Đọc TOÀN BỘ kịch bản dưới đây như một người Việt đang nói chuyện với
 bạn mình. Tìm câu / cụm từ nghe như "văn phong AI" (văn viết, sáo, dịch máy, liệt kê như slide, định nghĩa như từ điển, chuyển ý
 kiểu bài luận) và viết lại cho tự nhiên như nói.
 
 LUẬT BẮT BUỘC:
 - Giữ nguyên Ý và mọi SỐ LIỆU (giữ đúng từng con số, cách viết số như bản cũ; không làm tròn số đã có, không thêm số mới).
-- Mỗi câu 7–12 từ (câu cuối ≤ 14 từ). Giữ đúng số câu và thứ tự câu; chỉ sửa câu cần sửa.
+- Mỗi câu <<tu>> từ (câu cuối ≤ <<cuoi>> từ). Giữ đúng số câu và thứ tự câu; chỉ sửa câu cần sửa.
 - Khẩu ngữ tự nhiên: "nhé", "luôn", "cỡ", "tầm", "thôi", "đấy"; xưng "bạn". Câu ngắn, dễ đọc thành tiếng. Không chào hỏi.
+- Được dùng "nhưng" ở chỗ lật ý, kể cả đầu câu; chỉ sửa khi lặp nhiều.
+- Tin, luật: giữ nguyên chữ cho biết đang là đề xuất hay đã áp dụng, và từ ngày nào.
 - Giữ nguyên tên riêng, tên sàn, thuật ngữ mà câu sau dùng lại; không thêm khẳng định mới.
 - Cụm trong [giữ: …] là chỗ thẻ hình bám vào: câu mới PHẢI còn nguyên văn cụm đó.
 - Câu nào có "ttsText" (bản viết riêng cho giọng máy đọc đúng) mà bạn sửa: phải kèm "tts" mới theo đúng kiểu viết của ttsText cũ.
@@ -126,7 +130,7 @@ KỊCH BẢN (số thứ tự câu · lời · [ttsText nếu có] · [giữ: c�
 Trả về DUY NHẤT một khối JSON:
 {{"sua": [{{"cau": <số câu>, "truoc": "<lời cũ>", "sau": "<lời mới>", "tts": "<ttsText mới hoặc null>", "ly_do": "<≤ 15 từ: mẫu/cụm văn AI nào>"}}],
   "nhan_xet": "<1 câu về giọng cả bài>"}}
-Không có câu nào cần sửa -> "sua": []."""
+Không có câu nào cần sửa -> "sua": [].""")
 
 
 def build_prompt(lines: list[str], tts: dict, hits: list[dict], cfg: dict, keep: dict | None = None) -> str:
@@ -213,14 +217,14 @@ def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False,
     ep_path = Path(ep_path)
     out_dir.mkdir(parents=True, exist_ok=True)
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
-    phs = _phrases(ep)
+    phs, kh = _phrases(ep), NL.khoang(ep)
     lines = [ph["text"] for ph in phs]
     tts = {i: ph["ttsText"] for i, ph in enumerate(phs, 1) if ph.get("ttsText")}
     hits = scan(lines, cfg)
     rep = {"at": datetime.now().isoformat(timespec="seconds"), "episode": ep.get("id"), "hits_before": hits,
            "applied": [], "rejected": [], "opus": None}
     if not scan_only:
-        data, info = call_opus(build_prompt(lines, tts, hits, cfg, anchors(phs)), out_dir, tag)
+        data, info = call_opus(NL.theo(build_prompt(lines, tts, hits, cfg, anchors(phs)), kh), out_dir, tag)
         rep["opus"] = info
         if data is None:
             rep["error"] = info.get("error") or "Opus không trả JSON"
@@ -240,7 +244,7 @@ def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False,
                 old, new = phs[i - 1]["text"], _norm(str(e.get("sau") or ""))
                 if new == old:
                     continue
-                why = check_edit(i, len(phs), old, new, bool(phs[i - 1].get("ttsText")), e.get("tts"))
+                why = check_edit(i, len(phs), old, new, bool(phs[i - 1].get("ttsText")), e.get("tts"), kh)
                 if why:
                     rep["rejected"].append({"cau": i, "truoc": old, "sau": new, "ly_do": e.get("ly_do"), "why_rejected": why})
                     continue

@@ -8,7 +8,7 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
 | Giọng Hải Đăng, từng câu về 4,46 tiếng/giây, trần 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
-| 45–60 s, −14 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
+| 45–60 s (dài hơn: khai `ngoaiLe`, `docs/LUONG_MOT_LENH.md`), −14 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
 | Thẻ kem, nền giấy kẻ ô, đề mục 01/02/03 màu #CC6B49, nhãn 4 màu | kiểu thẻ thân bài, thứ tự, chuyển động |
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |

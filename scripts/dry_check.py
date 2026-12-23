@@ -32,11 +32,12 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa_v4  # noqa: E402
+from bang_so import BS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 import active  # noqa: E402  thư mục làm việc riêng của tập (chạy nhiều tập cùng lúc)
 PUB = ROOT / "remotion-app" / "public"
-MIN_SEC, MAX_SEC = 45.0, 60.0
+MIN_SEC, MAX_SEC = float(BS["video"]["dai_min"]), float(BS["video"]["dai_max"])  # khuôn cũ: không có ngoại lệ độ dài (scripts/ngoai_le.py chỉ áp cho khuôn v6)
 
 
 def zone(img: Path) -> np.ndarray:

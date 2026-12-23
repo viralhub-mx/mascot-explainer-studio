@@ -13,7 +13,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S6 thẻ có ruột   phần mực thật (trừ nền thẻ) đủ, không để thẻ gần trống > 1 s
   S6b khung trống  không khung nào vùng thẻ trống trơn
   S7 không che chữ phụ đề đọc được đủ; chữ trên thẻ không bị che giữa chừng > 0,3 s
-  S8 độ dài        45–60 s
+  S8 độ dài        45–60 s (tập khuôn v6 có "ngoaiLe" hợp lệ: theo khoảng khai ở tập)
   S9 không lặp     anti_repeat với 2 tập trước (chỉ cảnh báo tới khi bật chong_lap.chan)
   S10 khung cuối   không còn bảng "Đến lượt bạn!" / khung cuối giống tập trước
   S11 nguồn ảnh    tỉ lệ ảnh thật / ảnh AI; ảnh không rõ nguồn = trượt
@@ -43,6 +43,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
 from bang_so import BS, so_tieng  # noqa: E402
 
@@ -210,6 +211,12 @@ def nam_trong_anh(im: np.ndarray, L: dict) -> bool:
 
 
 # ------------------------------------------------------------------ các cổng
+def khung_dai(ep: dict | None) -> tuple:
+    """khoảng độ dài của cổng S8: theo ngoại lệ hợp lệ của tập, không thì config/bang_so.json"""
+    kh = ngoai_le.khoang(ep)
+    return kh.dai if kh.khai else (BS["video"]["dai_min"], BS["video"]["dai_max"])
+
+
 def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: dict | None = None, voice: dict | None = None, public: Path | None = None,
          out: Path | None = None) -> dict:
     out = out or mp4.parent / "qa_safe"
@@ -418,7 +425,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append((lien[0][0], "S7 che phụ đề"))
 
     # S8
-    lo, hi = BS["video"]["dai_min"], BS["video"]["dai_max"]
+    lo, hi = khung_dai(ep)
     dat("S8", "độ dài", lo <= dur <= hi, f"{dur:.1f} s (cần {lo}–{hi})")
 
     # S9 lặp, S10 khung cuối
