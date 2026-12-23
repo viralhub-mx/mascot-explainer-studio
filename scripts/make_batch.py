@@ -7,7 +7,7 @@ make_batch.py — LÀM CẢ LÔ TẬP bằng make_episode.py (spec_A2 việc 7, 
   python scripts/make_batch.py --batch lo01 --report                                     chỉ dựng lại trang tổng kết (pha D)
 
 topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đầu bằng # bỏ qua). Đợt 3: file này do scripts/topics.py
-  viết (outputs/_topics/<ts>/topics.txt, 3 chủ đề Opus chọn); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
+  viết (outputs/_topics/<ts>/topics.txt, tối đa 5 chủ đề); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
 
 Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
   kế hoạch series (kiểu mở đầu hookType, nhạc nền, bộ cảnh chính — xoay vòng, không trùng 2 tập liền trước theo

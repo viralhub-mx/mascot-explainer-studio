@@ -65,7 +65,7 @@ VH_MODE=edit .venv/bin/python scripts/make_episode.py --validate examples/tnt04b
 
 ```bash
 export VH_MODE=run
-# (tuỳ) tìm chủ đề: Neon tìm ≥ 10 chủ đề, Opus chọn 3 -> Sếp duyệt
+# (tuỳ) tìm chủ đề: gom ~30 chuyện, qua 7 cửa, chấm 100, trình tối đa 5 -> Sếp chọn
 .venv/bin/python scripts/topics.py
 # bước 1: nghiên cứu -> LỜI THUYẾT MINH (Opus) -> lọc văn phong AI -> C0 trên lời (Neon) -> episodes/<id>/narration.md
 #         rồi DỪNG (mã 9) chờ Sếp duyệt lời — cổng Sếp duy nhất

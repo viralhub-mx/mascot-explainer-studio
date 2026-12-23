@@ -1,0 +1,20 @@
+{
+ "_doc": "Luật chọn chủ đề + khán giả (Sếp chốt 23/12/2026), dùng chung cho scripts/topics.py và scripts/research.py. da_lam / da_bo: làm xong hoặc Sếp bỏ một chủ đề thì thêm 1 dòng (cửa 7 đọc ở đây, vì thư mục tập nằm ngoài git).",
+ "khan_gia": "lõi là người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), game/app, SaaS, thị trường Mỹ là chính. KHÔNG giới hạn ở tệp này: được mở rộng sang khán giả tiềm năng khác để có nhiều người xem, gồm cả chủ đề trong nước nhiều người quan tâm (bán hàng online, hộ kinh doanh, freelancer, người kiếm tiền trên mạng)",
+ "vi_du_theo_khan_gia": "ví dụ, sàn và tiền theo ĐÚNG khán giả của chủ đề: chuyện quốc tế thì sàn quốc tế và USD; chuyện trong nước thì ví dụ trong nước (kể cả Shopee, TikTok Shop Việt Nam) và tiền đồng; chạm cả hai thì nêu rõ từng bên",
+ "loi_moi": "mời vào nhóm ở bình luận, nơi có người nhiều kinh nghiệm giải đáp cho trường hợp riêng của người xem (không đọc tên nhóm, không khoá vào một mảng nào)",
+ "nhom_tim": [
+  {"ma": "san", "ten": "Sàn, thanh toán, công cụ quốc tế", "goi_y": "chính sách, phí, tài khoản của Amazon, Etsy, Shopify, TikTok Shop US, eBay, Walmart, PayPal, Payoneer, Wise, Stripe; quảng cáo Meta, Google; kiếm tiền YouTube, TikTok; Apple App Store, Google Play; SaaS, công cụ AI cho người bán"},
+  {"ma": "luat", "ten": "Thuế, thuế quan, hải quan, luật chạm người bán hàng", "goi_y": "thuế quan Mỹ với hàng Việt Nam, de minimis, thuế và luật Mỹ mà người bán phổ thông cần biết; thuế hộ kinh doanh, thương mại điện tử, thu nhập từ nước ngoài ở Việt Nam; quy định mới có hiệu lực sắp tới"},
+  {"ma": "trong_nuoc", "ten": "Chuyện nhiều người Việt đang quan tâm", "goi_y": "bán hàng online trong nước, phí Shopee, TikTok Shop, livestream, affiliate, lừa đảo khoá học, khoá tài khoản, hoàn hàng, ship, tuyển cộng tác viên, việc làm online, freelancer, nhận tiền từ nước ngoài, AI làm thay việc"}
+ ],
+ "hat_giong_youtube": ["bán hàng online", "thuế hộ kinh doanh", "thuế thương mại điện tử", "bán hàng amazon", "bán etsy", "shopify dropshipping", "tiktok shop", "phí sàn shopee", "thuế quan mỹ việt nam", "kiếm tiền online", "kiếm tiền youtube", "affiliate tiktok", "nhận tiền từ nước ngoài", "lừa đảo khóa học online", "làm app game kiếm tiền"],
+ "ten_mien_chinh_thuc": ["gov", "gov.vn", "chinhphu.vn", "baochinhphu.vn", "quochoi.vn", "amazon.com", "aboutamazon.com", "etsy.com", "shopify.com", "tiktok.com", "tiktokglobalshop.com", "ebayinc.com", "ebay.com", "walmart.com", "paypal.com", "paypal-corp.com", "payoneer.com", "wise.com", "stripe.com", "apple.com", "google.com", "blog.google", "youtube.com", "youtube.googleblog.com", "android-developers.googleblog.com", "fb.com", "facebook.com", "meta.com", "shopee.vn", "europa.eu"],
+ "da_lam": [
+  {"id": "tnt04_ban_etsy_tu_viet_nam", "chu_de": "Bán Etsy từ Việt Nam"},
+  {"id": "tnt05_thue_nha_thau_2", "chu_de": "Thuế nhà thầu khi trả tiền quảng cáo, dịch vụ nước ngoài"},
+  {"id": "tnt06_amazon_10k", "chu_de": "Bán hàng trên Amazon từ Việt Nam"},
+  {"id": "tnt07_kiem_tien_online", "chu_de": "Các cách kiếm tiền online 2027"}
+ ],
+ "da_bo": ["Thuế nhà thầu là gì", "Tạo tài khoản Etsy 2027", "Form 5472 (quá sâu chuyên môn)"]
+}
