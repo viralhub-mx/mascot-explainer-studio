@@ -69,7 +69,7 @@ Tập mới luôn thêm `--khuon v6` ở lệnh đầu (lần sau luồng tự n
 ```bash
 export VH_MODE=run
 ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
-# (tuỳ) tìm chủ đề: Neon tìm ≥ 10 chủ đề, Opus chọn 3 -> Sếp duyệt
+# (tuỳ) tìm chủ đề: gom ~30 chuyện, qua 7 cửa, chấm 100, trình tối đa 5 -> Sếp chọn
 .venv/bin/python scripts/topics.py
 # 1. nghiên cứu -> LỜI THUYẾT MINH (Opus) -> lọc văn phong AI -> C0 trên lời (Neon) -> episodes/<id>/narration.md
 #    rồi DỪNG (mã 9) chờ Sếp duyệt lời

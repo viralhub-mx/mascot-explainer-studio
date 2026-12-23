@@ -91,8 +91,8 @@ Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ 
 
 | # | Bước | Model / công cụ | Dừng / cổng |
 |---|---|---|---|
-| 1 | Tìm chủ đề | Neon Med (`topics.py`) | — |
-| 2 | Chọn 3 chủ đề | Opus 5.5 Med | Sếp duyệt chủ đề |
+| 1 | Gom ~30 chuyện, đo Trends + YouTube, kiểm link | Neon Med + máy (`topics.py`) | — |
+| 2 | 7 cửa, chấm 100, trình tối đa 5 | Opus 5.5 Med + máy cộng điểm | Sếp chọn chủ đề |
 | 3 | Viết lời thuyết minh, **làm 3 bản hook** cho mỗi video (chọn hook theo skill viral-hooks), lời đọc liền 1 bản | Opus 5.5 Med | — |
 | 4 | Lọc văn phong AI (skill humanizer + `config/ai_style_patterns.json`) | máy + Opus 5.5 Med | — |
 | 5 | **Lớp LỜI**: C0 + 6 cổng G1–G6 trong **một lượt** Neon Med, tối đa 3 vòng (Opus Med sửa giữa vòng) | Neon Med | trượt 3 vòng → báo Sếp |

@@ -9,7 +9,7 @@ make_episode.py — MỘT LỆNH CẢ LUỒNG làm 1 tập (đề xuất tối �
   python scripts/make_episode.py --validate episodes/<id>/episode.json          (Opus/agent tự kiểm file cảnh, không dựng)
 
 Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json; --resume bỏ qua bước đã xong):
-  0 topics     (lệnh riêng, trước luồng) scripts/topics.py — Neon Med tìm ≥ 10 chủ đề tin ecom quốc tế, Opus Med chọn 3
+  0 topics     (lệnh riêng, trước luồng) scripts/topics.py — gom ~30 chuyện, 7 cửa, chấm 100, trình tối đa 5
                -> outputs/_topics/<ts>/CHU_DE.md + topics.txt; dừng chờ Sếp duyệt rồi make_batch.py --topics … (tới --until c0)
   1 research   scripts/research.py — Neon đọc nguồn chính thống -> research.json + BRIEF.md (bỏ qua nếu đã có)
   1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.5 Med viết lời đọc

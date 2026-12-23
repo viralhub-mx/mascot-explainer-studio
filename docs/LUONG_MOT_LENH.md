@@ -17,19 +17,31 @@ Lô nhiều tập (`make_batch.py --khuon v6`): sau khi duyệt lời, từng t�
 ## Đợt 3 (Sếp duyệt 20/12/2026) — chủ đề → duyệt → kịch bản → duyệt → dựng
 
 ```bash
-VH_MODE=run .venv/bin/python scripts/topics.py [--series bh]                       # 0 chủ đề -> dừng chờ Sếp duyệt
+VH_MODE=run .venv/bin/python scripts/topics.py [--series bh]                        # 0 chủ đề -> dừng chờ Sếp duyệt
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --series bh --khuon v6 \
-      --topics outputs/_topics/<ts>/topics.txt                                       # 3 tập: nghiên cứu + LỜI + lọc + C0 lời -> dừng chờ Sếp duyệt lời
+      --topics outputs/_topics/<ts>/topics.txt                                       # tối đa 5 tập: nghiên cứu + LỜI + lọc + C0 lời -> dừng chờ Sếp duyệt lời
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --approve-narration --by '<tên>' --approved
                                                                                      # khoá lời -> kịch bản tự động + dựng + cổng máy + QC Neon
 ```
 
-**Bước 0 — chủ đề (`scripts/topics.py`, lệnh riêng):** Neon Med tìm tin ecom quốc tế 24 giờ qua (ít tin → 48–72 giờ hoặc
-chủ đề kiến thức nền), ≥ 10 chủ đề, mỗi chủ đề ≥ 2 link nguồn + ngày đăng (ưu tiên sàn, IRS, cơ quan thuế), loại chủ đề trùng
-các tập đã làm (đối chiếu `episodes/` + `outputs/` + kho dấu vân tay chung, file `DA_LAM.md`). Máy lọc chủ đề thiếu nguồn/ngày. Opus Med
-(`claude -p --model opus --effort medium`, không công cụ) chọn 3 → `outputs/_topics/<ts>/CHU_DE.md` (Chủ đề · Tóm tắt · Vì sao nên
-chọn · Nguồn · Caption ≤ 5 hashtag, không bịa "hot"; link lấy nguyên từ Neon, Opus không gõ link) + `topics.txt` (dòng
-`<id> | <chủ đề>` cho make_batch) + `topics.json`. **Dừng chờ Sếp duyệt** (xoá/sửa dòng trong `topics.txt`).
+**Bước 0 — chủ đề (`scripts/topics.py`, lệnh riêng; luật Sếp chốt 23/12/2026):**
+
+1. **Gom khoảng 30 chuyện:** Neon Med tìm web 3 nhóm song song (sàn quốc tế · thuế, luật · chuyện trong nước), tin 30 ngày, ưu tiên
+   7 ngày. Gợi ý thêm từ YouTube trong tháng (`yt-dlp`, kèm lượt xem) và file ghi chú bài Facebook, X do Sếp đưa
+   (`--ghi-chu <file>`, mỗi dòng 1 bài, bỏ tên người trước khi đưa). Không dùng vidIQ, không đăng nhập hay đọc Facebook.
+2. **Máy kiểm và đo** (`scripts/topic_sources.py`): mở từng link, đọc ngày ngay trên trang; Google Trends Việt Nam 90 ngày bằng trình
+   duyệt Orca; YouTube theo từ khoá. Video, từ khoá chỉ trùng chữ thì Opus chỉ ra, máy bỏ khỏi điểm. Nguồn lỗi hoặc số quá thưa thì ghi "chưa có số", điểm phần đó bằng 0, không ước.
+3. **7 cửa, trượt một là loại**, cửa nào cũng có lý do: muốn hỏi tiếp · đúng khán giả · phổ thông · độc lập · có ảnh, logo thật (phải nêu
+   tên và nơi lấy) · ít nhất 2 link khác nhau máy mở được và có ngày · không lặp (danh sách ngoài git, xem dưới). Opus xét, máy quyết cửa 6 và ghép.
+4. **Chấm tối đa 10 chủ đề** = group 35 + độ nóng 30 (mới 10, tương tác hoặc từ khoá tăng 10, số nơi độc lập 10) + nhiều người 25 +
+   hình 10. Độ nóng do máy tính từ số đo; Opus cho 3 mục còn lại; máy cộng.
+5. **Trình tối đa 5**, ít hơn thì trình ít hơn → `outputs/_topics/<ts>/CHU_DE.md` + `topics.txt` (dòng `<id> | <chủ đề>` cho make_batch) +
+   `topics.json`. Caption có máy kiểm theo Luật Caption (`docs/DNA.md` luật 11). **Dừng chờ Sếp chọn.**
+
+Trần tiền Claude `--max-usd` (mặc định 2). Mã thoát: 4 = agy hết hạn mức/chưa đăng nhập (báo Sếp) · 7 = Opus lỗi · 8 = sắp vượt trần.
+Khán giả và từ khoá gom nằm ở `config/chu_de.json`. Chủ đề đã làm và đã bỏ **không vào git**: máy đọc dấu vân tay chung, thư mục tập trên máy, và
+`$VH_HOME/data/kien-thuc-ecom/_chu-de.json` (bản thử: `data/_sandbox/kien-thuc-ecom/`), dạng `{"da_lam": [{"id": "…", "chu_de": "…"}], "da_bo": ["…"]}`.
+**Làm xong hoặc Sếp bỏ một chủ đề thì thêm 1 dòng vào file đó.**
 
 **Mức model từng bước** (mỗi bước 1 biến, mặc định trong `scripts/neon.py` `STEP_MODELS`; tên model kiểm bằng `agy models`):
 
@@ -46,7 +58,8 @@ chọn · Nguồn · Caption ≤ 5 hashtag, không bịa "hot"; link lấy nguy�
 hook 1–2 câu đầu cực mạnh (nỗi đau hoặc con số bất ngờ có nguồn) · người mới cũng hiểu (thuật ngữ nào cũng giải thích, có ví
 dụ thật) · khán giả người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), DN xuyên biên giới,
 game/app, SaaS — ví dụ, sàn, tiền theo Mỹ, không Shopee/TikTok Shop VN · CTA cuối mời vào nhóm ở bình luận để được hỏi đáp
-miễn phí về thuế, LLC Mỹ (không đọc tên nhóm). `research.py` cũng nghiên cứu theo khán giả này (nguồn Mỹ + sàn, thuật ngữ kèm giải thích).
+miễn phí về thuế, LLC Mỹ (không đọc tên nhóm). Riêng `research.py` theo luật mới 23/12/2026: ví dụ, sàn, tiền theo đúng khán giả của từng chủ đề
+(chuyện trong nước thì ví dụ trong nước), không nối tập khác, lời mời không khoá vào thuế, LLC (`config/chu_de.json`).
 
 ## Một tập — `scripts/make_episode.py`
 
