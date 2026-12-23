@@ -422,7 +422,7 @@
    "pose": "gavel",
    "phrases": [
     {
-     "text": "Nhớ nhé: cửa sổ, giấy trắng, xem lại rồi mới đăng.",
+     "text": "Nhớ sát cửa sổ, trải giấy trắng rồi xem lại mới đăng.",
      "hl": [
       "xem lại"
      ],
@@ -470,11 +470,11 @@
    "pose": "sign",
    "phrases": [
     {
-     "text": "Muốn được góp ý ảnh, vào nhóm ở bình luận.",
+     "text": "Món nhỏ như cái nhẫn thì chụp kiểu gì cho rõ?",
      "hl": [
-      "vào nhóm"
+      "cái nhẫn"
      ],
-     "pose": "sign",
+     "pose": "curious",
      "cards": [
       {
        "key": "h5",
@@ -485,23 +485,13 @@
        "pill": "NHÓM Ở BÌNH LUẬN",
        "pillTone": "green",
        "subtitle": "Hỏi người làm trước"
-      },
-      {
-       "key": "cta",
-       "type": "cta",
-       "question": "Góp ý ảnh miễn phí",
-       "commentSample": "Ảnh này đủ sáng chưa?",
-       "promptPill": "vào nhóm ở bình luận",
-       "typeAt": "góp ý",
-       "heartAt": "vào nhóm",
-       "followAt": "bình luận"
       }
      ]
     },
     {
-     "text": "Cứ gửi ảnh lên, có người làm lâu năm chỉ cho bạn.",
+     "text": "Vào nhóm ở bình luận hỏi nhé, có cao thủ góp ý ảnh.",
      "hl": [
-      "chỉ cho"
+      "Vào nhóm"
      ],
      "pose": "sign",
      "cards": [
@@ -509,7 +499,14 @@
        "key": "h5"
       },
       {
-       "key": "cta"
+       "key": "cta",
+       "type": "cta",
+       "question": "Góp ý ảnh miễn phí",
+       "commentSample": "Chụp nhẫn sao cho rõ?",
+       "promptPill": "vào nhóm ở bình luận",
+       "typeAt": "hỏi nhé",
+       "heartAt": "Vào nhóm",
+       "followAt": "bình luận"
       }
      ]
     }

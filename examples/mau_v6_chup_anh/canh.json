@@ -265,16 +265,16 @@
    ],
    "nut": "Tham gia nhóm",
    "link": "Link ở *bình luận*",
-   "hoi": "Ảnh này đã đủ\nsáng chưa?",
+   "hoi": "Cái nhẫn nhỏ\nchụp thế nào?",
    "tra": [
     "Người trong nhóm",
     "Để mình xem giúp"
    ],
    "m": {
-    "nut": "15:vào",
-    "link": "15:ở",
-    "gui": "16:gửi",
-    "tra": "16:người"
+    "nut": "15:chụp",
+    "link": "16:vào",
+    "gui": "16:hỏi",
+    "tra": "16:cao"
    }
   }
  ],
@@ -305,7 +305,7 @@
   "dat": "14:cửa",
   "lay": "14:giấy",
   "nang": "14:xem",
-  "gio": "14:rồi"
+  "gio": "14:mới"
  },
  "dang": [
   {
@@ -379,12 +379,12 @@
   },
   {
    "t": "S15-0.2",
-   "p": "moi_vao",
+   "p": "khoanh_tay",
    "x": 430
   },
   {
    "cau": 16,
-   "p": "celebrate",
+   "p": "moi_vao",
    "x": 430
   },
   {

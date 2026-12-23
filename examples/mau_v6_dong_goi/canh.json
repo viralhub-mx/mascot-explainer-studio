@@ -277,16 +277,16 @@
    ],
    "nut": "Tham gia nhóm",
    "link": "Link ở *bình luận*",
-   "hoi": "Gửi cốc sứ đi xa\ngói thế nào?",
+   "hoi": "Gốm với thuỷ tinh\nlót thế nào?",
    "tra": [
     "Người trong nhóm",
     "Để mình chỉ cho"
    ],
    "m": {
-    "nut": "16:vào",
-    "link": "16:ở",
-    "gui": "17:nhiều",
-    "tra": "17:hỏi"
+    "nut": "16:lót",
+    "link": "17:vào",
+    "gui": "17:bình",
+    "tra": "17:cao"
    }
   }
  ],
@@ -318,7 +318,7 @@
   "dat": "15:lót",
   "lay": "15:bọc",
   "nang": "15:lắc",
-  "gio": "15:rồi"
+  "gio": "15:dán"
  },
  "dang": [
   {
@@ -397,12 +397,12 @@
   },
   {
    "t": "S16-0.2",
-   "p": "moi_vao",
+   "p": "khoanh_tay",
    "x": 430
   },
   {
    "cau": 17,
-   "p": "celebrate",
+   "p": "moi_vao",
    "x": 430
   },
   {

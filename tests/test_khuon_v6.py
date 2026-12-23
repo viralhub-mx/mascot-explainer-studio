@@ -387,9 +387,9 @@ class MotLenh(unittest.TestCase):
         import khuon6 as K
         def cap(t, hl=()):
             return dict(text=t, hl=list(hl), words=[dict(w=w, start=i * .2, end=i * .2 + .2) for i, w in enumerate(t.split(" "))])
-        self.assertIsNone(K.tach_cau_bua(cap("Nhớ nhé: phí sàn, phí rút, rồi tới tỷ giá.")))
-        self.assertEqual(K.tach_cau_bua(cap("Trước khi quẹt thẻ, xem phiếu có thuế Việt Nam chưa.", ["xem phiếu"]))["chu"], "xem phiếu có thuế Việt Nam chưa.")
-        r = K.tach_cau_bua(cap("Trước khi quẹt thẻ nhớ xem phiếu có thuế Việt Nam chưa.", ["nhớ xem phiếu"]))
+        self.assertIsNone(K.tach_cau_bua(cap("Nhớ nhé: giấy lót, băng keo, rồi tới tem.")))
+        self.assertEqual(K.tach_cau_bua(cap("Trước khi dán thùng, xem hộp có chỗ trống nào chưa.", ["xem hộp"]))["chu"], "xem hộp có chỗ trống nào chưa.")
+        r = K.tach_cau_bua(cap("Trước khi dán thùng nhớ xem hộp có chỗ trống nào chưa.", ["nhớ xem hộp"]))
         self.assertLessEqual(len(r["chu"]), 42)
         self.assertNotIn(r["tu"], (5, 6))
 

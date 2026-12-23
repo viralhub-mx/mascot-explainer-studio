@@ -1,8 +1,8 @@
 # Trích viral-hooks-skill — CHỈ phần chọn hook (item 47: cắt skill, không nhồi cả file)
 
 Nguồn: rediumvex/viral-hooks-skill @ e26b339, `hooks-database.md` (MIT, © 2026 Roman Knox — xem config/skills/LICENSES.md).
-Chỉ giữ 4 nhóm hợp kênh (câu 1 luôn là CÂU HỎI người mới thắc mắc): 06 câu hỏi · 08 đập hiểu lầm · 09 con số cụ thể · 01 khoảng trống tò mò.
-Cách dùng: chọn 1 công thức, ĐIỀN bằng nỗi đau / con số có nguồn của tập, viết lại thành CÂU HỎI tiếng Việt nói miệng 7–12 từ.
+Chỉ giữ 4 nhóm hợp kênh (câu 1 là câu hỏi, câu nói thẳng, con số hay tình huống đều được, miễn nghe riêng là hiểu ngay chuyện gì): 06 câu hỏi · 08 đập hiểu lầm · 09 con số cụ thể · 01 khoảng trống tò mò.
+Cách dùng: chọn 1 công thức, ĐIỀN bằng nỗi đau / con số có nguồn của tập, viết lại thành câu tiếng Việt nói miệng, đúng số từ mỗi câu ở luật trên.
 Không dịch nguyên văn, không chép ví dụ tiếng Anh. Không lặp kiểu hook 5 tập gần nhất (mục LỊCH SỬ trong lời dặn).
 
 ## Category 06 — Question Hooks

@@ -146,7 +146,7 @@
    "pose": "thumbsup",
    "phrases": [
     {
-     "text": "Nhớ nhé: cửa sổ, giấy trắng, xem lại rồi mới đăng.",
+     "text": "Nhớ sát cửa sổ, trải giấy trắng rồi xem lại mới đăng.",
      "hl": [
       "xem lại"
      ],
@@ -160,16 +160,16 @@
    "pose": "thumbsup",
    "phrases": [
     {
-     "text": "Muốn được góp ý ảnh, vào nhóm ở bình luận.",
+     "text": "Món nhỏ như cái nhẫn thì chụp kiểu gì cho rõ?",
      "hl": [
-      "vào nhóm"
+      "cái nhẫn"
      ],
-     "pose": "sign"
+     "pose": "curious"
     },
     {
-     "text": "Cứ gửi ảnh lên, có người làm lâu năm chỉ cho bạn.",
+     "text": "Vào nhóm ở bình luận hỏi nhé, có cao thủ góp ý ảnh.",
      "hl": [
-      "chỉ cho"
+      "Vào nhóm"
      ],
      "pose": "sign"
     }

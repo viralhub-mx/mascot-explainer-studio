@@ -17,6 +17,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
+import ngoai_le  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
@@ -240,6 +241,7 @@ MAU_MUC = ("A", "B", "G", "Y")
 
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
+    kh = ngoai_le.khoang(ep)
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]
     kho_dang = {**{d: {"tip": v.get("tip", [0, 0]), "src": ""} for d, v in (dang_ao or {}).items()}, **kho_dang}  # dang_ao: dáng sẽ vẽ ở bước asset (chỉ để soát)
     n = len(caps)
@@ -387,6 +389,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[round(B["gio"] - .02, 3), round(B["ra"] + .22, 3)]]
     k6 = dict(caps=[{k: c[k] for k in ("text", "hl", "start", "end")} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
               dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)})
+    if kh.khai:
+        k6["dai"] = list(kh.dai)
     return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
 
 
@@ -442,8 +446,9 @@ def soat(k6: dict, mix: dict) -> list[str]:
     for p, q in zip(g, g[1:]):
         if not (p["chuoi"] and p["chuoi"] == q["chuoi"]) and q["hinh"] - p["hinh"] < 0.4:
             loi.append(f"(nhắc) hai tiếng sát nhau {q['hinh'] - p['hinh']:.2f} s: {p['n']} | {q['n']}")
-    if not 45 <= k6["dur"] <= 62:
-        loi.append(f"video {k6['dur']:.1f} s, khung 45–60 s")
+    lo, hi = k6.get("dai") or (45, 62)
+    if not lo <= k6["dur"] <= hi:
+        loi.append(f"video {k6['dur']:.1f} s, khung {ngoai_le.doan(k6['dai']) if k6.get('dai') else '45–60'} s")
     return loi
 
 # ---------------------------------------------------------------- bản đồ cảnh cho máy kiểm + dấu vân tay

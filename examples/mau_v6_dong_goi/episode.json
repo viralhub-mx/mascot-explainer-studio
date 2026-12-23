@@ -154,7 +154,7 @@
    "pose": "thumbsup",
    "phrases": [
     {
-     "text": "Nhớ nhé: lót kín, bọc riêng, lắc thử rồi mới dán.",
+     "text": "Nhớ lót kín, bọc riêng rồi lắc thử trước khi dán.",
      "hl": [
       "lắc thử"
      ],
@@ -168,16 +168,16 @@
    "pose": "thumbsup",
    "phrases": [
     {
-     "text": "Còn lo chuyện gửi hàng thì vào nhóm ở bình luận.",
+     "text": "Gửi gốm kèm đồ thuỷ tinh thì lót kiểu gì?",
      "hl": [
-      "vào nhóm"
+      "thuỷ tinh"
      ],
-     "pose": "sign"
+     "pose": "curious"
     },
     {
-     "text": "Trong nhóm nhiều người làm lâu, hỏi là có người chỉ.",
+     "text": "Mỗi món một kiểu, vào nhóm ở bình luận có cao thủ chỉ.",
      "hl": [
-      "có người chỉ"
+      "vào nhóm"
      ],
      "pose": "sign"
     }

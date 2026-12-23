@@ -32,6 +32,8 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+import ngoai_le as NL
+
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ("hook", "than", "cta")
 PART_NAME = {"hook": "Hook", "than": "Thân", "cta": "Lời mời (CTA)"}
@@ -152,6 +154,16 @@ def approve(ep_dir: Path, by: str) -> tuple[bool, str]:
     return True, f"đã khoá lời sha {sha} ({len(lock['cau'])} câu) — người duyệt: {by}"
 
 
+def da_duyet(ep_dir: Path, nar: dict) -> list[int]:
+    """số thứ tự các câu còn y nguyên như bản Sếp đã duyệt (khoá hiện tại, hoặc khoá gần nhất vừa mất hiệu lực vì sửa chỗ khác)"""
+    lk = load_lock(ep_dir)
+    if not lk:
+        cu = sorted(Path(ep_dir).glob("narration.lock.void-*.json"))
+        lk = json.loads(cu[-1].read_text(encoding="utf-8")) if cu else {}
+    duyet = {norm(c) for c in lk.get("cau") or []}
+    return [i for i, c in enumerate(sentences(nar), 1) if c in duyet]
+
+
 # ---------------------------------------------------------------- match (script step)
 def mismatch(locked: list[str], lines: list[str]) -> str | None:
     """None when the spoken lines of episode.json are the locked narration letter for letter (whitespace / line breaks
@@ -245,6 +257,7 @@ def to_md(nar: dict, info: dict) -> str:
     rv = info.get("review") or {}
     lk = info.get("lock")
     bd = rv.get("bon_diem") or {}
+    kh = NL.khoang(nar, bool(info.get("v6")))
     L = [f"# Lời thuyết minh — {nar.get('id')}", ""]
     if nar.get("topic"):
         L.append(f"- **Chủ đề:** {nar['topic']}")
@@ -253,6 +266,11 @@ def to_md(nar: dict, info: dict) -> str:
         L.append(f"- **Đã khoá:** sha `{lk['sha']}` · {lk.get('approved_by')} · {lk.get('approved_at')}")
     L.append(f"- **Lời:** sha `{sha}` · {len(lines)} câu · {info.get('words', 0)} từ · **ước tính {info.get('est_sec', '?')} s** "
              "(giọng Hải Đăng, tốc độ đo thật config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
+    if kh.khai:
+        cp = nar[NL.KHOA].get("choPhep") or {}
+        L.append(f"- **⚠ DÀI HƠN KHUÔN:** lời ước **{info.get('est_sec', '?')} s**, {len(lines)} câu (mặc định {NL.doan(NL.CU.dai)} s, {NL.doan(NL.CU.cau)} câu); "
+                 f"video được tới {kh.dai[1]:g} s. " + (f"Lý do người viết khai: «{kh.khai}». **Sếp duyệt lời này là duyệt luôn độ dài.**" if isinstance(kh.khai, str) else
+                                                        f"Đã được phép: {cp.get('nguoi')}, {cp.get('ngay')}: «{cp.get('nguyenVan')}»" + (f" · lý do: «{nar[NL.KHOA]['lyDo']}»" if nar[NL.KHOA].get("lyDo") else "")))
     if rv:
         marks = " · ".join(f"{k} {'✓' if (bd.get(k) or {}).get('ok') else '✗'}" for k in ("nguoi_moi_hieu", "khan_gia", "cta_nhom"))
         cong = rv.get("cong") or {}
@@ -272,7 +290,7 @@ def to_md(nar: dict, info: dict) -> str:
     for p in nar.get("parts", []):
         L += [f"**{PART_NAME.get(p['part'], p['part'])}.** " + " ".join(norm(c) for c in p["cau"]), ""]
     L += ["## Lời từng câu — SỬA Ở ĐÂY", "",
-          "Mỗi dòng 1 câu (7–12 từ, câu cuối ≤ 14); giữ các dòng `[hook]` `[than]` `[cta]`. Sửa xong chạy lại "
+          f"Mỗi dòng 1 câu ({NL.doan(kh.tieng)} từ, câu cuối ≤ {kh.cuoi:g}); giữ các dòng `[hook]` `[than]` `[cta]`. Sửa xong chạy lại "
           f"`{info.get('cmd_resume', '')}`: lời mới qua lọc văn phong + C0 rồi Sếp duyệt lại.", "",
           "```text", f"{MD_BEGIN} sha={sha} -->", *_block(nar), MD_END, "```", ""]
     L += ["## Nguồn từng số liệu / khẳng định", "", "| Câu | Số / khẳng định | Mã nguồn (research.json) | Ghi chú |", "|---:|---|---|---|"]

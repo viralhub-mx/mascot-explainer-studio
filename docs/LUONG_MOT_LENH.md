@@ -54,12 +54,11 @@ Khán giả và từ khoá gom nằm ở `config/chu_de.json`. Chủ đề đã 
 | Chọn chủ đề, viết + sửa kịch bản (cả sửa sau C0) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
 | Sửa sau kiểm trước render / cổng máy / QC | **Opus 5.5** `--effort medium` (Sếp chốt 20/12/2026: KHÔNG Sonnet ở bất kỳ khâu nào) | `VH_CLAUDE_EFFORT` |
 
-**Luật viết mới (prompt Opus trong `make_episode.py` + C0 chấm thêm 4 mục `bon_diem`, thiếu/không đạt mục nào → KHÔNG QUA):**
-hook 1–2 câu đầu cực mạnh (nỗi đau hoặc con số bất ngờ có nguồn) · người mới cũng hiểu (thuật ngữ nào cũng giải thích, có ví
-dụ thật) · khán giả người Việt làm ecom quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), DN xuyên biên giới,
-game/app, SaaS — ví dụ, sàn, tiền theo Mỹ, không Shopee/TikTok Shop VN · CTA cuối mời vào nhóm ở bình luận để được hỏi đáp
-miễn phí về thuế, LLC Mỹ (không đọc tên nhóm). Riêng `research.py` theo luật mới 23/12/2026: ví dụ, sàn, tiền theo đúng khán giả của từng chủ đề
-(chuyện trong nước thì ví dụ trong nước), không nối tập khác, lời mời không khoá vào thuế, LLC (`config/chu_de.json`).
+**Luật viết (prompt Opus trong `make_episode.py`; C0 chấm thêm các mục `bon_diem`, thiếu hoặc không đạt mục nào → KHÔNG QUA). Sếp sửa 23/12/2026, đủ ở
+`docs/DNA.md` mục 2:** hook 1–2 câu đầu cực mạnh, câu 1 nghe riêng là hiểu, không bắt buộc là câu hỏi · người mới cũng hiểu (thuật ngữ nào cũng giải
+thích, có ví dụ thật) · ví dụ, sàn, tiền theo đúng khán giả của từng chủ đề · tin và luật nói rõ là đề xuất hay đã áp dụng, từ ngày nào · câu trước lời mời
+gợi một trường hợp riêng · lời mời tối đa 2 câu: vào nhóm ở bình luận, nơi có nhiều cao thủ giải đáp, mỗi tập một câu khác, không đọc tên nhóm.
+Số độ dài, số câu, số từ ở `config/bang_so.json`; khán giả và lời mời ở `config/chu_de.json`.
 
 ## Một tập — `scripts/make_episode.py`
 
@@ -72,7 +71,7 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 | # | Bước | Ai / script | Dừng khi |
 |---|---|---|---|
 | 1 | Nghiên cứu: đọc `episodes/_series/<series>/KIEN_THUC.md` + BRIEF/NGUON_GOC các tập trước của series, chỉ tra phần thiếu → `research.json` (sự thật + trích nguyên văn + điều khoản + link, hiểu lầm, góc mở đầu, ví dụ số) + `BRIEF.md`; nối sự thật mới vào `KIEN_THUC.md` | Neon Med · `scripts/research.py` | Neon lỗi (4 = đăng nhập/hạn mức → báo Sếp) |
-| 1b | **Lời thuyết minh** (item 37, Sếp chốt 20/12/2026) — Opus 5.5 Med viết lời đọc liền mạch hook → thân → lời mời, chưa chia cảnh / thẻ / ảnh, kèm nguồn từng số liệu (`episodes/<id>/narration.json`; mọi luật viết `docs/DNA.md`) → lint máy (7–12 từ/câu, 3 phần, lời mời ≤ 2 câu, 45–60 s, từ giọng không đọc được, số trong bảng nguồn có trong `research.json`; trượt → 1 lượt Opus sửa) → lọc văn phong AI → Neon Med C0 trên lời (≤ 3 vòng, Opus Med sửa giữa vòng) → `episodes/<id>/narration.md` (lời đọc liền + từng câu + nguồn + thời lượng ước tính + C0 + chi phí) → **DỪNG mã 9 chờ Sếp duyệt lời (cổng Sếp duy nhất của khuôn cũ; khuôn v6 có thêm cổng tờ asset)**. Duyệt: `--approve-narration --by '<tên>'` → `narration.lock.json` (sha). Sửa lời (khối lời trong `narration.md`) → `--resume` → lọc + C0 lại → duyệt lại; sửa sau khi khoá → khoá cũ đổi tên `narration.lock.void-*.json`, quay lại bước này | Opus + Neon Med · `scripts/narration.py` | lời chưa khoá → 9 · C0 lời trượt 3 vòng → 3 · lỗi máy sau 1 lượt sửa → 2 |
+| 1b | **Lời thuyết minh** (item 37, Sếp chốt 20/12/2026) — Opus 5.5 Med viết lời đọc liền mạch hook → thân → lời mời, chưa chia cảnh / thẻ / ảnh, kèm nguồn từng số liệu (`episodes/<id>/narration.json`; mọi luật viết `docs/DNA.md`) → lint máy (7–12 từ/câu, 3 phần, lời mời ≤ 2 câu, 45–60 s hoặc theo mục dài hơn khuôn bên dưới, từ giọng không đọc được, số trong bảng nguồn có trong `research.json`; trượt → 1 lượt Opus sửa) → lọc văn phong AI → Neon Med C0 trên lời (≤ 3 vòng, Opus Med sửa giữa vòng) → `episodes/<id>/narration.md` (lời đọc liền + từng câu + nguồn + thời lượng ước tính + C0 + chi phí) → **DỪNG mã 9 chờ Sếp duyệt lời (cổng Sếp duy nhất của khuôn cũ; khuôn v6 có thêm cổng tờ asset)**. Duyệt: `--approve-narration --by '<tên>'` → `narration.lock.json` (sha). Sửa lời (khối lời trong `narration.md`) → `--resume` → lọc + C0 lại → duyệt lại; sửa sau khi khoá → khoá cũ đổi tên `narration.lock.void-*.json`, quay lại bước này | Opus + Neon Med · `scripts/narration.py` | lời chưa khoá → 9 · C0 lời trượt 3 vòng → 3 · lỗi máy sau 1 lượt sửa → 2 |
 | 2 | **Kịch bản từ lời đã khoá** (luồng lời): Opus Med chia câu/cảnh, gắn thẻ, ảnh, hiệu ứng; `phrases[].text` phải là lời khoá đúng từng chữ (máy so khớp, chỉ bỏ qua khoảng trắng / xuống dòng; `--validate` báo «lời lệch bản khoá»). C0 nhẹ bằng máy (chữ khớp + số trên thẻ có nguồn) thay Neon C0 → `script_review.json` kế thừa phiếu C0 của lời → khoá lời → đi thẳng sang bước 4, **không có cổng duyệt kịch bản** | Opus + máy | lệch lời khoá / C0 nhẹ trượt → 11 (không tự sửa lời) |
 | 2 (cũ) | Tập cũ đã có `episode.json` mà không có `narration.json`: Kịch bản + file cảnh `episode.json` — Opus chỉ được sửa `episodes/<id>/`, KHÔNG đọc code dựng cảnh (`remotion-app/src`, `compose_scene.py`); lời dặn tĩnh + **bảng thẻ cảnh `docs/BANG_THE_CANH.md`** + **từ điển phát âm** nằm trong system prompt (cùng nội dung mỗi lượt → cache). Tự kiểm bằng `--validate` = **lint máy trước C0**: 7–12 từ/câu (câu CTA ≤ 14), từ giọng không đọc được (`config/tts_lexicon.json` "avoid", `config/vieneu_hard_words.json`), thẻ cấm (`kinetic`, `question`), mọi số trên thẻ phải có trong `research.json` (trừ thẻ ghi "VÍ DỤ") | Opus (`claude -p --model opus --effort medium`) | Opus không chạy được → in `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, agent tự sửa rồi `--resume` |
 | 2b | **Lọc văn phong AI** (Sếp chốt 20/12/2026) — chạy sau MỖI lần Opus viết/sửa lời, trước C0 và trước khi trình Sếp; lời chỉ khoá sau bước này. Lớp máy: mẫu cấm `config/ai_style_patterns.json` (thêm mẫu = thêm 1 dòng). Lớp model: Opus 5.5 Med đọc cả bài như người Việt nói chuyện, viết lại câu văn AI (khẩu ngữ, xưng "bạn"), giữ ý + số + 7–12 từ/câu; máy từ chối câu sửa làm đổi số / sai độ dài / thiếu `ttsText` / gây lỗi `--validate`. Báo cáo trước/sau: `outputs/<id>/_make/LOC_VAN_PHONG.md` | `scripts/ai_style.py` · Opus | Opus lỗi → chỉ báo, đi tiếp |
@@ -105,8 +104,7 @@ Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus kh
 
 ## Luật rút ra từ các vòng làm trước (Sếp duyệt 20/12/2026)
 
-1. **Giọng lời:** 15–17 câu khẩu ngữ, xưng "bạn", câu 7–12 từ, số tròn ("cỡ 15%", "tầm 20 đô"), mở bằng câu hỏi nỗi đau,
-   CTA mời vào nhóm ở bình luận. Ví dụ giọng (lời mẫu trung tính) nằm trong `config/ai_style_patterns.json` → `good_example`
+1. **Giọng lời:** khẩu ngữ, xưng "bạn", theo đúng `docs/DNA.md` mục 2 (số câu, số từ, câu mở, lời mời). Ví dụ giọng (lời mẫu trung tính) nằm trong `config/ai_style_patterns.json` → `good_example`
    (bước 2b dùng làm mẫu).
 2. **Ảnh thật:** `subject` chỉ 1 vật chính, không bối cảnh/chất liệu/đạo cụ — người chấm ảnh đòi đủ từng chi tiết
    (subject chi tiết: 0/8 ô có ảnh thật; nới subject: 3/8 qua). Điều cấm để ở `forbid`. `--validate` **cảnh báo** subject
@@ -193,5 +191,30 @@ Luật khoá:
 - Lỗi chỉ sửa được bằng đổi lời ở các bước sau (mã 8, `CAN_DOI_LOI.md`) → sửa trong `narration.md`, duyệt lại.
 
 **Số đo bước lời** (20/12/2026, `--until narration`): nghiên cứu Neon ~3 phút + bước lời ~8 phút (viết, sửa lỗi máy, lọc văn phong,
-C0 tới 3 vòng), Claude Opus 5.5 Med ~2 USD (8 lượt), Neon Med 3 lượt. C0 hay trượt nhất vì câu 1 chưa phải câu hỏi: prompt đã nhấn
-"câu 1 luôn là câu hỏi".
+C0 tới 3 vòng), Claude Opus 5.5 Med ~2 USD (8 lượt), Neon Med 3 lượt.
+
+## Ngoại lệ khai theo tập (khuôn v6)
+
+Mặc định 45–60 giây, 15–20 câu, mỗi câu 7–12 từ. Tập cần dài hơn thì khai mục `ngoaiLe` trong `episodes/<id>/narration.json` (máy tự chép sang
+`episode.json`). Có 2 cách.
+
+**1. Người viết khai lý do (Sếp chốt 23/12/2026).** Chỉ khi cắt đi thì người xem hiểu sai hoặc không làm theo được. Dài vì gộp nhiều chủ đề thì tách tập.
+
+```json
+"ngoaiLe": {"thoiLuong": [45, 120], "lyDo": "<cắt phần nào thì người xem hiểu sai chỗ nào>"}
+```
+
+- Video thật không quá 120 giây, lời ước tối đa 115 giây; tầm 32 câu cho 90 giây, 44 câu cho 120 giây. Câu vẫn 7–12 từ. Cứ 20–25 giây có một câu giữ người xem.
+- Opus tự khai được mục này khi viết lời. `narration.md` hiện lý do và thời lượng ngay đầu; Sếp duyệt lời là duyệt luôn độ dài.
+
+**2. Người có quyền cho phép riêng**, khi cần khoảng khác (câu dài hơn, video quá 120 giây). Opus không khai được cách này.
+
+```json
+"ngoaiLe": {"thoiLuong": [45, 125], "tiengMoiCau": [5, 25], "soCau": [30, 30],
+            "choPhep": {"nguoi": "Sếp", "ngay": "2026-12-23", "nguyenVan": "<nguyên văn câu cho phép>"}}
+```
+
+- Thiếu lý do, hoặc thiếu người, ngày, nguyên văn thì coi như không khai. Mã đọc ở một chỗ: `scripts/ngoai_le.py`.
+- Theo ngoại lệ: lint lời, `--validate`, lọc văn phong, lời nhắc cho Opus và Neon (C0, chấm K5), luật khuôn (`khuon6.soat`), cổng S8.
+- Khuôn cũ (không phải v6) không có ngoại lệ độ dài.
+- Không nới: từ giọng đọc sai, tốc độ đọc, 18 % đáy, chống lặp, điểm chấm, trần tiền 7 USD/tập.

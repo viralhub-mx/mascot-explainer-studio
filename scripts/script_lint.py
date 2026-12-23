@@ -7,12 +7,16 @@ hook punchiness (<= 18w, no greetings), sentence length (<= 22w), re-hook densit
 and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
 Accepts a .txt/.md script or an episode.json (lints the spoken phrases).
 This is only an estimate: build_episode.py / compose_scene.py measure the real length after TTS and stop
-outside 45-60 s.
+outside 45-60 s (khuôn v6: a "ngoaiLe" entry in the .json widens the range, scripts/ngoai_le.py).
 """
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ngoai_le as NL  # noqa: E402
 
 PROFILE_PATH = Path(__file__).resolve().parent.parent / "config" / "voice_profile.json"
 PROFILE = json.loads(PROFILE_PATH.read_text(encoding="utf-8")) if PROFILE_PATH.exists() else {}
@@ -57,11 +61,14 @@ def clean_spoken_text(raw: str) -> str:
     return "\n".join(lines)
 
 
-def lint_script(text: str, wps: float | None = None) -> dict:
+def lint_script(text: str, wps: float | None = None, dai: tuple | None = None) -> dict:
+    """dai = (thấp, cao) giây của tập có ngoại lệ độ dài (NL.khoang(...).uoc); bỏ trống = khung mặc định"""
     wps = wps or float(PROFILE.get("words_per_sec", 4.5))
     pause = float(PROFILE.get("pause_per_sentence_sec", 0.45))
     tail = float(PROFILE.get("tail_hold_sec", 2.5)) + float(PROFILE.get("lead_sec", 0.18))
     lo_sec, hi_sec = float(PROFILE.get("target_min_sec", 45)), float(PROFILE.get("target_max_sec", 60))
+    if dai:
+        lo_sec, hi_sec = map(float, dai)
     cleaned = clean_spoken_text(text)
     words = re.findall(r"\b\w+\b", cleaned, flags=re.UNICODE)
     total_words = len(words)
@@ -132,10 +139,13 @@ def main():
     args = parser.parse_args()
     p = Path(args.script_file)
     raw = p.read_text(encoding="utf-8-sig")
-    if p.suffix == ".json":  # episode.json: lint the spoken phrases
+    dai = None
+    if p.suffix == ".json":  # episode.json / narration.json: lint the spoken phrases
         ep = json.loads(raw)
-        raw = "\n".join(ph["text"] for seg in ep["segments"] for ph in seg["phrases"])
-    res = lint_script(raw)
+        loi = "parts" in ep
+        raw = "\n".join([c for x in ep["parts"] for c in x["cau"]] if loi else [ph["text"] for seg in ep["segments"] for ph in seg["phrases"]])
+        dai = NL.khoang(ep, True if loi else None).uoc  # narration.json không ghi khuôn; ngoại lệ chỉ khuôn v6 mới khai
+    res = lint_script(raw, dai=dai)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     for h in res["vieneu_hard_words"]:
         print(f"[CANH BAO] dong {h['line']}: '{h['word']}' VieNeu hay doc thanh {h['heard_as']} -> thay bang: {', '.join(h['use_instead'])}")
