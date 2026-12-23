@@ -22,6 +22,11 @@
     "nghi_cho_khac_max": 0.09
   },
   "video": { "dai_min": 45, "dai_max": 60, "hieu_ung_lon": [2, 3], "nhac_db_duoi_giong": -14 },
+  "loi": {
+    "_doc": "Độ dài lời (Sếp chốt 23/12/2026). Mặc định đi cùng video.dai_min–dai_max. dai = ngoại lệ dài: người viết khai lý do trong narration.json (mục ngoaiLe, scripts/ngoai_le.py), Sếp duyệt lời là duyệt luôn độ dài; tran_that = video thật, tran_uoc = lời ước trước khi đọc. Mốc: tập 3 đã duyệt có 20 câu, 200 tiếng, 55 giây.",
+    "so_cau": [15, 20], "tu_moi_cau": [7, 12], "tu_cau_cuoi": 14, "tu_trung_binh": [10, 12], "loi_moi_toi_da_cau": 2,
+    "dai": { "tran_that": 120, "tran_uoc": 115, "cau_90_giay": 32, "cau_120_giay": 44, "giu_nguoi_xem_giay": [20, 25] }
+  },
   "chu": { "nho_nhat_px_390": 10, "dien_thoai_px": 390 },
   "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5 },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0, "_doc_trong": "khuôn v6: khoảng trống (mảng phẳng, không chữ, không hình) đứng yên trong_dung_yen_giay giây không được quá trong_dung_yen_toi_da diện tích vùng thẻ. Mốc đo 22/12/2026: tập 3 cao nhất 11 %, màn rèm bản cũ 21 %, bảng Lỡ khai thiếu bản cũ 18 %.", "trong_dung_yen_giay": 3.0, "trong_dung_yen_toi_da": 0.16 },
