@@ -284,6 +284,7 @@ def validate(ep_path: Path) -> list[str]:
 
 
 # ---------------------------------------------------------------- machine lint before C0 (spec_A2 việc 3)
+
 def lint_words(ep: dict, lines: list[str], lint: dict) -> list[str]:
     """sentence length 7–12 words (the last CTA line may be up to 14), words the voice cannot say
     (config/tts_lexicon.json 'avoid' = error, 'fallback' = warning; config/vieneu_hard_words.json = error)"""
