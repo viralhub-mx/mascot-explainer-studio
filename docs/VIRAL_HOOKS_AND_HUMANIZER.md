@@ -57,5 +57,5 @@ Mọi kịch bản trước khi đưa vào `episode.json` **BẮT BUỘC** lọc
 3. **Viết để ĐỌC BẰNG MIỆNG, không viết để đọc mắt:**
    - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu`.
    - Ưu tiên động từ đời thường sắc nét: *chôn vốn, trừ sạch, ôm kho, đứng đơn, mổ xẻ, kéo khách* thay vì từ văn bản hành chính (*vốn khởi điểm, tối ưu chuyển đổi, đo lường phản hồi*).
-4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem không lướt qua ở giây thứ 15.
+4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem không lướt qua ở giây thứ 15. Đây là luật của **lời**; nhịp đổi **hình** là số riêng: quá 12 giây không đổi cảnh thì cổng G21 cảnh báo (`config/bang_so.json`, `video.hinh_dung_toi_da_giay`).
 5. **Kết bài theo đúng thứ tự:** câu tóm ý → câu gợi một trường hợp riêng để người xem muốn hỏi → lời mời vào nhóm ở bình luận (tối đa 2 câu). **Không** kết bằng gõ số hay gõ từ khoá.

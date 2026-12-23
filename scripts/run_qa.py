@@ -30,7 +30,7 @@ Gates
   G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: kiểu mở đầu khác 3 tập gần nhất, bài nhạc khác 2 tập liền trước, trùng
                 cảnh thân bài <= 50 % (65 % khi thư viện nhỏ) với 5 tập gần, ảnh không dùng lại trong 10 tập, chuyển cảnh
                 không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
-  G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 25 s (giữ người xem mỗi 20–25 s, bang_so.json).
+  G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 12 s (nhịp hình, bang_so.json video.hinh_dung_toi_da_giay).
   G22 direction (qa_cuts.py, chặn) 2 lần chuyển cảnh liền nhau không cùng hướng (scene.json enter + cắt thật trên video).
   S1–S12 safe    (qa_safe.py) máy tự kiểm theo lỗi Sếp đã chê: chặn với khuôn v5, khuôn cũ chỉ cảnh báo.
   pre-render    (dry_check.py, cùng báo cáo: "pre_render") D1 thời lượng, D2 neo chữ, D3 ô ảnh — chạy trước render, lỗi

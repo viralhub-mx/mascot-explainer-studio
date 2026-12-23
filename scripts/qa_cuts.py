@@ -4,8 +4,8 @@ qa_cuts.py — cổng NHỊP CẮT bằng PySceneDetect (lớp MÁY, item 47, S�
 với G1–G20, kết quả nằm trong CÙNG qa_report.json.
 
   G21 nhịp cắt (CẢNH BÁO)  PySceneDetect (ContentDetector) tìm mọi lần đổi cảnh trên video thật. Đoạn dài nhất không có
-                            lần đổi cảnh nào > REHOOK_MAX_SEC (25 s, luật "giữ người xem mỗi 20–25 giây",
-                            bang_so.json loi.dai.giu_nguoi_xem_giay) -> cảnh báo, ghi giây.
+                            lần đổi cảnh nào > HINH_DUNG_TOI_DA (12 s, bang_so.json video.hinh_dung_toi_da_giay) ->
+                            cảnh báo, ghi giây. Đây là nhịp HÌNH, khác luật câu giữ người xem mỗi 20–25 giây trong LỜI.
   G22 hướng chuyển (CHẶN)  2 lần chuyển cảnh LIỀN NHAU không được cùng hướng chuyển động (tài liệu Sếp: "không dùng 2 cảnh
                             liên tiếp chuyển cùng hướng"). Hướng lấy từ scene.json (beat.enter.anim — đúng thứ Remotion vẽ);
                             PySceneDetect xác nhận lần chuyển có thật trên video (chỉ ghi chú, không chặn).
@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bang_so import BS  # noqa: E402
 
-REHOOK_MAX_SEC = float(BS["loi"]["dai"]["giu_nguoi_xem_giay"][1])
+HINH_DUNG_TOI_DA = float(BS["video"]["hinh_dung_toi_da_giay"])
 CUT_MATCH_SEC = 0.8  # a detected cut within ± this of a scene entrance confirms it
 DIRECTION = {"slide_left": "←", "slide_right": "→", "match_wipe": "→", "drop_in": "↓", "pop_up": "↑",
              "zoom_slam": "thu", "flip_card": "lật", "morph": "nở", "reveal": "nở"}
@@ -50,7 +50,7 @@ def detect_cuts(mp4: Path, threshold: float = 27.0) -> tuple[list[float], float]
     return [round(float(s[0].get_seconds()), 2) for s in scenes[1:]], round(dur, 2)
 
 
-def g21_rhythm(cuts: list[float], duration: float, max_gap: float = REHOOK_MAX_SEC) -> dict:
+def g21_rhythm(cuts: list[float], duration: float, max_gap: float = HINH_DUNG_TOI_DA) -> dict:
     marks = [0.0, *cuts, duration] if duration else [0.0, *cuts]
     gaps = [(round(b - a, 2), a, b) for a, b in zip(marks, marks[1:])]
     longest = max(gaps, default=(0.0, 0.0, 0.0))
