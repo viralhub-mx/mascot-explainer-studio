@@ -6,7 +6,7 @@ Chạy sau mỗi lần Opus viết / sửa lời và TRƯỚC C0 (và trước k
   Lớp máy   mẫu cấm trong config/ai_style_patterns.json (thêm mẫu = thêm 1 dòng): mở câu "Bước một:", "Ví dụ:",
             "Thực tế,", "Hãy cùng", "Bạn có biết"; "Không chỉ… mà còn"; "Điều quan trọng là"; "Tóm lại"; câu định nghĩa
             "X là hệ thống/nền tảng…"; liệt kê kiểu thẻ; từ sáo "vô cùng", "cực kỳ quan trọng", "hành trình", "bí quyết", "chìa khoá".
-  Lớp model Opus 5.5 Med (`claude -p --model opus --effort medium`, không công cụ) đọc toàn kịch bản như người Việt nói chuyện
+  Lớp model Opus 5.6 Med (`claude -p --model opus --effort medium`, không công cụ) đọc toàn kịch bản như người Việt nói chuyện
             với bạn, đánh dấu câu/từ văn AI và viết lại tự nhiên (khẩu ngữ: nhé, luôn, cỡ, tầm; xưng "bạn"), giữ nguyên ý,
             số liệu, 7–12 từ/câu (câu cuối ≤ 14). Ví dụ giọng chuẩn: mẫu trung tính trong file config.
   Máy soát lại từng câu Opus sửa: đúng số câu, độ dài, KHÔNG đổi số (chữ số + từ chỉ số), câu có "ttsText" phải kèm bản đọc
@@ -151,7 +151,7 @@ def humanizer_excerpt() -> str:
 
 
 def call_opus(prompt: str, out_dir: Path, tag: str) -> tuple[dict | None, dict]:
-    """Opus 5.5 Med, no tools; returns (json, info{sec, usd, turns, cache_read, cache_write, error})"""
+    """Opus 5.6 Med, no tools; returns (json, info{sec, usd, turns, cache_read, cache_write, error})"""
     if not shutil.which("claude"):
         return None, {"error": "không có lệnh claude"}
     cmd = ["claude", "-p", "--model", "opus", "--effort", "medium", "--output-format", "json", "--tools", "",
@@ -278,7 +278,7 @@ def write_report(rep: dict, out_dir: Path):
     o = rep.get("opus") or {}
     L = [f"# Lọc văn phong AI — {rep.get('episode')} ({rep['at']})", "",
          f"- Lớp máy: {len(rep['hits_before'])} mẫu cấm trước, {len(rep['hits_after'])} còn lại sau sửa (config/ai_style_patterns.json)",
-         f"- Lớp model: Opus 5.5 Med · {o.get('sec', 0)} s · ~${o.get('usd') or 0:.2f}" + (f" · LỖI: {rep['error']}" if rep.get("error") else ""),
+         f"- Lớp model: Opus 5.6 Med · {o.get('sec', 0)} s · ~${o.get('usd') or 0:.2f}" + (f" · LỖI: {rep['error']}" if rep.get("error") else ""),
          f"- Đã sửa {len(rep['applied'])} câu, từ chối {len(rep['rejected'])} đề xuất" + (f" · nhận xét: {rep['nhan_xet']}" if rep.get("nhan_xet") else ""),
          "", "## Câu đã sửa (trước → sau)", ""]
     L += [f"- **câu {a['cau']}** ({a.get('ly_do') or ''}): «{a['truoc']}» → «{a['sau']}»" for a in rep["applied"]] or ["- (không có)"]

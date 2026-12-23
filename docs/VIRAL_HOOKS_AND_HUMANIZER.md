@@ -18,7 +18,7 @@
 
 ---
 
-## PHẦN 1: 10 NHÓM ĐÒN TÂM LÝ MỞ ĐẦU (HOOK 0–2 GIÂY · TỐI ĐA 18 TỪ)
+## PHẦN 1: 10 NHÓM ĐÒN TÂM LÝ MỞ ĐẦU (HOOK 0–2 GIÂY · MỖI CÂU 7–12 TỪ)
 
 1. **Đối lập số liệu gây sốc (`VS` — mạnh nhất cho bố cục 2 thẻ):**
    - *"Mở shop mặt phố chôn ngay 200 triệu, còn mở gian hàng online vốn 0 đồng..."*
@@ -55,7 +55,7 @@ Mọi kịch bản trước khi đưa vào `episode.json` **BẮT BUỘC** lọc
 1. **Xóa sạch cụm từ sáo rỗng của AI:** Cấm dùng *"trong thời đại số"*, *"trong bối cảnh hiện nay"*, *"chìa khóa thành công"*, *"hãy cùng tìm hiểu"*, *"đột phá vượt bậc"*, *"tối ưu hóa trải nghiệm"*, *"tóm lại là"*, *"trên hành trình"*.
 2. **Cấm cấu trúc lặp "Không chỉ X mà còn Y":** Đổi sang câu nói trực diện ngắn gọn (ví dụ thay *"không chỉ tiết kiệm vốn mà còn bán toàn quốc"* → *"vốn 0 đồng, bán khắp cả nước"*).
 3. **Viết để ĐỌC BẰNG MIỆNG, không viết để đọc mắt:**
-   - Mỗi câu trung bình `10–16 từ` (tối đa `22 từ`).
+   - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu`. Ví dụ ở Phần 1 dài hơn thì tách làm 2 câu.
    - Ưu tiên động từ đời thường sắc nét: *chôn vốn, trừ sạch, ôm kho, đứng đơn, mổ xẻ, kéo khách* thay vì từ văn bản hành chính (*vốn khởi điểm, tối ưu chuyển đổi, đo lường phản hồi*).
-4. **Cài nhịp giữ chân (Re-hook) mỗi 10–12 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Thực tế là..."*, *"Sai lầm nằm ở..."*) để kéo người xem không lướt qua ở giây thứ 15.
-5. **Kết bài mở vòng tương tác dễ làm (Low-friction CTA):** Chỉ yêu cầu người xem gõ **1 con số (`1, 2, 3, 4`)** hoặc **1 từ khóa ngắn** — không bắt viết câu trả lời dài.
+4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem không lướt qua ở giây thứ 15.
+5. **Kết bài theo đúng thứ tự:** câu tóm ý → câu gợi một trường hợp riêng để người xem muốn hỏi → lời mời vào nhóm ở bình luận (tối đa 2 câu). **Không** kết bằng gõ số hay gõ từ khoá.

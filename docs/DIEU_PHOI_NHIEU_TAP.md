@@ -22,29 +22,29 @@ Mặc định Sếp đã chốt: giọng VieNeu, cú luật sư có sẵn của 
 
 ## 2. Vai trò
 
-- **Sếp:** duyệt 3 cổng (A chủ đề, B kịch bản theo lô, C video theo lô).
+- **Sếp:** chọn chủ đề (cổng A) và duyệt đúng 2 lần mỗi tập (chốt 23/12/2026): cổng B duyệt lời theo lô, cổng C duyệt video trước khi đăng.
 - **Điều phối (bot Obama - JNT):** chia lô, giao worker, giữ bảng tiến độ, gom câu hỏi, báo cáo. Không tự viết code.
 - **Maker:** mỗi worker một làn (nghiên cứu+kịch bản, hoặc tài nguyên+dựng).
 - **Checker:** chỉ chấm, không sửa; agent khác Maker (ví dụ Gemini qua `qc`); rubric riêng.
 - **Luồng Bộ máy:** một worker duy nhất được sửa khuôn dựng/script; mọi thay đổi qua PR.
-- **JNT (anh Sơn):** duyệt tập mức Đỏ (thuế, pháp lý, dịch vụ/phí JNT).
+- **Tập mức Đỏ** (thuế, pháp lý, dịch vụ/phí JNT): vẫn qua đủ cổng máy và Sếp duyệt trước khi đăng như mọi tập. Không còn bước JNT duyệt riêng (Sếp bỏ 23/12/2026).
 
-## 3. Dòng chảy một tập: 7 khâu, 3 cổng
+## 3. Dòng chảy một tập: 7 khâu, chọn chủ đề + 2 lần duyệt
 
 ```
-K0 Kho chủ đề ─► [CỔNG A] ─► K1 Nghiên cứu + nguồn ─► K2 Kịch bản ─► [CỔNG B]
-   ─► K3 Giọng + ảnh ─► K4 Dựng ─► K5 Chấm độc lập ─► [CỔNG C] ─► K6 Gói đăng ─► (Đỏ: JNT duyệt) ─► Lên lịch
+K0 Kho chủ đề ─► [CỔNG A] ─► K1 Nghiên cứu + nguồn ─► K2 Lời ─► [CỔNG B: Sếp duyệt lời]
+   ─► K3 Giọng + ảnh ─► K4 Dựng ─► K5 Chấm độc lập ─► K6 Gói đăng ─► [CỔNG C: Sếp duyệt trước khi đăng] ─► Lên lịch
 ```
 
 | Khâu | Việc | Đầu ra | Điều kiện qua |
 |---|---|---|---|
 | K0 | 15–20 chủ đề/tuần từ tin sàn, câu hỏi thật của khách, tập chạy tốt; gắn Xanh/Vàng/Đỏ | Danh sách chủ đề | Cổng A: Sếp duyệt 1 lần/tuần |
 | K1 | Tách khẳng định, tìm nguồn cấp 1, ghi link + ngày | nguồn trong `episodes/<id>/BRIEF.md` | Mọi con số có nguồn |
-| K2 | 3 góc (nỗi đau, so sánh, mẹo), lint, chọn 1; đọc nháp VieNeu đo độ dài thật (45–60 s; `config/bang_so.json`) | `episodes/<id>/episode.json` (schema 2) + bản đọc nháp | Lint đạt, độ dài thật trong khung. Cổng B: Sếp duyệt lô kịch bản |
+| K2 | 3 góc (nỗi đau, so sánh, mẹo), lint, chọn 1; đọc nháp VieNeu đo độ dài thật (45–60 s; `config/bang_so.json`) | `episodes/<id>/episode.json` (schema 2) + bản đọc nháp | Lint đạt, độ dài thật trong khung. Cổng B: Sếp duyệt lời cả lô |
 | K3 | Giọng: từ điển, 3 bản/câu, Whisper chọn. Ảnh: 1 hình/câu, kiểm trong khung | `voice.mp3`, `timings.json`, `outputs/<id>/_work/voice_report.json`, ảnh (`scripts/gen_image.py`, kiểm bằng `scripts/image_check.py`) | Whisper khớp ≥ ngưỡng; ảnh khớp ý câu |
 | K4 | `scripts/build_episode.py` với phiên bản bộ máy đã khoá của lô | `outputs/<id>/<id>-FINAL.mp4` (chỉ khi qua cổng G1–G8), `outputs/<id>/qc/` | bt709, ~-14,5 LUFS, mỏ 6/6 |
-| K5 | Checker chấm: sự thật, tuân thủ, hình, tiếng, chữ, thẻ trống, số có đơn vị | `outputs/<id>/qc/qc_report.md` (rubric `docs/RUBRIC_CHECKER.md`) | Tối đa 3 lần; trượt lần 3 → Cần Sếp xử lý. Cổng C: Sếp xem lô video |
-| K6 | Tiêu đề, caption, hashtag, bình luận ghim (link group FB + Zalo) | `outputs/<id>/PUBLISH.md` | Tập Đỏ phải có JNT duyệt |
+| K5 | Checker chấm: sự thật, tuân thủ, hình, tiếng, chữ, thẻ trống, số có đơn vị | `outputs/<id>/qc/qc_report.md` (rubric `docs/RUBRIC_CHECKER.md`) | Tối đa 3 lần; trượt lần 3 → Cần Sếp xử lý |
+| K6 | Tiêu đề, caption, hashtag, bình luận ghim (link group FB + Zalo) | `outputs/<id>/PUBLISH.md` | Cổng C: Sếp duyệt trước khi đăng, mọi tập kể cả tập Đỏ |
 
 ## 4. Song song: lô và làn
 
@@ -68,7 +68,7 @@ K0 Kho chủ đề ─► [CỔNG A] ─► K1 Nghiên cứu + nguồn ─► K2
 - Mục theo dõi Orca: mỗi lô 1 mục; câu hỏi gom 1 lần, có nút chọn.
 - Chỉ báo Sếp khi đến cổng, khi trượt lần 3, hoặc khi lỗi bộ máy.
 - Lỗi mới ghi `data/p02-jnt/_lessons-inbox/`; cuối tuần gom thành PR sửa luật/rubric.
-- Sếp xem toàn bộ video trong 2 tuần đầu; sau đó chỉ tập Đỏ + chọn ngẫu nhiên ~1/3 số còn lại.
+- Sếp duyệt mọi video trước khi đăng (chốt 23/12/2026).
 
 ## 6. Nhịp tuần
 

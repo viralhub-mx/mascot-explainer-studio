@@ -340,7 +340,7 @@ Chấm nghiêm: vật chính phải nhìn thấy ngay, nằm trọn (không bị
 Trả lời JSON một dòng: {{"main_subject": true/false (vật chính đúng như yêu cầu, rõ, trọn, là tâm điểm), "matches": true/false (khớp ý câu), "people": true/false (có người hoặc bộ phận cơ thể: tay, tóc, mặt), "text": true/false (có chữ/số/logo đọc được), "forbidden": true/false, "why": "<= 15 từ"}}"""
 
 
-# 22/12/2026 (khuôn v6): bước tạo asset có Sếp duyệt tờ asset bằng mắt, nên máy chỉ loại cái SAI (lạc ý, có người, chữ Anh to),
+# 22/12/2026 (khuôn v6): bước tạo asset, máy chỉ loại cái SAI (lạc ý, có người, chữ Anh to),
 # không loại ảnh thật chỉ vì vật chính bị cắt mép tự nhiên. Bật bằng spec["cham"] == "mat_thuong"; tập cũ không khai -> chấm như cũ.
 VISION_Q_NHE = """Bạn chọn ảnh thật minh hoạ cho video giải thích (khán giả Việt Nam). Ảnh đính kèm là ĐÚNG phần sẽ hiện trong ô.
 Câu thoại: "{sentence}"

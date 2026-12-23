@@ -1,4 +1,4 @@
-"""Tests for item 37 (Sếp chốt 20/12/2026): LỜI THUYẾT MINH tách trước KỊCH BẢN, 1 cổng Sếp duyệt lời.
+"""Tests for item 37 (Sếp chốt 20/12/2026): LỜI THUYẾT MINH tách trước KỊCH BẢN, Sếp duyệt lời (lần 1/2).
 
 1. Cổng dừng sau bước lời: make_episode dừng mã 9 với narration.md, không viết episode.json, không gọi người viết kịch bản.
 2. So khớp lời chặn khi lệch: kịch bản (episode.json) phải là lời đã khoá đúng từng chữ (bỏ qua khoảng trắng / xuống dòng);

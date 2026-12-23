@@ -20,7 +20,7 @@ script_review.json (người soát ghi):
   "cta_promise_ok": true, "repeated_ideas": [], "vieneu_hard_words": []
 }
 Usage: python scripts/script_review.py episodes/<id>/episode.json --prompt | --check
-       python scripts/script_review.py episodes/<id>/scripts/<ban>.txt --prompt | --check   (Cổng Boss 1)
+       python scripts/script_review.py episodes/<id>/scripts/<ban>.txt --prompt | --check   (trước khi Sếp duyệt lời)
 """
 import argparse
 import hashlib
@@ -72,7 +72,7 @@ def script_sha(ep: dict) -> str:
 
 
 def load_episode(ep_path: Path) -> tuple[dict, Path]:
-    """episode.json, or a script .txt (one spoken sentence per line, Cổng Boss 1 before episode.json exists).
+    """episode.json, or a script .txt (one spoken sentence per line, before episode.json exists).
     Returns (ep-like dict, episode folder). script_sha is identical when phrases[].text keep the same lines."""
     if ep_path.suffix == ".txt":
         lines = [ln.strip() for ln in ep_path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]

@@ -4,7 +4,7 @@ narration.py — LỜI THUYẾT MINH tách trước KỊCH BẢN (item 37, Sếp
 make_episode.py dùng các hàm này cho bước "narration" và bước "script".
 
 Luồng (chi tiết: docs/LUONG_MOT_LENH.md):
-  1 narration  Opus 5.5 Med viết lời đọc liền mạch (hook -> thân -> CTA), chưa chia cảnh / thẻ / ảnh
+  1 narration  Opus 5.6 Med viết lời đọc liền mạch (hook -> thân -> CTA), chưa chia cảnh / thẻ / ảnh
                -> lint máy -> LỌC VĂN PHONG AI -> Neon Med C0 trên lời (≤ 3 vòng, Opus Med sửa giữa vòng)
                -> episodes/<id>/narration.md (lời + nguồn từng số liệu + thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt.
   2 duyệt      make_episode.py --id <id> --approve-narration --by '<tên>' -> episodes/<id>/narration.lock.json (sha của lời).

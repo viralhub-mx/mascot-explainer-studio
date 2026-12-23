@@ -48,7 +48,7 @@ Dịch vụ ngoài:
 
 | Công cụ | Dùng cho | Cài |
 |---|---|---|
-| `claude` (Claude Code CLI) | Opus 5.5 Med: viết, lọc văn phong, mọi khâu sửa | `curl -fsSL https://claude.ai/install.sh \| bash`, rồi `claude` để đăng nhập |
+| `claude` (Claude Code CLI) | Opus 5.6 Med: viết, lọc văn phong, mọi khâu sửa | `curl -fsSL https://claude.ai/install.sh \| bash`, rồi `claude` để đăng nhập |
 | `agy` (Antigravity CLI) | Neon Med: nghiên cứu, C0, chấm K5 | `TODO(Sếp)`: cách cài và tài khoản. `agy` cần Keychain của phiên macOS, nên chỉ chạy trong phiên đăng nhập (không qua SSH hay launchd) |
 | 9router | Vẽ ảnh AI (`gpt-image-2.6-sunburst`), nhìn ảnh (`gpt-6.2-sol`) | `npm install -g 9router`, chạy `9router` (cổng 20128). `TODO(Sếp)`: tài khoản nhà cung cấp phía sau 9router. Khoá: `NR_KEY` (xem `.env.example`) |
 | Pixabay / Pexels | Ảnh kho thật | Khoá miễn phí: `PIXABAY_API_KEY`, `PEXELS_API_KEY` (Pexels tuỳ chọn) |
@@ -75,32 +75,31 @@ ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 #    rồi DỪNG (mã 9) chờ Sếp duyệt lời
 .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id $ID --khuon v6
 .venv/bin/python scripts/make_episode.py --id $ID --approve-narration --by '<tên người duyệt>'
-# 2. kịch bản cảnh từ lời đã khoá (máy so khớp chữ 100 %) + TẠO ASSET -> outputs/<id>/asset/to-asset.jpg
-#    rồi DỪNG (mã 12) chờ Sếp duyệt tờ asset
+# 2. kịch bản cảnh từ lời đã khoá (máy so khớp chữ 100 %) -> TẠO ASSET, máy tự kiểm (tờ asset để xem lại: outputs/<id>/asset/to-asset.jpg)
+#    -> giọng -> dựng -> cổng máy -> Neon chấm -> FINAL. Không dừng chờ duyệt; cổng máy trượt thì mới dừng
 .venv/bin/python scripts/make_episode.py --id $ID --resume
-.venv/bin/python scripts/make_episode.py --id $ID --approve-asset --by '<tên người duyệt>'
-# 3. giọng -> dựng -> cổng máy -> Neon chấm -> FINAL
-.venv/bin/python scripts/make_episode.py --id $ID --resume
+# 3. Sếp xem FINAL và duyệt trước khi đăng
 # dừng giữa chừng (Opus/Neon lỗi, vượt trần) -> sửa theo hướng dẫn in ra rồi chạy lại lệnh --resume
 ```
 
+- Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026). Áp cho mọi tập, kể cả tập Đỏ.
 - **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có lời đọc liền, từng câu, nguồn của
   từng số liệu, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
   (lời qua lọc văn phong + C0 lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
-- Kịch bản lệch lời khoá dù 1 chữ là luồng dừng (mã 11), không ai tự sửa lời. Đổi ảnh, trò, dáng, nhạc sau khi duyệt asset thì phải duyệt lại.
+- Kịch bản lệch lời khoá dù 1 chữ là luồng dừng (mã 11), không ai tự sửa lời. Đổi ảnh, trò, dáng, nhạc sau khi asset đã khoá thì máy tự kiểm và khoá lại.
 - Tuỳ chọn dừng thêm: `--until narration` (tới khi lời khoá), `--until c0` (sau kịch bản), `--until stills` (ảnh tĩnh + MP3).
 - Không gọi AI trả phí để viết: `VH_WRITER=manual`. Luồng in việc cần viết ra `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, người viết xong thì `--resume`.
 - Kết quả: `outputs/<id>/<id>-FINAL.mp4`, tờ soát `outputs/<id>/qc/qc_contact_30.jpg`, báo cáo `outputs/<id>/_make/BAO_CAO.md`.
 - Cách khai file cảnh: xem `examples/mau_v6_*/` và `docs/KHUON_V6.md`.
 - Cả lô nhiều tập: `scripts/make_batch.py` (xem `docs/LUONG_MOT_LENH.md`).
 
-## 4. Thời gian và chi phí tham khảo (đo 20/12/2026, M4 16 GB, khuôn cũ)
+## 4. Thời gian và chi phí tham khảo (đo 20/12/2026, M4 16 GB, khuôn cũ, lúc đó dùng Opus 5.5)
 
 | | Số đo |
 |---|---|
 | Thời gian luồng | **34 phút** (dùng lại nghiên cứu + lời đã duyệt). Tập làm từ đầu: cộng thêm nghiên cứu và viết, khoảng 10–15 phút |
 | Bước lời (tới cổng duyệt lời) | **7,7 phút**, Opus ~2,1 USD (8 lượt), Neon 3 lượt C0 |
-| Claude (Opus 5.5 Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** (trần 7 USD) |
+| Claude (Opus Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** (trần 7 USD) |
 | Neon | 4 lượt (C0 2 vòng, QC 2 lần) |
 | Giọng | ~3 phút lần đầu, các lần sau dùng bộ đệm |
 | Ảnh AI | 8 ảnh: ~1 phút với 6 luồng song song (~4 phút nếu vẽ lần lượt) |

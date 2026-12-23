@@ -15,7 +15,7 @@ Use this skill whenever the user asks to create a new short-form vertical explai
    measured VieNeu speed in `config/voice_profile.json` (4.46 words/s, target 45–60 s). The user approves the script before building.
 3. Write `episodes/<episode_id>/episode.json` in **schema 2** (new episodes use template v6: `episode.json` + `canh.json`, see `docs/KHUON_V6.md`; made-up examples in `examples/mau_v6_*/`):
    one visual beat per sentence; every card/item/VS anchored to a spoken word with `"at"`; image slots declare `aspect`, `meaning`, `forbid`;
-   pose matches sentence intent (`pointing` statements, `curious` ONLY questions, `shocked` contrasts, `magnifier` audits, `eureka` solutions, `sign` CTA).
+   pose matches sentence intent. Khuôn v6: pick from `python scripts/khuon6.py bang`; `curious`, `pointing`, `shocked`, `magnifier`, `eureka`, `sign` are hidden and blocked. Old templates only (`pointing` statements, `curious` ONLY questions, `shocked` contrasts, `magnifier` audits, `eureka` solutions, `sign` CTA).
 4. Draw missing images: `python scripts/gen_image.py episodes/<id>/episode.json --missing` (9router key via env `NR_KEY`, never printed).
 5. Build: `python scripts/build_episode.py episodes/<id>/episode.json [--redraw 2]` — 3 TTS takes/sentence + Whisper pick, compose from word timings,
    AI check of every image in its slot, render, mix, and automatic gates (G2–G10 block incl. G9 unknown numbers and G10 picture-matches-sentence; G1 card-zone coverage only warns; script review gate C0 before building). `-FINAL.mp4` exists **only** if all blocking gates pass.
