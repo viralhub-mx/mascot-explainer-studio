@@ -300,7 +300,7 @@ def main():
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
-    if ep.get("khuon") == "v6":  # khuôn tập 3 v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
+    if ep.get("khuon") == "v6":  # khuôn v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
         import dung_v6
         sys.exit(dung_v6.dung(ep_path, a))
     if ep.get("schema") != 2:

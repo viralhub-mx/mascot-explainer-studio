@@ -231,7 +231,7 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     ve = {n: v for n, v in C.get("dang_moi", {}).items() if n not in kho_dang}
     if ve:
         import ve_dang
-        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi) or ve_dang.nap(ve, od / "dang_tho", f"vẽ cho {ep['id']}")
+        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi) or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
         if rc:
             print("[ASSET] vẽ dáng cú chưa xong, chạy lại lệnh này để làm tiếp (dáng đã vẽ không tốn thêm)")
             return 1

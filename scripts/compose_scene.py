@@ -113,7 +113,7 @@ def sfx_level_db(rel: str) -> float:
 class SfxPicker:
     """file of a cue: rotates inside its family (never the same file twice in a row when the family has 2+)"""
     def __init__(self, ep_id: str):
-        self.cursor, self.last = hash_seed(ep_id or "ep01"), ""
+        self.cursor, self.last = hash_seed(ep_id or "mau"), ""
 
     def __call__(self, kind: str, list_pos: int | None = None) -> tuple[str, float]:
         files, ref, vol = SFX_FAMILY[kind]
@@ -444,7 +444,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 # v4: a pill/label waits for its word too (it says the point of the word; empty space is no placeholder)
                 item["t"] = c["t"] if k_it == 0 and c["type"] not in ("logos", "icons", "pills") else max(c["t"], at(item.get("at"), round(c["t"] + gap_it * k_it, 3), w))
                 if k_it == 0 and c["type"] in ("logos", "icons") and item.get("at"):
-                    # v4.2 (G17 tnt01 b09: thẻ logo chỉ có tiêu đề 0,5 s): the first logo/icon may lead its word by
+                    # v4.2 (G17: thẻ logo chỉ có tiêu đề 0,5 s): the first logo/icon may lead its word by
                     # 0.25 s (G11 allows 0.3 s), so the card is never text-only for 0.5 s at the sentence start
                     item["t"] = round(max(c["t"], item["t"] - 0.25), 3)
                 mark(item)
@@ -665,7 +665,7 @@ def compose(ep: dict, timings: dict) -> dict:
     for k, b in enumerate(beats):
         b["end"] = beats[k + 1]["start"] if k + 1 < len(beats) else duration
 
-    # v3.9 r3 (G15, tnt01 18/12/2026): a mask transition (morph / reveal / match_wipe) cuts through whatever it passes,
+    # v3.9 r3 (G15, 18/12/2026): a mask transition (morph / reveal / match_wipe) cuts through whatever it passes,
     # so a number in the old OR the new scene shows as a partial number ("00.000đ", "10.000..") for a few frames.
     # Mask transitions are kept only between number-free scenes; otherwise the calm transform entrance is used.
     from qa_extra import drawn_strings  # same "drawn text" walk as G9

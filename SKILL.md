@@ -1,6 +1,6 @@
 ---
 name: mascot-explainer-studio
-description: Produce broadcast-ready 9:16 Vietnamese mascot explainer videos (TikTok / Facebook Reels / YouTube Shorts) with hand-drawn mascot lip-sync via Rhubarb Lip Sync, staggered 3-tier cards, 20% steady warm BGM, and automated 9-frame + 1:1 close-up QA.
+description: Produce broadcast-ready 9:16 Vietnamese mascot explainer videos (TikTok / Facebook Reels / YouTube Shorts) with hand-drawn mascot lip-sync from the voice loudness (librosa RMS), staggered 3-tier cards, 20% steady warm BGM, and automated 9-frame + 1:1 close-up QA.
 ---
 
 # Mascot Explainer Studio Skill
@@ -12,8 +12,8 @@ Use this skill whenever the user asks to create a new short-form vertical explai
 
 1. Read `AGENTS.md` and `docs/QUY_TRINH_CHUAN.md`.
 2. Topic & script (K0–K2) are **provisional** (see `docs/DIEU_PHOI_NHIEU_TAP.md`): `scripts/script_lint.py` estimates length from the
-   measured VieNeu speed in `config/voice_profile.json` (~4.5 words/s, target 45–60 s). The user approves the script before building.
-3. Write `episodes/<episode_id>/episode.json` in **schema 2** (example: `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json`; see `docs/DNA.md`):
+   measured VieNeu speed in `config/voice_profile.json` (4.46 words/s, target 45–60 s). The user approves the script before building.
+3. Write `episodes/<episode_id>/episode.json` in **schema 2** (new episodes use template v6: `episode.json` + `canh.json`, see `docs/KHUON_V6.md`; made-up examples in `examples/mau_v6_*/`):
    one visual beat per sentence; every card/item/VS anchored to a spoken word with `"at"`; image slots declare `aspect`, `meaning`, `forbid`;
    pose matches sentence intent (`pointing` statements, `curious` ONLY questions, `shocked` contrasts, `magnifier` audits, `eureka` solutions, `sign` CTA).
 4. Draw missing images: `python scripts/gen_image.py episodes/<id>/episode.json --missing` (9router key via env `NR_KEY`, never printed).

@@ -2,7 +2,8 @@
 """
 asset_library.py — kho ảnh / video / logo của kênh (đề xuất KTE mục B "Kho hình ảnh, video" + mục C "Nguồn").
 
-Danh mục: assets/LIBRARY.json — mỗi file trong remotion-app/public (trừ mascot, sfx, fonts, bgm, active_episode) có:
+Danh mục: assets/LIBRARY.json (trong git, chỉ tài sản dùng chung: logo) + assets/LIBRARY.local.json (chỉ trên máy: ảnh của tập và
+used_in, git bỏ qua). Mỗi file trong remotion-app/public (trừ mascot*, sfx, fonts, bgm, active*) có:
   file (đường dẫn tính từ remotion-app/public, đúng như "src" trong episode.json), kind (photo | video | logo | law_doc |
   ui | ai), tags (thẻ Việt + Anh), source {provider, id, url, author, model}, license, license_url,
   attribution_required, identity (provider:id hoặc sha1 — 2 bản cắt của cùng 1 ảnh gốc có cùng identity),
@@ -16,7 +17,7 @@ giao diện thật, bắt buộc ghi license; Wikimedia Commons chỉ CC0 / CC-B
 Dùng trong code:
   from asset_library import find, find_for_slot, lookup, remote_providers, mark_used
   find(["hóa đơn", "invoice"], kinds={"photo"}, exclude_recent=True)    # danh sách mục, khớp thẻ nhiều nhất trước
-  find_for_slot(image_spec, ep_id="tnt02_...")                          # 1 mục hoặc None (bỏ ảnh đã dùng 10 tập gần)
+  find_for_slot(image_spec, ep_id="<id>")                          # 1 mục hoặc None (bỏ ảnh đã dùng 10 tập gần)
   remote_providers()  -> {"pixabay": True, "pexels": False}             # không in khoá
 CLI:
   python scripts/asset_library.py build                 # quét lại kho, giữ thẻ/ghi chú đã sửa tay
@@ -37,8 +38,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "remotion-app" / "public"
 LIB = ROOT / "assets" / "LIBRARY.json"
+LIB_CUC_BO = ROOT / "assets" / "LIBRARY.local.json"  # .gitignore: *.local.json — lịch sử tập không vào git
+CHUNG = ("logos",)                                      # thư mục con của public/ nằm trong git
 EPISODES = ROOT / "episodes"
-SKIP_DIRS = {"mascot", "sfx", "fonts", "bgm", "active_episode", "active"}
+SKIP_DIRS = {"mascot", "mascot_new", "mascot_v6", "sfx", "fonts", "bgm", "active_episode", "active"}
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".svg", ".mp4", ".webm", ".mov"}
 REUSABLE_KINDS = {"logo", "law_doc", "ui"}
 STOP = {"the", "a", "an", "of", "on", "in", "and", "with", "for", "to", "px", "ai", "jpg", "png", "svg", "s01", "s02",
@@ -214,23 +217,37 @@ def scan() -> list[dict]:
     return items
 
 
+def _doc(p: Path) -> dict:
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def load() -> dict:
-    if LIB.exists():
-        try:
-            return json.loads(LIB.read_text(encoding="utf-8"))
-        except json.JSONDecodeError:
-            return {}
-    return {}
+    """danh mục chung (git) + danh mục cục bộ (ảnh của tập, used_in); cục bộ thắng khi trùng file"""
+    d = _doc(LIB)
+    cuc_bo = {e["file"]: e for e in _doc(LIB_CUC_BO).get("items", [])}
+    if cuc_bo:
+        d["items"] = [cuc_bo.pop(e["file"], e) for e in d.get("items", [])] + list(cuc_bo.values())
+    return d
+
+
+def _ghi_cuc_bo(items: list[dict]) -> None:
+    LIB_CUC_BO.write_text(json.dumps({"schema": 1, "_doc": "Cục bộ, git bỏ qua. Sinh bởi scripts/asset_library.py build.", "items": items},
+                                     ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def build() -> dict:
     items = scan()
-    d = {"schema": 1, "_doc": "Kho ảnh/video/logo kênh Kiến thức Ecom. Sinh bởi scripts/asset_library.py build; sửa tay: "
-                              "thêm 'tags_manual' và '_manual': {\"kind\": true, ...} để build sau giữ lại.",
-         "sources_policy": SOURCES_POLICY, "items": items}
+    chung = [{k: v for k, v in e.items() if k != "used_in"} for e in items if e["file"].split("/")[0] in CHUNG]
+    d = {"schema": 1, "_doc": "Kho logo dùng chung của kênh. Sinh bởi scripts/asset_library.py build (ảnh của tập và used_in ghi ở LIBRARY.local.json, "
+                              "không vào git); sửa tay: thêm 'tags_manual' và '_manual': {\"kind\": true, ...} để build sau giữ lại.",
+         "sources_policy": SOURCES_POLICY, "items": chung}
     LIB.parent.mkdir(parents=True, exist_ok=True)
     LIB.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return d
+    _ghi_cuc_bo(items)
+    return {**d, "items": items}
 
 
 # ---------------------------------------------------------------- query
@@ -319,11 +336,11 @@ def remote_providers() -> dict:
 
 
 def mark_used(ep_id: str, srcs: list[str]) -> None:
-    d = load()
-    for e in d.get("items", []):
+    items = load().get("items", [])
+    for e in items:
         if e["file"] in srcs and ep_id not in e.get("used_in", []):
             e["used_in"] = sorted(e.get("used_in", []) + [ep_id])
-    LIB.write_text(json.dumps(d, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    _ghi_cuc_bo(items)
     _cache.clear()
 
 

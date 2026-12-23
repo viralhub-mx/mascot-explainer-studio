@@ -56,6 +56,7 @@ from bang_so import BS  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 EPISODES = ROOT / "episodes"
 PUBLIC = ROOT / "remotion-app" / "public"
+LOG_MAU, LOG_CUC_BO = ROOT / "anti_repetition_log.json", ROOT / "anti_repetition_log.local.json"
 HOOK_TYPES = ("cau_hoi", "hieu_lam", "con_so", "tinh_huong")
 FP_REL = Path("kien-thuc-ecom") / "_dau-van-tay"
 REUSABLE_KINDS = {"logo", "law_doc", "ui"}
@@ -214,6 +215,28 @@ def all_fingerprints() -> list[dict]:
     return sorted(out, key=lambda f: (f.get("made_at", ""), f.get("id", "")))
 
 
+def log_tay() -> list[dict]:
+    """dòng ghi tay khi đăng tập: anti_repetition_log.local.json (cục bộ, không vào git); file mẫu rỗng trong git là anti_repetition_log.json"""
+    out = []
+    for f in (LOG_CUC_BO, LOG_MAU):
+        try:
+            out += [e for e in json.loads(f.read_text(encoding="utf-8")).get("recent_episodes", []) if isinstance(e, dict)]
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    return out
+
+
+def lich_su_gon(bo: str | None = None, n: int = 5) -> list[dict]:
+    """n tập gần nhất, gọn để đưa vào lời dặn người viết: dấu vân tay máy ghi + dòng ghi tay. Chưa có tập nào -> []"""
+    fps = [f for f in all_fingerprints() if f.get("id") != bo][-n:]
+    out = [{k: v for k, v in (("id", f.get("id")), ("hook_type", f.get("hook_type")), ("mo_dau", f.get("mo_dau") or f.get("opening_segment")),
+                              ("ket", f.get("end_frame")), ("bgm", f.get("bgm")), ("canh", f.get("body_scenes")), ("tro", f.get("tro")),
+                              ("dang", f.get("poses"))) if v} for f in reversed(fps)]
+    co = {e["id"] for e in out}
+    out += [{k: e.get(k) for k in ("id", "hook_type", "cta_type") if e.get(k)} for e in log_tay()[:n] if e.get("id") not in co | {bo}]
+    return out
+
+
 def previous(fp: dict, fps: list[dict] | None = None) -> list[dict]:
     """episodes made before fp, most recent first (the episode itself excluded)"""
     fps = all_fingerprints() if fps is None else fps
@@ -347,7 +370,7 @@ def luat_v6(fp: dict, prev: list[dict]) -> dict:
     for i, x in enumerate(ds):
         dem = dem + 1 if i and x == ds[i - 1] else 1
         dai = max(dai, dem)
-    out["R5_transition_runs"] = {"pass": dai <= 3, "max_in_a_row": 3, "runs": dai}  # bản tập 3 v6 Sếp duyệt có 3 lần liền
+    out["R5_transition_runs"] = {"pass": dai <= 3, "max_in_a_row": 3, "runs": dai}  # bản gốc khuôn v6 Sếp duyệt có 3 lần liền
     out["R11_tro"] = {"pass": all(r["overlap"] <= L["tro_trung_toi_da"] + 1e-9 for r in rows), "max": L["tro_trung_toi_da"], "vs": rows}
     return out
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-pixabay_media.py — REAL pictures for image slots (Sếp 18/12/2026: "thiếu ảnh thực tế"; 20/12/2026 sau tnt04: "ảnh minh
+pixabay_media.py — REAL pictures for image slots (Sếp 18/12/2026: "thiếu ảnh thực tế"; 20/12/2026: "ảnh minh
 hoạ phải chân thực, rõ ràng" + "tải Pixabay mất ~21 phút").
 
 Thứ tự nguồn cho 1 ô ảnh (Sếp chốt 20/12/2026):
@@ -23,7 +23,7 @@ In episode.json:
               "wikimedia": "search words" | false,                                                          # tuỳ chọn
               "src": "episodes/<id>/px_may_tinh.jpg"}          # tuỳ chọn: suy ra từ từ khoá khi thiếu
 
-Tốc độ (tnt04: 857 s + 400 s cho 8 ô mà 0 ảnh qua): trước đây mỗi ô chạy NỐI TIẾP, mỗi từ khoá tải NỐI TIẾP tới 40 ảnh xem
+Tốc độ (đo thật: 857 s + 400 s cho 8 ô mà 0 ảnh qua): trước đây mỗi ô chạy NỐI TIẾP, mỗi từ khoá tải NỐI TIẾP tới 40 ảnh xem
 trước, chờ đủ 8 lượt nhìn AI (timeout 120 s), và KHÔNG nhớ gì — dry_fix đổi tỉ lệ ô là tìm + nhìn lại từ đầu rồi vẫn trượt.
 Giờ: các nhóm từ khoá chạy song song (VH_IMG_PAR, mặc định 4), ảnh xem trước tải song song (timeout 8 s), nhìn AI theo lô
 4 ảnh và dừng ngay khi có ảnh qua (tối đa VH_VISION_PAR lượt nhìn cùng lúc), timeout ngắn hơn; bộ đệm outputs/_cache/:
@@ -569,7 +569,7 @@ NOHIT_TTL_H = float(os.environ.get("VH_IMG_NOHIT_TTL_H", "24"))
 def _nohit_key(spec: dict, words: str, sentence: str, stage: str) -> str:
     """"this keyword group found nothing" is keyed on EVERYTHING the verdict depends on: the subject the judge sees
     (main_subject), the raw subject, the main + alt queries (v2 forgot spec["pixabay"]: a changed main query still hit the
-    old "no hit"), meaning, forbid, sentence. tnt04b: an old "no hit" made the real-photo stage skip every slot."""
+    old "no hit"), meaning, forbid, sentence. Without it an old "no hit" made the real-photo stage skip every slot."""
     return vh_cache.key("nohit-v3", stage, words, spec.get("pixabay"), spec.get("pixabayAlt"), spec.get("meaning"),
                         spec.get("subject"), main_subject(spec.get("subject") or ""), spec.get("forbid"), sentence,
                         spec.get("wikimedia"), *([spec["cham"]] if spec.get("cham") else []))

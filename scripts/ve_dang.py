@@ -27,7 +27,7 @@ PUB = ROOT / "remotion-app" / "public"
 OUT = PUB / "mascot_v6"
 KHO = ROOT / "assets" / "kho" / "dang.json"
 C, FX, FY, H = 1000, 500, 960, 760
-GIA_ANH = 0.17  # USD / ảnh, ước tính theo tập 3 v6; chỉ để chặn trần chi
+GIA_ANH = 0.17  # USD / ảnh, ước tính theo lần vẽ bộ dáng gốc; chỉ để chặn trần chi
 REF = ["8_gavel", "7_warning", "11_sad"]
 BASE = ("The reference images show ONE existing cartoon mascot: a scholar-judge owl. Draw exactly the SAME character in a NEW pose. "
         "Copy its design precisely: same head shape and ear tufts, same tan-brown feathers with small darker brow marks, same cream face, same thin round dark-brown glasses, "

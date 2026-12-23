@@ -17,7 +17,7 @@ import asset_tap  # noqa: E402
 import khuon6 as K  # noqa: E402
 
 PUB = ROOT / "remotion-app" / "public"
-MAU = [ROOT / "examples" / x for x in ("khuon_v6_amazon", "khuon_v6_thue_nha_thau")]
+MAU = [ROOT / "examples" / x for x in ("mau_v6_chup_anh", "mau_v6_dong_goi")]
 
 
 def mau(i):
@@ -150,6 +150,17 @@ class Kho(unittest.TestCase):
             self.assertRegex(ma, rf"\b{k}:", k)
 
 
+class DeMuc(unittest.TestCase):
+    def test_hinh_de_muc_la_thi_bao_truoc_khi_render(self):
+        import re
+        tsx = (ROOT / "remotion-app" / "src" / "khuon6" / "Khuon6.tsx").read_text(encoding="utf-8")
+        self.assertEqual(set(K.HINH_MUC), set(re.findall(r"^  ([a-z]+): \[\[", tsx, re.M)))
+        ep, C = mau(1)
+        next(c for c in C["canh"] if isinstance(c.get("muc"), dict))["muc"]["hinh"] = "box"
+        with self.assertRaises(K.LoiCanh):
+            ghep(ep, C)
+
+
 class Asset(unittest.TestCase):
     def tap(self, d):
         p = Path(d) / "zz_x"
@@ -175,7 +186,7 @@ class Asset(unittest.TestCase):
     def test_thieu_anh_thi_khong_khoa(self):
         with tempfile.TemporaryDirectory() as d:
             e = self.tap(d)
-            C = (e.parent / "canh.json").read_text(encoding="utf-8").replace("episodes/zz_test_tnt05/", "episodes/khong_co/")
+            C = (e.parent / "canh.json").read_text(encoding="utf-8").replace("episodes/mau_v6_dong_goi/", "episodes/khong_co/")
             (e.parent / "canh.json").write_text(C, encoding="utf-8")
             (e.parent / "asset.json").write_text("{}", encoding="utf-8")
             self.assertTrue(any("thiếu ảnh" in x for x in asset_tap.kiem(e)))
@@ -200,7 +211,7 @@ class Asset(unittest.TestCase):
 
 
 class AnhCam(unittest.TestCase):
-    """3 ảnh coordinator bắt được ở tập thử bản 1: quả địa cầu có chữ và Biển Đông, lịch 2016, logo Twitter chim xanh. Không cất ảnh trong git:
+    """3 ảnh từng lọt qua máy lọc: quả địa cầu có chữ và Biển Đông, lịch 2016, logo Twitter chim xanh. Không cất ảnh trong git:
     kiểm bằng mã ảnh, tags thật và phán quyết thật của máy nhìn ghi lại 22/12/2026."""
     GLOBE = dict(id=7510104, provider="pixabay", tags="globe, map, world map")
     LICH = dict(id=1867752, provider="pixabay", tags="workspace, desk, tablet, calendar, keyboard, smartphone, notebook, pen, office, planner, schedule")
@@ -257,7 +268,7 @@ class DungYen(unittest.TestCase):
         k6, _ = ghep(ep, C)
         a, b = k6["canh"][:2]
         self.assertGreaterEqual(K.chot_mo_dau(a, b["t"]), K.CHOT_YEN - 0.01)
-        a["m"]["them"] = b["t"] - 0.7  # đúng như tập thử bản 1: hiện 0,5 s rồi trượt đi
+        a["m"]["them"] = b["t"] - 0.7  # đúng lỗi từng gặp: hiện 0,5 s rồi trượt đi
         self.assertIn("số chốt của câu mở đầu", " | ".join(K.soat(k6, _)))
 
     def test_xe_giay_co_so_mat_sau(self):
@@ -333,7 +344,7 @@ class MotLenh(unittest.TestCase):
         """chạy thử 22/12: lời khoá còn từ giọng hay đọc sai, câu 13 từ, trùng kiểu mở đầu; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
         import make_episode as ME
         class R:  # noqa: E306
-            v6, id, ep_dir, ep_json, s = True, "x", Path("/khong_co"), ROOT / "examples/khuon_v6_amazon/episode.json", {}
+            v6, id, ep_dir, ep_json, s = True, "x", Path("/khong_co"), ROOT / "examples/mau_v6_chup_anh/episode.json", {}
         nar = {"parts": [{"part": "hook", "cau": ["Bạn đều bán được hàng cho khách Mỹ phải không?"]}], "hookType": "cau_hoi"}
         with mock.patch.object(ME.nr, "lock_valid", return_value={"sha": "1", "cau": []}), mock.patch.object(ME.nr, "load", return_value=nar), \
                 mock.patch.object(AR, "previous", return_value=[{"hook_type": "tinh_huong"}, {"hook_type": "cau_hoi"}]), \
@@ -348,7 +359,7 @@ class MotLenh(unittest.TestCase):
         """chạy thử 22/12: duyệt lời mới xong luồng vẫn dựng lời cũ vì khoá của file cảnh còn nguyên"""
         import make_episode as ME
         class R:  # noqa: E306
-            v6, id, ep_dir, ep_json, save = False, "x", Path("/khong_co"), ROOT / "examples/khuon_v6_amazon/episode.json", staticmethod(lambda: None)
+            v6, id, ep_dir, ep_json, save = False, "x", Path("/khong_co"), ROOT / "examples/mau_v6_chup_anh/episode.json", staticmethod(lambda: None)
         R.s = {"locked_sha": "loi_cu"}
         with mock.patch.object(ME.nr, "lock_valid", return_value={"sha": "1", "cau": ME.ep_lines(R.ep_json)}):
             self.assertIn("dùng lại", ME.script_step(R()))
@@ -376,9 +387,9 @@ class MotLenh(unittest.TestCase):
         import khuon6 as K
         def cap(t, hl=()):
             return dict(text=t, hl=list(hl), words=[dict(w=w, start=i * .2, end=i * .2 + .2) for i, w in enumerate(t.split(" "))])
-        self.assertIsNone(K.tach_cau_bua(cap("Nhớ nhé: phí sàn, phí rút, rồi tới tỷ giá.")))
-        self.assertEqual(K.tach_cau_bua(cap("Trước khi quẹt thẻ, xem phiếu có thuế Việt Nam chưa.", ["xem phiếu"]))["chu"], "xem phiếu có thuế Việt Nam chưa.")
-        r = K.tach_cau_bua(cap("Trước khi quẹt thẻ nhớ xem phiếu có thuế Việt Nam chưa.", ["nhớ xem phiếu"]))
+        self.assertIsNone(K.tach_cau_bua(cap("Nhớ nhé: giấy lót, băng keo, rồi tới tem.")))
+        self.assertEqual(K.tach_cau_bua(cap("Trước khi dán thùng, xem hộp có chỗ trống nào chưa.", ["xem hộp"]))["chu"], "xem hộp có chỗ trống nào chưa.")
+        r = K.tach_cau_bua(cap("Trước khi dán thùng nhớ xem hộp có chỗ trống nào chưa.", ["nhớ xem hộp"]))
         self.assertLessEqual(len(r["chu"]), 42)
         self.assertNotIn(r["tu"], (5, 6))
 
@@ -397,7 +408,7 @@ class MotLenh(unittest.TestCase):
 
 
 class LuuYThe(unittest.TestCase):
-    """máy chấm trừ điểm tập chạy thử một lệnh: chữ VÍ DỤ in hai lần, đồng xu rơi ở câu không nói về tiền, ảnh toà nhà có tên ngân hàng Ý"""
+    """máy chấm từng trừ điểm: chữ VÍ DỤ in hai lần, đồng xu rơi ở câu không nói về tiền, ảnh toà nhà có tên ngân hàng Ý"""
 
     def test_khong_in_vi_du_hai_lan(self):
         self.assertEqual([K.bo_vi_du(x) for x in ("VÍ DỤ bán", "ví dụ: bán ra", "Về tay tầm", "Ví dụ")], ["Bán", "Bán ra", "Về tay tầm", "Ví dụ"])

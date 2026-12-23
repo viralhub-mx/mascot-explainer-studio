@@ -82,12 +82,12 @@
     "trở lên nhé": {
       "date": "2026-12-17",
       "rewrite": "trở lên nhé -> trở lên, nhé",
-      "sentence": "ep02 câu 13 (CTA)",
+      "sentence": "câu mời cuối",
       "result": "gốc: 'trở lên' nghe đúng 1/3 bản ('trả lên' 2/3); viết lại: 3/3 nghe 'trở lên' (pron_test --takes 3, faster-whisper medium)",
       "kept": true
     },
-    "Etsy (tnt04, 20/12/2026)": "pron_test 3 bản: 'Etsy nhờ bên Persona…' giọng đọc 'ét-xi', faster-whisper chép 'SC'/'SG'/'HC' (mlx 'Exi'); viết 'Ét xi' vẫn chép 'SC' -> giữ chữ gốc + asr_alias. 'Etsy bền' bị chép dính 'SCBEN'/'XCven' -> alias 'etsy bền'.",
-    "xu (tnt04, 20/12/2026)": "pron_test 3 bản 'mất hai mươi xu': giọng đọc 'xu' (x = s giọng Bắc), whisper chép '20x' / '20 su'; viết 'Xu' hay thêm ngắt không đổi -> giữ chữ gốc + asr_alias."
+    "Etsy (20/12/2026)": "pron_test 3 bản: giọng đọc 'ét-xi', faster-whisper chép 'SC'/'SG'/'HC' (mlx 'Exi'); viết 'Ét xi' vẫn chép 'SC' -> giữ chữ gốc + asr_alias. 'Etsy bền' bị chép dính 'SCBEN'/'XCven' -> alias 'etsy bền'.",
+    "xu (20/12/2026)": "pron_test 3 bản 'mất hai mươi xu': giọng đọc 'xu' (x = s giọng Bắc), whisper chép '20x' / '20 su'; viết 'Xu' hay thêm ngắt không đổi -> giữ chữ gốc + asr_alias."
   },
   "_alias_flow": "18/12/2026 make_episode: chuẩn hoá viết tắt Ecom/VAT/TikTok trước khi so chữ (áp cho cả kịch bản lẫn bản chép)",
   "_nbsp": "18/12/2026: phụ đề giữ cụm từ trên 1 dòng bằng dấu cách không ngắt (U+00A0, vd 'công ty'); tts_rewrite đổi lại dấu cách thường trước khi đưa VieNeu nên giọng không đổi"

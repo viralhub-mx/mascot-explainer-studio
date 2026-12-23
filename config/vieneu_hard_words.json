@@ -12,7 +12,7 @@
         "gom lại",
         "ghép"
       ],
-      "note": "đầu câu không sửa được bằng dấu phẩy / phoneme_dict (ep02 @30,8)"
+      "note": "đầu câu không sửa được bằng dấu phẩy / phoneme_dict"
     },
     {
       "word": "sàn",
@@ -25,7 +25,7 @@
         "chợ online",
         "Shopee/TikTok Shop (tên riêng)"
       ],
-      "note": "ep01 @4,3 'sàn online', @24,5 'phí sàn'"
+      "note": "hay sai ở 'sàn online', 'phí sàn'"
     },
     {
       "word": "mổ xẻ",
@@ -36,7 +36,7 @@
         "soi kỹ",
         "phân tích"
       ],
-      "note": "ep01 @42,5"
+      "note": "đo thật: nghe sai"
     },
     {
       "word": "sao",
@@ -48,7 +48,7 @@
         "tại vì đâu",
         "lý do gì"
       ],
-      "note": "ep01 'Nhưng sao...', ep02; 'tại sao' đọc đúng (Sếp cho dùng 17/12)",
+      "note": "hay sai ở 'Nhưng sao...'; 'tại sao' đọc đúng (Sếp cho dùng 17/12)",
       "except": [
         "tại sao"
       ]
@@ -62,7 +62,7 @@
         "ổn định",
         "liên tục"
       ],
-      "note": "ep01 @39,8 'đơn đều'"
+      "note": "hay sai ở 'đơn đều'"
     },
     {
       "word": "thủ phạm",
@@ -96,7 +96,7 @@
         "bỏ ra",
         "giam"
       ],
-      "note": "ep01 @2 'chôn ngay hai trăm triệu'"
+      "note": "hay sai ở 'chôn ngay hai trăm triệu'"
     },
     {
       "word": "chung",
@@ -107,7 +107,7 @@
         "cùng trong",
         "trong một"
       ],
-      "note": "ep02 vòng 3 câu 11 'Ba món chung một đơn' — cả 3 bản đều 'xung' (WER 0,09)"
+      "note": "'Ba món chung một đơn' — cả 3 bản đều 'xung' (WER 0,09)"
     },
     {
       "word": "cùng một",
@@ -118,7 +118,7 @@
         "cùng là một",
         "giống nhau"
       ],
-      "note": "ep02 vòng 3 câu 3 'cùng một biểu phí' — 6 bản đều lệch, bản tốt nhất 'có một' (WER 0,09)"
+      "note": "'cùng một biểu phí' — 6 bản đều lệch, bản tốt nhất 'có một' (WER 0,09)"
     }
   ]
 }

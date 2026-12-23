@@ -1,4 +1,4 @@
-// 13 kiểu thẻ của tập 3 v6, giờ nhận chữ / ảnh / logo / mốc từ file cảnh (episodes/<id>/canh.json qua scripts/khuon6.py).
+// 13 kiểu thẻ gốc của khuôn v6, nhận chữ / ảnh / logo / mốc từ file cảnh (episodes/<id>/canh.json qua scripts/khuon6.py).
 // Toạ độ trong thẻ giữ như v6 (khung 1080×1920 gốc); việc thu và kéo lên khỏi vùng đáy làm ở Khuon6.tsx.
 import React from 'react';
 import { Img, staticFile } from 'remotion';

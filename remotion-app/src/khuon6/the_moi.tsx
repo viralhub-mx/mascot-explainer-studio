@@ -1,4 +1,4 @@
-// Kiểu thẻ thêm cho khuôn v6 để tập sau khác tập 3. Cùng thẻ kem, màu, cỡ chữ; mọi chữ, ảnh, mốc lấy từ canh.json.
+// Kiểu thẻ thêm cho khuôn v6 để các tập không giống nhau. Cùng thẻ kem, màu, cỡ chữ; mọi chữ, ảnh, mốc lấy từ canh.json.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
 import { A, abs, bo, card, cl, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';

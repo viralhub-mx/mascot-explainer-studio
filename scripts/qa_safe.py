@@ -331,7 +331,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     kc = [(round((b - a) / FPS_PX, 2), round(a / FPS_PX, 1)) for a, b in zip(dinh, dinh[1:])]
     don = [x for x in kc if x[0] < 1.5]
     dat("S4b", "không đổi hình dồn dập", len(don) < (3 if v6 else 2), f"{len(dinh)} lần đổi hình lớn, {len(don)} lần cách nhau < 1,5 s", don=don[:6])
-    if len(don) >= (3 if v6 else 2):  # v6: trò lật thẻ vốn đổi hình nhanh; mốc = bản tập 3 v6 Sếp duyệt (nâng bố cục: 2 chỗ)
+    if len(don) >= (3 if v6 else 2):  # v6: trò lật thẻ vốn đổi hình nhanh; mốc = bản gốc khuôn v6 Sếp duyệt (nâng bố cục: 2 chỗ)
         khung_loi.append((don[0][1] + 0.5, "S4b đổi hình dồn"))
 
     # S5 chữ nhỏ

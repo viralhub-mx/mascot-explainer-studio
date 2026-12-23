@@ -5,11 +5,11 @@ Sếp duyệt 17/12/2026. Phần này là lớp điều phối, nằm TRÊN các
 > **Lưu ý (Sếp, 17/12/2026):** phần **K0–K2 (chủ đề, nghiên cứu, kịch bản) là TẠM, chưa phải luật** — kịch bản sẽ còn thay đổi.
 > Quy trình chuẩn chỉ chốt luồng dựng video từ `episode.json` đã duyệt trở đi (K3–K6).
 
-## 1. Nguyên tắc (rút từ lỗi ep01, ep02)
+## 1. Nguyên tắc (rút từ lỗi đã gặp)
 
 | Lỗi đã gặp | Luật |
 |---|---|
-| Khuôn dựng đóng cứng theo ep01 | Bộ máy (`scripts/`, `remotion-app/`) chỉ sửa ở luồng Bộ máy, qua PR. Tập chỉ sửa `episodes/<id>/`. |
+| Khuôn dựng đóng cứng theo một tập | Bộ máy (`scripts/`, `remotion-app/`) chỉ sửa ở luồng Bộ máy, qua PR. Tập chỉ sửa `episodes/<id>/`. |
 | Ảnh AI ngược ý câu, bị cắt mất nội dung | Mỗi câu một hình; kiểm hình SAU khi đặt vào khung, so với câu. |
 | Lint đoán 3,3 từ/giây, VieNeu đọc ~4 từ/giây | Độ dài lấy từ âm thanh thật. |
 | VieNeu đọc sai (ngành→nành, gộp→gục, thủ→thu) | Từ điển phát âm + 3 bản/câu + Whisper chọn bản đúng. |

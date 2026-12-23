@@ -12,4 +12,8 @@
 | 6 | nhanh/tin mới | `bgm/bgm_nhanh_stereotype_news_cc0.mp3` | Stereotype News 2, Rafael Krux | CC0. freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd |
 | 7 | tò mò | `bgm/bgm_to_mo_managing_mischief_cc0.mp3` | Managing Mischief, Bryan Teoh | CC0. freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd |
 
-Hai bài o3, o4 đã dời sang `_archive_backup_2026-12-22/` (giấy phép chưa chắc, lý do ghi ở đó). Nguồn bài 2 và 3 do worker test PR #5 dò theo độ dài file ngày 22/12/2026.
+**Không dùng (đã bỏ khỏi repo, giấy phép không chắc):**
+- "Serious piano" 118 BPM, Freesound 707899 (guitarman213): trang nguồn báo "Deleted sound", không kiểm lại được giấy phép.
+- "Upbeat April" 99 BPM, Freesound 608392 (kjartan_abel): metadata ghi CC0 nhưng mô tả của tác giả ghi CC BY-SA 4.0, hai bên mâu thuẫn.
+
+Muốn dùng lại thì tải lại từ nguồn khi có giấy phép rõ, rồi thêm vào `assets/kho/nhac.json` và bảng trên. Nguồn bài 2 và 3 dò theo độ dài file ngày 22/12/2026.

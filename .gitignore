@@ -20,9 +20,8 @@ episodes/*
 remotion-app/public/episodes/
 remotion-app/public/active_episode/
 remotion-app/src/active_episode/
-remotion-app/public/ep02_assets/
-remotion-app/public/sample_assets/*
-!remotion-app/public/sample_assets/*.svg
+remotion-app/public/*_assets/
+# lịch sử chống lặp ghi tay + danh mục ảnh của tập: anti_repetition_log.local.json, assets/LIBRARY.local.json (đã nằm trong *.local.json ở trên)
 # kết quả, vòng chấm, log, bộ đệm
 rounds/
 _make/

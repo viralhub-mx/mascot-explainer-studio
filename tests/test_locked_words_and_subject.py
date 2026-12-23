@@ -1,4 +1,4 @@
-"""Tests for the two rules Sếp approved on 20/12/2026 after tnt04b.
+"""Tests for the two rules Sếp approved on 20/12/2026.
 
 1. "subject" of an image slot = ONE main object (scripts/subject_rule.py): warning in --validate, automatic shortening for
    the image search / vision judge, and the "keyword group found nothing" cache keyed on the subject + main query, with a TTL.

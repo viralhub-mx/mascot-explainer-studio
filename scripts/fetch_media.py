@@ -5,8 +5,8 @@ Reads API keys from environment variables (PEXELS_API_KEY / PIXABAY_API_KEY)
 or an untracked local file: ./keys.local.json
 
 Usage:
-  python scripts/fetch_media.py pexels --query "minimalist retail shop" --color "#F5F1E8" --orientation landscape --limit 5 --out-dir ./remotion-app/public/sample_assets
-  python scripts/fetch_media.py pixabay --query "calculator desk minimal" --colors "white,yellow" --limit 5 --out-dir ./remotion-app/public/sample_assets
+  python scripts/fetch_media.py pexels --query "minimalist retail shop" --color "#F5F1E8" --orientation landscape --limit 5 --out-dir ./remotion-app/public/episodes/<id>
+  python scripts/fetch_media.py pixabay --query "calculator desk minimal" --colors "white,yellow" --limit 5 --out-dir ./remotion-app/public/episodes/<id>
 """
 import argparse
 import json

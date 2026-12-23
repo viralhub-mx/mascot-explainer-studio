@@ -136,7 +136,7 @@ def two_model_check(ffmpeg: str, wav: Path, text: str, keys: list[list[str]], pr
             "wrong2": list(wrong_words(text, b["text"], pron).values()), "both": both_wrong(text, a["text"], b["text"], pron)}
 
 
-# v3.9 r3 (tnt01 18/12/2026): cổng 6 (G4) nghe câu trong BẢN TRỘN nhạc nền; một bản đọc "sạch" khi nghe riêng vẫn có
+# v3.9 r3 (18/12/2026): cổng 6 (G4) nghe câu trong BẢN TRỘN nhạc nền; một bản đọc "sạch" khi nghe riêng vẫn có
 # thể bị cả 2 mô hình nghe sai trong bản trộn ("thuế" -> "thuê"). Bộ chọn bản nghe thêm bản trộn nhạc nền ở đúng mức
 # cuối (-14 dB dưới giọng, bgm_volume) cho mọi bản đã sạch; bản chỉ sạch khi cả 2 cách nghe đều không có chữ cả 2 cùng sai.
 _BGM: dict = {"pcm": None}
@@ -377,7 +377,7 @@ def tieng_giay(spoken: str, dur: float) -> float:
 
 
 def chinh_nhip(ffmpeg: str, wav: Path, text: str, spoken: str, out: Path, rut: bool = True, dich: float | None = None) -> dict:
-    """BỘ CHỈNH NHỊP của tập 3 (tnt06 v3, Sếp chốt 22/12/2026): kéo từng câu về đích 4,46 tiếng/giây bằng atempo trong
+    """BỘ CHỈNH NHỊP CHUẨN (Sếp chốt 22/12/2026): kéo từng câu về đích 4,46 tiếng/giây bằng atempo trong
     khoảng 0,86–1,06 và rút lặng trong câu (chỉ dấu phẩy / hai chấm được nghỉ lâu, chỗ khác ≤ 0,09 s); lặp tới khi tốc độ
     SAU khi rút đúng đích. rut=False: chỉ atempo (dự phòng khi rút lặng làm máy nghe sai chữ)."""
     import soundfile as sf
@@ -420,9 +420,9 @@ def chinh_nhip(ffmpeg: str, wav: Path, text: str, spoken: str, out: Path, rut: b
 
 
 def nhip_cau(ffmpeg: str, best: dict, text: str, spoken: str, keys: list, pron: dict, audio_parts: Path) -> dict:
-    """chỉnh nhịp bản đã chọn rồi CHÉP LỜI LẠI (mốc chữ và độ đúng lấy từ bản sau chỉnh, như tập 3)"""
+    """chỉnh nhịp bản đã chọn rồi CHÉP LỜI LẠI (mốc chữ và độ đúng lấy từ bản sau chỉnh)"""
     kq, d0 = None, float(BS["giong"]["dich_tieng_giay"])
-    # máy nghe sai thanh sau khi chỉnh -> thử thêm vài tốc độ sát đích, vẫn dưới trần (22/12/2026, tập thử v6: câu gốc rõ, bản kéo bị nghe "hoá" ra "hoa")
+    # máy nghe sai thanh sau khi chỉnh -> thử thêm vài tốc độ sát đích, vẫn dưới trần (22/12/2026: có câu gốc rõ, bản kéo bị nghe "hoá" ra "hoa")
     for rut, dich in ((True, d0), (False, d0), (True, d0 + 0.03), (True, d0 - 0.08), (True, d0 - 0.16), (True, d0 - 0.24), (True, d0 - 0.34)):
         out = audio_parts / f"nhip{'' if rut else '_atempo'}{'' if dich == d0 else f'_{dich:.2f}'}_{Path(best['wav']).stem}.wav"
         r = chinh_nhip(ffmpeg, Path(best["wav"]), text, spoken, out, rut, dich)
@@ -435,7 +435,7 @@ def nhip_cau(ffmpeg: str, best: dict, text: str, spoken: str, keys: list, pron: 
 
 
 def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
-    """lặng sau 1 câu. Nhịp chung (tập 3): ~0,22 s trong mục, ~0,52 s khi sang mục. Tập cũ khai voiceTempo: như lúc dựng."""
+    """lặng sau 1 câu. Nhịp chung: ~0,22 s trong mục, ~0,52 s khi sang mục. Tập cũ khai voiceTempo: như lúc dựng."""
     het_doan = idx + 1 >= len(seg["phrases"])
     if nhip_moi(ep):
         g = BS["giong"]
@@ -693,7 +693,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     retake_wer = float(prof.get("retake_if_wer_over", 0.05))
     extra = int(prof["extra_takes_if_bad"])
 
-    # Sếp chốt 22/12/2026: mặc định = nhịp tập 3 (từng câu về 4,46 tiếng/giây). Tập cũ khai "voiceTempo" -> 1 hệ số như lúc dựng
+    # Sếp chốt 22/12/2026: mặc định = nhịp chuẩn (từng câu về 4,46 tiếng/giây). Tập cũ khai "voiceTempo" -> 1 hệ số như lúc dựng
     chinh = nhip_moi(ep)
     tempo = 1.0 if chinh else float(ep["voiceTempo"])
     if chinh:  # bản đọc nhanh tới mức atempo 0,86 không kéo nổi về trần thì đọc lại

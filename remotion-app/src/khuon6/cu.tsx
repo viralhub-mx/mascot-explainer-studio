@@ -25,7 +25,7 @@ const rotAbout = (x: number, y: number, px: number, py: number, deg: number) => 
 type Mode = 'arc' | 'pop' | 'climb' | 'edgeR' | 'edgeL' | 'top';
 type Q = Tro & { dang: Pose; dang2?: Pose; loi: Mode; ra?: Mode; vong?: number; tren?: boolean; truoc: number; toi: number; giu: number; ve: number; dong: string; H: number; x: number; y: number; flip?: boolean; the: Canh };
 const DONG: Record<string, (s: number, q: Q) => Cho> = {
-  // 7 cử động của tập 3
+  // 7 cử động gốc của khuôn v6
   xe: (s, q) => { const M = { rip: q.the.m.xe, grab: q.the.m.nam }, [x, y] = rotAbout(TEAR.gx, TEAR.gy, TEAR.px, TEAR.py, tearAng(s, M)); return place(q.dang, x + tearDx(s, M), y, q.H, 5.5 * taut(s, M) + 5 * P(s, M.rip - 0.02, 0.07), true); },
   go: (s, q) => { const d = s - q.luc, back = d < 0 ? -5 * (1 - Math.pow(cl(1 + d / 0.1), 2)) : 0, b = place(q.dang, q.x, q.y, q.H, 2.5, q.flip); if (d < 0) return { ...b, rot: b.rot + back }; const e = eo((d - 0.12) / 0.14); return { ...b, ...place(q.dang, q.x - (q.flip ? -16 : 16) * e, q.y, q.H, 2.5 - 2.5 * e, q.flip) }; },
   lay: (s, q) => { const u = eio(P(s, q.luc - 0.14, 0.14)), b = place(q.dang, q.x - 26 * u, q.y, q.H, -4 * u, q.flip), j = s - q.luc - 0.02; return j < 0 ? b : { ...b, cx: b.cx + 34 * eo(j / 0.1), rot: 5 * Math.exp(-j / 0.12) * Math.cos(j * 40) }; },

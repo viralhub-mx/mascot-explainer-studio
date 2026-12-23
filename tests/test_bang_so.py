@@ -46,7 +46,7 @@ class BangSo(unittest.TestCase):
             self.assertFalse(re.search(r"45\s*[–-]\s*55\s*(s|giây)", t), f)
 
     def test_so_tieng(self):
-        self.assertEqual(so_tieng("Áo bán 25 đô, về tay bạn tầm 21 đô."), 14)
+        self.assertEqual(so_tieng("Bình bán 25 đô, gói xong còn tầm 21 đô."), 14)
 
     def test_bat_khuon(self):
         self.assertTrue(la_khuon_moi({"khuon": "v5"}))

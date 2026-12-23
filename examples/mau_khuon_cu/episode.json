@@ -1,0 +1,516 @@
+{
+ "_doc": "Ví dụ mẫu tự đặt để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "schema": 2,
+ "layout": "sections",
+ "id": "mau_khuon_cu",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "bgmFile": "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3",
+ "signTextLines": [
+  "Đến lượt",
+  "bạn!"
+ ],
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "tailHoldSec": 1.5,
+ "hookType": "cau_hoi",
+ "validNumbers": [
+  "100",
+  "100 USD",
+  "20",
+  "20 USD",
+  "20 cm",
+  "01",
+  "02",
+  "03",
+  "04"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "pose": "curious",
+   "phrases": [
+    {
+     "text": "Chụp ảnh sản phẩm có cần máy xịn mấy nghìn đô?",
+     "hl": [
+      "mấy nghìn đô"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "key": "h0",
+       "type": "header",
+       "num": "",
+       "icon": "📷",
+       "title": "Tự chụp ảnh hàng",
+       "pill": "TẠI NHÀ",
+       "pillTone": "accent",
+       "subtitle": "Có cần máy xịn không?"
+      },
+      {
+       "key": "im0",
+       "type": "image",
+       "badge": "MÁY ẢNH",
+       "image": {
+        "pixabay": "camera table",
+        "subject": "một chiếc máy ảnh",
+        "aspect": "16:9",
+        "meaning": "máy ảnh đắt tiền",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Không cần đâu, điện thoại của bạn là đủ dùng rồi nhé.",
+     "hl": [
+      "điện thoại"
+     ],
+     "pose": "thumbsup",
+     "cards": [
+      {
+       "key": "h0"
+      },
+      {
+       "key": "ic0",
+       "type": "icons",
+       "title": "CHỈ CẦN",
+       "items": [
+        {
+         "icon": "📱",
+         "label": "Điện thoại",
+         "tone": "green"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s01_anh_sang",
+   "pose": "pointing",
+   "phrases": [
+    {
+     "text": "Đầu tiên, đặt món hàng sát cửa sổ cho sáng.",
+     "hl": [
+      "cửa sổ"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "key": "h1",
+       "type": "header",
+       "num": "01",
+       "icon": "💡",
+       "title": "Ánh sáng",
+       "pill": "MIỄN PHÍ",
+       "pillTone": "blue",
+       "subtitle": "Đặt món hàng ở đâu?"
+      },
+      {
+       "key": "im1",
+       "type": "image",
+       "badge": "SÁT CỬA SỔ",
+       "image": {
+        "pixabay": "window light",
+        "subject": "cửa sổ",
+        "aspect": "16:9",
+        "meaning": "ánh sáng tự nhiên",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Trưa nắng gắt quá thì kéo rèm mỏng lại cho dịu bớt.",
+     "hl": [
+      "rèm mỏng"
+     ],
+     "pose": "warning",
+     "cards": [
+      {
+       "key": "h1"
+      },
+      {
+       "key": "ic1",
+       "type": "icons",
+       "title": "NẮNG GẮT",
+       "items": [
+        {
+         "icon": "☀️",
+         "label": "Trưa nắng",
+         "tone": "accent"
+        },
+        {
+         "icon": "🪟",
+         "label": "Kéo rèm mỏng",
+         "tone": "blue",
+         "at": "kéo rèm"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Phía sau trải tờ giấy trắng, khỏi lộ bàn bừa.",
+     "hl": [
+      "giấy trắng"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "key": "h1"
+      },
+      {
+       "key": "im1b",
+       "type": "image",
+       "badge": "GIẤY TRẮNG",
+       "image": {
+        "pixabay": "white paper roll",
+        "subject": "cuộn giấy trắng",
+        "aspect": "16:9",
+        "meaning": "phông nền trắng",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02_chi_phi",
+   "pose": "magnifier",
+   "phrases": [
+    {
+     "text": "Thuê chụp một buổi, ví dụ hết một trăm đô.",
+     "hl": [
+      "một trăm đô"
+     ],
+     "pose": "magnifier",
+     "cards": [
+      {
+       "key": "h2",
+       "type": "header",
+       "num": "02",
+       "icon": "💵",
+       "title": "Tiền chụp ảnh",
+       "pill": "VÍ DỤ",
+       "pillTone": "blue",
+       "subtitle": "Thuê hay tự làm?"
+      },
+      {
+       "key": "st2",
+       "type": "bigstat",
+       "label": "VÍ DỤ: THUÊ CHỤP",
+       "value": "100 USD",
+       "sub": "một buổi"
+      }
+     ]
+    },
+    {
+     "text": "Tự chụp, bạn tốn cỡ hai mươi đô tiền đèn.",
+     "hl": [
+      "hai mươi đô"
+     ],
+     "pose": "eureka",
+     "cards": [
+      {
+       "key": "h2"
+      },
+      {
+       "key": "sk2",
+       "type": "strike",
+       "label": "VÍ DỤ: TỰ CHỤP",
+       "old": "100 USD",
+       "new": "20 USD",
+       "reason": "số cũ -> số mới",
+       "newAt": "hai mươi đô"
+      }
+     ]
+    },
+    {
+     "text": "Giữ hai tấm, một tấm mặt trước, một tấm cỡ thật.",
+     "hl": [
+      "hai tấm"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "key": "h2"
+      },
+      {
+       "key": "stp2",
+       "type": "steps",
+       "title": "MỖI MÓN HAI TẤM",
+       "items": [
+        {
+         "label": "MẶT TRƯỚC",
+         "tone": "blue"
+        },
+        {
+         "op": "→",
+         "label": "CỠ THẬT",
+         "tone": "accent",
+         "at": "cỡ thật"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03_xem_lai",
+   "pose": "magnifier",
+   "phrases": [
+    {
+     "text": "Trước khi bấm đăng, bạn xem lại một lượt trên điện thoại.",
+     "hl": [
+      "xem lại"
+     ],
+     "pose": "magnifier",
+     "cards": [
+      {
+       "key": "h3",
+       "type": "header",
+       "num": "03",
+       "icon": "🔎",
+       "title": "Xem lại ảnh",
+       "pill": "TRƯỚC KHI ĐĂNG",
+       "pillTone": "accent",
+       "subtitle": "Soát những gì?"
+      },
+      {
+       "key": "ic3",
+       "type": "icons",
+       "title": "XEM LẠI TRÊN",
+       "items": [
+        {
+         "icon": "📱",
+         "label": "Điện thoại",
+         "tone": "blue"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Chữ trên nhãn mà mờ là khách lướt qua luôn đấy.",
+     "hl": [
+      "lướt qua"
+     ],
+     "pose": "sad",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "sk3",
+       "type": "strike",
+       "label": "NHÃN MỜ",
+       "old": "Khách xem",
+       "new": "Lướt qua",
+       "reason": "phủ định: khách không xem tiếp",
+       "newAt": "lướt qua"
+      }
+     ]
+    },
+    {
+     "text": "Ảnh rõ rồi thì khách cũng dễ tin bạn hơn nhiều.",
+     "hl": [
+      "dễ tin"
+     ],
+     "pose": "thumbsup",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "ic3b",
+       "type": "icons",
+       "title": "ẢNH RÕ",
+       "items": [
+        {
+         "icon": "✅",
+         "label": "Dễ tin hơn",
+         "tone": "green"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "text": "Món dài hai mươi phân thì ghi hẳn lên ảnh.",
+     "hl": [
+      "hai mươi phân"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "st3",
+       "type": "bigstat",
+       "label": "VÍ DỤ: GHI LÊN ẢNH",
+       "value": "20 cm",
+       "sub": "cỡ thật của món hàng"
+      }
+     ]
+    },
+    {
+     "text": "Khách đỡ hỏi, bạn cũng đỡ phải trả lời lại nhiều lần.",
+     "hl": [
+      "đỡ hỏi"
+     ],
+     "pose": "celebrate",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "ic3c",
+       "type": "icons",
+       "title": "ĐỠ VIỆC",
+       "items": [
+        {
+         "icon": "💬",
+         "label": "Khách đỡ hỏi",
+         "tone": "blue"
+        },
+        {
+         "icon": "⏱️",
+         "label": "Bạn đỡ trả lời",
+         "tone": "green",
+         "at": "bạn cũng"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04_tom",
+   "pose": "gavel",
+   "phrases": [
+    {
+     "text": "Nhớ sát cửa sổ, trải giấy trắng rồi xem lại mới đăng.",
+     "hl": [
+      "xem lại"
+     ],
+     "pose": "gavel",
+     "cards": [
+      {
+       "key": "h4",
+       "type": "header",
+       "num": "04",
+       "icon": "✅",
+       "title": "Nhớ ba việc",
+       "pill": "TÓM LẠI",
+       "pillTone": "green",
+       "subtitle": "Trước khi đăng"
+      },
+      {
+       "key": "stp4",
+       "type": "steps",
+       "title": "LÀM THEO THỨ TỰ",
+       "items": [
+        {
+         "label": "CỬA SỔ",
+         "tone": "blue"
+        },
+        {
+         "op": "→",
+         "label": "GIẤY TRẮNG",
+         "tone": "accent",
+         "at": "giấy trắng"
+        },
+        {
+         "op": "→",
+         "label": "XEM LẠI",
+         "tone": "green",
+         "at": "xem lại"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05_moi",
+   "pose": "sign",
+   "phrases": [
+    {
+     "text": "Món nhỏ như cái nhẫn thì chụp kiểu gì cho rõ?",
+     "hl": [
+      "cái nhẫn"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "key": "h5",
+       "type": "header",
+       "num": "",
+       "icon": "🤝",
+       "title": "Cần góp ý ảnh?",
+       "pill": "NHÓM Ở BÌNH LUẬN",
+       "pillTone": "green",
+       "subtitle": "Hỏi người làm trước"
+      }
+     ]
+    },
+    {
+     "text": "Vào nhóm ở bình luận hỏi nhé, có cao thủ góp ý ảnh.",
+     "hl": [
+      "Vào nhóm"
+     ],
+     "pose": "sign",
+     "cards": [
+      {
+       "key": "h5"
+      },
+      {
+       "key": "cta",
+       "type": "cta",
+       "question": "Góp ý ảnh miễn phí",
+       "commentSample": "Chụp nhẫn sao cho rõ?",
+       "promptPill": "vào nhóm ở bình luận",
+       "typeAt": "hỏi nhé",
+       "heartAt": "Vào nhóm",
+       "followAt": "bình luận"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

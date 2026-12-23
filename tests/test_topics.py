@@ -38,6 +38,19 @@ def phieu(stt=1, **doi):
     return {"stt": stt, "cua": c, "anh_logo": [{"loai": "logo", "ten": "logo eTax Mobile", "lay_o": "gdt.gov.vn"}], "nguon_lac": []}
 
 
+@contextlib.contextmanager
+def kho_gia(da_lam=(), da_bo=(), van_tay=()):
+    """kho chung giả (ngoài git), để bài kiểm không đọc lịch sử thật trên máy"""
+    with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"VH_FP_DIR": str(Path(td) / "_dau-van-tay")}):
+        d = Path(td)
+        (d / "_dau-van-tay").mkdir()
+        for i in van_tay:
+            (d / "_dau-van-tay" / f"{i}.json").write_text(json.dumps({"id": i}), encoding="utf-8")
+        if da_lam or da_bo:
+            (d / "_chu-de.json").write_text(json.dumps({"da_lam": list(da_lam), "da_bo": list(da_bo)}), encoding="utf-8")
+        yield d
+
+
 class Cua(unittest.TestCase):
     def test_qua_du_7(self):
         c = tp.xet_cua(chuyen(), phieu(), [])
@@ -78,15 +91,26 @@ class Cua(unittest.TestCase):
         self.assertEqual([x["chinh_thuc"] for x in s], [True, False])
 
     def test_cua_lap(self):
-        done = [{"id": "tnt04", "chu_de": "Bán Etsy từ Việt Nam"}]
-        self.assertFalse(tp.xet_cua(chuyen(ten="Bán Etsy từ Việt Nam?"), phieu(), done)[7]["dat"])
-        self.assertFalse(tp.xet_cua(chuyen(trung_tap="tnt04"), phieu(), [])[7]["dat"])
-        self.assertTrue(tp.xet_cua(chuyen(ten="Bán hàng trên Shopee từ Việt Nam"), phieu(), [{"id": "x", "chu_de": "Bán hàng trên Amazon từ Việt Nam"}])[7]["dat"])
+        done = [{"id": "bh04", "chu_de": "Mở gian hàng gốm cho người mới"}]
+        self.assertFalse(tp.xet_cua(chuyen(ten="Mở gian hàng gốm cho người mới?"), phieu(), done)[7]["dat"])
+        self.assertFalse(tp.xet_cua(chuyen(trung_tap="bh04"), phieu(), [])[7]["dat"])
+        self.assertTrue(tp.xet_cua(chuyen(ten="Mở gian hàng nến cho người mới"), phieu(), [{"id": "x", "chu_de": "Mở gian hàng gốm cho người mới"}])[7]["dat"])
 
     def test_chu_de_da_lam_va_da_bo_co_trong_danh_sach(self):
-        ds = " ".join(d["chu_de"] for d in tp.done_episodes())
-        for x in ("Bán Etsy từ Việt Nam", "Tạo tài khoản Etsy 2027", "kiếm tiền online 2027"):
-            self.assertIn(x, ds)
+        with kho_gia(da_lam=[{"id": "bh03_gom", "chu_de": "Bán gốm qua mạng"}], da_bo=["Chuyện quá hẹp"], van_tay=["bh05b_dong_goi"]):
+            ds = {d["chu_de"]: d["id"] for d in tp.done_episodes()}
+            self.assertEqual(tp.next_ids("bh", 2), ["bh06", "bh07"])
+        self.assertEqual((ds["Bán gốm qua mạng"], ds["Chuyện quá hẹp"], ds["dong goi"]), ("bh03_gom", "Sếp đã bỏ", "bh05b_dong_goi"))
+
+    def test_kho_trong_van_chay_file_hong_thi_dung(self):
+        with kho_gia() as d:
+            self.assertEqual(tp.next_ids("zq", 1), ["zq01"])
+            (d / "_chu-de.json").write_text("{hỏng", encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                tp.done_episodes()
+
+    def test_repo_khong_giu_danh_sach_chu_de_da_lam(self):
+        self.assertFalse({"da_lam", "da_bo"} & set(tp.CFG))
 
 
 class Diem(unittest.TestCase):
@@ -130,7 +154,7 @@ class Diem(unittest.TestCase):
 class Caption(unittest.TestCase):
     def test_mau_sep_duyet(self):
         self.assertEqual(tp.caption_issues(CAP), [])
-        for c in ("Mở shop Etsy từ Việt Nam: giấy tờ thật, người thật, sao vẫn trượt? 🤔", "Quẹt thẻ trả nghìn đô tiền quảng cáo, sao công ty có khi phải nộp thêm trăm đô? 🤔"):
+        for c in ("Mở gian hàng lần đầu: ảnh thật, hàng thật, sao vẫn bị ẩn? 🤔", "Gói hàng ba lớp giấy, sao khách vẫn nhận bình vỡ? 🤔"):
             self.assertEqual(tp.caption_issues(c + "\n\n#a #b #c #d #kienthucecom"), [])
 
     def test_sai_luat(self):
@@ -221,7 +245,7 @@ class CaLuot(unittest.TestCase):
                 return {"cham": [{"stt": i, "diem": {"group": 10 + i, "nhieu_nguoi": 10, "hinh": 5}, "ly_do_diem": {}, "chu_de": f"Chủ đề | số {i}?", "tom_tat": "Tóm\ntắt.",
                                   "vi_sao_nong": "Nóng.", "vi_sao_vao_group": "Hỏi.", "cau_hoi": [1, 99], "cau_mo_dau": "Mở.", "luu_y": "", "caption": CAP} for i in range(1, so + 1)]} if cham is None else cham
             return {"sua": []}
-        with tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"VH_MODE": "edit", "VH_OUT_ROOT": td}), \
+        with kho_gia(da_lam=[{"id": "tnt07_mau", "chu_de": "Tập mẫu"}]), tempfile.TemporaryDirectory() as td, mock.patch.dict(os.environ, {"VH_MODE": "edit", "VH_OUT_ROOT": td}), \
                 mock.patch.object(tp.neon, "run", neon_gia), mock.patch.object(proc_slot, "slot", lambda *a: contextlib.nullcontext()), mock.patch.object(tp.Vi, "opus", opus_gia), \
                 mock.patch.object(nguon, "youtube", lambda k, n=15: {"tu_khoa": k, "loi": "yt-dlp: hỏng"}), \
                 mock.patch.object(nguon, "trends", trends or (lambda k: {"tu_khoa": k, "loi": "Google Trends: hỏng"})), \
@@ -253,7 +277,7 @@ class CaLuot(unittest.TestCase):
         self.assertEqual((ma, len(txt)), (0, 2))
         self.assertIn("không thêm cho đủ", md)
         self.assertIn("không ai hỏi", md)
-        self.assertTrue(txt[0][0].startswith("tnt08_"))  # tnt07 đã dùng (config/chu_de.json)
+        self.assertTrue(txt[0][0].startswith("tnt08_"))  # kho giả đã có số 07
         self.assertNotIn("|", txt[0][1])
         self.assertIn("https://chinhphu.vn/bai-", txt[0][1])
 
@@ -297,7 +321,7 @@ class NghienCuu(unittest.TestCase):
     def test_brief(self):
         card = {"khan_gia": {"nhom": "trong_nuoc", "mo_ta": "hộ kinh doanh bán online", "tien": "VND"}, "noi_tiep_tap_truoc": "x cũ", "goi_y_tap_sau": "y cũ",
                 "facts": [{"ma": "R1", "su_that": "s", "trich_nguyen_van": "q", "van_ban": "v", "link": "l"}]}
-        b = research.brief_md(card, "tnt08_a", "Chủ đề", "tnt")
+        b = research.brief_md(card, "bh08_a", "Chủ đề", "tnt")
         for cu in ("tập trước", "tập sau", "x cũ", "y cũ", "LLC"):
             self.assertNotIn(cu, b)
         self.assertIn("hộ kinh doanh bán online", b)

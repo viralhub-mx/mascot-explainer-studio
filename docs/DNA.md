@@ -1,9 +1,8 @@
 # DNA.md — Dạng video, phong cách chuẩn và luật viết của kênh "Kiến thức Ecom"
 
 Repo này là **bộ DNA**: mang sang máy khác là làm được video cùng dạng, cùng phong cách. Repo **không** chứa lịch sử
-các tập (thư mục tập, video, giọng, ảnh đã tải hoặc vẽ cho tập, vòng chấm, log, bộ đệm). Tập mẫu tối giản để học và test:
-`examples/tnt04b_ban_etsy_tu_viet_nam/` (Sếp chấm 9/10, Neon 96/100, 48 s, 17 câu). Thư mục này chỉ có kịch bản,
-storyboard `episode.json` và nguồn `BRIEF.md` / `research.json`, không có media.
+các tập (thư mục tập, video, giọng, ảnh đã tải hoặc vẽ cho tập, vòng chấm, log, bộ đệm). Ví dụ mẫu để học cách khai và để test: `examples/mau_v6_chup_anh/`, `examples/mau_v6_dong_goi/`
+(khuôn v6) và `examples/mau_khuon_cu/` (khuôn cũ). Đó là nội dung bịa, trung tính, không phải tập thật, không có media.
 
 Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình) → file này (dạng, phong cách, luật viết) →
 `docs/LUONG_MOT_LENH.md` (lệnh một luồng). **Mọi con số (bố cục khuôn mới, giọng, độ dài, màu nhãn, ngưỡng kiểm) lấy từ BẢNG SỐ DUY NHẤT `config/bang_so.json`** (Sếp chốt 22/12/2026); khuôn cũ và cỡ chữ ở `remotion-app/src/design_tokens.json`. Cách dùng khuôn mới: `docs/KHUON_V5.md`.
@@ -22,7 +21,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 | Số đề mục | Mọi số đề mục `01, 02, 03, 04` cùng **1 màu nhấn `#CC6B49`** (code: `C.accent` trong `HeaderCardView`). Không dùng `#E0532C` của tài liệu dhn0907, không mỗi số một màu |
 | Chữ | **Be Vietnam Pro** (`remotion-app/public/fonts/`, giấy phép OFL). Cỡ chữ chỉ lấy từ design tokens (thân ≥ 34, nhãn ≥ 30), không viết số `fontSize` thẳng trong TSX (cổng G2_fonts) |
 | Chuyển động | Thẻ dựng dần theo chữ đang đọc (`"at"` neo vào chữ trong giọng). Rung/giật chỉ **1–2 lần mỗi video**. Vùng thẻ không đứng yên quá 1,5 s |
-| Âm thanh | Giọng **VieNeu "Hải Đăng"**, **nhịp tập 3**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong tủ 3 bài có giấy phép rõ** (`remotion-app/public/bgm/`, bảng tâm trạng `README_MOODS.md`; mặc định `bgm_pixabay_chill_piano.mp3`), 1 bài/tập khớp tâm trạng, khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
+| Âm thanh | Giọng **VieNeu "Hải Đăng"**, **nhịp chuẩn**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong tủ 7 bài (`assets/kho/nhac.json`)** (`remotion-app/public/bgm/`, bảng tâm trạng `README_MOODS.md`; mặc định `bgm_pixabay_chill_piano.mp3`), 1 bài/tập khớp tâm trạng, khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
 | Hình minh hoạ | Ưu tiên **ảnh thật / logo thật**. Thứ tự nguồn: kho kênh → Pixabay/Pexels → web chính thức (`webSrc`, bắt buộc ghi giấy phép) / Wikimedia (CC0, CC BY) → ảnh AI (9router, tối đa 10/tập). `subject` của ô ảnh chỉ ghi **1 vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) dùng **biểu đồ / bảng / thẻ icon**, không dùng ảnh stock. 0 người, 0 bàn tay, 0 chữ tiếng Anh, 0 watermark |
 | Logo | Logo thật lấy bằng `scripts/fetch_logo.py`, **commit** vào `remotion-app/public/logos/` cùng `credits.json` |
 | CTA | Mời vào nhóm ở bình luận. Không đọc tên nhóm. Không hiện số tim bịa (chỉ hiện khi file cảnh khai `heartTarget` thật) |
@@ -44,7 +43,7 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
    câu giữ người xem. Người viết khai lý do (`ngoaiLe.lyDo` trong `narration.json`), `narration.md` hiện lý do và thời lượng, Sếp duyệt lời là duyệt
    luôn độ dài. Dài vì gộp nhiều chủ đề thì tách tập.
 10. Không hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
-11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Mẫu Sếp duyệt: "Mở shop Etsy từ Việt Nam: giấy tờ thật, người thật, sao vẫn trượt? 🤔" và "Quẹt thẻ trả nghìn đô tiền quảng cáo, sao công ty có khi phải nộp thêm trăm đô? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
+11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 12. Tin, luật, chính sách: nói rõ đang là đề xuất hay đã áp dụng, và từ ngày nào.
 13. Câu ngay trước lời mời gợi một trường hợp riêng để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?".
@@ -94,7 +93,7 @@ của `scripts/run_qa.py`. Chi tiết ở `docs/QUY_TRINH_CHUAN.md` mục 3 và 
 ## 5. Quy trình M4 mới (item 47, Sếp chốt 21/12/2026)
 
 Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ nguyên bộ cú 24 ảnh mỏ, phong cách, nền giấy kem, màu nhấn
-`#CC6B49`, giọng VieNeu như 2 tập đầu; nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.5 Med**, không Sonnet.
+`#CC6B49`, giọng VieNeu; nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.5 Med**, không Sonnet.
 
 ### 5.1 Luồng
 
@@ -107,7 +106,7 @@ Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ 
 | 5 | **Lớp LỜI**: C0 + 6 cổng G1–G6 trong **một lượt** Neon Med, tối đa 3 vòng (Opus Med sửa giữa vòng) | Neon Med | trượt 3 vòng → báo Sếp |
 | 6 | Sếp duyệt lời → khoá sha (cổng Sếp duy nhất) | người | chờ duyệt |
 | 7 | Máy viết kịch bản (chia cảnh, thẻ, ảnh, hiệu ứng) khớp lời khoá 100 % | Opus 5.5 Med | lệch 1 chữ → chặn |
-| 8 | Giọng + ảnh + dựng (render Remotion, nhạc 1 bài trong tủ 3 bài) | VieNeu, mlx-whisper, Remotion | — |
+| 8 | Giọng + ảnh + dựng (render Remotion, nhạc 1 bài trong tủ 7 bài) | VieNeu, mlx-whisper, Remotion | — |
 | 9 | **Lớp MÁY**: cổng G1–G20 + `run_qa.py` (một lượt, một báo cáo `qa_report.json`) | máy | trượt → Opus Med sửa, tối đa 2 lượt |
 | 10 | **Lớp CHẤM CUỐI**: Neon Med chấm video ≥ 85, 0 lỗi chặn, tối đa 3 lần | Neon Med | trượt 3 lần → báo Sếp |
 | 11 | **Đăng Facebook Reels** (gói đăng, mục 5.4) | người / Opus Med viết chữ | — |
@@ -135,7 +134,7 @@ Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ 
 - **Không dùng** `video-talkcraft` (giấy phép PolyForm Noncommercial) và `animation-reverse-engineering` (không có giấy phép).
 - Chép lời: giữ **mlx-whisper** làm chính; **faster-whisper chỉ dự phòng** (khi mlx nghe lệch hoặc không chạy được).
 - Ảnh kho: `scripts/fetch_media.py` có Pexels, Pixabay và **Openverse** (CC, không cần khoá; dùng sau Pixabay).
-- Nhạc: chỉ 3 bài có giấy phép rõ trong `remotion-app/public/bgm/` (`README_MOODS.md`), 20 % giọng như luật cũ.
+- Nhạc: chỉ các bài trong tủ (`assets/kho/nhac.json`) trong `remotion-app/public/bgm/` (`README_MOODS.md`), 20 % giọng như luật cũ.
 - **Hiệu ứng đặc biệt**: lấy logic chuyển động từ `docs/fx-samples/` khi cần (bảng mã `docs/KHO_HIEU_UNG_DUYET.md`, đổi màu
   sang `#CC6B49` + nền kem), **2–3 hiệu ứng lớn/video**; cú tương tác với thẻ tính riêng, không nằm trong 2–3 cái này. Không dùng #4 Cọ mực, #5 Rung vẽ tay 12 fps; Wave 4 chỉ khi Sếp yêu cầu.
 

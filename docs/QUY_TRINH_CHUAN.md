@@ -12,15 +12,15 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 
 | Bước | Việc | Lệnh / người | Ra | Qua khi | Thời gian mục tiêu |
 |---|---|---|---|---|---|
-| **1. Chủ đề + nguồn** | Chọn chủ đề bằng `scripts/topics.py` (7 cửa, chấm 100, trình tối đa 5; `docs/LUONG_MOT_LENH.md` Bước 0); tham khảo nhịp ở `docs/WINNING_STRUCTURES.md` (**chỉ tham khảo**); kiểm chứng mọi số liệu/điều luật bằng nguồn gốc (ghi `BRIEF.md`); đọc `anti_repetition_log.json` (5 tập gần nhất) để không lặp kiểu mở đầu, chuỗi cảnh, dáng cú | Maker | `episodes/<id>/BRIEF.md` | Mọi số có nguồn; không trùng log | 5–10 phút |
-| **2. Kịch bản** | Viết **3 kịch bản khác góc** (Nỗi đau · Đảo ngược niềm tin · So sánh số liệu, kho `docs/VIRAL_HOOKS_AND_HUMANIZER.md`), **15–20 câu ngắn 7–12 từ** (mỗi câu 1 nhịp hình) → `tools/humanizer` khử văn AI (tuỳ: 4 mẫu `tools/fabric-patterns/`) → `script_lint.py` (độ dài theo 4,46 tiếng/s, nhịp tập 3, văn AI, từ VieNeu khó) → **chấm mù** + **C0 soát logic/số** (1 worker độc lập, khác người viết, mục 1b) → chọn 1 bản ≥ 85/100 | Maker viết; worker khác chấm mù + soát | `scripts/*.txt`, `script_review.json` (`QUA`) | ≥ 85, C0 `QUA` | 5–10 phút |
+| **1. Chủ đề + nguồn** | Chọn chủ đề bằng `scripts/topics.py` (7 cửa, chấm 100, trình tối đa 5; `docs/LUONG_MOT_LENH.md` Bước 0); tham khảo nhịp ở `docs/WINNING_STRUCTURES.md` (**chỉ tham khảo**); kiểm chứng mọi số liệu/điều luật bằng nguồn gốc (ghi `BRIEF.md`); xem lịch sử 5 tập gần nhất (máy tự đưa vào lời dặn; `python scripts/anti_repeat.py`, `anti_repetition_log.local.json`) để không lặp kiểu mở đầu, chuỗi cảnh, dáng cú | Maker | `episodes/<id>/BRIEF.md` | Mọi số có nguồn; không trùng log | 5–10 phút |
+| **2. Kịch bản** | Viết **3 kịch bản khác góc** (Nỗi đau · Đảo ngược niềm tin · So sánh số liệu, kho `docs/VIRAL_HOOKS_AND_HUMANIZER.md`), **15–20 câu ngắn 7–12 từ** (mỗi câu 1 nhịp hình) → `tools/humanizer` khử văn AI (tuỳ: 4 mẫu `tools/fabric-patterns/`) → `script_lint.py` (độ dài theo 4,46 tiếng/s, nhịp chuẩn, văn AI, từ VieNeu khó) → **chấm mù** + **C0 soát logic/số** (1 worker độc lập, khác người viết, mục 1b) → chọn 1 bản ≥ 85/100 | Maker viết; worker khác chấm mù + soát | `scripts/*.txt`, `script_review.json` (`QUA`) | ≥ 85, C0 `QUA` | 5–10 phút |
 | 🔶 **Cổng Boss 1** | Sếp duyệt **lời thuyết minh** (item 37, Sếp chốt 20/12/2026: lời viết + C0 trước, kịch bản sau; trong `make_episode.py` đây là cổng Sếp duy nhất — sau khi khoá lời, kịch bản và các bước sau chạy tự động) | Sếp | `episodes/<id>/narration.md` → `make_episode.py --approve-narration` → `narration.lock.json` (sha) | Lời đã khoá; kịch bản khớp lời khoá 100 % chữ | — |
-| **3. Tài nguyên → `episode.json`** | Hình theo từng câu (mục 4). **Luật hình:** khái niệm trừu tượng (phí, tỷ lệ, ngưỡng, luật, thuế, hoàn tiền) → **thẻ dữ liệu** `bar_threshold` (cột + vạch ngưỡng đỏ), `calc` (bảng tính), `split` có `icon` (thay `split_compare` của repo gốc), `steps`, `bars`, `bigstat`, `strike` — **không ảnh stock**; ảnh chụp **chỉ cho đồ vật cụ thể**, qua **Bài test Che Chữ** (che phụ đề vẫn đoán đúng ý câu), **mỗi ảnh tối đa 1 lần** (cổng 5); logo thật qua `scripts/fetch_logo.py`, logo tối trên nền đen tự có ô trắng bo góc; mọi khối chữ `textWrap: balance`; ảnh/thẻ hiện dần theo lời đọc, không vội. **Giọng:** mục 3b. **Nhạc:** 1 bài trong tủ 3 bài (`README_MOODS.md`), khoá 20 % giọng (−14 dB dưới RMS), giữ đều, không tự nén nhỏ khi nói | Maker; `gen_image.py`, `fetch_logo.py`, `build_episode.py` | `episode.json`, ảnh, `voice.mp3` (bộ đệm) | mốc chữ đúng (C1) | 3–5 phút |
+| **3. Tài nguyên → `episode.json`** | Hình theo từng câu (mục 4). **Luật hình:** khái niệm trừu tượng (phí, tỷ lệ, ngưỡng, luật, thuế, hoàn tiền) → **thẻ dữ liệu** `bar_threshold` (cột + vạch ngưỡng đỏ), `calc` (bảng tính), `split` có `icon` (thay `split_compare` của repo gốc), `steps`, `bars`, `bigstat`, `strike` — **không ảnh stock**; ảnh chụp **chỉ cho đồ vật cụ thể**, qua **Bài test Che Chữ** (che phụ đề vẫn đoán đúng ý câu), **mỗi ảnh tối đa 1 lần** (cổng 5); logo thật qua `scripts/fetch_logo.py`, logo tối trên nền đen tự có ô trắng bo góc; mọi khối chữ `textWrap: balance`; ảnh/thẻ hiện dần theo lời đọc, không vội. **Giọng:** mục 3b. **Nhạc:** 1 bài trong tủ 7 bài (`README_MOODS.md`), khoá 20 % giọng (−14 dB dưới RMS), giữ đều, không tự nén nhỏ khi nói | Maker; `gen_image.py`, `fetch_logo.py`, `build_episode.py` | `episode.json`, ảnh, `voice.mp3` (bộ đệm) | mốc chữ đúng (C1) | 3–5 phút |
 | **4. Ảnh tĩnh + MP3** | `build_episode.py <ep> --stills`: 1 ảnh tĩnh giữa mỗi câu + `voice_mix.mp3` (giọng + nhạc đã trộn chuẩn) + lưới gộp; câu đổi so với lần trước đánh dấu **ĐỔI** | Maker | `outputs/<id>/_review/still_XX.jpg`, `stills_grid.jpg`, `voice_mix.mp3` | — | **< 60 s** (đo: 11 s khi giọng có sẵn) |
 | 🔶 **Cổng Boss 2** | Sếp xem lưới ảnh + nghe MP3 (sửa hình/chữ lúc này rẻ nhất) | Sếp | — | Sếp duyệt | — |
 | **5. Dựng Full HD + cổng tự động** | `build_episode.py <ep>`: render 1080×1920 30 fps **đúng 1 lần**, trộn nhạc, **6 cổng ĐẠT/LOẠI** (mục 3) + cảnh báo; song song: **kiểm độc lập nhẹ** (Checker khác maker, `docs/RUBRIC_CHECKER.md`, mở `qc_contact_1s.jpg` + `qc_transitions.jpg` + xem trọn video) | Maker chạy; Checker chấm | `<id>-FINAL.mp4` (chỉ khi qua cổng), `qc/` | 6 cổng đạt; Checker ≥ 85, 0 lỗi chặn | ~3 phút dựng + chấm |
 | 🔶 **Cổng Boss 3** | Sếp xem video | Sếp | Sếp ghi duyệt (`OK:v<N>`) | — | — |
-| **6. Lưu + đăng + đo** | Lưu kho; `PUBLISH.md` (tiêu đề bìa, caption, hashtag, bình luận ghim); thêm 1 dòng vào `anti_repetition_log.json` (kiểu hook, chuỗi cảnh, chuyển cảnh, dáng cú, nhạc, CTA); **sau 48 h** điền bảng chẩn đoán (dưới) | Maker | `PUBLISH.md`, log | — | 15 phút + 10 phút sau 48 h |
+| **6. Lưu + đăng + đo** | Lưu kho; `PUBLISH.md` (tiêu đề bìa, caption, hashtag, bình luận ghim); thêm 1 dòng vào `anti_repetition_log.local.json` (file cục bộ, không commit; kiểu hook, chuỗi cảnh, chuyển cảnh, dáng cú, nhạc, CTA); **sau 48 h** điền bảng chẩn đoán (dưới) | Maker | `PUBLISH.md`, log | — | 15 phút + 10 phút sau 48 h |
 
 **Bảng chẩn đoán sau 48 h** (chỉ số yếu → khâu cần sửa ở tập sau):
 
@@ -46,7 +46,7 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 2. `python scripts/script_review.py episodes/<id>/episode.json --prompt` → in lời giao việc (ghi kèm `_review_prompt.md`) cho **một worker khác người viết**.
 3. Người soát kiểm **từng câu**: (1) mỗi con số và khẳng định có nguồn — số chỉ là ví dụ thì trên hình ghi "VÍ DỤ"; (2) lập luận đúng ngoài đời (vd: khách mua 3 món cùng shop thì sàn có gộp 1 đơn không); (3) phép tính đúng dấu, đúng kết quả; (4) lời hứa CTA làm được; (5) không lặp ý; (6) không dùng từ trong `docs/VIENEU_TU_KHO.md` (hoặc có bằng chứng đã thử giọng và Whisper nghe đúng); (7) so sánh cùng loại.
 4. Người soát ghi `episodes/<id>/script_review.json` (`verdict` `QUA`/`KHONG_QUA`, `script_sha`, `writer`, `reviewer`, từng câu). Kịch bản sửa sau khi soát → mã đổi → **soát lại**.
-5. `build_episode.py` kiểm phiếu trước mọi bước (thoát 6 nếu thiếu/sai mã/trùng người). Tập `"internalSample": true` (mẫu nội bộ, không đăng — hiện chỉ ep01) chỉ cảnh báo.
+5. `build_episode.py` kiểm phiếu trước mọi bước (thoát 6 nếu thiếu/sai mã/trùng người). Tập `"internalSample": true` (mẫu nội bộ, không đăng) chỉ cảnh báo.
 
 ### 1c. Chia model — "Claude làm, Neon kiểm" (Sếp duyệt 18/12/2026)
 
@@ -122,7 +122,7 @@ Ngoài 6 cổng, chỉ còn 2 điểm dừng **trước khi dựng** (không ph�
 ### 3b. Giọng (bước 3)
 
 - **1 phiên thu duy nhất** cho cả tập (`"voiceSession"` trong `episode.json`, vd `"2026-12-18a"`; đổi phiên = mọi câu đọc lại trong **cùng 1 lần chạy**). **Cấm** ghép bản thu của nhiều phiên/nhiều ngày.
-- **Câu ngắn 7–12 từ**, mỗi câu đọc riêng (`voice_mode: "sentence"`), **nhịp tập 3** (Sếp chốt 22/12/2026, thay 1 hệ số 1,04×): từng câu về **4,46 tiếng/giây**, trần 4,5, `atempo` 0,86–1,06, rút lặng trong câu (`config/bang_so.json`, `build_audio.py` `chinh_nhip`); **cấm** tự chỉnh `atempo` từng câu bằng tay; **cấm** đọc dính cả bài 1 hơi (`whole` bị chặn trong `build_audio.py`).
+- **Câu ngắn 7–12 từ**, mỗi câu đọc riêng (`voice_mode: "sentence"`), **nhịp chuẩn** (Sếp chốt 22/12/2026): từng câu về **4,46 tiếng/giây**, trần 4,5, `atempo` 0,86–1,06, rút lặng trong câu (`config/bang_so.json`, `build_audio.py` `chinh_nhip`); **cấm** tự chỉnh `atempo` từng câu bằng tay; **cấm** đọc dính cả bài 1 hơi (`whole` bị chặn trong `build_audio.py`).
 - **Mỗi câu 3 bản** (cùng phiên, cùng tốc độ); Whisper trên M4 chép mỗi bản bằng **2 mô hình** (mlx turbo + faster-whisper medium) và tự chọn bản **cả 2 mô hình nghe đúng 100 % mọi chữ**; không bản nào đạt → đọc thêm tối đa 3 bản; vẫn lệch → chọn bản ít chữ "cả 2 cùng sai" nhất, **báo Sếp, không tự đổi chữ** (`voice_report.json`).
 - **Lặng:** **0,22 s** giữa câu trong mục; sang mục **0,52 s**; trong câu chỉ ở dấu phẩy, hai chấm. Tập cũ còn ghi `voiceTempo` vẫn 0,15–0,25 s / 0,45 s. Mép mỗi bản cắt theo đo năng lượng (chừa 0,05 s trước / 0,08 s sau), **không dùng `silenceremove`**, 48 kHz.
 - **Nhép mỏ:** librosa RMS trên `voice.mp3` (30 khung/giây, nghỉ → khép, đang nói → đóng/mở theo giọng, giữ tối đa 0,20 s). **Bỏ Rhubarb** (chỉ hợp tiếng Anh).
@@ -158,10 +158,10 @@ Tờ cho người chấm (không phải cổng): **`qc/qc_contact_1s.jpg` (mỗi
 
 ## 4. Viết `episode.json` (schema 2)
 
-Mẫu đầy đủ: `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập chuẩn, Sếp chấm 9/10; thư mục tập `episodes/<id>/` không nằm trong git — xem `docs/DNA.md`). Kiểu dữ liệu: `remotion-app/src/types.ts`.
+Mẫu đầy đủ của khuôn cũ: `examples/mau_khuon_cu/episode.json`; khuôn v6: `examples/mau_v6_*/` + `docs/KHUON_V6.md` (thư mục tập `episodes/<id>/` không nằm trong git — xem `docs/DNA.md`). Kiểu dữ liệu: `remotion-app/src/types.ts`.
 
 ```jsonc
-{ "schema": 2, "id": "ep03_x", "channelName": "KIẾN THỨC ECOM", "channelHandle": "", "channelTagline": "kiến thức bán hàng thực chiến",
+{ "schema": 2, "id": "bh01_x", "channelName": "KIẾN THỨC ECOM", "channelHandle": "", "channelTagline": "kiến thức bán hàng thực chiến",
   "voice": "Hải Đăng", "voiceSession": "2026-12-18a", "bgmFile": "bgm/bgm_pixabay_chill_piano.mp3", "signTextLines": ["Đến lượt", "bạn!"],
   "segments": [ { "id": "s01_x", "pose": "pointing", "pause": 0.35, "boost_db": 0.4,
       "phrases": [ { "text": "Câu đọc.", "hl": ["chữ tô cam"], "pose": "pointing", "pauseAfter": 0.2,
@@ -173,7 +173,7 @@ Mẫu đầy đủ: `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập c
 - **Mốc theo giọng:** `"at": "ba nghìn"` — thẻ/ô/bước hiện đúng lúc giọng đọc tới chữ đó (viết như lời đọc, số bằng chữ). Không có `"at"` → hiện ngay đầu câu (cách nhau 0,12 s). `"+1:combo"` = chữ "combo" ở câu kế tiếp. **Không còn mốc khung hình cố định.**
 - **Chuyển cảnh (tự động trong `compose_scene.py`):** câu có `cards` mới → **thẻ mới đầu tiên luôn hiện ngay đầu câu** (vòng 4: thẻ đó **không được** có `"at"` — compose chặn; và phải là thẻ chính, không phải hàng `steps/pills/boxes`), bước/ô/pill không có `at` sáng cùng thẻ; **bước/ô có `at` luôn chờ đúng chữ** (vòng 4 bỏ luật "bước 1 luôn sáng cùng thẻ" — đó là gốc lỗi pill 6% hiện sớm @13,1 s). Thẻ kết quả (`bigstat` 11%) neo vào chữ đọc kết quả, không hiện trước bước `=`. Thẻ cũ chỉ rời khi thẻ mới vào → không có khung chỉ còn tiêu đề mờ / thẻ xám. Chỉ đặt `"at"` muộn cho chi tiết phụ (bước 2–4, vế phải, pill).
 - **Câu hỏi / câu twist:** luôn có **một thẻ lớn** lấp giữa vùng thẻ từ đầu câu (`bigstat` số sốc, `image` minh hoạ, `strike`, `bars`, `beforeafter`) — `question` + vài pill nhỏ là bị chặn (C1b).
-- **Hình nói đúng câu đang đọc:** thứ hiện trên màn hình phải nói **đúng ý câu đang đọc**, không phải ý câu sau/câu trước. Ví dụ sai (ep01 bản 2): câu "Bốn: test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn". G10 kiểm tự động.
+- **Hình nói đúng câu đang đọc:** thứ hiện trên màn hình phải nói **đúng ý câu đang đọc**, không phải ý câu sau/câu trước. Ví dụ sai: câu "Bốn: test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn". G10 kiểm tự động.
 - **Vế so sánh:** `split`/VS có 2 vế → **cả hai vế hiện trong cùng câu đang nói về chúng** (cấm `+N:` trên vế; vế trái hiện đầu câu, vế phải neo chữ trong câu đó). Câu nào chỉ nói một vế thì dùng thẻ một vế (`image`, `stat`).
 - **Giữ thẻ qua câu:** đặt `"key"` cho thẻ; câu sau ghi `{ "key": "s05_steps" }` → thẻ giữ nguyên, không bật lại.
 - **Loại thẻ:** `header` (số mục, icon, tiêu đề, pill, phụ đề) · `stat` (số + nhãn + pill + ảnh) · `bigstat` (một con số rất to cho câu then chốt) · `image` · `steps` (các bước sáng dần theo `at`; **mỗi bước sau bước 1 khai `op`**: `+` `−` `×` `÷` `=` `→` — ký hiệu nối trên màn hình lấy từ `op`, không viết tay; có `value` ở mọi bước thì compose tính lại và chặn nếu sai, vd `{"value":"20.000đ"},{"op":"−","value":"1.200đ"},{"op":"=","value":"18.800đ"}`) · `split` (2 vế, mỗi vế có `title/value/image/logo/pill/desc/lines/at`; `lines` = 1–3 dòng chữ to (dòng đầu màu nhấn) cho vế không có ảnh — vế không ảnh được căn giữa, logo cao 110 px; hai vế phải hiện cách nhau ≤ 0,3 s; `"vs": true` → VS chỉ hiện khi **cả hai vế** đã lên) · `vs` (huy hiệu VS giữa thẻ trên và dưới, hiện khi cả hai đã lên) · `question` (thẻ tối) · `boxes` · `pills` · `cta` (gõ bình luận, tim chạy, follow — mốc `typeAt`, `heartAt`, `followAt`).
@@ -185,10 +185,10 @@ Mẫu đầy đủ: `examples/tnt04b_ban_etsy_tu_viet_nam/episode.json` (tập c
   - `bar_threshold` — cột đứng + **vạch ngưỡng đỏ nét đứt** (cột vượt ngưỡng viền đỏ); compose kiểm `display` = `value`, chiều cao = value / `max` (mặc định 1,15 × số lớn nhất): `{"type":"bar_threshold","title":"DOANH THU NĂM","threshold":1000,"thresholdLabel":"NGƯỠNG 1 TỶ","items":[{"label":"Shop A","value":800,"display":"800 triệu"},{"label":"Shop B","value":1200,"display":"1,2 tỷ","at":"một tỷ hai"}],"note":"Vượt ngưỡng → phải kê khai","noteAt":"kê khai"}`. Dùng cho luật/thuế/hoàn tiền có mốc.
   - `calc` — bảng tính nhỏ (dòng hiện theo `at`, kết quả hiện ở `resultAt`, trước đó hiện "? ? ?"): `{"type":"calc","title":"ĐƠN 20 NGHÌN","items":[{"label":"Phí giao dịch 6%","value":"1.200đ"},{"label":"Phí cố định","value":"3.000đ","at":"ba nghìn","highlight":true}],"resultLabel":"TỔNG PHÍ","resultValue":"4.200đ","resultAt":"bốn nghìn hai"}`.
   - `split` có **`icon`** (+ `iconLabel`) ở mỗi vế = ô biểu tượng thay ảnh stock cho ý trừu tượng (bản `split_compare` của repo gốc); `divider` đổi chữ "VS" (vd `"SO VỚI"`). Logo trên vế tối tự nằm trong **ô trắng bo góc**.
-- **So sánh cùng loại:** hai vế của `split`/VS phải cùng một đại lượng (tổng phí với tổng phí, phí cố định với phí cố định) — ví dụ ep02: 12.600đ (3 đơn lẻ) vs 6.600đ (1 combo).
-- **Số liệu một khối:** `"value": "21%"`, `"3.000đ"`, `"7,5%"`, `"200 triệu"`, `"x3"` — tiền tố/hậu tố cùng cỡ, cùng dòng. **Ô số không bao giờ hiện giá trị sai:** số nguyên nhỏ ≤ 20, phần trăm, hệ số (`x3`) và thứ hạng (`#4`) hiện **ngay giá trị cuối** kèm nảy; từ vòng 3 **không số nào đếm** (`timing.countUpSec` = 0) vì tờ 1 giây vẫn chụp được "19.997đ" lúc đang chạy — v3.9 vòng 2: số hiện ngay giá trị cuối + phóng nhẹ, **G15 OCR mọi khung chặn** (mục 4b); số tim CTA hiện đúng `heartTarget`, không nhảy — **không có số mặc định** (20/12/2026: "♥ 1.500" ở tnt04 là số bịa): không khai `heartTarget` thì chỉ trái tim đập, không hiện số.
+- **So sánh cùng loại:** hai vế của `split`/VS phải cùng một đại lượng (tổng phí với tổng phí, phí cố định với phí cố định) — ví dụ: 12.600đ (3 đơn lẻ) vs 6.600đ (1 combo).
+- **Số liệu một khối:** `"value": "21%"`, `"3.000đ"`, `"7,5%"`, `"200 triệu"`, `"x3"` — tiền tố/hậu tố cùng cỡ, cùng dòng. **Ô số không bao giờ hiện giá trị sai:** số nguyên nhỏ ≤ 20, phần trăm, hệ số (`x3`) và thứ hạng (`#4`) hiện **ngay giá trị cuối** kèm nảy; từ vòng 3 **không số nào đếm** (`timing.countUpSec` = 0) vì tờ 1 giây vẫn chụp được "19.997đ" lúc đang chạy — v3.9 vòng 2: số hiện ngay giá trị cuối + phóng nhẹ, **G15 OCR mọi khung chặn** (mục 4b); số tim CTA hiện đúng `heartTarget`, không nhảy — **không có số mặc định** (số bịa là lỗi chặn): không khai `heartTarget` thì chỉ trái tim đập, không hiện số.
 - **Số hợp lệ:** khai `"validNumbers": ["12.600đ", "6.600đ", "3", "x3", …]` ở đầu `episode.json` — mọi số vẽ trên màn hình (kể cả số mục `01`, số tim CTA nếu có khai `heartTarget` thật) phải có ở đây, kèm nguồn trong `BRIEF.md` (G9).
-- **Số ví dụ:** số không có nguồn chỉ được dùng như ví dụ minh hoạ và **thẻ phải ghi "VÍ DỤ"** (vd ep01 "200 triệu").
+- **Số ví dụ:** số không có nguồn chỉ được dùng như ví dụ minh hoạ và **thẻ phải ghi "VÍ DỤ"** (vd "200 triệu").
 - **Bố cục:** vùng thẻ 285–1045 px luôn được lấp đầy: thẻ có ảnh giãn chiếm chỗ trống (`grow`), chồng không có ảnh thì chia đều. Bố cục cố định trong cả câu (thẻ chưa tới lượt vẫn giữ chỗ) nên không nhảy.
 - **Ô ảnh** bắt buộc khai báo:
   ```jsonc
@@ -242,12 +242,12 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 **Vòng 2 (Sếp soát demo 18/12/2026) — sửa luật 4b:**
 - **Mặc định MƯỢT, không rung/giật.** Mọi chuyển động vào (thẻ, chữ, logo, icon, tem, VS, số) là **dịch/phóng nhẹ, êm dần trong 0,45 s, không vọt quá, không nảy**; không lắc màn hình; phụ đề không nảy chữ (chỉ vệt marker). Kiểu vào cảnh xoay vòng mặc định chỉ gồm `slide_left`, `pop_up`, `slide_right`, `drop_in`; `zoom_slam` / `flip_card` chỉ khi câu tự khai `"enter": "zoom_slam"`.
 - **Nhấn mạnh 1–2 lần cả video:** đặt `"emphasis": true` trên thẻ của khoảnh khắc mạnh nhất (vd con số sốc chính) → thẻ đó mới có lò xo nảy, tem đập 2,4×, VS rung, rung màn hình, tiếng *stamp*. compose cảnh báo khi > 2 thẻ `emphasis`.
-- **Số không bao giờ sai ở bất kỳ khung nào:** **bỏ số lăn/đếm**. Giá trị hiện **ngay đúng số cuối** từ khung đầu, chỉ phóng 0,6× → 1× (`numPopSec` 0,35 s) + *ting*. **Cổng chặn 7 — G15** (`qa_extra.g15_number_frames`): chụp **mọi khung 30 fps trong 1 s đầu** của mỗi phần tử có số, OCR bằng Apple Vision (`scripts/ocr_vision.swift`, offline), số đọc được phải là số của các thẻ đang hiện; dòng chữ có điểm ảnh trùng khung đã đứng yên cuối câu được coi là nội dung tĩnh (OCR đọc nhiễu, không phải số đang chạy). Kiểm ngược: G15 bắt được 8/30 khung sai ("2¾%", "240%") ở câu 1 bản v1. **v4.1 (18/12/2026, `scripts/qa_g15.py`):** chỉ đọc số khi **đứng yên** (vùng dòng chữ không đổi so với khung ±2), bỏ khung đang lăn/morph/trượt; bỏ chữ trên ảnh chụp (bản đồ, con dấu, nhãn hộp), ký hiệu đồng xu, mã vạch, số tiêu đề phần, ô chờ/`? ? ?`. Kiểm: tnt01 FINAL 0 báo nhầm; chèn "7.300đ" đứng yên → bắt 12 khung; số lăn đổi mỗi khung → bỏ qua. Chống lặp + kho ảnh: `docs/CHONG_LAP_VA_KHO.md`.
+- **Số không bao giờ sai ở bất kỳ khung nào:** **bỏ số lăn/đếm**. Giá trị hiện **ngay đúng số cuối** từ khung đầu, chỉ phóng 0,6× → 1× (`numPopSec` 0,35 s) + *ting*. **Cổng chặn 7 — G15** (`qa_extra.g15_number_frames`): chụp **mọi khung 30 fps trong 1 s đầu** của mỗi phần tử có số, OCR bằng Apple Vision (`scripts/ocr_vision.swift`, offline), số đọc được phải là số của các thẻ đang hiện; dòng chữ có điểm ảnh trùng khung đã đứng yên cuối câu được coi là nội dung tĩnh (OCR đọc nhiễu, không phải số đang chạy). Kiểm ngược: G15 bắt được 8/30 khung sai ("2¾%", "240%") ở câu 1 bản v1. **v4.1 (18/12/2026, `scripts/qa_g15.py`):** chỉ đọc số khi **đứng yên** (vùng dòng chữ không đổi so với khung ±2), bỏ khung đang lăn/morph/trượt; bỏ chữ trên ảnh chụp (bản đồ, con dấu, nhãn hộp), ký hiệu đồng xu, mã vạch, số tiêu đề phần, ô chờ/`? ? ?`. Kiểm: bản đạt 0 báo nhầm; chèn "7.300đ" đứng yên → bắt 12 khung; số lăn đổi mỗi khung → bỏ qua. Chống lặp + kho ảnh: `docs/CHONG_LAP_VA_KHO.md`.
 - **Chữ bật từng từ:** mọi chữ **hiện đủ từ khung đầu**, mỗi chữ chỉ trượt lên 10 px (không ẩn, không thu nhỏ — bản v1 chụp ra "GẦN … GẤP"). Dòng hoá đơn trượt vào cả dòng (không lộ dần từ trái — từng ra "20.00").
-- **Ảnh Pixabay phải đúng VẬT CHÍNH của câu:** khai thêm `"subject"` (vd "MỘT chiếc kẹp tóc — kẹp là thứ nổi bật nhất"); tìm **không lọc hướng**; AI soát ứng viên ở **ô hẹp nhất và rộng nhất** của cùng từ khoá: vật chính rõ, trọn, là tâm điểm, đồ trang trí không lấn át — ảnh đẹp mà lạc ý là LOẠI. Không ảnh nào đạt → `"fallbackSrc"` (ảnh AI đã duyệt, cả nhóm ô dùng chung; ô lệch tỷ lệ > 25 % giữ nguyên ảnh, compose tự `contain`) hoặc `gen_image.py` vẽ. Demo v2: AI soát loại hết ảnh Pixabay kẹp tóc/combo (kẹp bị cắt, kẹp giấy, hộp kín…) → dùng ảnh AI ep02.
+- **Ảnh Pixabay phải đúng VẬT CHÍNH của câu:** khai thêm `"subject"` (vd "MỘT chiếc kẹp tóc — kẹp là thứ nổi bật nhất"); tìm **không lọc hướng**; AI soát ứng viên ở **ô hẹp nhất và rộng nhất** của cùng từ khoá: vật chính rõ, trọn, là tâm điểm, đồ trang trí không lấn át — ảnh đẹp mà lạc ý là LOẠI. Không ảnh nào đạt → `"fallbackSrc"` (ảnh AI đã duyệt, cả nhóm ô dùng chung; ô lệch tỷ lệ > 25 % giữ nguyên ảnh, compose tự `contain`) hoặc `gen_image.py` vẽ.
 - Bảng kiểu motion phía trên: "nảy", "đập", "rung" chỉ áp cho thẻ `emphasis`; "số lăn" thay bằng "số hiện ngay + phóng nhẹ".
 
-**Vòng 3 — bộ motion mượt nhiều lớp (Sếp 18/12/2026, dùng lần đầu ở tnt01 v3).** Tự viết theo mô hình `@remotion/transitions` (vẽ 2 cảnh cùng lúc trong lúc chuyển) và `@remotion/paths` (nét vẽ dần bằng `pathLength`), không thêm gói ngoài:
+**Vòng 3 — bộ motion mượt nhiều lớp (Sếp 18/12/2026).** Tự viết theo mô hình `@remotion/transitions` (vẽ 2 cảnh cùng lúc trong lúc chuyển) và `@remotion/paths` (nét vẽ dần bằng `pathLength`), không thêm gói ngoài:
 
 | Kiểu | Khai trong `episode.json` | Làm gì |
 |---|---|---|
@@ -261,9 +261,9 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 | tiến độ | thẻ `progress` (`endAt`, `frac`) | thanh đầy dần, nhãn tĩnh |
 
 - Cảnh cũ luôn được vẽ dưới mặt nạ (đóng băng ở khung trước chuyển) → không khung trống (G12).
-- **Mặt nạ không được cắt qua số:** nếu cảnh cũ HOẶC cảnh mới có chữ số, compose tự đổi morph/reveal/match_wipe sang kiểu vào cảnh mượt (cảnh báo `W_compose_rules`). Lý do: tnt01 lần 1, mặt nạ cắt "10.000.000đ" thành "00.000đ" → G15 chặn.
+- **Mặt nạ không được cắt qua số:** nếu cảnh cũ HOẶC cảnh mới có chữ số, compose tự đổi morph/reveal/match_wipe sang kiểu vào cảnh mượt (cảnh báo `W_compose_rules`). Lý do: mặt nạ từng cắt "10.000.000đ" thành "00.000đ" → G15 chặn.
 - **Thẻ vào không được gần trống:** mục đầu của `logos/icons/invoice/kinetic` và nút nguồn của `flow` hiện ngay cùng thẻ (dù có `at`); các mục sau mới chờ chữ của mình.
-- **Chọn bản đọc nghe cả bản trộn nhạc:** cổng 6 (G4) nghe câu trong bản đã trộn nhạc nền; bản đọc chỉ "sạch" khi nghe riêng sạch **và** trộn nhạc nền −14 dB ở 3 đoạn khác nhau của bài nhạc không có chữ cả 2 mô hình cùng sai (tnt01: "thuế" nghe riêng đúng, trộn nhạc thành "thuê").
+- **Chọn bản đọc nghe cả bản trộn nhạc:** cổng 6 (G4) nghe câu trong bản đã trộn nhạc nền; bản đọc chỉ "sạch" khi nghe riêng sạch **và** trộn nhạc nền −14 dB ở 3 đoạn khác nhau của bài nhạc không có chữ cả 2 mô hình cùng sai (vd "thuế" nghe riêng đúng, trộn nhạc thành "thuê").
 - `"tailHoldSec"` (mặc định `tail_hold_sec` 2,0 s) cho phép tập rút đuôi sau chữ cuối để vào khung 45–60 s mà không phải bóp khoảng nghỉ.
 
 
@@ -278,7 +278,7 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 # bỏ mọi bộ nhớ đệm (đọc lại, chép lại, hỏi lại AI hết):   thêm --no-cache
 # số luồng render Remotion (mặc định 6):                    --concurrency N
 # soát tỷ lệ ô ảnh trước khi đọc giọng (build tự chạy):     .venv/bin/python scripts/slots.py episodes/<id>/episode.json
-# đo lại tốc độ/độ đúng các mô hình Whisper:                .venv/bin/python scripts/asr_bench.py
+# đo lại tốc độ/độ đúng các mô hình Whisper:                .venv/bin/python scripts/asr_bench.py <id>
 # chỉ sửa hình (kịch bản không đổi):           thêm --skip-tts   (giữ giọng đã chọn)
 # đọc lại toàn bộ giọng:                       thêm --fresh-tts
 # soi riêng:  scripts/compose_scene.py · scripts/image_check.py · scripts/run_qa.py <mp4> --episode <json>
@@ -293,8 +293,6 @@ Thời gian mỗi khâu in cuối lượt chạy (bảng "THỜI GIAN TỪNG KH�
 Mã thoát `build_episode.py`: 0 có FINAL · 1 trượt 1 trong 6 cổng · 2 lỗi dữ liệu (chữ neo không có trong lời đọc, thiếu ảnh/`aspect`, loại thẻ lạ) · 6 kịch bản chưa được soát (C0). Luật hình, ô ảnh lệch tỷ lệ, độ dài 45–60 s, ảnh trượt kiểm: **chỉ cảnh báo** (thoát 2/3/4 như cũ khi đặt `VH_STRICT_RULES=1`).
 Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`. Từ khó đọc: `docs/VIENEU_TU_KHO.md`.
 
-**Tập mẫu (cũ, không còn trong git):** `episodes/ep01_ecom_4_pillars` là **tập mẫu nội bộ, không đăng** (`"internalSample": true`) — dùng thử mẫu dựng; CTA nói "tập sau", số 200 triệu ghi "VÍ DỤ".
-
 **Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm. Mỗi mục mới phải thử bằng
 `cd scripts && ../.venv/bin/python pron_test.py "câu gốc" "câu viết lại" --takes 3` và chỉ giữ khi hạ WER trên cả 3 bản (kết quả ghi vào `_tests`). Ví dụ đã thử: viết "Sốp pi / Tích tóc Sốp" làm **tệ hơn** (nghe thành "Soapy"), đã bỏ; "Thủ phạm, là" (thêm ngắt) sửa được "Thu phạm".
 
@@ -308,15 +306,25 @@ Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`
 4. Đạt → Cổng C: Sếp xem video. Chỉ Sếp ghi duyệt (`OK:v<N>`); bot không bao giờ ghi cột duyệt.
 5. K6: viết `outputs/<id>/PUBLISH.md`. Không commit video vào repo.
 
-## 7. Bài học ep02 — 5 nguyên nhân gốc và chỗ đã chặn
+## 7. Năm nguyên nhân gốc hay gặp và chỗ đã chặn
 
-| # | Nguyên nhân (ep02) | Biểu hiện | Đã chặn bằng |
+| # | Nguyên nhân | Biểu hiện | Đã chặn bằng |
 |---|---|---|---|
-| 1 | Khuôn dựng đóng cứng theo ep01: 8 kiểu cảnh, thẻ bật theo khung cố định (60/85/95/100), hình theo đoạn không theo câu, chữ 18–22 px, chồng thẻ không giãn, CTA đứng yên | Ô đen trống ~3 s ở s04, "VS" đứng một mình ~3 s ở s06, câu "Thủ phạm…" không có hình, nửa trên trống | Schema 2 + `compose_scene.py`: mọi thẻ/ô/VS neo vào **chữ trong giọng**, hình theo **từng câu**, thẻ `bigstat`; VS chỉ hiện khi đủ 2 vế (C1); vùng thẻ tự giãn lấp đầy; token chữ ≥ 28/24 px (G2); cảnh cuối ≤ 3 s và luôn chuyển động; **G1** đo phủ vùng thẻ từng 2 khung |
-| 2 | Ảnh: AI vẽ s04 thành "dashboard tăng trưởng" (ngược nghĩa "bị trừ phí"); `cover` trong dải rộng chỉ còn cây và cốc | Ảnh trái nghĩa, mất vật chính | Ô ảnh khai báo `aspect` + `meaning` + `forbid`; `gen_image.py` đưa ý câu, điều cấm, tỷ lệ ô vào prompt rồi cắt đúng tỷ lệ; **C3 `image_check.py`**: render đúng ô như video, AI thị giác riêng chấm đúng ý / bị cắt / điều cấm; `--redraw` vẽ lại; **G8** chặn nếu chưa kiểm |
-| 3 | Bộ đếm chỉ nhận số, "%" nằm ở nhãn nhỏ | "21" không đọc thành "21%" | `value` nhận tiền tố/hậu tố trong **một khối** cùng cỡ ("21%", "3.000đ", "7,5%") |
-| 4 | Giọng & độ dài: lint đoán 3,3 từ/s (VieNeu đọc ~4,5 từ/s) → video 44,7 s; VieNeu ngẫu nhiên, không có từ điển, đọc sai ngành/gộp/thủ phạm | Video ngắn hơn 45 s; sai chữ lọt ra | `config/voice_profile.json` (4,5 từ/s đo thật) cho `script_lint.py`; **C2/G3** đo độ dài thật sau TTS, ngoài 45–60 s thì dừng và báo sửa kịch bản; từ điển phát âm đã thử nghiệm; **3 bản/câu + Whisper chọn** bản sát nhất; **G4** WER từng câu trên audio cuối; báo câu cả 3 bản đều lệch |
-| 5 | QA mù: "không trống" đo bằng pixel bất kỳ (VS lẻ cũng tính), lưới chỉ 9 khung, maker tự chấm | Lỗi trống/sai lọt qua | G1 bỏ mảnh nhỏ < 1,5 % vùng, quét mọi 2 khung, ngưỡng 35 %/0,5 s (**cảnh báo**, đánh dấu đỏ trên tờ 30 khung); tờ 30 khung cho người chấm; **các cổng chặn G2–G8 chặn FINAL**; Checker độc lập theo `RUBRIC_CHECKER.md`; maker không tự tuyên bố đạt |
+| 1 | Khuôn đóng cứng theo một tập: thẻ bật theo khung hình cố định, hình theo đoạn không theo câu | Ô đen trống, "VS" đứng một mình, câu không có hình | Schema 2 + `compose_scene.py`: mọi thẻ/ô/VS neo vào **chữ trong giọng**, hình theo **từng câu**; VS chỉ hiện khi đủ 2 vế (C1); vùng thẻ tự giãn; token chữ (G2); cảnh cuối ≤ 3 s và luôn chuyển động; **G1** đo phủ vùng thẻ |
+| 2 | Prompt ảnh không có ý câu, điều cấm, tỷ lệ ô | Ảnh trái nghĩa, mất vật chính khi cắt vào ô | Ô ảnh khai `aspect` + `meaning` + `forbid`; `gen_image.py` cắt đúng tỷ lệ; **C3 `image_check.py`** chấm ảnh trong đúng ô như video; `--redraw` vẽ lại; **G8** chặn nếu chưa kiểm |
+| 3 | Số tách khỏi đơn vị | "21" không đọc thành "21%" | `value` nhận tiền tố/hậu tố trong **một khối** cùng cỡ |
+| 4 | Đoán độ dài thay vì đo; giọng đọc ngẫu nhiên | Video ngắn hơn 45 s; sai chữ lọt ra | `config/voice_profile.json` (tốc độ đo thật); **C2/G3** đo độ dài thật sau TTS; từ điển phát âm; **3 bản/câu + Whisper chọn**; **G4** so chữ từng câu trên audio cuối |
+| 5 | Máy đo pixel bất kỳ, lưới ảnh thưa, người làm tự chấm | Lỗi trống/sai lọt qua | G1 bỏ mảnh nhỏ < 1,5 % vùng, quét mọi 2 khung; tờ 30 khung cho người chấm; cổng chặn FINAL; Checker độc lập theo `RUBRIC_CHECKER.md` |
+
+**Luật giữ lại từ các vòng sửa:**
+
+- Không đọc cả bài một hơi: giọng trôi tốc độ và không sửa được từng câu. Đọc từng câu trong 1 phiên.
+- G4 chặn theo **chữ cả 2 mô hình cùng nghe sai**, không chặn theo WER trung bình: WER thấp vẫn che được 1 chữ sai nghĩa.
+- Cảnh mới mở bằng thẻ chính, đục ngay từ khung đầu; hai vế so sánh hiện cách nhau ≤ 0,3 s.
+- Số không đếm, không lăn: hiện ngay giá trị cuối.
+- Tỷ lệ ô ảnh lấy từ số đo ô thật, soát trước khi đọc giọng.
+- Bộ nhớ đệm khoá theo **nội dung** (chữ, thẻ, ảnh, mẫu dựng), không khoá theo tên file.
+- Kịch bản sai logic đời thật thì hình đẹp cũng trượt: người khác soát logic trước khi dựng (C0).
 
 Lỗi còn biết (17/12/2026): VieNeu đọc chữ **"Gộp" đầu câu** sai ở mọi bản thử (Whisper nghe "Lột/Gục/Ngục/góp"; từ điển phiên âm và thêm ngắt đều không sửa được) — hệ thống chọn bản gần nhất và ghi cờ trong `voice_report.json`; nếu Sếp/Checker nghe không chấp nhận được thì cần đổi câu (Cổng B) hoặc đổi giọng.
 
@@ -338,15 +346,15 @@ Khi chạy trong hệ Viral Hub (`VH_MODE`, `init-job`): kết quả bàn giao t
 
 | Điểm Sếp nêu | Hiện tại | Khớp? |
 |---|---|---|
-| Bỏ Rhubarb; nhép mỏ sóng âm librosa RMS | `build_audio.py` `rms_lipsync` (thuật toán repo gốc, giữ ≤ 0,20 s); thử trên `voice.mp3` ep02 có sẵn: 306 nhịp / 37,5 s tiếng nói, mở dài nhất 0,20 s | ✔ |
+| Bỏ Rhubarb; nhép mỏ sóng âm librosa RMS | `build_audio.py` `rms_lipsync` (thuật toán repo gốc, giữ ≤ 0,20 s); thử thật: 306 nhịp / 37,5 s tiếng nói, mở dài nhất 0,20 s | ✔ |
 | 24 ảnh mỏ cú 12/12 vẽ tay của repo gốc | lấy nguyên bộ repo gốc (thay bộ 6 dáng mình vẽ lại); 12/12 cặp đạt cổng 3 | ✔ (cảnh báo: ảnh cao 328–351 px, phóng ~1,6×) |
 | Be Vietnam Pro offline `public/fonts/` | khuôn của mình nạp 5 file `.ttf` bằng `delayRender` (G2c); bộ `.woff2` + `be-vietnam-pro.css` của repo gốc đã kéo về nhưng khuôn không dùng | ✔ |
 | Thu 1 phiên, câu ngắn 7–12 từ, nghỉ 0,22 s, từng câu 4,46 tiếng/giây | `voiceSession`, `voice_mode: "sentence"`, `pauseAfter` kẹp 0,15–0,25 s, `voiceTempo` 0,99; `whole` bị chặn | ✔ (câu ngắn 7–12 từ là việc của người viết — `script_lint.py` chưa kiểm cận dưới) |
 | Mỗi câu 3 bản, Whisper M4 (mlx turbo + faster-whisper) chọn bản đúng 100 % | đúng (mục 3b) | ✔ |
 | Trừu tượng → `bar_threshold`, `calcCard`, `split_compare`; không ảnh stock | thẻ `bar_threshold`, `calc`, `split` + `icon` trong khuôn schema 2 | ✔ (chưa dựng thử — việc này không render) |
-| Ảnh chụp chỉ cho đồ vật, test Che Chữ, mỗi ảnh tối đa 1 lần | luật bước 3; trùng ảnh = cổng 5 | ✔ — **ep02 hiện trượt cổng 5** (2 ảnh dùng ở 3 cảnh) |
+| Ảnh chụp chỉ cho đồ vật, test Che Chữ, mỗi ảnh tối đa 1 lần | luật bước 3; trùng ảnh = cổng 5 | ✔ |
 | `textWrap: balance`; logo tối trên nền đen có ô trắng bo góc | có cả hai | ✔ |
-| Nhạc: chỉ `bgm_pixabay_chill_piano.mp3`, 20 % giọng (−14 dB), giữ đều, không tự nén | đúng; không ducking. Có thêm đường cong mức nhạc chậm (±6 dB, không theo giọng) để san phẳng chỗ bản nhạc tự to dần (Sếp duyệt vòng 5) | ✔ |
+| Nhạc: 1 bài trong tủ `assets/kho/nhac.json`, 20 % giọng (−14 dB), giữ đều, không tự nén | đúng; không ducking. Có thêm đường cong mức nhạc chậm (±6 dB, không theo giọng) để san phẳng chỗ bản nhạc tự to dần (Sếp duyệt vòng 5) | ✔ |
 | 48 kHz, cấm `silenceremove`, −14,5 LUFS, yuv420p bt709 | đúng (cổng 1) | ✔ |
 | Gọn ~15–20 phút; đúng 6 cổng ĐẠT/LOẠI, còn lại cảnh báo | mục 3a / 3c | ✔ (bảng 3c chờ Sếp quyết bỏ hay giữ) |
 | Giữ C0, `--stills` + 1 MP3 cho Cổng Boss 2, render Full HD 1 lần | đúng | ✔ |

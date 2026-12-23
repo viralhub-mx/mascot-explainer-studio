@@ -253,11 +253,11 @@ const WordPop: React.FC<{ text: string; t: number; ctx: Ctx; step?: number }> = 
   </>
 );
 
-/** v4.2 (G18 tnt02): a row built one by one is centred on the items ALREADY shown — an item not yet on takes no
+/** v4.2 (G18): a row built one by one is centred on the items ALREADY shown — an item not yet on takes no
  *  space, and grows in (flex 0 -> 1 in 0.4 s) on its word, so the others slide aside smoothly. */
 const growIn = (ctx: Ctx, t: number, sec = 0.4): number => (ctx.sec < t ? 0 : easeOut((ctx.sec - t) / sec));
 
-/** v4.2: big numbers shrink to fit their card (tnt02: strike/bigstat >= 12 chars ran off the card) */
+/** v4.2: big numbers shrink to fit their card (strike/bigstat >= 12 chars ran off the card) */
 const fitFont = (base: number, text: string, widthPx = 860, em = 0.6) => Math.min(base, Math.floor(widthPx / (em * Math.max(1, String(text).length))));
 
 /** steps connector: drawn from the declared operation, never hard-coded */
@@ -407,7 +407,7 @@ const ImageCardView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   </div>
 );
 
-/** v4.3 (tnt02 @12 s, stp1a): while only 1–2 steps are shown the boxes are ~200 px tall with one small line — the text
+/** v4.3: while only 1–2 steps are shown the boxes are ~200 px tall with one small line — the text
  *  grows with fewer shown steps (1 step: circle beside a large label), so the box never looks empty */
 const StepsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const shown = (c.items as any[]).filter((st) => growIn(ctx, st.t) > 0).length;
@@ -743,7 +743,7 @@ const BoxesView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
     {(c.items as any[]).map((b, i) => {
       const col = TONE[(b.tone as Tone) || (i === 0 ? 'accent' : 'green')];
       const g = growIn(ctx, b.t);
-      if (g <= 0) return null; // v4.2: centred on the boxes shown (tnt02 bx_tt: 2 of 3 boxes sat on the left)
+      if (g <= 0) return null; // v4.2: centred on the boxes shown (2 of 3 boxes sat on the left)
       return (
         <div key={i} style={{ ...cardStyle, flex: g, minWidth: 0, overflow: 'hidden', padding: '20px 22px', border: `3px solid ${col}`, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 8, ...appear(ctx, b.t, 12, 210) }}>
           <div style={{ fontSize: F.label, fontWeight: 800, color: col, letterSpacing: 0.5 }}>{b.label}</div>
@@ -757,7 +757,7 @@ const BoxesView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
 const PillsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
   <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', height: '100%' }}>
     {(c.items as any[]).map((p, i) => {
-      // v4.2 (G18 tnt02: 1 of 2 pills sat on the left): a pill not yet said takes no space; it opens in 0.3 s
+      // v4.2 (G18: 1 of 2 pills sat on the left): a pill not yet said takes no space; it opens in 0.3 s
       const g = growIn(ctx, p.t, 0.3);
       if (g <= 0) return null;
       return (
@@ -775,7 +775,7 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
   const typed = Math.round(interpolate(sec, [c.typeT!, c.sendT! - 0.35], [0, full.length], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
   const cursorOn = Math.floor(frame / 10) % 2 === 0;
   const sendScale = interpolate(sec, [c.sendT!, c.sendT! + 0.12, c.sendT! + 0.25], [1, 0.86, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
-  // 20/12/2026 (tnt04: "♥ 1.500" was invented — the group never had 1,500 members): no default count. A number shows
+  // 20/12/2026: a like count must never be invented: no default count. A number shows
   // only when the scene file gives a real heartTarget (> 0, checked by G9 against validNumbers); otherwise the heart beats alone
   const hearts = Number(c.heartTarget) > 0 ? Number(c.heartTarget) : null;
   const beat = sec >= c.heartT! ? 1 + Math.abs(Math.sin((sec - c.heartT!) * 10.5)) * 0.22 : 1;
@@ -820,7 +820,7 @@ const CtaView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => {
 // ---------- v3.9 explainer motion graphics ----------
 /** a node of a flow / a logo tile: logo (svg/png in public) on a white rounded tile, or an emoji/icon tile */
 // v4.2: tileScale pops the tile only; the label keeps its full size (it fades in) — a scaled label read 7.5 px on a
-// phone for a few frames (G2b, tnt01 15.5 s: card enter 0.92 x node pop 0.8)
+// phone for a few frames (G2b: card enter 0.92 x node pop 0.8)
 const Node: React.FC<{ n: any; size: number; dark?: boolean; tileScale?: number; labelOpacity?: number }> = ({ n, size, dark, tileScale = 1, labelOpacity = 1 }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
     <div style={{ transform: `scale(${tileScale})`, width: size, height: size, borderRadius: size * 0.24, background: '#FFFFFF', border: `3px solid ${dark ? 'rgba(255,255,255,0.2)' : 'rgba(31,31,31,0.12)'}`, boxShadow: '0 8px 20px rgba(0,0,0,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', boxSizing: 'border-box', padding: n.logo ? size * 0.16 : 0 }}>
@@ -1014,7 +1014,7 @@ const IconsView: React.FC<{ c: SceneCard; ctx: Ctx }> = ({ c, ctx }) => (
         return (
           f < 0 ? null /* v4: no waiting slot, centred on the icons shown */ : (
           <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, transform: `translateY(${Math.sin(ctx.sec * 3 + i) * 4}px)` }}>
-            {/* v4.2: only the tile pops (was the whole item from scale 0 -> label 7.5 px on a phone, G2b tnt02 29.5 s) */}
+            {/* v4.2: only the tile pops (was the whole item from scale 0 -> label 7.5 px on a phone, G2b) */}
             <div style={{ transform: `scale(${p})`, width: 120, height: 120, borderRadius: 30, background: col, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: F.icon * 1.5, boxShadow: '0 8px 18px rgba(0,0,0,0.15)' }}>{it.icon}</div>
             <div style={{ opacity: Math.min(1, f / 4), fontSize: F.label, fontWeight: 900, color: C.ink, textAlign: 'center', lineHeight: 1.15 }}>{it.label}</div>
           </div>
@@ -1197,7 +1197,7 @@ const bandVar = (c: SceneCard): React.CSSProperties => {
 };
 
 const CardStack: React.FC<{ beat: SceneBeat; ctx: Ctx; noEnter?: boolean }> = ({ beat, ctx, noEnter }) => {
-  // v4.2 (G18 tnt02 "đặt cao chờ pill"): a pills row never takes the free height (it is one row of pills); the
+  // v4.2 (G18 "đặt cao chờ pill"): a pills row never takes the free height (it is one row of pills); the
   // numbered header stays at the top and every other card is centred vertically in the space under it, so a card that
   // keeps room for a later pill / label sits in the middle instead of high with an empty band below
   const grows = (c: SceneCard) => c.type !== 'vs' && c.type !== 'pills' && c.grow > 0;

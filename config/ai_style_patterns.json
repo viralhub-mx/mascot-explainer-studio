@@ -19,26 +19,26 @@
   {"id": "chia_khoa", "kind": "regex", "pattern": "\\bchìa kh(oá|óa)\\b", "why": "từ sáo \"chìa khoá\""}
  ],
  "good_example": {
-  "_doc": "Giọng chuẩn: 17 câu tnt04_ban_etsy_tu_viet_nam Sếp duyệt 20/12/2026 — đưa vào prompt Opus làm ví dụ tốt (khẩu ngữ, xưng \"bạn\", câu 7–12 từ, số tròn).",
-  "id": "tnt04_ban_etsy_tu_viet_nam",
+  "_doc": "Ví dụ giọng chuẩn đưa vào prompt Opus: khẩu ngữ, xưng \"bạn\", câu 7–12 từ, số tròn. Lời mẫu trung tính (cùng lời với examples/mau_v6_dong_goi), không phải tập thật.",
+  "id": "mẫu trung tính",
   "lines": [
-   "Ở Việt Nam mà bán hàng cho khách Mỹ được không?",
-   "Được nhé, tiền còn về thẳng ngân hàng Việt luôn.",
-   "Etsy là chợ online chuyên đồ handmade, đồ tự thiết kế.",
-   "Bạn làm nến thơm, tranh in hay áo in đều bán được.",
-   "Đầu tiên, mở shop bằng đúng tên và giấy tờ của mình.",
-   "Etsy nhờ bên Persona kiểm tra xem bạn có phải người thật.",
-   "Bạn chụp căn cước, chụp thêm khuôn mặt, hai cái phải khớp.",
-   "Xong thì gắn tài khoản ngân hàng, cũng phải đứng tên bạn.",
-   "Tên căn cước một kiểu, tên ngân hàng một kiểu là trượt.",
-   "Đăng một sản phẩm mất hai mươi xu, để được bốn tháng.",
-   "Có đơn thì Etsy trừ phí, cộng lại cỡ 15%.",
-   "Áo bán 25 đô, về tay bạn tầm 21 đô.",
-   "Từ tháng Ba 2026, Etsy còn tự trừ thuế người bán Việt.",
-   "Nên tên và địa chỉ phải khớp với hồ sơ thuế.",
-   "Lệch một chút thôi, shop cũng có thể bị treo.",
-   "Muốn mở shop Etsy bền, không bị khoá, vào nhóm ở bình luận.",
-   "Ở đó mọi người chia sẻ kinh nghiệm, có cả cao thủ chỉ."
+   "Bạn gửi hàng dễ vỡ cho khách ở xa mỗi tháng?",
+   "Nghìn đô tiền hàng, có khi vỡ mất trăm đô.",
+   "Lỗi hay nằm ở cái thùng, bên trong còn chỗ trống.",
+   "Bạn lót giấy vụn hoặc tấm xốp cho kín chỗ.",
+   "Cốc sứ thì bọc riêng từng cái cho chắc.",
+   "Đừng để hai món cứng chạm vào nhau trong thùng.",
+   "Chừa tiền đóng gói bao nhiêu? Cỡ mười phần trăm.",
+   "Nghìn đô tiền hàng, bạn để riêng ra trăm đô.",
+   "Số đó mua thùng dày, băng keo và giấy lót.",
+   "Lỡ vỡ một món, bạn gửi lại một món mới.",
+   "Cộng thêm hai mươi đô tiền gửi lần hai.",
+   "Món trăm đô, giờ tốn của bạn hơn trăm hai.",
+   "Trước khi dán thùng, bạn lắc thử một cái xem.",
+   "Nghe tiếng lọc cọc là phải lót thêm ngay.",
+   "Nhớ lót kín, bọc riêng rồi lắc thử trước khi dán.",
+   "Gửi gốm kèm đồ thuỷ tinh thì lót kiểu gì?",
+   "Mỗi món một kiểu, vào nhóm ở bình luận có cao thủ chỉ."
   ]
  }
 }

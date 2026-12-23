@@ -103,7 +103,7 @@ class DoDai(unittest.TestCase):
         self.assertEqual((k.dai, k.uoc, k.tieng, k.khai), ((45, 125), (45, 125), (5, 25), True))
 
     def test_cong_dung_va_qa_theo_ly_do(self):
-        d = ROOT / "examples" / "khuon_v6_thue_nha_thau"
+        d = ROOT / "examples" / "mau_v6_dong_goi"
         ep, C = (json.loads((d / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
         for nl, dur, dat in ((None, 63, False), (LY_DO, 119, True), (LY_DO, 121, False)):
             e = {**ep, **({"ngoaiLe": nl} if nl else {})}

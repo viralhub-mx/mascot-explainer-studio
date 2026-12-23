@@ -24,16 +24,16 @@ import narration as nr  # noqa: E402
 LOI = {
     "hookType": "cau_hoi",
     "parts": [
-        {"part": "hook", "cau": ["Bán Etsy cho khách Mỹ thì ai nộp thuế bán hàng?",
-                                 "Tin vui là sàn tự thu và nộp thay bạn luôn."]},
-        {"part": "than", "cau": ["Luật mới ở Mỹ bắt sàn lớn gánh phần thuế này.",
-                                 "Khách trả thêm cỡ bảy phần trăm khi thanh toán đơn.",
-                                 "Tiền thuế đó sàn giữ lại rồi nộp cho từng bang."]},
-        {"part": "cta", "cau": ["Muốn hỏi kỹ về thuế, vào nhóm ở bình luận nhé."]},
+        {"part": "hook", "cau": ["Gửi hàng dễ vỡ đi xa thì ai chịu tiền vỡ?",
+                                 "Tin vui là bạn gói kỹ thì ít vỡ luôn."]},
+        {"part": "than", "cau": ["Thùng hàng của bạn phải kín, không còn chỗ trống.",
+                                 "Bạn để riêng cỡ bảy phần trăm tiền hàng đóng gói.",
+                                 "Tiền đó mua thùng dày, băng keo và giấy lót."]},
+        {"part": "cta", "cau": ["Muốn hỏi kỹ cách gói, vào nhóm ở bình luận nhé."]},
     ],
     "nguon": [{"cau": 4, "so": "7%", "ma": "R2", "ghi_chu": "mức trung bình"}],
 }
-RESEARCH = {"facts": [{"ma": "R1", "su_that": "sàn thu thuế"}, {"ma": "R2", "su_that": "thuế trung bình 7%"}]}
+RESEARCH = {"facts": [{"ma": "R1", "su_that": "thùng kín thì ít vỡ"}, {"ma": "R2", "su_that": "tiền đóng gói trung bình 7%"}]}
 
 
 class FakeRun:
@@ -48,7 +48,7 @@ class FakeRun:
         self.mk.mkdir(parents=True)
         self.ep_dir.mkdir(parents=True)
         (self.ep_dir / "research.json").write_text(json.dumps(RESEARCH, ensure_ascii=False), encoding="utf-8")
-        self.s = {"steps": [], "qc": [], "ai_calls": {"neon": 0, "opus": 0}, "elapsed_sec": 0, "topic": "thuế bán hàng Mỹ"}
+        self.s = {"steps": [], "qc": [], "ai_calls": {"neon": 0, "opus": 0}, "elapsed_sec": 0, "topic": "đóng gói hàng dễ vỡ"}
 
     def save(self):
         pass
@@ -153,7 +153,7 @@ class GateAfterNarration(NarrationBase):
         ep_dir = self.tmp / "episodes" / "zz_main"
         ep_dir.mkdir(parents=True)
         (ep_dir / "research.json").write_text(json.dumps(RESEARCH), encoding="utf-8")
-        argv = ["make_episode.py", "--id", "zz_main", "--topic", "thuế", "--series", "tnt"]
+        argv = ["make_episode.py", "--id", "zz_main", "--topic", "đóng gói", "--series", "bh"]
         with mock.patch.object(me, "ROOT", self.tmp), mock.patch.object(sys, "argv", argv), \
                 mock.patch.object(me, "writer") as w, mock.patch.object(me, "build") as b:
             with self.assertRaises(SystemExit) as cm:
@@ -212,7 +212,7 @@ class ScriptStep(NarrationBase):
 
         def bad_writer(r, task, name, model=None):
             lines = nr.sentences(LOI)
-            lines[2] = lines[2].replace("Luật mới", "Quy định mới")
+            lines[2] = lines[2].replace("Thùng hàng", "Kiện hàng")
             r.ep_json.write_text(json.dumps(episode_from(lines), ensure_ascii=False), encoding="utf-8")
         with mock.patch.object(me, "writer", side_effect=bad_writer):
             with self.assertRaises(SystemExit) as cm:

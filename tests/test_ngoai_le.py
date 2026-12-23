@@ -21,12 +21,12 @@ import ngoai_le as NL  # noqa: E402
 
 NLE = {"thoiLuong": [45, 125], "tiengMoiCau": [5, 25], "soCau": [30, 30],
        "choPhep": {"nguoi": "Sếp", "ngay": "2026-12-23", "nguyenVan": "Video có thể dài hơn quy định thông thường nếu cần"}}
-DAI = "Từ năm trăm người đăng ký và đủ ba nghìn giờ xem trong một năm, kênh có thể nhận tiền ủng hộ từ khán giả."  # 25 tiếng
+DAI = "Nếu bạn gói bình gốm bằng ba lớp giấy và chèn kín bốn góc thùng, kiện hàng có thể đi đường xa mà không vỡ."  # 25 tiếng
 VUA = "Bạn mở kênh rồi đăng một video mỗi tuần."
 
 
 def mau():
-    d = ROOT / "examples" / "khuon_v6_thue_nha_thau"
+    d = ROOT / "examples" / "mau_v6_dong_goi"
     return tuple(json.loads((d / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
 
 

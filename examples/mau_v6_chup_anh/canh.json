@@ -1,0 +1,547 @@
+{
+ "_doc": "Ví dụ mẫu tự đặt để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "chu_de": "Tự chụp ảnh sản phẩm tại nhà",
+ "khong_khi": "tích cực/kiếm tiền",
+ "canh": [
+  {
+   "id": "mo",
+   "kieu": "lat_mo",
+   "cau": [
+    1,
+    2
+   ],
+   "tem": "VÍ DỤ",
+   "de": "Cần máy ảnh xịn",
+   "so": "2.000",
+   "donVi": "USD?",
+   "anh": "episodes/mau_v6_chup_anh/dien_thoai.jpg",
+   "sau": [
+    "Điện thoại",
+    "là đủ"
+   ],
+   "m": {
+    "lat": "1:xịn",
+    "so": "1:nghìn",
+    "them": "2:điện"
+   }
+  },
+  {
+   "id": "sang",
+   "kieu": "nhan_dan",
+   "cau": 3,
+   "muc": {
+    "so": "01",
+    "ten": "Ánh sáng",
+    "hinh": "check",
+    "mau": "Y",
+    "cham": 1
+   },
+   "anh": "episodes/mau_v6_chup_anh/cua_so.jpg",
+   "nhan": "Sát cửa sổ",
+   "mau": "Y",
+   "phu": "*Đủ sáng*, khỏi đèn",
+   "m": {
+    "dan": "3:sát",
+    "phu": "3:sáng"
+   }
+  },
+  {
+   "id": "nen",
+   "kieu": "chong_anh",
+   "cau": [
+    4,
+    5
+   ],
+   "muc": "nhu_truoc",
+   "nen": "G",
+   "anhs": [
+    {
+     "anh": "episodes/mau_v6_chup_anh/rem.jpg",
+     "nhan": "Rèm mỏng",
+     "mau": "Y"
+    },
+    {
+     "anh": "episodes/mau_v6_chup_anh/giay_trang.jpg",
+     "nhan": "Giấy trắng",
+     "mau": "B"
+    }
+   ],
+   "m": {
+    "anh": [
+     "S4-0.1",
+     "5:trải"
+    ]
+   }
+  },
+  {
+   "id": "gia",
+   "kieu": "bang_lat",
+   "cau": [
+    6,
+    7
+   ],
+   "muc": {
+    "so": "02",
+    "ten": "Tốn bao nhiêu?",
+    "hinh": "wallet",
+    "mau": "B",
+    "cham": 2
+   },
+   "anh": "episodes/mau_v6_chup_anh/den_ban.jpg",
+   "nhan": "Đèn chụp",
+   "pct": [
+    "bớt",
+    "80%",
+    "tiền chụp"
+   ],
+   "nguon": "Số minh hoạ",
+   "tu": "100",
+   "den": "20",
+   "donVi": "USD",
+   "nhanSo": [
+    "Thuê chụp",
+    "Tự chụp"
+   ],
+   "tru": [
+    "− 80 USD",
+    "mỗi buổi"
+   ],
+   "m": {
+    "logo": "6:thuê",
+    "nhan": "6:chụp",
+    "truoc": "6:một",
+    "so": "6:ví",
+    "sau": "6:hết",
+    "nguon": "6:trăm",
+    "mo": "S7-0.14",
+    "go": "7:hai-0.3"
+   }
+  },
+  {
+   "id": "tam",
+   "kieu": "anh_so",
+   "cau": 8,
+   "muc": "nhu_truoc",
+   "anh": "episodes/mau_v6_chup_anh/coc_su.jpg",
+   "tag": "Mỗi món",
+   "tagMau": "Y",
+   "so": "2 ảnh",
+   "nhan": "mặt trước\nvà cỡ thật",
+   "mau": "G",
+   "m": {
+    "so": "8:hai",
+    "tag": "S8+0.1"
+   }
+  },
+  {
+   "id": "soat",
+   "kieu": "phieu",
+   "cau": 9,
+   "muc": {
+    "so": "03",
+    "ten": "Xem lại ảnh",
+    "hinh": "doc",
+    "mau": "G",
+    "cham": 3
+   },
+   "tieuDe": "Ảnh sắp đăng",
+   "dong": [
+    "Đã chọn",
+    "2 ảnh"
+   ],
+   "muc2": [
+    "Chữ trên nhãn",
+    "đọc rõ chưa?"
+   ],
+   "xem": "Xem lại đã",
+   "nut": "Bấm đăng",
+   "m": {
+    "muc": "S9+0.1",
+    "sang": "9:bấm",
+    "xem": "9:xem",
+    "nut": "9:đăng",
+    "bam": "9:trên"
+   }
+  },
+  {
+   "id": "nhan",
+   "kieu": "chong_anh",
+   "cau": [
+    10,
+    11
+   ],
+   "muc": "nhu_truoc",
+   "nen": "B",
+   "anhs": [
+    {
+     "anh": "episodes/mau_v6_chup_anh/nhan_mo.jpg",
+     "nhan": "Nhãn mờ",
+     "mau": "A"
+    },
+    {
+     "anh": "episodes/mau_v6_chup_anh/nhan_ro.jpg",
+     "nhan": "Nhãn rõ",
+     "mau": "G"
+    }
+   ],
+   "m": {
+    "anh": [
+     "S10-0.1",
+     "11:rõ"
+    ]
+   }
+  },
+  {
+   "id": "co",
+   "kieu": "anh_so",
+   "cau": [
+    12,
+    13
+   ],
+   "muc": "nhu_truoc",
+   "anh": "episodes/mau_v6_chup_anh/thuoc.jpg",
+   "tag": "Ghi lên ảnh",
+   "tagMau": "B",
+   "so": "20 cm",
+   "nhan": "khách khỏi\nphải hỏi",
+   "mau": "B",
+   "m": {
+    "so": "12:hai",
+    "tag": "S12+0.1"
+   }
+  },
+  {
+   "id": "tom",
+   "kieu": "ba_the_lat",
+   "cau": 14,
+   "muc": {
+    "ten": "Trước khi đăng ảnh",
+    "hinh": "check",
+    "mau": "G",
+    "cham": "het"
+   },
+   "o": [
+    {
+     "hinh": "store",
+     "chu": "Sát\ncửa sổ",
+     "mau": "Y"
+    },
+    {
+     "hinh": "doc",
+     "chu": "Giấy\ntrắng",
+     "mau": "B"
+    },
+    {
+     "hinh": "check",
+     "chu": "Xem\nlại",
+     "mau": "G"
+    }
+   ],
+   "m": {
+    "o": [
+     "14:cửa",
+     "14:giấy",
+     "14:xem"
+    ]
+   }
+  },
+  {
+   "id": "moi",
+   "kieu": "thiep_moi",
+   "cau": [
+    15,
+    16
+   ],
+   "muc": {
+    "ten": "Cần góp ý ảnh?",
+    "hinh": "chat",
+    "mau": "B",
+    "cham": "het"
+   },
+   "anh": "episodes/mau_v6_chup_anh/ban_lam_viec.jpg",
+   "ten": [
+    "Hỗ Trợ Seller",
+    "Kiếm Tiền Quốc Tế"
+   ],
+   "nut": "Tham gia nhóm",
+   "link": "Link ở *bình luận*",
+   "hoi": "Cái nhẫn nhỏ\nchụp thế nào?",
+   "tra": [
+    "Người trong nhóm",
+    "Để mình xem giúp"
+   ],
+   "m": {
+    "nut": "15:chụp",
+    "link": "16:vào",
+    "gui": "16:hỏi",
+    "tra": "16:cao"
+   }
+  }
+ ],
+ "tro": [
+  {
+   "ten": "hat_the",
+   "luc": "@mo.lat"
+  },
+  {
+   "ten": "nhin_xa",
+   "luc": "3:cửa"
+  },
+  {
+   "ten": "go_bang",
+   "luc": "@gia.go"
+  },
+  {
+   "ten": "choc_nut",
+   "luc": "@soat.bam"
+  },
+  {
+   "ten": "bam_may",
+   "luc": "12:ghi"
+  }
+ ],
+ "bua": {
+  "cau": 14,
+  "dat": "14:cửa",
+  "lay": "14:giấy",
+  "nang": "14:xem",
+  "gio": "14:mới"
+ },
+ "dang": [
+  {
+   "p": "nguoc_nhin",
+   "x": 640
+  },
+  {
+   "cau": 2,
+   "p": "thumbsup",
+   "x": 600
+  },
+  {
+   "cau": 3,
+   "p": "moi_vao",
+   "x": 430
+  },
+  {
+   "cau": 4,
+   "p": "warning_vui",
+   "x": 430
+  },
+  {
+   "cau": 5,
+   "p": "book",
+   "x": 430
+  },
+  {
+   "cau": 6,
+   "p": "om_vi",
+   "x": 430
+  },
+  {
+   "cau": 7,
+   "p": "may_tinh_vui",
+   "x": 430
+  },
+  {
+   "cau": 8,
+   "p": "dem_ba_vui",
+   "x": 430
+  },
+  {
+   "cau": 9,
+   "p": "nheo_mat",
+   "x": 500
+  },
+  {
+   "cau": 10,
+   "p": "sad",
+   "x": 500
+  },
+  {
+   "cau": 11,
+   "p": "celebrate",
+   "x": 500
+  },
+  {
+   "cau": 12,
+   "p": "book",
+   "x": 430
+  },
+  {
+   "cau": 13,
+   "p": "lao",
+   "x": 430
+  },
+  {
+   "cau": 14,
+   "p": "thumbsup",
+   "x": 430
+  },
+  {
+   "t": "S15-0.2",
+   "p": "khoanh_tay",
+   "x": 430
+  },
+  {
+   "cau": 16,
+   "p": "moi_vao",
+   "x": 430
+  },
+  {
+   "t": "E16+0.47",
+   "p": "nguoc_nhin",
+   "x": 640
+  }
+ ],
+ "dinh": [
+  "điện thoại",
+  "cửa sổ",
+  "giấy trắng",
+  "một trăm đô",
+  "hai mươi đô",
+  "bình luận"
+ ],
+ "anh": {
+  "episodes/mau_v6_chup_anh/dien_thoai.jpg": {
+   "cau": 1,
+   "vat": "smartphone",
+   "tu_khoa": [
+    "smartphone table",
+    "mobile phone desk"
+   ],
+   "y": "điện thoại đặt trên bàn",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/cua_so.jpg": {
+   "cau": 3,
+   "vat": "window",
+   "tu_khoa": [
+    "window light",
+    "bright window"
+   ],
+   "y": "cửa sổ sáng",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/rem.jpg": {
+   "cau": 4,
+   "vat": "curtain",
+   "tu_khoa": [
+    "white curtain",
+    "sheer curtain"
+   ],
+   "y": "rèm mỏng màu trắng",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/giay_trang.jpg": {
+   "cau": 5,
+   "vat": "paper roll",
+   "tu_khoa": [
+    "white paper roll",
+    "blank paper"
+   ],
+   "y": "cuộn giấy trắng",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/den_ban.jpg": {
+   "cau": 6,
+   "vat": "desk lamp",
+   "tu_khoa": [
+    "desk lamp",
+    "table lamp"
+   ],
+   "y": "đèn bàn",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/coc_su.jpg": {
+   "cau": 8,
+   "vat": "ceramic mug",
+   "tu_khoa": [
+    "ceramic mug",
+    "white mug"
+   ],
+   "y": "một chiếc cốc sứ",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/nhan_mo.jpg": {
+   "cau": 10,
+   "vat": "glass jar",
+   "tu_khoa": [
+    "glass jar",
+    "jar"
+   ],
+   "y": "hũ thuỷ tinh có nhãn trống",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/nhan_ro.jpg": {
+   "cau": 11,
+   "vat": "kraft box",
+   "tu_khoa": [
+    "kraft box",
+    "cardboard box"
+   ],
+   "y": "hộp giấy có nhãn",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/thuoc.jpg": {
+   "cau": 12,
+   "vat": "ruler",
+   "tu_khoa": [
+    "wooden ruler",
+    "ruler"
+   ],
+   "y": "cây thước gỗ",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_chup_anh/ban_lam_viec.jpg": {
+   "cau": 15,
+   "vat": "laptop",
+   "tu_khoa": [
+    "laptop desk plant",
+    "workspace laptop"
+   ],
+   "y": "laptop trên bàn làm việc",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  }
+ },
+ "dang_moi": {}
+}

@@ -14,7 +14,7 @@
     1.005
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "bua_giua": {
@@ -30,7 +30,7 @@
     0.806
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "bua_ha": {
@@ -46,7 +46,7 @@
     0.163
    ],
    "mo_mo": false,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "bua_nghi": {
@@ -62,7 +62,7 @@
     0.471
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "bua_xuong": {
@@ -78,7 +78,7 @@
     0.512
    ],
    "mo_mo": false,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "dem_ba": {
@@ -94,7 +94,7 @@
     0.489
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "dong_ho": {
    "src": "mascot_new/dong_ho",
@@ -110,7 +110,7 @@
    ],
    "nhay": "mascot_v6/dong_ho_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "go_bang": {
    "src": "mascot_new/go_bang",
@@ -126,7 +126,7 @@
    ],
    "nhay": "mascot_v6/go_bang_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "hat_the": {
    "src": "mascot_new/hat_the",
@@ -141,7 +141,7 @@
     0.622
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "keo_xe": {
    "src": "mascot_new/keo_xe",
@@ -156,7 +156,7 @@
     0.45
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "khoanh_tay": {
    "src": "mascot_new/khoanh_tay",
@@ -171,7 +171,7 @@
     0.895
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "may_tinh": {
    "src": "mascot_new/may_tinh",
@@ -186,7 +186,7 @@
     0.878
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "moi_vao": {
    "src": "mascot_new/moi_vao",
@@ -202,7 +202,7 @@
    ],
    "nhay": "mascot_v6/moi_vao_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "nguoc_nhin": {
    "src": "mascot_new/nguoc_nhin",
@@ -218,7 +218,7 @@
    ],
    "nhay": "mascot_v6/nguoc_nhin_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "nheo_mat": {
    "src": "mascot_new/nheo_mat",
@@ -233,7 +233,7 @@
     0.551
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "om_vi": {
    "src": "mascot_new/om_vi",
@@ -249,7 +249,7 @@
    ],
    "nhay": "mascot_v6/om_vi_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "warning": {
    "src": "mascot/mascot_7_warning",
@@ -356,7 +356,7 @@
     0.281
    ],
    "mo_mo": false,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "bung": {
@@ -372,7 +372,7 @@
     0.478
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "choc": {
    "src": "mascot_v6/choc",
@@ -387,7 +387,7 @@
     0.333
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "dat_de": {
    "src": "mascot_v6/dat_de",
@@ -403,7 +403,7 @@
    ],
    "nhay": "mascot_v6/dat_de_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "danh_rieng": "canh_bua"
   },
   "lao": {
@@ -419,7 +419,7 @@
     0.124
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "nga_lung": {
    "src": "mascot_v6/nga_lung",
@@ -434,7 +434,7 @@
     0.448
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "rut_tay": {
    "src": "mascot_v6/rut_tay",
@@ -449,7 +449,7 @@
     0.495
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "voi_xu": {
    "src": "mascot_v6/voi_xu",
@@ -464,7 +464,7 @@
     0.478
    ],
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "dem_ba_vui": {
    "src": "mascot_v6/dem_ba_vui",
@@ -480,7 +480,7 @@
    ],
    "nhay": "mascot_v6/dem_ba_vui_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "may_tinh_vui": {
    "src": "mascot_v6/may_tinh_vui",
@@ -496,7 +496,7 @@
    ],
    "nhay": "mascot_v6/may_tinh_vui_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6"
+   "nguon": "bộ gốc khuôn v6"
   },
   "warning_vui": {
    "src": "mascot_v6/warning_vui",
@@ -512,7 +512,7 @@
    ],
    "nhay": "mascot_v6/warning_vui_nhay",
    "mo_mo": true,
-   "nguon": "tập 3 v6",
+   "nguon": "bộ gốc khuôn v6",
    "kem_ky_hieu": true
   },
   "curious": {

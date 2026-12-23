@@ -1,0 +1,566 @@
+{
+ "_doc": "Ví dụ mẫu tự đặt để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "chu_de": "Đóng gói hàng dễ vỡ",
+ "khong_khi": "cảnh báo/căng",
+ "canh": [
+  {
+   "id": "mo",
+   "kieu": "keo_rem",
+   "cau": [
+    1,
+    2
+   ],
+   "tem": "VÍ DỤ",
+   "de": "Gửi hàng mỗi tháng",
+   "so": "1.000",
+   "donVi": "USD",
+   "anh": "episodes/mau_v6_dong_goi/thung_hang.jpg",
+   "sau": [
+    "Vỡ mất",
+    "100 USD?"
+   ],
+   "m": {
+    "keo": "1:khách",
+    "so": "2:nghìn",
+    "them": "2:trăm"
+   }
+  },
+  {
+   "id": "trong",
+   "kieu": "nhan_dan",
+   "cau": 3,
+   "muc": {
+    "so": "01",
+    "ten": "Lót cho kín",
+    "hinh": "store",
+    "mau": "B",
+    "cham": 1
+   },
+   "anh": "episodes/mau_v6_dong_goi/thung_mo.jpg",
+   "nhan": "Còn chỗ trống",
+   "mau": "A",
+   "phu": "Hàng *lăn* bên trong",
+   "m": {
+    "dan": "3:thùng",
+    "phu": "3:trống"
+   }
+  },
+  {
+   "id": "lot",
+   "kieu": "chong_anh",
+   "cau": 4,
+   "muc": "nhu_truoc",
+   "nen": "G",
+   "anhs": [
+    {
+     "anh": "episodes/mau_v6_dong_goi/giay_vun.jpg",
+     "nhan": "Giấy vụn",
+     "mau": "Y"
+    },
+    {
+     "anh": "episodes/mau_v6_dong_goi/tam_xop.jpg",
+     "nhan": "Tấm xốp",
+     "mau": "B"
+    }
+   ],
+   "m": {
+    "anh": [
+     "S4-0.1",
+     "4:tấm"
+    ]
+   }
+  },
+  {
+   "id": "boc",
+   "kieu": "cong_tac",
+   "cau": [
+    5,
+    6
+   ],
+   "muc": "nhu_truoc",
+   "hai": [
+    {
+     "anh": "episodes/mau_v6_dong_goi/coc_su.jpg",
+     "chu": "Bọc riêng",
+     "mau": "G"
+    },
+    {
+     "anh": "episodes/mau_v6_dong_goi/chen_dia.jpg",
+     "chu": "Để sát nhau",
+     "mau": "A"
+    }
+   ],
+   "truoc": "Chắc tay",
+   "ket": "Dễ mẻ, dễ vỡ",
+   "m": {
+    "hai": "S6-0.1",
+    "gat": "6:cứng",
+    "ket": "6:chạm",
+    "truoc": "5:riêng"
+   }
+  },
+  {
+   "id": "muc",
+   "kieu": "chia_xu",
+   "cau": [
+    7,
+    8
+   ],
+   "muc": {
+    "so": "02",
+    "ten": "Tốn bao nhiêu?",
+    "hinh": "pct",
+    "mau": "Y",
+    "cham": 2
+   },
+   "tieuDe": "VÍ DỤ đóng gói",
+   "pct": "~10%",
+   "tong": [
+    "Tiền hàng",
+    "1.000 USD"
+   ],
+   "tach": [
+    "Để riêng",
+    "100 USD"
+   ],
+   "m": {
+    "pct": "7:mười",
+    "tong": "8:nghìn",
+    "tach": "8:riêng"
+   }
+  },
+  {
+   "id": "mua",
+   "kieu": "anh_so",
+   "cau": 9,
+   "muc": "nhu_truoc",
+   "anh": "episodes/mau_v6_dong_goi/bang_keo.jpg",
+   "tag": "Đồ cần mua",
+   "tagMau": "Y",
+   "so": "3 món",
+   "nhan": "thùng, keo\nvà giấy lót",
+   "mau": "B",
+   "m": {
+    "so": "9:thùng",
+    "tag": "S9+0.1"
+   }
+  },
+  {
+   "id": "vo",
+   "kieu": "cong_don",
+   "cau": [
+    10,
+    11,
+    12
+   ],
+   "muc": {
+    "so": "03",
+    "ten": "Lỡ vỡ thì sao?",
+    "hinh": "warn",
+    "mau": "A",
+    "cham": 3
+   },
+   "anh": "episodes/mau_v6_dong_goi/manh_vo.jpg",
+   "tieuDe": "Vỡ món 100 USD",
+   "cot": [
+    {
+     "chu": "Món mới",
+     "so": "100 USD",
+     "mau": "B"
+    },
+    {
+     "chu": "Gửi lần hai",
+     "so": "+20 USD",
+     "mau": "A"
+    },
+    {
+     "chu": "Công gói lại",
+     "so": "+ thêm",
+     "mau": "Y"
+    }
+   ],
+   "tong": [
+    "Tốn hơn",
+    "120 USD"
+   ],
+   "m": {
+    "cot": [
+     "10:gửi",
+     "11:hai",
+     "11:lần"
+    ],
+    "tong": "12:hơn"
+   },
+   "viDu": true
+  },
+  {
+   "id": "lac",
+   "kieu": "the_lat",
+   "cau": [
+    13,
+    14
+   ],
+   "muc": "nhu_truoc",
+   "anh": "episodes/mau_v6_dong_goi/dan_thung.jpg",
+   "hinh": "box",
+   "nhan": "Lắc thử *một cái*",
+   "truoc": {
+    "de": "Trong thùng",
+    "chu": "IM RE",
+    "hinh": "box",
+    "mau": "G"
+   },
+   "sau": {
+    "chu": "LỌC CỌC\nLÓT THÊM",
+    "hinh": "warn"
+   },
+   "m": {
+    "ro": "13:dán",
+    "nhan": "13:lắc",
+    "the": "S14-0.2",
+    "chu": "14:nghe",
+    "lat": "14:lọc"
+   }
+  },
+  {
+   "id": "tom",
+   "kieu": "ba_the_lat",
+   "cau": 15,
+   "muc": {
+    "ten": "Trước khi dán thùng",
+    "hinh": "check",
+    "mau": "G",
+    "cham": "het"
+   },
+   "o": [
+    {
+     "hinh": "box",
+     "chu": "Lót\nkín",
+     "mau": "B"
+    },
+    {
+     "hinh": "check",
+     "chu": "Bọc\nriêng",
+     "mau": "Y"
+    },
+    {
+     "hinh": "truck",
+     "chu": "Lắc\nthử",
+     "mau": "G"
+    }
+   ],
+   "m": {
+    "o": [
+     "15:lót",
+     "15:bọc",
+     "15:lắc"
+    ]
+   }
+  },
+  {
+   "id": "nhom",
+   "kieu": "dien_thoai",
+   "cau": [
+    16,
+    17
+   ],
+   "muc": {
+    "ten": "Còn lo gửi hàng?",
+    "hinh": "chat",
+    "mau": "B",
+    "cham": "het"
+   },
+   "anh": "episodes/mau_v6_dong_goi/ban_lam_viec.jpg",
+   "ten": [
+    "Hỗ Trợ Seller",
+    "Kiếm Tiền Quốc Tế"
+   ],
+   "nut": "Tham gia nhóm",
+   "link": "Link ở *bình luận*",
+   "hoi": "Gốm với thuỷ tinh\nlót thế nào?",
+   "tra": [
+    "Người trong nhóm",
+    "Để mình chỉ cho"
+   ],
+   "m": {
+    "nut": "16:lót",
+    "link": "17:vào",
+    "gui": "17:bình",
+    "tra": "17:cao"
+   }
+  }
+ ],
+ "tro": [
+  {
+   "ten": "keo_rem",
+   "luc": "@mo.keo"
+  },
+  {
+   "ten": "dan_nhan",
+   "luc": "@trong.dan"
+  },
+  {
+   "ten": "gat_can",
+   "luc": "@boc.gat"
+  },
+  {
+   "ten": "day_xu",
+   "luc": "@muc.tach"
+  },
+  {
+   "ten": "ngoi_len",
+   "luc": "11:lần",
+   "giu": 1.2
+  }
+ ],
+ "bua": {
+  "cau": 15,
+  "dat": "15:lót",
+  "lay": "15:bọc",
+  "nang": "15:lắc",
+  "gio": "15:dán"
+ },
+ "dang": [
+  {
+   "p": "nguoc_nhin",
+   "x": 640
+  },
+  {
+   "cau": 2,
+   "p": "om_vi",
+   "x": 600
+  },
+  {
+   "cau": 3,
+   "p": "nheo_mat",
+   "x": 430
+  },
+  {
+   "cau": 4,
+   "p": "thumbsup",
+   "x": 430
+  },
+  {
+   "cau": 5,
+   "p": "book",
+   "x": 500
+  },
+  {
+   "cau": 6,
+   "p": "warning",
+   "x": 500
+  },
+  {
+   "cau": 7,
+   "p": "may_tinh",
+   "x": 430
+  },
+  {
+   "cau": 8,
+   "p": "om_vi",
+   "x": 430
+  },
+  {
+   "cau": 9,
+   "p": "dem_ba",
+   "x": 430
+  },
+  {
+   "cau": 10,
+   "p": "sad",
+   "x": 520
+  },
+  {
+   "cau": 11,
+   "p": "dong_ho",
+   "x": 520
+  },
+  {
+   "cau": 12,
+   "p": "warning",
+   "x": 520
+  },
+  {
+   "cau": 13,
+   "p": "moi_vao",
+   "x": 430
+  },
+  {
+   "cau": 14,
+   "p": "khoanh_tay",
+   "x": 430
+  },
+  {
+   "cau": 15,
+   "p": "thumbsup",
+   "x": 430
+  },
+  {
+   "t": "S16-0.2",
+   "p": "khoanh_tay",
+   "x": 430
+  },
+  {
+   "cau": 17,
+   "p": "moi_vao",
+   "x": 430
+  },
+  {
+   "t": "E17+0.47",
+   "p": "nguoc_nhin",
+   "x": 640
+  }
+ ],
+ "dinh": [
+  "dễ vỡ",
+  "chỗ trống",
+  "bọc riêng",
+  "mười phần trăm",
+  "trăm đô",
+  "hơn trăm hai",
+  "bình luận"
+ ],
+ "anh": {
+  "episodes/mau_v6_dong_goi/thung_hang.jpg": {
+   "cau": 1,
+   "vat": "cardboard box",
+   "tu_khoa": [
+    "cardboard box",
+    "parcel box"
+   ],
+   "y": "thùng hàng đóng sẵn",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/thung_mo.jpg": {
+   "cau": 3,
+   "vat": "open box",
+   "tu_khoa": [
+    "open cardboard box",
+    "empty box"
+   ],
+   "y": "thùng giấy mở nắp còn trống",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/giay_vun.jpg": {
+   "cau": 4,
+   "vat": "shredded paper",
+   "tu_khoa": [
+    "shredded paper",
+    "crumpled paper"
+   ],
+   "y": "giấy vụn để lót",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/tam_xop.jpg": {
+   "cau": 4,
+   "vat": "bubble wrap",
+   "tu_khoa": [
+    "bubble wrap",
+    "packing foam"
+   ],
+   "y": "tấm xốp bọc hàng",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/coc_su.jpg": {
+   "cau": 5,
+   "vat": "ceramic mug",
+   "tu_khoa": [
+    "ceramic mug",
+    "white mug"
+   ],
+   "y": "một chiếc cốc sứ",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/chen_dia.jpg": {
+   "cau": 6,
+   "vat": "stacked plates",
+   "tu_khoa": [
+    "stacked plates",
+    "ceramic plates"
+   ],
+   "y": "chồng đĩa sứ",
+   "ti_le": "4:3",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/bang_keo.jpg": {
+   "cau": 9,
+   "vat": "packing tape",
+   "tu_khoa": [
+    "packing tape",
+    "tape roll"
+   ],
+   "y": "cuộn băng keo",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/manh_vo.jpg": {
+   "cau": 10,
+   "vat": "broken ceramic",
+   "tu_khoa": [
+    "broken ceramic",
+    "broken cup"
+   ],
+   "y": "mảnh sứ vỡ",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/dan_thung.jpg": {
+   "cau": 13,
+   "vat": "sealed box",
+   "tu_khoa": [
+    "sealed box",
+    "taped box"
+   ],
+   "y": "thùng đã dán băng keo",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  },
+  "episodes/mau_v6_dong_goi/ban_lam_viec.jpg": {
+   "cau": 16,
+   "vat": "laptop",
+   "tu_khoa": [
+    "laptop desk plant",
+    "workspace laptop"
+   ],
+   "y": "laptop trên bàn làm việc",
+   "ti_le": "16:9",
+   "cam": [
+    "người",
+    "chữ tiếng Anh to"
+   ]
+  }
+ },
+ "dang_moi": {}
+}

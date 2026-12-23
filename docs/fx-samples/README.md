@@ -2,7 +2,7 @@
 
 > **Ghi chú M4 (item 47, Sếp chốt 21/12/2026):** trên máy M4 màu nhấn là **`#CC6B49`** (mọi số đề mục cùng 1 màu này), không phải `#E0532C` ghi bên dưới; nhép mỏ librosa RMS, không Rhubarb. Khi dùng mẫu chỉ lấy logic chuyển động, 2–3 hiệu ứng/video. Quy trình chính: `docs/DNA.md` mục 5.
 
-> **Cách dùng:** Đây là các file mẫu tham khảo thuần React/Remotion (không ảnh hưởng tới build chính trong `remotion-app/src/`). Khi đưa vào tập thật trên máy M4, **giữ nguyên phong cách & bảng màu của 2 tập đầu trên M4**, chỉ bê phần logic chuyển động (interpolate / spring / CSS 3D / SVG mask) và ghép vào cảnh phù hợp.
+> **Cách dùng:** Đây là các file mẫu tham khảo thuần React/Remotion (không ảnh hưởng tới build chính trong `remotion-app/src/`). Khi đưa vào tập thật trên máy M4, **giữ nguyên phong cách & bảng màu của kênh (`docs/DNA.md`)**, chỉ bê phần logic chuyển động (interpolate / spring / CSS 3D / SVG mask) và ghép vào cảnh phù hợp.
 
 ## Bản đồ file ↔ mã hiệu ứng trong `docs/KHO_HIEU_UNG_DUYET.md`
 

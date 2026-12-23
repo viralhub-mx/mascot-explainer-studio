@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-qa_v4.py — 4 cổng bố cục v4 (Sếp 18/12/2026, tnt01 v4: "căn giữa; không nền đen phủ kín; không khung chỉ có chữ;
+qa_v4.py — 4 cổng bố cục v4 (Sếp 18/12/2026: "căn giữa; không nền đen phủ kín; không khung chỉ có chữ;
 không ô chờ trống"). Gọi từ run_qa.py; chạy riêng:  python scripts/qa_v4.py <mp4> --scene <scene.json>
 
   G16 dark      nền tối phủ rộng: mỗi khung (5 khung/s) trong vùng thẻ, phần điểm ảnh TỐI và PHẲNG (độ sáng < 70,

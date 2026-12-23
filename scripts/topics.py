@@ -3,11 +3,11 @@
 topics.py — BƯỚC CHỦ ĐỀ (luật Sếp chốt 23/12/2026): gom rộng → 7 cửa → chấm 100 → trình tối đa 5. Chạy TRƯỚC bước viết,
 lệnh riêng; dừng chờ Sếp chọn.
 
-  VH_MODE=run .venv/bin/python scripts/topics.py [--series tnt] [--ghi-chu bai_fb.md] [--max-usd 2]
+  VH_MODE=run .venv/bin/python scripts/topics.py [--series bh] [--ghi-chu bai_fb.md] [--max-usd 2]
 
 1. GOM ~30 chuyện: YouTube trong tháng (yt-dlp, kèm lượt xem) + ghi chú bài Facebook / X do Sếp đưa (--ghi-chu, tuỳ chọn) làm
    gợi ý → Neon Med (neon.model_for("topics")) tìm web 3 nhóm song song, tin 30 ngày, ưu tiên 7 ngày.
-2. KIỂM bằng máy: mở từng link, đọc ngày trên trang (cửa 6); so chủ đề đã làm / đã bỏ (cửa 7, config/chu_de.json).
+2. KIỂM bằng máy: mở từng link, đọc ngày trên trang (cửa 6); so chủ đề đã làm / đã bỏ (cửa 7: kho chung ngoài git, xem done_episodes).
    Đo Google Trends (VN, 90 ngày, trình duyệt Orca) và YouTube cho từ khoá của ứng viên đủ nguồn.
 3. 7 CỬA: Opus xét cửa 1–5 và 7 kèm lý do, máy quyết cửa 6 và ghép kết quả; trượt một là loại.
 4. CHẤM ~10 chủ đề: Opus cho điểm 3 mục (group 35, nhiều người 25, hình 10), máy tính độ nóng 30 từ số đo và CỘNG điểm.
@@ -104,8 +104,8 @@ LUAT_CAPTION = """LUẬT CAPTION (máy kiểm từng điều):
 - Dòng 2 trống. Dòng 3: đúng 5 hashtag khác nhau, 4 tag đúng chủ đề và luôn có #kienthucecom.
 - Không CTA (vào nhóm, bình luận, theo dõi…), không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI, không nêu điều
   hay con số chưa có trong nguồn, không "hot / trending / viral".
-- Mẫu Sếp duyệt: "Mở shop Etsy từ Việt Nam: giấy tờ thật, người thật, sao vẫn trượt? 🤔"
-- Mẫu Sếp duyệt: "Quẹt thẻ trả nghìn đô tiền quảng cáo, sao công ty có khi phải nộp thêm trăm đô? 🤔\""""
+- Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔"
+- Khung câu: "<việc đang làm>: <điều đã đủ>, <điều đã đủ>, sao vẫn <kết quả ngược ý>? 🤔\""""
 
 CHAM_PROMPT = """Bạn là BIÊN TẬP chọn chủ đề cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels 45–60 giây). Thước đo chính: người xem
 xong muốn vào nhóm hỏi tiếp. Khán giả: {audience}.
@@ -155,8 +155,18 @@ class OpusLoi(Exception):
 
 # ---------------------------------------------------------------- đã làm / đã bỏ
 def done_episodes() -> list[dict]:
-    """config/chu_de.json (đã làm + Sếp bỏ) + thư mục tập có trên máy này"""
-    out = [dict(d) for d in CFG["da_lam"]] + [{"id": "Sếp đã bỏ", "chu_de": t} for t in CFG["da_bo"]]
+    """đã làm + Sếp đã bỏ, đều nằm NGOÀI git: _chu-de.json cạnh kho dấu vân tay, thư mục tập trên máy này, dấu vân tay, log ghi tay"""
+    from anti_repeat import all_fingerprints, kho_doc, log_tay
+    out = []
+    for f in dict.fromkeys(k.parent / "_chu-de.json" for k in kho_doc()):
+        if not f.is_file():
+            continue
+        try:
+            g = json.loads(f.read_text(encoding="utf-8"))
+            out += [{"id": str(x["id"]), "chu_de": str(x["chu_de"])} for x in g.get("da_lam", [])]
+            out += [{"id": "Sếp đã bỏ", "chu_de": str(t)} for t in g.get("da_bo", [])]
+        except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as e:  # hỏng mà bỏ qua thì cửa 7 cho lọt chủ đề cũ
+            sys.exit(f"[TOPICS] file chủ đề đã làm bị hỏng, sửa rồi chạy lại: {f} ({e})")
     seen = {d["id"] for d in out}
     for base in dict.fromkeys((ROOT / "episodes", ROOT / "outputs", vh_paths.out_root())):
         for d in sorted(base.iterdir()) if base.is_dir() else []:
@@ -177,6 +187,10 @@ def done_episodes() -> list[dict]:
                 except Exception:  # noqa: BLE001
                     pass
             out.append({"id": d.name, "chu_de": " · ".join(parts)[:400]})
+    for f in all_fingerprints() + log_tay():  # workspace sạch: tập dựng ở nơi khác chỉ còn dấu vân tay trong kho chung
+        if f.get("id") and f["id"] not in seen:
+            seen.add(f["id"])
+            out.append({"id": f["id"], "chu_de": re.sub(r"^[a-z]+\d+[a-z]?_", "", f["id"]).replace("_", " ")})
     return out
 
 
@@ -352,7 +366,7 @@ def caption_issues(cap: str, du_lieu: str | None = None) -> list[str]:
         out.append("xưng «mình»")
     if re.search(r"\b(hot|trending|viral)\b|gây bão", cap, re.I):
         out.append("có chữ hot / trending / viral / gây bão")
-    out += [f"văn phong AI: {h['why']}" for h in ai_style.scan([cau]) if h["id"] != "liet_ke_the"]  # mẫu Sếp duyệt có liệt kê
+    out += [f"văn phong AI: {h['why']}" for h in ai_style.scan([cau]) if h["id"] != "liet_ke_the"]  # khung câu cho phép liệt kê
     if du_lieu is not None and (la := so_trong(cau) - so_trong(du_lieu)):
         out.append(f"số không có trong nguồn: {', '.join(sorted(la))}")
     return out
@@ -459,8 +473,8 @@ def mo_ta(t: dict, day_du: bool = False) -> str:
 
 
 def next_ids(series: str, n: int) -> list[str]:
-    ten = [d.name for d in (ROOT / "episodes").glob(f"{series}[0-9]*")] + [d["id"] for d in CFG["da_lam"]]
-    start = max((int(m.group(1)) for x in ten if (m := re.match(rf"{re.escape(series)}(\d+)", x))), default=0) + 1
+    nums = [int(m.group(1)) for e in done_episodes() if (m := re.match(rf"{re.escape(series)}(\d+)", e["id"]))]
+    start = max(nums, default=0) + 1
     return [f"{series}{start + i:02d}" for i in range(n)]
 
 

@@ -1,0 +1,179 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "v6",
+ "id": "mau_v6_chup_anh",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "bgmFile": "bgm/bgm_tich_cuc_from_page_to_practice_cc0.mp3",
+ "signTextLines": [
+  "Đến lượt",
+  "bạn!"
+ ],
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "tailHoldSec": 1.5,
+ "hookType": "hieu_lam",
+ "validNumbers": [
+  "2.000",
+  "100",
+  "20",
+  "80%",
+  "3",
+  "1",
+  "2"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Chụp ảnh sản phẩm có cần máy xịn mấy nghìn đô?",
+     "hl": [
+      "mấy nghìn đô"
+     ],
+     "pose": "book"
+    },
+    {
+     "text": "Không cần đâu, điện thoại của bạn là đủ dùng rồi nhé.",
+     "hl": [
+      "điện thoại"
+     ],
+     "pose": "thumbsup"
+    }
+   ]
+  },
+  {
+   "id": "s01_anh_sang",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Đầu tiên, đặt món hàng sát cửa sổ cho sáng.",
+     "hl": [
+      "cửa sổ"
+     ],
+     "pose": "thumbsup"
+    },
+    {
+     "text": "Trưa nắng gắt quá thì kéo rèm mỏng lại cho dịu bớt.",
+     "hl": [
+      "rèm mỏng"
+     ],
+     "pose": "warning"
+    },
+    {
+     "text": "Phía sau trải tờ giấy trắng, khỏi lộ bàn bừa.",
+     "hl": [
+      "giấy trắng"
+     ],
+     "pose": "thumbsup"
+    }
+   ]
+  },
+  {
+   "id": "s02_chi_phi",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Thuê chụp một buổi, ví dụ hết một trăm đô.",
+     "hl": [
+      "một trăm đô"
+     ],
+     "pose": "book"
+    },
+    {
+     "text": "Tự chụp, bạn tốn cỡ hai mươi đô tiền đèn.",
+     "hl": [
+      "hai mươi đô"
+     ],
+     "pose": "celebrate"
+    },
+    {
+     "text": "Giữ hai tấm, một tấm mặt trước, một tấm cỡ thật.",
+     "hl": [
+      "hai tấm"
+     ],
+     "pose": "book"
+    }
+   ]
+  },
+  {
+   "id": "s03_xem_lai",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Trước khi bấm đăng, bạn xem lại một lượt trên điện thoại.",
+     "hl": [
+      "xem lại"
+     ],
+     "pose": "book"
+    },
+    {
+     "text": "Chữ trên nhãn mà mờ là khách lướt qua luôn đấy.",
+     "hl": [
+      "lướt qua"
+     ],
+     "pose": "sad"
+    },
+    {
+     "text": "Ảnh rõ rồi thì khách cũng dễ tin bạn hơn nhiều.",
+     "hl": [
+      "dễ tin"
+     ],
+     "pose": "thumbsup"
+    },
+    {
+     "text": "Món dài hai mươi phân thì ghi hẳn lên ảnh.",
+     "hl": [
+      "hai mươi phân"
+     ],
+     "pose": "book"
+    },
+    {
+     "text": "Khách đỡ hỏi, bạn cũng đỡ phải trả lời lại nhiều lần.",
+     "hl": [
+      "đỡ hỏi"
+     ],
+     "pose": "celebrate"
+    }
+   ]
+  },
+  {
+   "id": "s04_tom",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Nhớ sát cửa sổ, trải giấy trắng rồi xem lại mới đăng.",
+     "hl": [
+      "xem lại"
+     ],
+     "pose": "gavel",
+     "goBua": true
+    }
+   ]
+  },
+  {
+   "id": "s05_moi",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Món nhỏ như cái nhẫn thì chụp kiểu gì cho rõ?",
+     "hl": [
+      "cái nhẫn"
+     ],
+     "pose": "curious"
+    },
+    {
+     "text": "Vào nhóm ở bình luận hỏi nhé, có cao thủ góp ý ảnh.",
+     "hl": [
+      "Vào nhóm"
+     ],
+     "pose": "sign"
+    }
+   ]
+  }
+ ]
+}
