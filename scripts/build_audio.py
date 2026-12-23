@@ -866,7 +866,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     subprocess.run([ffmpeg, "-y", "-f", "concat", "-safe", "0", "-i", str(concat_txt), str(raw_wav)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     out_voice = active_pub_dir / "voice.mp3"
-    subprocess.run([ffmpeg, "-y", "-i", str(raw_wav), "-af", "loudnorm=I=-14.5:TP=-2.0:LRA=7", "-ar", "48000",
+    subprocess.run([ffmpeg, "-y", "-i", str(raw_wav), "-af", f"loudnorm=I={BS['video']['do_to_lufs']}:TP=-2.0:LRA=7", "-ar", "48000",
                     "-b:a", "192k", str(out_voice)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     total_dur = get_duration(ffmpeg, out_voice)
 

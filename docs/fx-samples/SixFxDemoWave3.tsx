@@ -14,7 +14,7 @@ import {
 
 const BG = '#F5F1E8';
 const INK = '#18181B';
-const ACCENT = '#E0532C';
+const ACCENT = '#CC6B49';
 const GOLD = '#FACC15';
 const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 
@@ -47,7 +47,7 @@ const Badge: React.FC<{ num: string; title: string }> = ({ num, title }) => (
         padding: '9px 22px',
         borderRadius: 99,
         letterSpacing: 0.8,
-        boxShadow: '0 6px 18px rgba(224,83,44,0.28)',
+        boxShadow: '0 6px 18px rgba(204,107,73,0.28)',
       }}
     >
       <span>#{num}</span>

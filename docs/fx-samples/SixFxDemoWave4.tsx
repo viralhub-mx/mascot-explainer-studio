@@ -14,7 +14,7 @@ import {
 
 const BG = '#F5F1E8';
 const INK = '#18181B';
-const ACCENT = '#E0532C';
+const ACCENT = '#CC6B49';
 const GOLD = '#FACC15';
 const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 
@@ -47,7 +47,7 @@ const Badge: React.FC<{ num: string; title: string }> = ({ num, title }) => (
         padding: '9px 22px',
         borderRadius: 99,
         letterSpacing: 0.8,
-        boxShadow: '0 6px 18px rgba(224,83,44,0.28)',
+        boxShadow: '0 6px 18px rgba(204,107,73,0.28)',
       }}
     >
       <span>#{num}</span>
@@ -148,7 +148,7 @@ const Fx19XRayScanner: React.FC<{ f: number }> = ({ f }) => {
               clipPath: `inset(0 0 ${100 - scanPct}% 0)`,
               background: '#111317',
               backgroundImage:
-                'repeating-linear-gradient(0deg, rgba(224,83,44,0.08) 0px, rgba(224,83,44,0.08) 2px, transparent 2px, transparent 10px)',
+                'repeating-linear-gradient(0deg, rgba(204,107,73,0.08) 0px, rgba(204,107,73,0.08) 2px, transparent 2px, transparent 10px)',
               padding: '50px 54px',
               display: 'flex',
               flexDirection: 'column',
@@ -197,7 +197,7 @@ const Fx19XRayScanner: React.FC<{ f: number }> = ({ f }) => {
                 height: 8,
                 marginTop: -4,
                 background: '#FFF',
-                boxShadow: `0 0 18px 6px ${ACCENT}, 0 0 44px 14px rgba(224,83,44,0.65)`,
+                boxShadow: `0 0 18px 6px ${ACCENT}, 0 0 44px 14px rgba(204,107,73,0.65)`,
                 zIndex: 30,
               }}
             />
@@ -473,7 +473,7 @@ const Fx22Globe3DArc: React.FC<{ f: number }> = ({ f }) => {
             strokeLinecap="round"
             strokeDasharray="420"
             strokeDashoffset={arc1}
-            style={{ filter: 'drop-shadow(0 6px 14px rgba(224,83,44,0.45))' }}
+            style={{ filter: 'drop-shadow(0 6px 14px rgba(204,107,73,0.45))' }}
           />
           <path
             d="M 475 420 Q 585 300 545 215"
@@ -487,7 +487,7 @@ const Fx22Globe3DArc: React.FC<{ f: number }> = ({ f }) => {
 
           {/* Pulsing Origin Pin: VIỆT NAM */}
           <g transform="translate(475, 420)">
-            <circle r={24 * pulse} fill="rgba(224,83,44,0.22)" />
+            <circle r={24 * pulse} fill="rgba(204,107,73,0.22)" />
             <circle r="12" fill={ACCENT} stroke="#FFF" strokeWidth="4" />
             <rect x="20" y="-22" width="160" height="44" rx="10" fill={INK} />
             <text x="100" y="8" textAnchor="middle" fill={GOLD} fontSize="22" fontWeight="900" fontFamily={FONT}>
@@ -664,7 +664,7 @@ const Fx24MascotFourthWall: React.FC<{ f: number; fps: number }> = ({ f, fps }) 
             padding: '54px 48px',
             textAlign: 'center',
             transform: `translateX(${truthX}px)`,
-            boxShadow: '0 26px 64px rgba(224,83,44,0.28)',
+            boxShadow: '0 26px 64px rgba(204,107,73,0.28)',
           }}
         >
           <div style={{ background: ACCENT, color: '#FFF', display: 'inline-block', fontSize: 22, fontWeight: 900, padding: '8px 22px', borderRadius: 99, marginBottom: 22 }}>

@@ -10,10 +10,10 @@ topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đ
   viết (outputs/_topics/<ts>/topics.txt, tối đa 5 chủ đề); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
 
 Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
-  kế hoạch series (kiểu mở đầu hookType, nhạc nền, bộ cảnh chính — xoay vòng, không trùng 2 tập liền trước theo
-  scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
+  kế hoạch series (kiểu mở đầu hookType, nhạc nền, bộ cảnh chính — xoay vòng, kiểu mở đầu khác 3 tập gần nhất, nhạc khác 2 tập liền
+  trước, theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
   lọc văn phong + C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
-  Dừng (thoát 10) chờ Sếp duyệt lời — CỔNG SẾP DUY NHẤT. Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
+  Dừng (thoát 10) chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng, ngoài luồng này). Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
   chạy lại pha A (lời qua lọc + C0 lại). Duyệt: `--approve-narration` (khoá sha từng tập, `make_episode.py --approve-narration`).
   Sau khi khoá, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động trong pha C, không có cổng duyệt kịch bản.
 Pha C (Sếp duyệt 20/12/2026: 2–3 tập cùng lúc): `--build-par N` (mặc định 2, tối đa VH_SLOTS=3) tập chạy
@@ -43,7 +43,9 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").exists() else sys.executable
 sys.path.insert(0, str(ROOT / "scripts"))
+from bang_so import BS  # noqa: E402
 
+HOOK_KHAC = int(BS["chong_lap"]["mo_dau_khac"])  # kiểu mở đầu khác bấy nhiêu tập gần nhất
 HOOKS = ["cau_hoi", "hieu_lam", "con_so", "tinh_huong"]
 # body scene sets rotated across a batch (R3: ≤ 50 % body scenes shared with the 5 previous episodes)
 SCENE_SETS = [
@@ -100,14 +102,14 @@ BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.j
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
-    """hookType / bgm / body scene set per episode, rotating so no two neighbours (incl. the last finished episodes)
-    share a hook type or a music track, and the scene sets differ episode to episode"""
+    """hookType / bgm / body scene set per episode, rotating: a hook type differs from the 3 previous episodes (incl. the last
+    finished ones), a music track from the 2 previous, and the scene sets differ episode to episode"""
     try:
         from anti_repeat import all_fingerprints
         prev = [f for f in all_fingerprints() if f.get("id") not in ids]
     except Exception:  # noqa: BLE001
         prev = []
-    recent_hooks = [f.get("hook_type") for f in prev[-2:] if f.get("hook_type")]
+    recent_hooks = [f.get("hook_type") for f in prev[-HOOK_KHAC:]]
     recent_bgm = [f.get("bgm") for f in prev[-2:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
     bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ nhạc giấy phép rõ
@@ -116,7 +118,7 @@ def series_plan(ids: list[str]) -> dict[str, dict]:
     if recent_sets:  # start from the scene set least like the last episode
         set_i = min(range(len(SCENE_SETS)), key=lambda i: len(set(SCENE_SETS[i]) & recent_sets[-1]))
     for ep_id in ids:
-        hook = next((h for h in HOOKS if h not in hooks_seq[-2:]), HOOKS[len(plan) % len(HOOKS)])
+        hook = next((h for h in HOOKS if h not in hooks_seq[-HOOK_KHAC:]), HOOKS[len(plan) % len(HOOKS)])
         hooks_seq.append(hook)
         # bài ít dùng nhất trong các bài khác 2 tập liền trước (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
         bgm = min([b for b in bgms if b not in bgm_seq[-2:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
@@ -166,7 +168,7 @@ def ep_state(ep_id: str) -> dict:
 
 
 def gate_loi_page(b: Batch) -> Path:
-    """CỔNG BOSS LỜI: lời thuyết minh cả lô 1 trang (lời đọc liền, từng câu, nguồn, ước tính, C0, chi phí)"""
+    """CỔNG DUYỆT LỜI: lời thuyết minh cả lô 1 trang (lời đọc liền, từng câu, nguồn, ước tính, C0, chi phí)"""
     import narration as nr
     from script_lint import lint_script
     rows = []
@@ -201,7 +203,7 @@ def gate_loi_page(b: Batch) -> Path:
 <style>body{{font:15px/1.5 system-ui;max-width:980px;margin:24px auto;background:#F5F1E8;color:#222}}section{{background:#fff;
 padding:12px 18px;margin:14px 0;border-left:5px solid #CC6B49}}.ok{{color:#2a7a2a}}.bad{{color:#b02a2a}}li{{margin:2px 0}}</style>
 <h1>Duyệt lời thuyết minh — lô {html.escape(b.s['name'])} ({len(b.s['episodes'])} tập)</h1>
-<p>Lúc {datetime.now():%d/%m/%Y %H:%M}. Đây là cổng Sếp duy nhất: sau khi khoá lời, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động
+<p>Lúc {datetime.now():%d/%m/%Y %H:%M}. Lần duyệt 1/2 (lần 2: xem video trước khi đăng). Sau khi khoá lời, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động
 rồi tới giọng, ảnh, render, chấm. Duyệt xong chạy:
 <code>python scripts/make_batch.py --batch {html.escape(b.s['name'])} --approve-narration --by '&lt;tên&gt;' --approved</code>
 (chỉ một số tập: thêm <code>--only id1,id2</code>).</p>{''.join(rows)}""", encoding="utf-8")
@@ -245,9 +247,7 @@ def build_one(b: Batch, e: dict):
     b.log(f"{e['id']}: làn dựng bắt đầu")
     rc, sec = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--resume"], b.dir / f"{e['id']}.log")
     e["c_rc"], e["c_sec"] = rc, round(sec)
-    e["phase"] = "done" if rc in (0, 1) else "cho_asset" if rc == 12 else "c_failed"  # 12 = khuôn v6, chờ Sếp duyệt tờ asset
-    if rc == 12:
-        b.log(f"{e['id']}: DỪNG chờ Sếp duyệt tờ asset {vh_paths.out_root() / e['id'] / 'asset' / 'to-asset.jpg'} — duyệt: make_episode.py --id {e['id']} --approve-asset --by '<tên>', rồi chạy lại lô với --approved")
+    e["phase"] = "done" if rc in (0, 1) else "c_failed"
     b.log(f"{e['id']}: làn dựng xong rc {rc} sau {sec / 60:.1f} phút")
 
 
@@ -264,7 +264,8 @@ def phase_c(b: Batch, only: set[str] | None, par: int = 1):
     (cả khâu giọng của 1 tập trong 1 phiên, 1 tập một lúc) và "neon" (≤ VH_NEON_MAX). par = 1: 1 làn dựng + làn giọng thu
     trước tập kế (như cũ)."""
     import narration as nr
-    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building", "cho_asset") and (not only or e["id"] in only)]
+    eps = [e for e in b.s["episodes"] if e.get("phase") in ("loi_khoa", "gate1", "c_failed", "building", "cho_asset")  # cho_asset: lô cũ dừng ở mã 12, giờ chạy tiếp luôn
+           and (not only or e["id"] in only)]
     for e in [e for e in eps if nr.load(ROOT / "episodes" / e["id"]) is not None and not nr.lock_valid(ROOT / "episodes" / e["id"])]:
         b.log(f"{e['id']}: lời chưa khoá / đã đổi sau khi khoá — bỏ qua pha C (chạy lại pha A rồi duyệt lời)")
         e["phase"] = "gate_loi"

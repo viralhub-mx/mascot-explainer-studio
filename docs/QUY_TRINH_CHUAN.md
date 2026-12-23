@@ -1,25 +1,28 @@
 # QUY TRÌNH CHUẨN — làm 1 tập video linh vật (bản 4 — v3.8 repo gốc `467b343`, Sếp giao 18/12/2026)
 
 Đây là **tài liệu duy nhất** mô tả cách làm một tập, từ chủ đề tới gói đăng bài và chẩn đoán sau 48 h.
-**Mọi con số lấy từ `config/bang_so.json`** (6 quyết định của Sếp 22/12/2026); số ở đây lệch thì bảng số thắng. Khuôn cho tập mới: `docs/KHUON_V6.md` (có thêm **cổng duyệt tờ asset** giữa kịch bản và dựng; ở mục nào hai tài liệu khác nhau về cảnh, cú, búa, ảnh thì KHUON_V6 thắng với tập khai `"khuon": "v6"`). Khuôn trước: `docs/KHUON_V5.md`.
+**Mọi con số lấy từ `config/bang_so.json`** (6 quyết định của Sếp 22/12/2026); số ở đây lệch thì bảng số thắng. Khuôn cho tập mới: `docs/KHUON_V6.md` (có thêm **bước tạo asset theo tập** giữa kịch bản và dựng, máy tự kiểm, không chờ duyệt; ở mục nào hai tài liệu khác nhau về cảnh, cú, búa, ảnh thì KHUON_V6 thắng với tập khai `"khuon": "v6"`). Khuôn trước: `docs/KHUON_V5.md`.
 Khi tài liệu khác (README, SKILL.md, PRODUCTION_RULES.md, DECISION_MATRIX.md) nói khác, **tài liệu này thắng**.
 Điều phối nhiều tập song song (lô, làn, nhịp tuần): [`docs/DIEU_PHOI_NHIEU_TAP.md`](DIEU_PHOI_NHIEU_TAP.md).
 Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: vòng video chỉ đổi dữ liệu tập (`episode.json`, ảnh, từ điển).
 **Mục tiêu gọn: ~15–20 phút máy + người cho 1 tập** (không tính chờ Sếp): chỉ **6 cổng ĐẠT/LOẠI** chặn FINAL (mục 3); mọi kiểm khác vẫn chạy nhưng **chỉ cảnh báo**.
 **Tài liệu tham khảo, không phải khuôn:** `docs/WINNING_STRUCTURES.md` (5 khung xương video triệu view) và phần khung kể chuyện trong `docs/VIRAL_HOOKS_AND_HUMANIZER.md` chỉ để **học nhịp và tư duy giữ chân** — **không bắt chước nội dung, không rập khuôn**; mỗi video tuỳ biến theo chủ đề, cảm xúc, thời lượng riêng.
 
-## 1. Sáu bước, ba cổng Boss
+## 1. Sáu bước, Sếp duyệt hai lần
+
+Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026). Áp cho mọi loại tập, kể cả tập Đỏ. Giữa hai lần đó máy tự chạy;
+mọi cổng máy (ảnh, nguồn, logo, ảnh cấm, chống lặp, trần tiền, 6 cổng ĐẠT/LOẠI) vẫn chặn.
 
 | Bước | Việc | Lệnh / người | Ra | Qua khi | Thời gian mục tiêu |
 |---|---|---|---|---|---|
 | **1. Chủ đề + nguồn** | Chọn chủ đề bằng `scripts/topics.py` (7 cửa, chấm 100, trình tối đa 5; `docs/LUONG_MOT_LENH.md` Bước 0); tham khảo nhịp ở `docs/WINNING_STRUCTURES.md` (**chỉ tham khảo**); kiểm chứng mọi số liệu/điều luật bằng nguồn gốc (ghi `BRIEF.md`); xem lịch sử 5 tập gần nhất (máy tự đưa vào lời dặn; `python scripts/anti_repeat.py`, `anti_repetition_log.local.json`) để không lặp kiểu mở đầu, chuỗi cảnh, dáng cú | Maker | `episodes/<id>/BRIEF.md` | Mọi số có nguồn; không trùng log | 5–10 phút |
-| **2. Kịch bản** | Viết **3 kịch bản khác góc** (Nỗi đau · Đảo ngược niềm tin · So sánh số liệu, kho `docs/VIRAL_HOOKS_AND_HUMANIZER.md`), **15–20 câu ngắn 7–12 từ** (mỗi câu 1 nhịp hình) → `tools/humanizer` khử văn AI (tuỳ: 4 mẫu `tools/fabric-patterns/`) → `script_lint.py` (độ dài theo 4,46 tiếng/s, nhịp chuẩn, văn AI, từ VieNeu khó) → **chấm mù** + **C0 soát logic/số** (1 worker độc lập, khác người viết, mục 1b) → chọn 1 bản ≥ 85/100 | Maker viết; worker khác chấm mù + soát | `scripts/*.txt`, `script_review.json` (`QUA`) | ≥ 85, C0 `QUA` | 5–10 phút |
-| 🔶 **Cổng Boss 1** | Sếp duyệt **lời thuyết minh** (item 37, Sếp chốt 20/12/2026: lời viết + C0 trước, kịch bản sau; trong `make_episode.py` đây là cổng Sếp duy nhất — sau khi khoá lời, kịch bản và các bước sau chạy tự động) | Sếp | `episodes/<id>/narration.md` → `make_episode.py --approve-narration` → `narration.lock.json` (sha) | Lời đã khoá; kịch bản khớp lời khoá 100 % chữ | — |
+| **2. Lời thuyết minh** | Viết **1 lời thuyết minh**, **3 bản hook** (Nỗi đau · Đảo ngược niềm tin · So sánh số liệu, kho `docs/VIRAL_HOOKS_AND_HUMANIZER.md`) chỉ khác 3 giây đầu, **15–20 câu ngắn 7–12 từ** (mỗi câu 1 nhịp hình) → `tools/humanizer` khử văn AI (tuỳ: 4 mẫu `tools/fabric-patterns/`) → `script_lint.py` (độ dài theo 4,46 tiếng/s, nhịp chuẩn, văn AI, từ VieNeu khó) → **C0 soát logic/số** (1 worker độc lập, khác người viết, mục 1b) | Maker viết; worker khác soát | `narration.json`, `narration.md`, `script_review.json` (`QUA`) | lint ≥ 85, C0 `QUA` | 5–10 phút |
+| 🔶 **Sếp duyệt lần 1: lời** | Sếp duyệt **lời thuyết minh** (item 37, Sếp chốt 20/12/2026: lời viết + C0 trước, kịch bản sau; sau khi khoá lời, kịch bản và các bước sau chạy tự động) | Sếp | `episodes/<id>/narration.md` → `make_episode.py --approve-narration` → `narration.lock.json` (sha) | Lời đã khoá; kịch bản khớp lời khoá 100 % chữ | — |
 | **3. Tài nguyên → `episode.json`** | Hình theo từng câu (mục 4). **Luật hình:** khái niệm trừu tượng (phí, tỷ lệ, ngưỡng, luật, thuế, hoàn tiền) → **thẻ dữ liệu** `bar_threshold` (cột + vạch ngưỡng đỏ), `calc` (bảng tính), `split` có `icon` (thay `split_compare` của repo gốc), `steps`, `bars`, `bigstat`, `strike` — **không ảnh stock**; ảnh chụp **chỉ cho đồ vật cụ thể**, qua **Bài test Che Chữ** (che phụ đề vẫn đoán đúng ý câu), **mỗi ảnh tối đa 1 lần** (cổng 5); logo thật qua `scripts/fetch_logo.py`, logo tối trên nền đen tự có ô trắng bo góc; mọi khối chữ `textWrap: balance`; ảnh/thẻ hiện dần theo lời đọc, không vội. **Giọng:** mục 3b. **Nhạc:** 1 bài trong tủ 7 bài (`README_MOODS.md`), khoá 20 % giọng (−14 dB dưới RMS), giữ đều, không tự nén nhỏ khi nói | Maker; `gen_image.py`, `fetch_logo.py`, `build_episode.py` | `episode.json`, ảnh, `voice.mp3` (bộ đệm) | mốc chữ đúng (C1) | 3–5 phút |
 | **4. Ảnh tĩnh + MP3** | `build_episode.py <ep> --stills`: 1 ảnh tĩnh giữa mỗi câu + `voice_mix.mp3` (giọng + nhạc đã trộn chuẩn) + lưới gộp; câu đổi so với lần trước đánh dấu **ĐỔI** | Maker | `outputs/<id>/_review/still_XX.jpg`, `stills_grid.jpg`, `voice_mix.mp3` | — | **< 60 s** (đo: 11 s khi giọng có sẵn) |
-| 🔶 **Cổng Boss 2** | Sếp xem lưới ảnh + nghe MP3 (sửa hình/chữ lúc này rẻ nhất) | Sếp | — | Sếp duyệt | — |
+| *(soát ảnh tĩnh)* | Người làm xem lưới ảnh + nghe MP3 (sửa hình/chữ lúc này rẻ nhất). Không phải lần duyệt của Sếp | Maker | — | — | — |
 | **5. Dựng Full HD + cổng tự động** | `build_episode.py <ep>`: render 1080×1920 30 fps **đúng 1 lần**, trộn nhạc, **6 cổng ĐẠT/LOẠI** (mục 3) + cảnh báo; song song: **kiểm độc lập nhẹ** (Checker khác maker, `docs/RUBRIC_CHECKER.md`, mở `qc_contact_1s.jpg` + `qc_transitions.jpg` + xem trọn video) | Maker chạy; Checker chấm | `<id>-FINAL.mp4` (chỉ khi qua cổng), `qc/` | 6 cổng đạt; Checker ≥ 85, 0 lỗi chặn | ~3 phút dựng + chấm |
-| 🔶 **Cổng Boss 3** | Sếp xem video | Sếp | Sếp ghi duyệt (`OK:v<N>`) | — | — |
+| 🔶 **Sếp duyệt lần 2: trước khi đăng** | Sếp xem video; chưa duyệt thì không đăng | Sếp | Sếp ghi duyệt (`OK:v<N>`) | — | — |
 | **6. Lưu + đăng + đo** | Lưu kho; `PUBLISH.md` (tiêu đề bìa, caption, hashtag, bình luận ghim); thêm 1 dòng vào `anti_repetition_log.local.json` (file cục bộ, không commit; kiểu hook, chuỗi cảnh, chuyển cảnh, dáng cú, nhạc, CTA); **sau 48 h** điền bảng chẩn đoán (dưới) | Maker | `PUBLISH.md`, log | — | 15 phút + 10 phút sau 48 h |
 
 **Bảng chẩn đoán sau 48 h** (chỉ số yếu → khâu cần sửa ở tập sau):
@@ -40,7 +43,7 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 
 ### 1b. Cổng soát kịch bản (trước khi dựng)
 
-**Cổng C0 (giữ từ quy trình của mình, chặn):** 1 worker **độc lập** soát riêng logic & số liệu/luật **trước Cổng Boss 1**.
+**Cổng C0 (giữ từ quy trình của mình, chặn):** 1 worker **độc lập** soát riêng logic & số liệu/luật **trước khi Sếp duyệt lời**.
 
 1. Người viết xong `episode.json` + `BRIEF.md` (nguồn) → chạy `script_lint.py episodes/<id>/episode.json` (độ dài, câu dài, văn AI, **từ VieNeu hay đọc sai** kèm từ thay).
 2. `python scripts/script_review.py episodes/<id>/episode.json --prompt` → in lời giao việc (ghi kèm `_review_prompt.md`) cho **một worker khác người viết**.
@@ -50,7 +53,7 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 
 ### 1c. Chia model — "Claude làm, Neon kiểm" (Sếp duyệt 18/12/2026)
 
-**Neon** = `gemini-4-neon-high` gọi qua `agy --print`, bọc trong **`scripts/neon.py`** (dùng lại được cho mọi bước):
+**Neon** = `gemini-4-neon-medium` ở mọi bước của luồng video (Sếp chốt 20/12/2026), gọi qua `agy --print`, bọc trong **`scripts/neon.py`** (dùng lại được cho mọi bước):
 
 ```bash
 .venv/bin/python scripts/neon.py --id <episode_id> --name <viec> --prompt-file p.txt --file a.txt --file BRIEF.md [--timeout 1500]
@@ -65,17 +68,17 @@ Sau đợt công cụ v3.8 **khuôn dựng đóng băng** cho các vòng video: 
 | Bước | Claude (làm) | Neon (kiểm) |
 |---|---|---|
 | 1 Chủ đề + nguồn | đọc nguồn chính thức, viết `BRIEF.md` (luật: dẫn **văn bản gốc**, điều/khoản; trang thứ cấp chỉ để tìm) | tìm chủ đề nóng / nguồn tiếng Việt; **đối chiếu số trong BRIEF với nguồn** (đưa kèm PDF gốc) |
-| 2 Kịch bản | viết 3 bản khác góc, sửa | **chấm mù** 3 bản chọn 1 (≥ 85); **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`) |
+| 2 Lời thuyết minh | viết 1 lời, 3 bản hook chỉ khác 3 giây đầu, sửa | **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`) |
 | 3 `episode.json` / ảnh / giọng | viết `episode.json`, chạy dựng | (ảnh: gpt-image-2.6 vẽ, gpt-6.2-sol kiểm — như cũ) |
-| 4 `--stills` | xuất ảnh tĩnh + MP3 | xem lưới ảnh tĩnh, ghi lỗi bố cục cho Sếp |
+| 4 `--stills` | xuất ảnh tĩnh + MP3 | xem lưới ảnh tĩnh, ghi lỗi bố cục cho người làm |
 | 5 Full HD | dựng + 6 cổng + `run_qa.py` | **người chấm thứ hai** cả MP4 (hình, bố cục, số liệu, tiếng vấp) theo `docs/RUBRIC_CHECKER.md`; **soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (Neon "nghe theo kịch bản", yếu ở mức từ); Claude checker chỉ để **phân xử** khi cần |
 | 6 Đăng | `PUBLISH.md` | góp ý tiêu đề bìa / hook; sau 48 h đọc số, chẩn đoán |
 
 **Luật bất đồng:** lỗi chặn (sai số, sai logic, sai luật) **chỉ cần 1 bên bắt là sửa**; điểm thẩm mỹ lệch → **Sếp quyết**.
 
-**Thời gian Neon đo thật** (18/12/2026): chấm mù 3 kịch bản ~2 phút; tìm chủ đề có tìm web ~5 phút; chấm 1 MP4 ~11–14 phút (370–550 nghìn token vào).
+**Thời gian Neon đo thật** (18/12/2026, lúc đó dùng mức High): tìm chủ đề có tìm web ~5 phút; chấm 1 MP4 ~11–14 phút (370–550 nghìn token vào).
 
-**C0 ở Cổng Boss 1 (chưa có `episode.json`):** `script_review.py episodes/<id>/scripts/<ban>.txt --prompt` — mỗi dòng là 1 câu;
+**C0 trước khi duyệt lời (chưa có `episode.json`):** `script_review.py episodes/<id>/scripts/<ban>.txt --prompt` — mỗi dòng là 1 câu;
 `script_sha` tính y như từ `episode.json` (nối các câu bằng xuống dòng) nên phiếu vẫn khớp nếu `phrases[].text` giữ đúng từng dòng đã duyệt.
 
 ## 2. Chuẩn bị (1 lần cho mỗi máy)
@@ -197,7 +200,7 @@ Mẫu đầy đủ của khuôn cũ: `examples/mau_khuon_cu/episode.json`; khuô
              "draw": "mô tả cảnh cho máy vẽ (tuỳ chọn)" }
   ```
   `aspect` = tỷ lệ ô thật (lần đầu chưa biết thì đoán; `image_check.py` in số đo để sửa). Ảnh lệch tỷ lệ ô > 25 % tự dùng `contain` trên nền cùng tông mép ảnh, còn lại `cover`.
-- **Dáng cú theo câu:** câu khẳng định → `pointing`; đối lập gây sốc → `shocked`; câu hỏi → `curious` (cấm trên câu khẳng định, G5c); soi số → `magnifier`; giải pháp → `eureka`; kêu gọi bình luận → `sign`.
+- **Dáng cú theo câu.** Khuôn v6: 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` **đã ẩn ở khuôn v6** (Sếp chốt 23/12/2026; ảnh vẫn giữ, chỉ khuôn cũ dùng), chọn trong bảng tra `python scripts/khuon6.py bang`. Khuôn cũ: câu khẳng định → `pointing`; đối lập gây sốc → `shocked`; câu hỏi → `curious` (cấm trên câu khẳng định, G5c); soi số → `magnifier`; giải pháp → `eureka`; kêu gọi bình luận → `sign`.
   **Kho cú 12/12 của repo gốc v3.8** (`public/mascot/`, 24 ảnh mỏ đóng/mở vẽ tay, thay bộ 6 dáng vẽ lại trước đây): thêm `warning` cảnh báo rủi ro, `gavel` chốt luật, `book` trích luật, `thumbsup` khuyên làm, `sad` lỗ vốn, `celebrate` thành công. Kiểm 18/12/2026: **12/12 cặp mỏ đạt** cổng 3 (đổi 353–697 px, 0 điểm đổi ngoài vùng mỏ; `sign` sát ngưỡng 353 px); **cảnh báo**: ảnh chỉ cao 328–351 px trong khi cú hiện cao ~525 px → phóng ~1,6×, có thể hơi mờ (xem `qc_closeup_1x1.jpg`). Khung bảng chữ của dáng `sign` đo lại cho bộ mới (`src/mascot_meta.json`).
 - **Chữ:** phông **Be Vietnam Pro** offline (`public/fonts/`), mọi khối chữ `textWrap: 'balance'` (không rớt 1 chữ lẻ).
 - **Chuyển cảnh (v3.8):** mỗi cảnh mới vào bằng 1 trong 6 kiểu (`pop_up`, `slide_left`, `slide_right`, `zoom_slam`, `flip_card`, `drop_in`), xoay theo mã tập, 2 cảnh liền nhau không trùng kiểu; **chỉ trượt/phóng/lật, không mờ dần** (G12). Tiếng động (SFX) chọn từ **kho xoay vòng** theo loại (pop, slide, impact, chime, click), không phát cùng 1 file 2 lần liền, mỗi file chỉnh về đúng mức âm của tiếng cũ cùng loại.
@@ -270,7 +273,7 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 ## 5. Lệnh chạy một tập
 
 ```bash
-.venv/bin/python scripts/build_episode.py episodes/<id>/episode.json --stills      # bước 4 / Cổng Boss 2: ảnh tĩnh mỗi câu + MP3 + lưới (~11 s khi giọng có sẵn)
+.venv/bin/python scripts/build_episode.py episodes/<id>/episode.json --stills      # bước 4: ảnh tĩnh mỗi câu + MP3 + lưới (~11 s khi giọng có sẵn)
 .venv/bin/python scripts/build_episode.py episodes/<id>/episode.json             # bước 5: giọng + ảnh + dựng Full HD 1 lần + 6 cổng (--redraw N: vẽ lại ảnh trượt kiểm, khi cần)
 .venv/bin/python scripts/build_episode.py episodes/<id>/episode.json --preview     # nháp nửa cỡ, không kiểm, không FINAL (_work/<id>-PREVIEW.mp4)
 .venv/bin/python scripts/build_episode.py episodes/<id>/episode.json --audio-only  # chỉ trộn lại nhạc lên bản render có sẵn (phải khớp cảnh/giọng/ảnh hiện tại) + cổng
@@ -303,7 +306,7 @@ Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`
 1. Maker chạy xong `build_episode.py` (đủ cổng) → gửi Checker: đường dẫn FINAL, `qc/qa_report.json`, `qc/qc_contact_1s.jpg`, `qc/qc_contact_30.jpg`, `qc/g10_visual.json`, `qc/image_check.json`, `_work/voice_report.json`, `BRIEF.md` (nguồn số liệu). **Không gửi kèm nhận xét "đạt".**
 2. Checker là agent/người **khác maker**, chấm theo `docs/RUBRIC_CHECKER.md`, ghi `outputs/<id>/qc/qc_report.md`. Checker chỉ chấm, không sửa.
 3. Trượt → maker sửa `episode.json`/ảnh/từ điển (không sửa bộ máy giữa lô), dựng lại, gửi chấm lại. Tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý".
-4. Đạt → Cổng C: Sếp xem video. Chỉ Sếp ghi duyệt (`OK:v<N>`); bot không bao giờ ghi cột duyệt.
+4. Đạt → Sếp xem video và duyệt trước khi đăng (lần 2/2, kể cả tập Đỏ). Chỉ Sếp ghi duyệt (`OK:v<N>`); bot không bao giờ ghi cột duyệt.
 5. K6: viết `outputs/<id>/PUBLISH.md`. Không commit video vào repo.
 
 ## 7. Năm nguyên nhân gốc hay gặp và chỗ đã chặn
@@ -326,7 +329,7 @@ Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`
 - Bộ nhớ đệm khoá theo **nội dung** (chữ, thẻ, ảnh, mẫu dựng), không khoá theo tên file.
 - Kịch bản sai logic đời thật thì hình đẹp cũng trượt: người khác soát logic trước khi dựng (C0).
 
-Lỗi còn biết (17/12/2026): VieNeu đọc chữ **"Gộp" đầu câu** sai ở mọi bản thử (Whisper nghe "Lột/Gục/Ngục/góp"; từ điển phiên âm và thêm ngắt đều không sửa được) — hệ thống chọn bản gần nhất và ghi cờ trong `voice_report.json`; nếu Sếp/Checker nghe không chấp nhận được thì cần đổi câu (Cổng B) hoặc đổi giọng.
+Lỗi còn biết (17/12/2026): VieNeu đọc chữ **"Gộp" đầu câu** sai ở mọi bản thử (Whisper nghe "Lột/Gục/Ngục/góp"; từ điển phiên âm và thêm ngắt đều không sửa được) — hệ thống chọn bản gần nhất và ghi cờ trong `voice_report.json`; nếu Sếp/Checker nghe không chấp nhận được thì cần đổi câu (duyệt lời lại) hoặc đổi giọng.
 
 ## 8. Thư mục ra của một tập
 
@@ -336,7 +339,7 @@ outputs/<id>/PUBLISH.md              gói đăng bài
 outputs/<id>/qc/                     qa_report.json, image_check.json, qc_contact_1s.jpg, qc_contact_30.jpg, qc_transitions.jpg,
                                      qc_lipsync_strip_2s.jpg, qc_coverage.png, qc_image_slots.jpg, slots/, qc_sheet_9grid.jpg,
                                      qc_closeup_1x1.jpg, qc_mascot_pairs.jpg, qc_report.md (của Checker)
-outputs/<id>/_review/                (Cổng Boss 2) still_XX.jpg, stills_grid.jpg, voice_mix.mp3, stills.json
+outputs/<id>/_review/                (soát ảnh tĩnh) still_XX.jpg, stills_grid.jpg, voice_mix.mp3, stills.json
 outputs/<id>/_work/                  voice_report.json, timing.json, audio_parts/takes (bộ đệm giọng), probe/, <id>-candidate.mp4,
                                      <id>_raw.mp4 + <id>_raw.sig (cho --audio-only), <id>-PREVIEW.mp4
 ```
@@ -349,7 +352,7 @@ Khi chạy trong hệ Viral Hub (`VH_MODE`, `init-job`): kết quả bàn giao t
 | Bỏ Rhubarb; nhép mỏ sóng âm librosa RMS | `build_audio.py` `rms_lipsync` (thuật toán repo gốc, giữ ≤ 0,20 s); thử thật: 306 nhịp / 37,5 s tiếng nói, mở dài nhất 0,20 s | ✔ |
 | 24 ảnh mỏ cú 12/12 vẽ tay của repo gốc | lấy nguyên bộ repo gốc (thay bộ 6 dáng mình vẽ lại); 12/12 cặp đạt cổng 3 | ✔ (cảnh báo: ảnh cao 328–351 px, phóng ~1,6×) |
 | Be Vietnam Pro offline `public/fonts/` | khuôn của mình nạp 5 file `.ttf` bằng `delayRender` (G2c); bộ `.woff2` + `be-vietnam-pro.css` của repo gốc đã kéo về nhưng khuôn không dùng | ✔ |
-| Thu 1 phiên, câu ngắn 7–12 từ, nghỉ 0,22 s, từng câu 4,46 tiếng/giây | `voiceSession`, `voice_mode: "sentence"`, `pauseAfter` kẹp 0,15–0,25 s, `voiceTempo` 0,99; `whole` bị chặn | ✔ (câu ngắn 7–12 từ là việc của người viết — `script_lint.py` chưa kiểm cận dưới) |
+| Thu 1 phiên, câu ngắn 7–12 từ, nghỉ 0,22 s, từng câu 4,46 tiếng/giây | `voiceSession`, `voice_mode: "sentence"`, nghỉ theo `bang_so.json`: giữa câu 0,22 s (0,18–0,3), sang mục 0,52 s (0,45–0,7), sau câu gõ búa v6 1,25 s; `whole` bị chặn | ✔ (câu ngắn 7–12 từ là việc của người viết — `script_lint.py` chưa kiểm cận dưới) |
 | Mỗi câu 3 bản, Whisper M4 (mlx turbo + faster-whisper) chọn bản đúng 100 % | đúng (mục 3b) | ✔ |
 | Trừu tượng → `bar_threshold`, `calcCard`, `split_compare`; không ảnh stock | thẻ `bar_threshold`, `calc`, `split` + `icon` trong khuôn schema 2 | ✔ (chưa dựng thử — việc này không render) |
 | Ảnh chụp chỉ cho đồ vật, test Che Chữ, mỗi ảnh tối đa 1 lần | luật bước 3; trùng ảnh = cổng 5 | ✔ |
@@ -357,5 +360,5 @@ Khi chạy trong hệ Viral Hub (`VH_MODE`, `init-job`): kết quả bàn giao t
 | Nhạc: 1 bài trong tủ `assets/kho/nhac.json`, 20 % giọng (−14 dB), giữ đều, không tự nén | đúng; không ducking. Có thêm đường cong mức nhạc chậm (±6 dB, không theo giọng) để san phẳng chỗ bản nhạc tự to dần (Sếp duyệt vòng 5) | ✔ |
 | 48 kHz, cấm `silenceremove`, −14,5 LUFS, yuv420p bt709 | đúng (cổng 1) | ✔ |
 | Gọn ~15–20 phút; đúng 6 cổng ĐẠT/LOẠI, còn lại cảnh báo | mục 3a / 3c | ✔ (bảng 3c chờ Sếp quyết bỏ hay giữ) |
-| Giữ C0, `--stills` + 1 MP3 cho Cổng Boss 2, render Full HD 1 lần | đúng | ✔ |
+| Giữ C0, `--stills` + 1 MP3 để soát trước, render Full HD 1 lần | đúng | ✔ |
 | Giọng có EQ nhẹ (+2,4 dB @115 Hz, +1,4 dB @3 kHz) trước khi trộn | giống repo gốc | ✔ |

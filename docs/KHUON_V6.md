@@ -8,12 +8,12 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
 | Giọng Hải Đăng, từng câu về 4,46 tiếng/giây, trần 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
-| 45–60 s (dài hơn: khai `ngoaiLe`, `docs/LUONG_MOT_LENH.md`), −14 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
+| 45–60 s (dài hơn: khai `ngoaiLe`, `docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
 | Thẻ kem, nền giấy kẻ ô, đề mục 01/02/03 màu #CC6B49, nhãn 4 màu | kiểu thẻ thân bài, thứ tự, chuyển động |
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |
 | Cú lên thẻ 6–8 lần (kể cả gõ búa), không hai câu liền nhau, giữa các trò cú đứng yên | bài nhạc theo không khí |
-| **Gõ búa cuối là signature**: bàn trượt lên, đặt đế, lấy búa, giơ cao, nhạc lặng, gõ 1 phát to nhất video, rồi mời nhóm | |
+| **Gõ búa cuối là signature**: bàn trượt lên, đặt đế, lấy búa, giơ cao, nhạc lặng, gõ 1 phát to nhất video. Thứ tự lời: câu tóm ý (cú gõ búa) → câu gợi trường hợp riêng → lời mời nhóm | |
 
 **18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
 mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có gỗ trơn. Phụ đề câu gõ búa dài quá 1 dòng thì máy tự tách 2 vế,
@@ -26,7 +26,7 @@ mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có g�
 | `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`), câu tóm ý có `"goBua": true` |
 | `canh.json` | máy viết | cảnh, trò, dáng, nhịp búa, danh sách ảnh và dáng mới cần có |
 | `asset.json` | `asset_tap.py` | bảng asset đã chốt |
-| `asset.lock.json` | lệnh duyệt | ai duyệt, dấu vân tay ảnh + trò + dáng + nhạc |
+| `asset.lock.json` | `asset_tap.py`, khi máy tự kiểm đạt | ai khoá (thường là máy), lúc nào, dấu vân tay ảnh + trò + dáng + nhạc |
 
 Ví dụ để chép cách khai: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (nội dung bịa, trung tính, chưa có ảnh).
 Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
@@ -47,13 +47,13 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - `cong_don` (cột tiền cộng dồn): **không khai chiều cao**. Máy vẽ theo đúng tỉ lệ con số (100 và 20 là 5:1). Cột không có số ("+ thêm") tự vẽ nét đứt.
   Cột trộn số % với số thường thì phải khai thêm `"gt"` cùng đơn vị, không thì báo lỗi.
 - **Số chốt của câu mở đầu đứng yên ít nhất 1,2 s** trước khi thẻ sau trượt vào. Máy tự cho số hiện sớm hơn chữ đọc nếu cần; vẫn thiếu thì chặn.
-- Dáng ghi `"cho_sep"` trong `assets/kho/dang.json` (`curious, shocked, pointing, magnifier, eureka, sign`: khác nét các dáng còn lại, chờ Sếp quyết) không hiện
-  trong bảng tra và bị chặn ở tập mới. Sếp quyết xong thì xoá dòng `cho_sep` hoặc thay hình.
+- Dáng ghi `"an"` trong `assets/kho/dang.json` (`curious, shocked, pointing, magnifier, eureka, sign`: khác nét các dáng còn lại, Sếp chốt ẩn ở khuôn v6 ngày 23/12/2026)
+  không hiện trong bảng tra và bị `--validate` chặn. Ảnh vẫn giữ trong kho vì khuôn cũ còn dùng.
 - Thẻ mở đầu đọc liền `tem` + `de` + `so` + `donVi` phải ra đúng ý câu 1; câu trả lời chỉ hiện ở mặt sau.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`) và cột giá (`phieu`).
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 
-## 3. Bước tạo asset theo tập (có chỗ DỪNG chờ Sếp)
+## 3. Bước tạo asset theo tập (máy tự kiểm, không chờ duyệt)
 
 Đứng sau khi Sếp duyệt lời và máy viết xong `canh.json`, trước khi dựng.
 
@@ -63,9 +63,13 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
      ảnh của 10 tập trước; vẫn thiếu mới vẽ AI và ghi rõ là ảnh AI; quá nửa phải là ảnh thật;
    - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng;
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
-   - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` rồi **dừng, mã thoát 12**.
-2. Sếp xem tờ asset. Duyệt: `python scripts/make_episode.py --id <id> --approve-asset --by '<tên>'`. Ảnh được cất vào kho chung.
-3. `--resume` để dựng. Đổi ảnh, trò, dáng hay nhạc sau khi duyệt thì khoá hết hiệu lực, phải duyệt lại.
+   - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` để xem lại.
+2. Đạt hết thì máy tự khoá (`asset.lock.json`), cất ảnh vào kho chung và **chạy tiếp sang dựng**. Sếp chốt 23/12/2026: không cần duyệt tờ asset.
+   Trượt mục nào thì Opus sửa cảnh 1 lượt rồi kiểm lại; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7; vượt trần tiền thoát 5).
+3. Đổi ảnh, trò, dáng hay nhạc sau khi khoá thì khoá hết hiệu lực: trước khi dựng máy tự kiểm lại, đạt thì khoá lại, trượt thì chặn.
+
+Tập cũ đang dừng ở mã 12: chạy `--resume`, máy kiểm lại asset có sẵn rồi đi tiếp, không tải hay vẽ lại. Lệnh cũ `--approve-asset --by '<tên>'`
+vẫn chạy được (vẫn từ chối khi máy kiểm trượt) nhưng không bắt buộc.
 
 **Ảnh bị cấm ở mọi tập, kể cả ảnh AI và ảnh trong kho:**
 - bản đồ, quả địa cầu, cờ, đường biên giới (dễ lộ chi tiết nhạy cảm). Nói "nước ngoài" thì dùng vật cụ thể: cây cầu, toà nhà, sân bay, kiện hàng;
@@ -77,9 +81,10 @@ Chặn ở 3 chỗ: lời nhắc cho máy viết + kiểm `canh.json`, lọc tag
 **Máy nhìn lỗi hoặc hết hạn mức** khác với "không có ảnh thật hợp": `asset_tap.py lam` thử lại một lần rồi dừng, mã thoát 6, không vẽ ảnh AI thay.
 Ảnh AI đã vẽ mà chưa chấm được thì cất ở `outputs/<id>/asset/cho_nhin/`; đợi máy nhìn chạy lại rồi chạy lại đúng lệnh đó.
 
-Trần tiền mỗi lần chạy: `--tran-usd` (mặc định 2). Sắp vượt thì máy dừng để hỏi.
-Dựng thử: `build_episode.py … --thu` dựng được khi chưa duyệt, nhưng **không bao giờ ra FINAL**. Chạy thử trọn luồng một lệnh thì duyệt
-bằng tên bắt đầu là `THU NGHIEM`: máy chạy hết các bước nhưng cũng không ra FINAL.
+Trần tiền ảnh của cả tập, cộng dồn qua các lần chạy lại: `--tran-usd` (mặc định 2). Sắp vượt thì máy dừng để hỏi.
+Dựng thử: `build_episode.py … --thu` dựng được khi asset chưa đạt, nhưng **không bao giờ ra FINAL**. FINAL khuôn v6 cần **lời đã được Sếp duyệt và
+khoá** (`narration.lock.json` khớp lời của tập). Chạy thử trọn luồng thì duyệt lời hoặc asset bằng tên bắt đầu là `THU NGHIEM`: chạy hết các bước
+nhưng cũng không ra FINAL.
 
 ## 4. Kho dùng chung
 
@@ -90,7 +95,7 @@ bằng tên bắt đầu là `THU NGHIEM`: máy chạy hết các bước nhưng
 | Nhạc | `assets/kho/nhac.json` | 7 bài, 5 không khí, có nguồn và giấy phép |
 | Tiếng động | `remotion-app/public/sfx/v6/` | gõ, bật, trượt, đồng xu, ổ khoá, giấy… |
 | Logo | `remotion-app/public/logos/` + `credits.json` | sàn và ví hay dùng |
-| Ảnh đã duyệt | `_kho-asset/` cạnh kho dấu vân tay (ngoài git) | ảnh kèm nguồn, chủ đề, tập đã dùng |
+| Ảnh đã dùng | `_kho-asset/` cạnh kho dấu vân tay (ngoài git) | ảnh kèm nguồn, chủ đề, tập đã dùng |
 
 Thêm nhạc: thêm 1 dòng ở `nhac.json`, bắt buộc có giấy phép rõ (CC0 hoặc Pixabay Content License) và nguồn.
 
@@ -118,4 +123,4 @@ không được quá 16 % vùng thẻ (bản đạt đo được 10,6 %; bản b
 
 Vài ngưỡng `qa_safe` được nới **chỉ cho khuôn v6**, vì bản gốc Sếp đã duyệt chạm các ngưỡng đó: mặt bàn gỗ trơn ở đáy lúc gõ búa; ảnh phụ hiện thêm
 giữa thẻ tối thiểu 1,5 s (ảnh chính vẫn 2,5 s); tối đa 2 chỗ đổi hình cách nhau dưới 1,5 s; tối đa 3 chuyển cảnh liền cùng hướng.
-Máy không chấm được "mở đầu yếu" hay "tương tác gượng": người chấm vẫn phải xem trọn video.
+Máy không chấm được "mở đầu yếu" hay "tương tác gượng": người chấm vẫn phải xem trọn video, và Sếp duyệt trước khi đăng.

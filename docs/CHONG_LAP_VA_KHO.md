@@ -8,7 +8,7 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 
 | Luật | Ngưỡng |
 |---|---|
-| R1 kiểu mở đầu | khác 2 tập liền trước (thiếu `hookType` = trượt) |
+| R1 kiểu mở đầu | khác 3 tập gần nhất (`config/bang_so.json` `chong_lap.mo_dau_khac`; thiếu `hookType` = trượt) |
 | R2 bài nhạc | khác 2 tập liền trước; **chỉ cảnh báo** khi `remotion-app/public/bgm` có < 3 bài (hiện 7 bài: luật chặn) |
 | R3 trùng cảnh thân bài | ≤ 50 % với từng tập trong 5 tập gần nhất; ≤ 65 % khi thư viện cảnh mẫu < 12 × 2 |
 | R4 ảnh/video minh hoạ | không dùng lại trong 10 tập gần nhất (logo, văn bản luật, giao diện được dùng lại) |
@@ -25,7 +25,7 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 | `$VH_HOME/data/kien-thuc-ecom/_dau-van-tay/<id>.json` (`VH_MODE=run`); `$VH_HOME/data/_sandbox/kien-thuc-ecom/_dau-van-tay/` (`VH_MODE=edit`, đọc cả hai kho, chỉ ghi kho sandbox). Đổi chỗ bằng `VH_FP_DIR` | máy, khi tập qua mọi cổng chặn | máy quên tập cũ: có thể lặp kiểu mở đầu, nhạc, khung kết, bộ trò và ảnh của các tập đó; `topics.py` có thể đề xuất lại chủ đề cũ và đánh số id lại từ 01 |
 | `episodes/<id>/fingerprint.json` (gitignore) | máy, bản trong workspace | như trên, nếu kho chung không có bản đó |
 | `anti_repetition_log.local.json` ở gốc repo (gitignore) | người, 1 dòng khi đăng (bước 6), dạng như `anti_repetition_log.json` | mất ghi chú tay về kiểu mở đầu và CTA; cổng máy G20 không dùng file này |
-| `_kho-asset/` nằm cạnh `_dau-van-tay/` (cùng cách chọn thư mục) | máy, khi Sếp duyệt tờ asset | ảnh đã duyệt không dùng lại được, phải tìm hoặc vẽ lại; mất sổ nguồn ảnh |
+| `_kho-asset/` nằm cạnh `_dau-van-tay/` (cùng cách chọn thư mục) | máy, khi asset qua máy tự kiểm và được khoá | ảnh đã có không dùng lại được, phải tìm hoặc vẽ lại; mất sổ nguồn ảnh |
 
 `anti_repetition_log.json` trong git là file mẫu, luôn rỗng.
 

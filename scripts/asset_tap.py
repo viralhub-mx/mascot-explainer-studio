@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """asset_tap.py — bước TẠO ASSET THEO TẬP của khuôn v6 (Sếp duyệt 22/12/2026). Đứng sau khi lời đã khoá và máy đã viết
-episodes/<id>/canh.json, TRƯỚC khi dựng. Xong thì DỪNG chờ Sếp duyệt tờ asset (mã thoát 12).
+episodes/<id>/canh.json, TRƯỚC khi dựng. Máy tự kiểm ĐẠT thì tự khoá asset, cất ảnh vào kho chung và luồng chạy tiếp sang dựng;
+không có chỗ chờ người duyệt (Sếp bỏ cổng duyệt tờ asset 23/12/2026). Tờ asset vẫn được xuất để xem lại. Máy tự kiểm TRƯỢT thì chặn (mã 3).
 
   VH_MODE=edit python scripts/asset_tap.py lam   episodes/<id>/episode.json [--tran-usd 2]   # bảng asset -> kho / tạo mới -> tự kiểm -> tờ asset
   python scripts/asset_tap.py kiem  episodes/<id>/episode.json                                # chỉ tự kiểm lại
-  python scripts/asset_tap.py duyet episodes/<id>/episode.json --by '<tên>'                   # Sếp duyệt: khoá sha + cất vào kho chung
+  python scripts/asset_tap.py duyet episodes/<id>/episode.json --by '<tên>'                   # lệnh cũ, không còn bắt buộc: tự kiểm rồi khoá kèm tên
+Mã thoát của lam: 0 đạt, đã khoá · 1 vẽ dáng chưa xong · 2 thiếu khai ảnh · 3 máy tự kiểm trượt · 5 vượt trần tiền (--tran-usd, tính DỒN cả tập).
 
 canh.json khai thêm cho bước này:
   "khong_khi": một trong 5 không khí của assets/kho/nhac.json (bỏ trống: máy chọn bài ít dùng nhất)
@@ -35,6 +37,7 @@ import vh_paths  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
 MAY_NHIN_LOI = 6  # mã thoát: máy nhìn lỗi / hết hạn mức, khác hẳn "không có ảnh thật hợp"
+MAY_KHOA = "máy tự kiểm"  # tên ghi trong asset.lock.json khi máy tự khoá
 GIA_ANH_AI = 0.17  # USD / ảnh (ước tính) — chỉ để chặn trần chi
 
 
@@ -166,12 +169,22 @@ def _ghi_credit(ep_path: Path, c: dict) -> None:
     p.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def _doi_anh(a: Path, b: Path) -> None:
+    """dời ảnh AI kèm file prompt: prompt nằm lại một mình thì ảnh thật thay vào sau bị tính nhầm là ảnh AI"""
+    b.parent.mkdir(parents=True, exist_ok=True)
+    for x, y in ((a, b), (a.with_suffix(".prompt.txt"), b.with_suffix(".prompt.txt"))):
+        if x.exists():
+            shutil.move(x, y)
+
+
 def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     ep, C = _doc(ep_path), _canh(ep_path)
     od = vh_paths.out_root() / ep["id"] / "asset"
     od.mkdir(parents=True, exist_ok=True)
     B = lap(ep, C)
-    chi = 0.0
+    # trần tiền tính DỒN cả tập: trước đây giữa hai lần chạy có Sếp xem tờ asset, giờ luồng tự chạy lại sau mỗi lượt sửa cảnh
+    f_as = ep_path.parent / "asset.json"
+    chi = float((_doc(f_as) if f_as.exists() else {}).get("chi_phi_usd") or 0.0)
     anh = C.get("anh", {})
     dung_anh = sorted({a for c in B["cau"] for a in c["anh"]})
     la = [a for a in dung_anh if a not in anh and not (PUB / a).exists()]
@@ -212,8 +225,11 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     if kho_chua:
         print(f"[ASSET] DỪNG: máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm được ảnh trong kho {kho_chua}. Không tìm hay vẽ ảnh khác thay. Đợi máy nhìn chạy lại rồi chạy lại lệnh này.")
         return MAY_NHIN_LOI
+    # ảnh AI đã trả tiền mà lần trước máy nhìn chưa chấm được nằm ở cho_nhin: chấm tiếp, không tìm hay vẽ lại
+    cho, chua = od / "cho_nhin", []
+    cu = {k: v for k, v in anh.items() if not (PUB / k).exists() and (cho / Path(k).name).exists()}
     # nguồn thật có giấy phép
-    thieu = {k: v for k, v in anh.items() if not (PUB / k).exists()}
+    thieu = {k: v for k, v in anh.items() if k not in cu and not (PUB / k).exists()}
     if thieu:
         import build_episode as BE
         BE.ensure_nr_key()
@@ -225,25 +241,21 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
             print(f"[ASSET] DỪNG: máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm được ảnh thật cho {loi_nhin}. Không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại lệnh này.")
             return MAY_NHIN_LOI
     # còn thiếu -> ảnh AI (ghi rõ)
-    thieu = {k: v for k, v in anh.items() if not (PUB / k).exists()}
-    if thieu:
-        if chi + len(thieu) * GIA_ANH_AI > tran_usd:
-            print(f"[ASSET] cần {len(thieu)} ảnh AI, ước {len(thieu) * GIA_ANH_AI:.2f} USD, vượt trần {tran_usd}: DỪNG, hỏi Sếp")
+    thieu = {k: v for k, v in anh.items() if k not in cu and not (PUB / k).exists()}
+    if thieu or cu:
+        if thieu and chi + len(thieu) * GIA_ANH_AI > tran_usd:
+            print(f"[ASSET] cần {len(thieu)} ảnh AI, ước {len(thieu) * GIA_ANH_AI:.2f} USD (tập đã chi {chi:.2f}), vượt trần {tran_usd}: DỪNG, hỏi Sếp")
             return 5
-        cho, chua = od / "cho_nhin", []  # ảnh AI đã trả tiền mà máy nhìn chưa chấm được: cất đây, lần sau chấm tiếp chứ không vẽ lại
-        cu = {k for k in thieu if (cho / Path(k).name).exists()}
         for k in cu:
-            (PUB / k).parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(cho / Path(k).name, PUB / k)
-        if set(thieu) - cu:
+            _doi_anh(cho / Path(k).name, PUB / k)
+        if thieu:
             subprocess.run([sys.executable, str(ROOT / "scripts" / "gen_image.py"), str(_ep_anh(ep_path, ep, thieu)), "--missing"], check=False)
-        for k, v in thieu.items():
+        for k, v in {**thieu, **cu}.items():
             if (PUB / k).exists():
                 chi += 0 if k in cu else GIA_ANH_AI
                 ok, vi = _nhin_anh(PUB / k, v, ep)
                 if not ok and PM.CHUA_CHAM in vi:  # để lại PUB thì lần sau bị coi là ảnh đã đạt
-                    cho.mkdir(exist_ok=True)
-                    shutil.move(PUB / k, cho / Path(k).name)
+                    _doi_anh(PUB / k, cho / Path(k).name)
                     chua.append(k)
                     continue
                 if not ok:  # không xoá: dời sang thư mục nháp của tập, chạy lại lệnh sẽ vẽ ảnh khác
@@ -256,6 +268,7 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
                     continue
                 _ghi_credit(ep_path, dict(src=k, provider="9router", id=k, kind="ai", license="ảnh AI tự tạo"))
         if chua:
+            f_as.write_text(json.dumps({**(_doc(f_as) if f_as.exists() else {}), "chi_phi_usd": round(chi, 2)}, ensure_ascii=False, indent=1), encoding="utf-8")  # tiền đã chi vẫn phải tính vào trần
             print(f"[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa chấm được ảnh AI vừa vẽ {chua}; đã cất ở {cho}, chạy lại lệnh này là chấm tiếp, không vẽ lại.")
             return MAY_NHIN_LOI
     # dáng cú mới
@@ -273,22 +286,31 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     if ep.get("bgmFile") != b["file"]:
         ep["bgmFile"] = b["file"]
         ep_path.write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
-    B = lap(ep, C)
-    cr = _credits(ep_path)
-    B.update(nhac=b, chi_phi_usd=round(chi, 2), nguon_anh={a: _nguon(cr.get(a)) for a in dung_anh}, dang_moi=sorted(C.get("dang_moi", {})), lam_luc=time.strftime("%Y-%m-%d %H:%M"))
-    (ep_path.parent / "asset.json").write_text(json.dumps(B, ensure_ascii=False, indent=1), encoding="utf-8")
-    loi = kiem(ep_path)
-    to_asset(ep_path, od / "to-asset.jpg", loi)
+    B, loi = ghi_to(ep_path, chi)
     for x in loi:
         print("[ASSET] LỖI", x)
     print(f"[ASSET] {len(dung_anh)} ảnh · {len(B['tro'])} trò + búa · {len(B['dang'])} dáng ({len(B['dang_moi'])} mới) · nhạc «{b['ten']}» ({b['khong_khi']}) · chi ước {chi:.2f} USD")
     print(f"[ASSET] tờ asset: {od / 'to-asset.jpg'}")
     if loi:
         return 3
-    if da_duyet(ep_path)[0]:
-        return 0
-    print(f"[ASSET] DỪNG chờ Sếp duyệt. Duyệt: python scripts/asset_tap.py duyet {ep_path} --by '<tên>'")
-    return 12
+    if not da_khoa(ep_path)[0]:
+        khoa(ep_path)
+    return 0
+
+
+def ghi_to(ep_path: Path, chi: float) -> tuple[dict, list[str]]:
+    """ghi asset.json theo file cảnh hiện tại, máy tự kiểm, xuất tờ asset để xem lại -> (bảng asset, lỗi)"""
+    ep, C = _doc(ep_path), _canh(ep_path)
+    B, cr = lap(ep, C), _credits(ep_path)
+    b = next((x for x in khuon6.doc_kho("nhac")["bai"] if x["file"] == ep.get("bgmFile")), None) or dict(ten="CHƯA CÓ", khong_khi="?", giay_phep="?")
+    B.update(nhac=b, chi_phi_usd=round(chi, 2), nguon_anh={a: _nguon(cr.get(a)) for a in sorted({a for c in B["cau"] for a in c["anh"]})},
+             dang_moi=sorted(C.get("dang_moi", {})), lam_luc=time.strftime("%Y-%m-%d %H:%M"))
+    (ep_path.parent / "asset.json").write_text(json.dumps(B, ensure_ascii=False, indent=1), encoding="utf-8")
+    loi = kiem(ep_path)
+    to = vh_paths.out_root() / ep["id"] / "asset" / "to-asset.jpg"
+    to.parent.mkdir(parents=True, exist_ok=True)
+    to_asset(ep_path, to, loi)
+    return B, loi
 
 
 def _nguon(c: dict | None) -> str:
@@ -443,9 +465,9 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
     return out
 
 
-# ---------------------------------------------------------------- 4. duyệt + cất kho
+# ---------------------------------------------------------------- 4. khoá (máy tự khoá khi tự kiểm đạt) + cất kho
 def dau(ep_path: Path) -> str:
-    """vân tay của mọi thứ Sếp nhìn thấy trên tờ asset: ảnh, dáng, trò, nhạc"""
+    """vân tay của mọi thứ trên tờ asset: ảnh, dáng, trò, nhạc"""
     ep, C = _doc(ep_path), _canh(ep_path)
     B = lap(ep, C)
     h = hashlib.sha1()
@@ -456,37 +478,81 @@ def dau(ep_path: Path) -> str:
     return h.hexdigest()
 
 
-def da_duyet(ep_path: Path) -> tuple[bool, str]:
+def da_khoa(ep_path: Path) -> tuple[bool, str]:
+    """asset hiện tại đúng là bộ đã qua máy tự kiểm (hoặc bộ được duyệt tay trước 23/12/2026) và chưa đổi gì từ đó"""
     k = ep_path.parent / "asset.lock.json"
     if not (ep_path.parent / "asset.json").exists():
         return False, "chưa làm bước tạo asset (scripts/asset_tap.py lam …)"
     if not k.exists():
-        return False, "tờ asset chưa được Sếp duyệt"
+        return False, "asset chưa qua máy tự kiểm"
     if _doc(k)["dau"] != dau(ep_path):
-        return False, "ảnh, trò, dáng hoặc nhạc đã đổi sau khi duyệt: làm lại tờ asset và xin duyệt lại"
-    return True, f"tờ asset đã duyệt bởi {_doc(k)['by']}"
+        return False, "ảnh, trò, dáng hoặc nhạc đã đổi sau khi khoá: máy phải tự kiểm lại"
+    return True, f"asset đã khoá ({_doc(k)['by']})"
+
+
+def _ten_thu(ten) -> bool:
+    return bool(re.match(r"\s*th[uử]\s*nghi[eệ]m", str(ten), re.I))
 
 
 def thu_nghiem(ep_path: Path) -> bool:
-    """tờ asset hoặc lời được duyệt bằng tên "THU NGHIEM…": chạy trọn luồng để thử, KHÔNG bao giờ ra file FINAL"""
+    """asset hoặc lời được khoá bằng tên "THU NGHIEM…": chạy trọn luồng để thử, KHÔNG bao giờ ra file FINAL"""
     for f, k in (("asset.lock.json", "by"), ("narration.lock.json", "approved_by")):
         p = ep_path.parent / f
-        if p.exists() and re.match(r"\s*th[uử]\s*nghi[eệ]m", str(_doc(p).get(k, "")), re.I):
+        if p.exists() and _ten_thu(_doc(p).get(k, "")):
             return True
     return False
 
 
+def khong_final(ep_path: Path) -> str | None:
+    """vì sao tập này chỉ được ra bản xem, không ra FINAL. None = được. Từ khi bỏ cổng duyệt tờ asset, khoá lời là chỗ DUY NHẤT Sếp duyệt trước khi
+    dựng, nên lời chưa khoá hoặc lệch bản khoá thì không ra FINAL (trước đây lần duyệt tờ asset đỡ cho trường hợp này)"""
+    import narration as nr
+    if thu_nghiem(ep_path):
+        return "duyệt thử nghiệm"
+    lk = nr.lock_valid(ep_path.parent)
+    if not lk:
+        return "lời chưa được Sếp duyệt (khoá lời)"
+    if nr.mismatch(lk["cau"], [p["text"] for s in _doc(ep_path)["segments"] for p in s["phrases"]]):
+        return "lời trong episode.json lệch lời Sếp đã khoá"
+    return None
+
+
+def khoa(ep_path: Path, by: str | None = None) -> None:
+    """chỉ gọi khi máy tự kiểm đã đạt. Không có tên người: ghi tên máy, trừ khi khoá cũ là khoá THỬ NGHIỆM thì giữ tên đó"""
+    k = ep_path.parent / "asset.lock.json"
+    cu = str(_doc(k).get("by", "")) if k.exists() else ""
+    by = by or (cu if _ten_thu(cu) else MAY_KHOA)
+    k.write_text(json.dumps(dict(by=by, luc=time.strftime("%Y-%m-%d %H:%M"), dau=dau(ep_path)), ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"[ASSET] đã khoá ({by}); cất {cat_kho(ep_path)} ảnh vào kho chung {_kho_goc()}")
+
+
+def tu_khoa(ep_path: Path) -> tuple[bool, list[str]]:
+    """trước khi dựng: tập đã làm bước asset mà chưa khoá (tập cũ dừng ở mã 12) hoặc vừa đổi sau khi khoá thì tự kiểm lại, đạt là khoá rồi đi
+    tiếp, không chờ ai. Không lấy ảnh mới, không tốn tiền. -> (được dựng, lý do không được)"""
+    ok, vi = da_khoa(ep_path)
+    if ok:
+        return True, []
+    f = ep_path.parent / "asset.json"
+    if not f.exists():
+        return False, [vi]
+    loi = ghi_to(ep_path, float(_doc(f).get("chi_phi_usd") or 0.0))[1]
+    if loi:
+        return False, loi
+    khoa(ep_path)
+    return True, []
+
+
 def duyet(ep_path: Path, by: str) -> int:
+    """lệnh cũ (--approve-asset): không còn bắt buộc, vẫn chạy được. Máy tự kiểm trượt thì tên ai cũng không khoá"""
+    print("[ASSET] không còn cổng duyệt tờ asset: máy tự kiểm đạt là luồng tự chạy tiếp")
     if not (ep_path.parent / "asset.json").exists():
-        print("[ASSET] chưa có tờ asset để duyệt")
+        print("[ASSET] chưa làm bước tạo asset, chưa có gì để khoá: chạy make_episode.py --id <id> --resume")
         return 2
     loi = kiem(ep_path)
     if loi:
         print("[ASSET] máy tự kiểm chưa đạt, không khoá:\n  " + "\n  ".join(loi))
         return 3
-    (ep_path.parent / "asset.lock.json").write_text(json.dumps(dict(by=by, luc=time.strftime("%Y-%m-%d %H:%M"), dau=dau(ep_path)), ensure_ascii=False, indent=1), encoding="utf-8")
-    n = cat_kho(ep_path)
-    print(f"[ASSET] đã khoá theo duyệt của {by}; cất {n} ảnh vào kho chung {_kho_goc()}")
+    khoa(ep_path, by)
     return 0
 
 
@@ -529,7 +595,7 @@ def cat_kho(ep_path: Path) -> int:
 
 
 def ghi_da_dung(ep_path: Path) -> None:
-    """sau khi ra FINAL: ghi tập này đã dùng trò, dáng, nhạc nào (ảnh ghi lúc duyệt)"""
+    """sau khi ra FINAL: ghi tập này đã dùng trò, dáng, nhạc nào (ảnh ghi lúc khoá asset)"""
     ep, C = _doc(ep_path), _canh(ep_path)
     B = lap(ep, C)
 
@@ -559,7 +625,7 @@ def main():
     active.use(_doc(p)["id"])
     if a.viec == "duyet":
         if not a.by:
-            sys.exit("[ASSET] thiếu --by '<tên người duyệt>'")
+            sys.exit("[ASSET] thiếu --by '<tên>'")
         sys.exit(duyet(p, a.by))
     if a.viec == "kiem":
         loi = kiem(p)

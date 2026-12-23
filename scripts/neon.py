@@ -31,7 +31,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 ROOT = Path(__file__).resolve().parent.parent
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
-MODEL = "gemini-4-neon-high"  # mặc định khi gọi tay (--model đổi được); các bước của luồng dùng model_for(<bước>)
+MODEL = "gemini-4-neon-medium"  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
 # Đợt 3 (Sếp chốt 20/12/2026): mỗi bước 1 biến cấu hình riêng. Tên model kiểm bằng `agy models`.
 STEP_MODELS = {
     "topics": ("VH_NEON_MODEL_TOPICS", "gemini-4-neon-medium"),      # tìm chủ đề (topics.py)

@@ -27,10 +27,10 @@ Gates
   warnings      W_orphan_words (caption last line a lone short word), W_duplicate_images (same file in 2+ scenes).
   G16-G19       (qa_v4.py, chặn) nền tối phủ > 10 % vùng thẻ > 0,5 s · khung chỉ có chữ > 0,5 s · nội dung thẻ lệch
                 tâm > 40 px > 0,5 s · ô chờ trống (dòng tiền nét đứt, '? ? ?', vế so sánh) > 0,3 s.
-  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: kiểu mở đầu + bài nhạc khác 2 tập liền trước, trùng
+  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: kiểu mở đầu khác 3 tập gần nhất, bài nhạc khác 2 tập liền trước, trùng
                 cảnh thân bài <= 50 % (65 % khi thư viện nhỏ) với 5 tập gần, ảnh không dùng lại trong 10 tập, chuyển cảnh
                 không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
-  G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 12 s (re-hook mỗi 10–12 s).
+  G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 25 s (giữ người xem mỗi 20–25 s, bang_so.json).
   G22 direction (qa_cuts.py, chặn) 2 lần chuyển cảnh liền nhau không cùng hướng (scene.json enter + cắt thật trên video).
   S1–S12 safe    (qa_safe.py) máy tự kiểm theo lỗi Sếp đã chê: chặn với khuôn v5, khuôn cũ chỉ cảnh báo.
   pre-render    (dry_check.py, cùng báo cáo: "pre_render") D1 thời lượng, D2 neo chữ, D3 ô ảnh — chạy trước render, lỗi
@@ -66,6 +66,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập đang dựng
+from bang_so import BS  # noqa: E402
 from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
 from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
                     lipsync_strip, orphan_words)
@@ -78,7 +79,7 @@ PROFILE = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding
 COVERAGE_MIN = 0.35
 COVERAGE_MAX_LOW_SEC = 0.5
 SMALL_COMPONENT = 0.015
-LUFS_TARGET, LUFS_TOL = -14.5, 1.0
+LUFS_TARGET, LUFS_TOL = BS["video"]["do_to_lufs"], BS["video"]["do_to_sai_so"]
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
 FFPROBE = shutil.which("ffprobe") or "ffprobe"
 # v3.8: the 6 blocking gates (name -> run_qa checks); everything else is a warning

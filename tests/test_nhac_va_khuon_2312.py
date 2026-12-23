@@ -328,7 +328,10 @@ class MayNhinLoi(unittest.TestCase):
             self.assertEqual((rc, ve), (asset_tap.MAY_NHIN_LOI, 1))
             self.assertFalse((Path(d) / "pub/episodes/zz_nhin/thu.jpg").exists())
             self.assertTrue((Path(d) / "out/zz_nhin/asset/cho_nhin/thu.jpg").exists())
-            rc, ve, _, _ = self.lam(d, nhin=(True, ""))
+            f = Path(d) / "zz_nhin/asset.json"
+            self.assertEqual(json.loads(f.read_text())["chi_phi_usd"], asset_tap.GIA_ANH_AI)  # tiền đã chi vẫn tính vào trần
+            rc, ve, _, lan = self.lam(d, nhin=(True, ""))
+            self.assertEqual(lan, 0)
             self.assertEqual((rc, ve), ("nhan_anh", 0))
             self.assertTrue((Path(d) / "pub/episodes/zz_nhin/thu.jpg").exists())
 

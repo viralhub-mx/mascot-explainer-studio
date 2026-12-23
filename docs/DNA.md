@@ -14,7 +14,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 | Khung | Dọc 9:16, 1080×1920, Full HD; h264, yuv420p, màu `bt709`; độ to **-14,5 LUFS** (cổng G6, G7) |
 | Bố cục | **18 % đáy (y ≥ 1574) sạch hoàn toàn**: không cú, không bảng, không chữ, không thẻ. Trên thoáng 14 %. Khuôn mới (`"khuon": "v5"`): **B** mặc định (cú cạnh phụ đề), **C** cho ảnh lớn / tương tác (cú trong thẻ), **A** dự phòng (cú giữa, nhỏ) (layout `"sections"`, mỗi phần mở bằng thẻ `header` "01".."04") |
 | Độ dài | **45–60 s**, **15–20 câu**, mỗi câu **7–12 từ**, trung bình 10–12 từ (câu CTA cuối ≤ 14), 1 ý chính/câu. Được dài hơn khi có lý do, xem luật 9 |
-| Linh vật | **Cú luật sư** vẽ tay 2D: 12 dáng × 2 trạng thái mỏ = **24 ảnh** ở `remotion-app/public/mascot/` (curious, shocked, pointing, magnifier, eureka, sign, warning, gavel, book, thumbsup, sad, celebrate). Nhép mỏ theo độ to giọng (librosa RMS). Dáng khớp nghĩa câu (cổng G5c): khẳng định → pointing (CẤM curious), câu hỏi → curious, đối lập gây sốc → shocked, soi số → magnifier, giải pháp → eureka, kêu gọi bình luận → sign, cảnh báo → warning, chốt luật → gavel, trích luật → book, khuyên làm → thumbsup, lỗ vốn → sad, thành công → celebrate |
+| Linh vật | **Cú luật sư** vẽ tay 2D: 12 dáng × 2 trạng thái mỏ = **24 ảnh** ở `remotion-app/public/mascot/` (curious, shocked, pointing, magnifier, eureka, sign, warning, gavel, book, thumbsup, sad, celebrate), cộng các dáng riêng của khuôn v6. Nhép mỏ theo độ to giọng (librosa RMS). **Khuôn v6:** 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` **đã ẩn ở khuôn v6** (Sếp chốt 23/12/2026; ảnh vẫn giữ, chỉ khuôn cũ dùng); dáng dùng được xem `python scripts/khuon6.py bang`. **Khuôn cũ:** dáng khớp nghĩa câu (cổng G5c): khẳng định → pointing (CẤM curious), câu hỏi → curious, đối lập gây sốc → shocked, soi số → magnifier, giải pháp → eureka, kêu gọi bình luận → sign, cảnh báo → warning, chốt luật → gavel, trích luật → book, khuyên làm → thumbsup, lỗ vốn → sad, thành công → celebrate |
 | Nền | Giấy kem kẻ ô `#F5F1E8`, **trôi nhẹ** (`bgMotion` trong design tokens) |
 | Hộp thẻ | Kem chuyển `#FFF9F0 → #FBEDE6` (gradient 170°), màu nhấn cam đất `#CC6B49` |
 | Màu nhãn | 4 màu có nghĩa: **cam đất** = mất tiền / cảnh báo · **xanh dương** = thông tin · **xanh lá** = đã kiểm tra · **vàng** = ví dụ |
@@ -30,7 +30,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 
 Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scripts/make_episode.py`) và trong prompt C0 (`C0_FORMAT`).
 
-1. Câu 1 nghe riêng là hiểu ngay chuyện gì, viết như câu nói. Không bắt buộc là câu hỏi. Câu 2 trả lời ngay hoặc lật điều người xem tưởng. Kiểu mở khác 2 tập liền trước.
+1. Câu 1 nghe riêng là hiểu ngay chuyện gì, viết như câu nói. Không bắt buộc là câu hỏi. Câu 2 trả lời ngay hoặc lật điều người xem tưởng. Kiểu mở khác **3 tập gần nhất**.
 2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Thực tế,"; cấm định nghĩa kiểu sách, liệt kê kiểu thẻ. Được dùng "nhưng" ở chỗ lật ý, kể cả đầu câu; không lặp nhiều.
 3. Giải thích thuật ngữ bằng việc người xem phải làm, không định nghĩa.
 4. Mạch theo thứ tự làm thật, nối tự nhiên ("Đầu tiên…", "Xong thì…", "Có đơn thì…", "Nên…").
@@ -46,7 +46,7 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
 11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 12. Tin, luật, chính sách: nói rõ đang là đề xuất hay đã áp dụng, và từ ngày nào.
-13. Câu ngay trước lời mời gợi một trường hợp riêng để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?".
+13. Thứ tự cuối bài: **câu tóm ý** (khuôn v6: cú gõ búa ở câu này) → **câu gợi một trường hợp riêng** để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?" → **lời mời** vào nhóm. Không kết bằng gõ số hay gõ từ khoá.
 
 C0 đánh **trượt** câu vi phạm luật 1, 6, 8, 10, câu nói đề xuất như thể đã áp dụng (luật 12), và hạn chót hay ngưỡng luật nói lệch nguồn (luật 5).
 Câu Sếp đã duyệt thì C0 không đề nghị viết lại; nếu câu đó phạm lỗi chặn thì luồng dừng báo Sếp. Vi phạm luật 2–4, 7, 13 và phần còn lại của 5, 12 chỉ được ghi vào `issues` để sửa, không đánh trượt.
@@ -55,16 +55,16 @@ Câu Sếp đã duyệt thì C0 không đề nghị viết lại; nếu câu đ�
 **Lời thuyết minh trước, kịch bản sau** (item 37, Sếp chốt 20/12/2026). Các luật trên áp vào **lời thuyết minh** — bước viết
 riêng, trước khi có cảnh, thẻ hay ảnh:
 
-1. Opus 5.5 Med viết lời đọc liền mạch hook → thân → lời mời, kèm nguồn (mã `research.json`) cho từng số liệu
+1. Opus 5.6 Med viết lời đọc liền mạch hook → thân → lời mời, kèm nguồn (mã `research.json`) cho từng số liệu
    (`episodes/<id>/narration.json`; prompt `NARRATION_STATIC` dùng chung khối luật `WRITING_RULES` với người viết kịch bản).
 2. Lint máy (7–12 từ/câu, câu cuối ≤ 14, 3 phần đúng thứ tự, lời mời ≤ 2 câu và khác tập trước, 45–60 s ước tính (tập khai dài hơn: ≤ 115 s), từ giọng không đọc được, số
    trong bảng nguồn phải có trong `research.json`) → lọc văn phong AI → **Neon Med C0 trên lời** (≤ 3 vòng, Opus Med sửa giữa vòng).
 3. `episodes/<id>/narration.md` (lời đọc liền, từng câu, nguồn, thời lượng ước tính, C0, chi phí) → **dừng chờ Sếp duyệt lời**.
-   Đây là cổng Sếp duy nhất của luồng.
+   Đây là lần duyệt 1 trong đúng 2 lần của Sếp; lần 2 là trước khi đăng.
 4. Sếp duyệt → `make_episode.py --id <id> --approve-narration --by '<tên>'` ghi sha của lời vào `narration.lock.json`.
 5. Kịch bản (chia câu/cảnh, thẻ, ảnh, hiệu ứng) chạy tự động từ lời đã khoá. Máy so khớp chữ 100 % với lời khoá (chỉ bỏ qua
    khoảng trắng và xuống dòng); lệch là chặn, không tự sửa lời. C0 nhẹ bằng máy: số trên thẻ phải có nguồn. Rồi tới giọng, ảnh,
-   render, chấm như cũ.
+   render, chấm như cũ. Asset do máy tự kiểm, không chờ duyệt.
 6. Sửa lời sau khi khoá (trong `narration.md` hoặc `narration.json`) thì khoá mất hiệu lực: quay lại bước 2 và Sếp duyệt lại.
 
 Khán giả: lõi là người Việt bán ra quốc tế (Amazon, Etsy, Shopify, TikTok Shop US, POD, dropship), game/app, SaaS, Mỹ là chính; được mở sang chủ đề
@@ -76,7 +76,7 @@ trong nước nhiều người quan tâm. Ví dụ, sàn và tiền theo đúng 
 | Bước | Model | Ghi chú |
 |---|---|---|
 | Nghiên cứu, C0 soát kịch bản, chấm K5 | **Neon Med** (`gemini-4-neon-medium` qua CLI `agy`) | Biến: `VH_NEON_MODEL_RESEARCH`, `VH_NEON_MODEL_C0`, `VH_NEON_MODEL_QC`. QC đạt khi **≥ 85 điểm và 0 lỗi chặn**, tối đa **3 lần chấm**. C0 tối đa 3 vòng |
-| Viết lời thuyết minh, sửa lời theo C0, viết kịch bản từ lời khoá, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.5 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
+| Viết lời thuyết minh, sửa lời theo C0, viết kịch bản từ lời khoá, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.6 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
 | Ảnh AI, nhìn ảnh | 9router (`gpt-image-2.6-sunburst` vẽ, `gpt-6.2-sol` nhìn) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
 | Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
 | Render | Remotion 4 | 1 tập render một lúc (`VH_RENDER_SLOTS`); mỗi tập thư mục riêng `outputs/<id>/_active/` |
@@ -93,23 +93,27 @@ của `scripts/run_qa.py`. Chi tiết ở `docs/QUY_TRINH_CHUAN.md` mục 3 và 
 ## 5. Quy trình M4 mới (item 47, Sếp chốt 21/12/2026)
 
 Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ nguyên bộ cú 24 ảnh mỏ, phong cách, nền giấy kem, màu nhấn
-`#CC6B49`, giọng VieNeu; nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.5 Med**, không Sonnet.
+`#CC6B49`, giọng VieNeu; nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.6 Med**, không Sonnet.
+Chọn chủ đề là Sếp giao đề bài, không tính vào 2 lần duyệt.
+Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026); áp cho mọi tập, kể cả tập Đỏ.
 
 ### 5.1 Luồng
 
 | # | Bước | Model / công cụ | Dừng / cổng |
 |---|---|---|---|
 | 1 | Gom ~30 chuyện, đo Trends + YouTube, kiểm link | Neon Med + máy (`topics.py`) | — |
-| 2 | 7 cửa, chấm 100, trình tối đa 5 | Opus 5.5 Med + máy cộng điểm | Sếp chọn chủ đề |
-| 3 | Viết lời thuyết minh, **làm 3 bản hook** cho mỗi video (chọn hook theo skill viral-hooks), lời đọc liền 1 bản | Opus 5.5 Med | — |
-| 4 | Lọc văn phong AI (skill humanizer + `config/ai_style_patterns.json`) | máy + Opus 5.5 Med | — |
+| 2 | 7 cửa, chấm 100, trình tối đa 5 | Opus 5.6 Med + máy cộng điểm | Sếp chọn chủ đề (giao đề bài) |
+| 3 | Viết lời thuyết minh, mỗi tập **1 lời**; **làm 3 bản hook** chỉ khác nhau ở 3 giây đầu (chọn hook theo skill viral-hooks) | Opus 5.6 Med | — |
+| 4 | Lọc văn phong AI (skill humanizer + `config/ai_style_patterns.json`) | máy + Opus 5.6 Med | — |
 | 5 | **Lớp LỜI**: C0 + 6 cổng G1–G6 trong **một lượt** Neon Med, tối đa 3 vòng (Opus Med sửa giữa vòng) | Neon Med | trượt 3 vòng → báo Sếp |
-| 6 | Sếp duyệt lời → khoá sha (cổng Sếp duy nhất) | người | chờ duyệt |
-| 7 | Máy viết kịch bản (chia cảnh, thẻ, ảnh, hiệu ứng) khớp lời khoá 100 % | Opus 5.5 Med | lệch 1 chữ → chặn |
+| 6 | **Sếp duyệt lời** → khoá sha (lần duyệt 1/2) | người | chờ duyệt |
+| 7 | Máy viết kịch bản (chia cảnh, thẻ, ảnh, hiệu ứng) khớp lời khoá 100 % | Opus 5.6 Med | lệch 1 chữ → chặn |
+| 7b | Khuôn v6: tạo asset theo tập, xuất tờ asset để xem lại | máy tự kiểm (`asset_tap.py`) | đạt → chạy tiếp, không chờ duyệt; trượt → dừng |
 | 8 | Giọng + ảnh + dựng (render Remotion, nhạc 1 bài trong tủ 7 bài) | VieNeu, mlx-whisper, Remotion | — |
 | 9 | **Lớp MÁY**: cổng G1–G20 + `run_qa.py` (một lượt, một báo cáo `qa_report.json`) | máy | trượt → Opus Med sửa, tối đa 2 lượt |
 | 10 | **Lớp CHẤM CUỐI**: Neon Med chấm video ≥ 85, 0 lỗi chặn, tối đa 3 lần | Neon Med | trượt 3 lần → báo Sếp |
-| 11 | **Đăng Facebook Reels** (gói đăng, mục 5.4) | người / Opus Med viết chữ | — |
+| 11 | **Sếp duyệt trước khi đăng** (lần duyệt 2/2) | người | chờ duyệt |
+| 12 | **Đăng Facebook Reels** (gói đăng, mục 5.4) | người / Opus Med viết chữ | — |
 
 ### 5.2 Ba lớp kiểm (thay mọi lượt kiểm lẻ trước đây)
 
@@ -138,7 +142,7 @@ Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ 
 - **Hiệu ứng đặc biệt**: lấy logic chuyển động từ `docs/fx-samples/` khi cần (bảng mã `docs/KHO_HIEU_UNG_DUYET.md`, đổi màu
   sang `#CC6B49` + nền kem), **2–3 hiệu ứng lớn/video**; cú tương tác với thẻ tính riêng, không nằm trong 2–3 cái này. Không dùng #4 Cọ mực, #5 Rung vẽ tay 12 fps; Wave 4 chỉ khi Sếp yêu cầu.
 
-### 5.4 Gói đăng Facebook Reels (bước 11)
+### 5.4 Gói đăng Facebook Reels (bước 12)
 
 - **Chữ to ở giây 0** (mở vòng tò mò, không lặp nguyên văn lời đọc), đọc được khi tắt tiếng.
 - **Ảnh bìa** (khung dọc, chữ to, cùng màu kênh).

@@ -12,10 +12,11 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   0 topics     (lệnh riêng, trước luồng) scripts/topics.py — gom ~30 chuyện, 7 cửa, chấm 100, trình tối đa 5
                -> outputs/_topics/<ts>/CHU_DE.md + topics.txt; dừng chờ Sếp duyệt rồi make_batch.py --topics … (tới --until c0)
   1 research   scripts/research.py — Neon đọc nguồn chính thống -> research.json + BRIEF.md (bỏ qua nếu đã có)
-  1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.5 Med viết lời đọc
+  1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.6 Med viết lời đọc
                liền mạch hook -> thân -> CTA (chưa chia cảnh, chưa thẻ, chưa ảnh; giữ mọi luật viết docs/DNA.md) -> lint máy
                -> lọc văn phong AI (2b) -> Neon Med C0 trên lời (≤ 3 vòng, Opus Med sửa giữa vòng) -> episodes/<id>/narration.md
-               (lời + nguồn từng số liệu + thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt = CỔNG SẾP DUY NHẤT.
+               (lời + nguồn từng số liệu + thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt lời.
+               Sếp duyệt đúng 2 lần (chốt 23/12/2026): duyệt lời ở đây, và xem video trước khi đăng (ngoài luồng này).
                Duyệt: `make_episode.py --id <id> --approve-narration --by '<tên>'` (ghi sha vào narration.lock.json) rồi --resume.
                Sửa lời sau khi khoá (narration.md / narration.json) -> khoá mất hiệu lực, chạy lại bước 1b, duyệt lại.
   2 script     (luồng lời) Opus Med chia câu/cảnh, gắn thẻ, ảnh, hiệu ứng từ LỜI ĐÃ KHOÁ; máy so khớp chữ 100 % với lời khoá
@@ -26,7 +27,7 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
                docs/QUY_TAC_HIEU_UNG.md, lịch sử 5 tập gần nhất (dấu vân tay + log ghi tay cục bộ, nếu có);
                tự kiểm bằng --validate. Không gọi được Opus (hoặc --writer manual) -> DỪNG, in hướng dẫn, chạy lại --resume.
   2b style     LỌC VĂN PHONG AI (scripts/ai_style.py, Sếp chốt 20/12/2026) sau mỗi lần Opus viết/sửa lời, TRƯỚC C0 và trước
-               khi trình Sếp: lớp máy (mẫu cấm config/ai_style_patterns.json) + Opus 5.5 Med viết lại câu văn AI (giữ ý, số,
+               khi trình Sếp: lớp máy (mẫu cấm config/ai_style_patterns.json) + Opus 5.6 Med viết lại câu văn AI (giữ ý, số,
                7–12 từ/câu) -> outputs/<id>/_make/LOC_VAN_PHONG.md (trước/sau). Lời chỉ khoá sau bước này.
   3 c0         Neon soát kịch bản (script_review.py + 4 điểm hook/người mới/khán giả/CTA nhóm) -> script_review.json;
                trượt -> Opus sửa -> soát lại (tối đa 3 vòng)
@@ -40,17 +41,18 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   8 report     outputs/<id>/_make/BAO_CAO.md: đường dẫn FINAL, điểm, bảng ảnh 1 khung/giây, điểm còn tồn đọng
 Mức model (Đợt 3, Sếp chốt 20/12/2026): Neon Med cho nghiên cứu / C0 / chấm K5 — mỗi bước 1 biến (VH_NEON_MODEL_RESEARCH,
 VH_NEON_MODEL_C0, VH_NEON_MODEL_QC; mặc định gemini-4-neon-medium, xem scripts/neon.py STEP_MODELS); Claude luôn --effort medium
-(VH_CLAUDE_EFFORT đổi được): MỌI lệnh claude đều là Opus 5.5 (`--model opus`) — viết, sửa sau C0, sửa sau kiểm trước
+(VH_CLAUDE_EFFORT đổi được): MỌI lệnh claude đều là Opus 5.6 (`--model opus`) — viết, sửa sau C0, sửa sau kiểm trước
 render / cổng máy / QC (Sếp chốt 20/12/2026: KHÔNG dùng Sonnet ở bất kỳ khâu nào).
 Trần tạm (mục F): > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG, báo.
 Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
        · 8 cần đổi lời đã khoá · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời đã khoá / C0 nhẹ trượt
-       · 12 chờ Sếp duyệt TỜ ASSET (chỉ khuôn v6)
+       (mã 12 "chờ duyệt tờ asset" đã bỏ 23/12/2026)
 
 KHUÔN v6 (--khuon v6, Sếp duyệt 22/12/2026, docs/KHUON_V6.md): bước 2 viết episode.json (chỉ lời) + canh.json (cảnh, trò, dáng, ảnh);
-sau C0 có thêm bước 3c TẠO ASSET THEO TẬP (scripts/asset_tap.py): kho -> ảnh thật -> vẽ mới, máy tự kiểm, xuất tờ asset rồi DỪNG (12).
-Duyệt: `make_episode.py --id <id> --approve-asset --by '<tên>'` rồi --resume. Bước 4–5 thay bằng soát luật khuôn v6 trong lúc dựng.
+sau C0 có thêm bước 3c TẠO ASSET THEO TẬP (scripts/asset_tap.py): kho -> ảnh thật -> vẽ mới, máy tự kiểm, xuất tờ asset để
+xem lại. ĐẠT thì tự khoá và chạy tiếp sang dựng, không chờ ai; TRƯỢT thì Opus sửa cảnh 1 lượt rồi kiểm lại, vẫn trượt là dừng (7); vượt trần tiền là dừng (5).
+`--approve-asset` là lệnh cũ, còn chạy được nhưng không cần nữa. Bước 4–5 thay bằng soát luật khuôn v6 trong lúc dựng.
 """
 import argparse
 import hashlib
@@ -79,7 +81,7 @@ CAP_GATE_FIX = 2  # Opus fix + rebuild rounds when machine gates fail (no Neon)
 CAP_USD = float(os.environ.get("VH_CAP_USD", "7"))  # spec_A2 việc 6: Claude ≤ 7 USD/tập
 CAP_C0 = 3  # Đợt 3: C0 Neon Med tối đa 3 vòng
 CLAUDE_EFFORT = os.environ.get("VH_CLAUDE_EFFORT", "medium")  # Đợt 3: Claude --effort medium
-CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026: mọi khâu dùng Opus 5.5 Med, KHÔNG Sonnet
+CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026: mọi khâu dùng Opus Med, KHÔNG Sonnet. Bí danh "opus" = claude-opus-5-6 (đo 23/12/2026 trên M4, modelUsage của claude -p)
 
 
 # ---------------------------------------------------------------- state / log
@@ -166,6 +168,20 @@ def la_v6(ep_path: Path) -> bool:
         return False
 
 
+def thu_tu_cuoi(ep: dict) -> list[str]:
+    """thứ tự cuối bài (Sếp chốt 23/12/2026): câu tóm ý (gõ búa) -> câu gợi trường hợp riêng -> lời mời nhóm (tối đa 2 câu)"""
+    ph = [p for s in ep.get("segments", []) for p in s.get("phrases", [])]
+    bua = [i for i, p in enumerate(ph) if p.get("goBua")]
+    if len(bua) != 1:
+        return []  # đã báo ở chỗ gọi
+    sau, tran = len(ph) - 1 - bua[0], 1 + NL.LOI["loi_moi_toi_da_cau"]
+    if sau > tran:
+        return [f"câu gõ búa đặt sớm quá: sau nó còn {sau} câu, tối đa {tran} (1 câu gợi trường hợp riêng + lời mời ≤ {tran - 1} câu)"]
+    if sau < 2:  # lời có thể đã khoá: chỉ nhắc
+        return ["cảnh báo: sau câu gõ búa chỉ còn lời mời, thiếu câu gợi trường hợp riêng (câu tóm ý -> câu gợi -> lời mời)"]
+    return []
+
+
 def validate_v6(ep_path: Path) -> list[str]:
     """khuôn v6: episode.json chỉ giữ lời, canh.json giữ cảnh; soát bằng mốc giọng ước lượng"""
     import anti_repeat
@@ -178,7 +194,8 @@ def validate_v6(ep_path: Path) -> list[str]:
         errs.append(f"cần \"schema\": 2 và \"id\": \"{ep_path.parent.name}\"")
     lines = [ph["text"] for seg in ep.get("segments", []) for ph in seg.get("phrases", [])]
     if sum(bool(ph.get("goBua")) for seg in ep.get("segments", []) for ph in seg.get("phrases", [])) != 1:
-        errs.append("đúng một câu (câu tóm ý, ngay trước lời mời nhóm) phải có \"goBua\": true")
+        errs.append("đúng một câu (câu tóm ý) phải có \"goBua\": true; thứ tự cuối bài: câu tóm ý -> câu gợi trường hợp riêng -> lời mời nhóm")
+    errs += thu_tu_cuoi(ep)
     if not khuon6.tim_canh(ep_path).exists():
         errs.append("thiếu canh.json (file cảnh của khuôn v6)")
     else:
@@ -189,7 +206,7 @@ def validate_v6(ep_path: Path) -> list[str]:
             errs += [f"số trên màn hình chưa khai ở validNumbers: {x}" for x in khuon6.so_la(ep, k6)]
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
-            errs += asset_tap.loi_khai_anh(C) + khuon6.dang_cho_sep(C)
+            errs += asset_tap.loi_khai_anh(C) + khuon6.dang_an(C)
             dung = {a for c in asset_tap.lap(ep, C)["cau"] for a in c["anh"]}
             errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
         except khuon6.LoiCanh as e:
@@ -199,7 +216,7 @@ def validate_v6(ep_path: Path) -> list[str]:
         mm = nr.mismatch(lk.get("cau") or [], lines)
         if mm:
             errs.append(mm)
-    lint = lint_script("\n".join(lines))
+    lint = lint_script("\n".join(lines), kh=kh)
     errs += ["cảnh báo: script_lint — " + x for x in lint.get("issues", []) if "Qua ngan" not in x and "Qua dai" not in x]
     est = lint.get("estimated_duration_sec")
     if est is not None and not (kh.uoc[0] <= float(est) <= kh.uoc[1]):
@@ -434,7 +451,7 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
   Logo thật lấy bằng scripts/fetch_logo.py và PHẢI commit vào remotion-app/public/logos/ (+ credits.json), không để
   chỉ trên 1 máy/worktree (thiếu file logo là lần dựng đầu hỏng).
   Mọi ô ảnh có "aspect", "meaning", "forbid" (người, bàn tay, khuôn mặt, chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
-- Dáng cú ("pose") khớp nghĩa câu: khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
+- Dáng cú ("pose") của khuôn cũ này khớp nghĩa câu (khuôn v6 KHÔNG dùng 6 dáng curious, pointing, shocked, magnifier, eureka, sign): khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
   khuyên làm -> thumbsup; lỗ vốn -> sad; thành công -> celebrate. Không lặp 1 dáng quá 3 câu liền.
 """)
@@ -449,7 +466,7 @@ bằng "Bước một:", "Ví dụ:", "Thực tế,", "Hãy cùng", "Bạn có b
 
 LUẬT VIẾT KỊCH BẢN — DNA của kênh (Sếp duyệt 20/12/2026, sửa 23/12/2026, đủ ở docs/DNA.md; C0 soát các luật này):
 1. Câu 1 nghe riêng là hiểu ngay chuyện gì, viết như câu nói. Câu hỏi, câu nói thẳng, con số hay tình huống đều được (vd "Bán hàng
-   cả năm chưa tới một tỷ, khỏi nộp thuế?"). Câu 2 trả lời ngay hoặc lật điều người xem tưởng. Kiểu mở khác 2 tập liền trước.
+   cả năm chưa tới một tỷ, khỏi nộp thuế?"). Câu 2 trả lời ngay hoặc lật điều người xem tưởng. Kiểu mở khác 3 tập gần nhất.
 2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Thực tế,"; cấm định nghĩa kiểu
    sách, liệt kê kiểu thẻ. Được dùng "nhưng" ở chỗ lật ý, kể cả đầu câu; không lặp nhiều.
 3. Giải thích thuật ngữ bằng VIỆC người xem phải làm, không định nghĩa ("LLC là pháp nhân…" -> "Bạn lập 1 công ty nhỏ ở Mỹ…").
@@ -465,7 +482,8 @@ LUẬT VIẾT KỊCH BẢN — DNA của kênh (Sếp duyệt 20/12/2026, sửa 
    có một câu giữ người xem. Phải khai lý do ở "ngoaiLe" của lời. Dài vì gộp nhiều chủ đề thì tách tập, không khai.
 10. KHÔNG hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
 12. Tin, luật, chính sách: nói rõ đang là đề xuất hay đã áp dụng, và từ ngày nào. Cấm nói đề xuất như thể đã áp dụng.
-13. Câu ngay trước lời mời gợi một trường hợp riêng để người xem muốn hỏi (vd "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?").
+13. Thứ tự cuối bài: câu tóm ý của cả bài -> câu gợi một trường hợp riêng để người xem muốn hỏi (vd "Vừa bán Shopee vừa nhận tiền nước ngoài
+    thì tính thế nào?") -> lời mời vào nhóm. KHÔNG kết bằng gõ số hay gõ từ khoá.
 (Luật 11 là luật caption, làm ở khâu bàn giao.)
 
 KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Sếp duyệt 20/12/2026, sửa 23/12/2026 — C0 chấm các điểm này):
@@ -474,7 +492,7 @@ KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Sếp duyệt 20/12/2026, sửa 23/12/20
   xem ở lại tới hết. Không chào hỏi, không giới thiệu kênh, không mở bằng câu chung chung.
 - Người mới cũng hiểu: thuật ngữ nào (tiếng Anh hay tiếng Việt chuyên ngành) cũng giải thích bằng lời thường ngay trong câu đó
   hoặc câu kế; có ít nhất 1 ví dụ thật (tình huống người bán cụ thể, số tiền minh hoạ ghi "VÍ DỤ" trên thẻ).
-- CTA cuối (thẻ cta, pose sign) theo luật 8; không hứa điều kênh không làm được. Thẻ cta: "promptPill" "vào nhóm ở bình luận",
+- CTA cuối (khuôn cũ: thẻ cta, pose sign; khuôn v6: thẻ kết và dáng trong BẢNG TRA) theo luật 8; không hứa điều kênh không làm được. Thẻ cta: "promptPill" "vào nhóm ở bình luận",
   "commentSample" 1 câu hỏi mẫu ngắn về trường hợp riêng, đúng chủ đề của tập (không phải "1 · 2"), "question" là lời mời;
   typeAt/heartAt/followAt neo vào chữ trong câu CTA.
 
@@ -503,6 +521,7 @@ Mỗi tập phải KHÁC 3 tập gần nhất: kiểu mở đầu, bộ trò, �
 ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; màn hình đầy biểu tượng app, logo mạng xã hội.
 Muốn nói "nước ngoài" thì dùng vật khác: hộ chiếu, máy bay, cây cầu hay toà nhà nổi tiếng. Muốn nói "trễ hạn" thì dùng đồng hồ, đồng hồ cát.
 CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy trong ví dụ mẫu mà bảng không có thì KHÔNG dùng.
+6 dáng curious, pointing, shocked, magnifier, eureka, sign đã ẩn: `--validate` chặn, kể cả khi tài liệu khuôn cũ có nhắc.
 Phần luật viết lời bên dưới giữ nguyên; mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" của khuôn cũ thì bỏ qua."""
 
 WRITER_EPISODE = """# TẬP: `{id}` — thư mục `episodes/{id}/`, "id": "{id}", "voiceSession": "{session}".
@@ -569,7 +588,7 @@ def history_text(ep_id: str | None = None) -> str:
     if (ROOT / "scripts" / "anti_repeat.py").exists():
         txt += (". Luật chống lặp ở đầu `scripts/anti_repeat.py` (R1 kiểu mở đầu, R2 nhạc, R3 trùng cảnh thân bài ≤ 50 %, "
                 "R4 không dùng lại ảnh 10 tập, R5 không quá 2 lần liền cùng chuyển cảnh): đặt \"hookType\" (cau_hoi | hieu_lam | "
-                "con_so | tinh_huong) khác 2 tập liền trước; `--validate` kiểm luôn chống lặp")
+                "con_so | tinh_huong) khác 3 tập gần nhất; `--validate` kiểm luôn chống lặp")
     if (ROOT / "assets" / "LIBRARY.json").exists():
         txt += (". Kho ảnh/logo của kênh: tìm bằng `.venv/bin/python scripts/asset_library.py find <thẻ> [--kind photo]` "
                 "và dùng \"src\" của mục tìm được TRƯỚC Pixabay/ảnh AI (không dùng ảnh đã dùng 10 tập gần)")
@@ -586,7 +605,7 @@ def khoang_tap(r: "Run") -> NL.Khoang:
 
 def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL, system_file: Path | None = None,
               no_tools: bool = False, prefix: str | None = None) -> tuple[bool, str]:
-    """headless Claude Opus 5.5 for every step (writing, C0 fixes, fixes after dry check / gates / QC), cwd = repo,
+    """headless Claude Opus 5.6 for every step (writing, C0 fixes, fixes after dry check / gates / QC), cwd = repo,
     may only touch episodes/<id>/ (+ run --validate / script_lint / kho ảnh). Static rules + card sheet go in the
     system prompt (same bytes every call -> prompt cache); the episode part + task go in the message. Returns (ok, text).
     Narration step: system_file = narration rules, no_tools (everything is in the message), prefix replaces the episode part."""
@@ -806,8 +825,8 @@ hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP gi�
 hay điều chưa tới ngày hiệu lực như thể ĐÃ áp dụng; hạn chót hoặc ngưỡng của luật bị làm tròn hay nói lệch nguồn. Các mục sau chỉ
 ghi vào "issues" (KHÔNG đánh trượt): mở câu "Bước một:", "Ví dụ:", "Thực tế,"; chữ "nhưng" lặp nhiều (dùng ở chỗ lật ý, kể cả đầu
 câu, là ĐÚNG); định nghĩa kiểu sách; tiền ví dụ là số lẻ khó nhớ (nên tròn, quy ra tiền thật); nói về luật, chính sách mà thiếu ngày
-áp dụng; rủi ro nói kiểu doạ; mạch không theo thứ tự làm thật; câu ngay trước lời mời chưa gợi một trường hợp riêng để người xem
-muốn hỏi.
+áp dụng; rủi ro nói kiểu doạ; mạch không theo thứ tự làm thật; cuối bài chưa đúng thứ tự câu tóm ý -> câu gợi một trường hợp riêng để
+người xem muốn hỏi -> lời mời; kết bằng gõ số hay gõ từ khoá.
 Độ dài: mặc định <<dai>> giây, <<cau>> câu. Tập có ghi chú NGOẠI LỆ hoặc DÀI HƠN KHUÔN ở trên thì KHÔNG chê độ dài. Riêng khi người viết
 tự khai lý do: báo LỖI ở câu lạc sang chủ đề khác (phải tách tập), hoặc câu cắt đi mà người xem vẫn hiểu đúng và làm theo được.
 Câu được ghi là SẾP ĐÃ DUYỆT: không đề nghị viết lại cho hay hơn, để trống "fix"; vẫn báo "ok": false khi phạm lỗi chặn.
@@ -955,7 +974,7 @@ def build(r: Run, mode: str) -> int:
     log = r.mk / "build.log"
     env = dict(os.environ)
     args = [PY, ROOT / "scripts" / "build_episode.py", r.ep_json]
-    args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau khi duyệt asset, câu đã đọc lấy từ bộ đệm
+    args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau bước asset, câu đã đọc lấy từ bộ đệm
     rc = sh(args, log, env)
     tj = r.out / "_work" / "timing.json"
     if tj.exists():
@@ -966,15 +985,17 @@ def build(r: Run, mode: str) -> int:
 
 
 def thu_nghiem(r: Run) -> bool:
+    """khuôn v6: tập chỉ được ra bản xem (duyệt thử nghiệm, hoặc lời chưa được Sếp khoá)"""
     import asset_tap
-    return bool(r.v6) and asset_tap.thu_nghiem(r.ep_json)
+    return bool(r.v6) and bool(asset_tap.khong_final(r.ep_json))
 
 
 def asset_step(r: Run):
-    """khuôn v6, bước 3c: tạo asset theo tập rồi DỪNG chờ Sếp duyệt tờ asset (mã 12). Đã duyệt và không đổi gì -> qua ngay."""
+    """khuôn v6, bước 3c: tạo asset theo tập. Máy tự kiểm đạt -> khoá, chạy tiếp sang dựng, không chờ ai duyệt (Sếp chốt 23/12/2026). Đã khoá và
+    không đổi gì -> qua ngay. Tập cũ dừng ở mã 12: chạy lại bước này trên asset có sẵn (không tốn thêm) rồi đi tiếp."""
     import asset_tap
     for lan in (1, 2):
-        ok, vi = asset_tap.da_duyet(r.ep_json)
+        ok, vi = asset_tap.da_khoa(r.ep_json)
         if ok:
             r.step("3c tờ asset", 0.0, vi)
             return
@@ -982,17 +1003,18 @@ def asset_step(r: Run):
         t0 = time.time()
         rc = sh([PY, ROOT / "scripts" / "asset_tap.py", "lam", r.ep_json], r.mk / "asset.log")
         r.step(f"3c tạo asset theo tập (lần {lan})", time.time() - t0, f"rc {rc}")
-        to = r.out / "asset" / "to-asset.jpg"
-        if rc == 12:
-            stop(r, 12, f"chờ Sếp duyệt tờ asset: {to}",
-                 f"Duyệt: VH_MODE={os.environ['VH_MODE']} {PY} scripts/make_episode.py --id {r.id} --approve-asset --by '<tên>'\nrồi chạy lại với --resume.")
+        if rc == 0:
+            print(f"[MAKE] asset đạt máy tự kiểm, chạy tiếp sang dựng. Tờ asset để xem lại: {r.out / 'asset' / 'to-asset.jpg'}")
+            return
         if rc == 5:
             stop(r, 5, "bước asset cần vẽ thêm quá trần tiền — hỏi Sếp")
+        if rc == asset_tap.MAY_NHIN_LOI:
+            stop(r, 7, f"máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm hết ảnh, không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại với --resume. Xem {r.mk / 'asset.log'}")
         if rc == 3 and lan == 1 and not r.no_fix:
             writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời):\n- " + "\n- ".join(asset_tap.kiem(r.ep_json)), "asset_fix")
             continue
         if rc:
-            stop(r, 7, f"bước tạo asset chưa xong (rc {rc}), xem {r.mk / 'asset.log'}")
+            stop(r, 7, f"bước tạo asset chưa xong hoặc máy tự kiểm trượt (rc {rc}), xem {r.mk / 'asset.log'}")
 
 
 def stills_and_dry(r: Run, fix_left: list):
@@ -1269,7 +1291,7 @@ def narration_manual_stop(r: "Run", task: str, name: str, why: str = "Opus khôn
 
 
 def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) -> dict:
-    """Opus 5.5 Med writes / fixes the narration; returns the cleaned narration dict (stops 2 when no usable JSON)"""
+    """Opus 5.6 Med writes / fixes the narration; returns the cleaned narration dict (stops 2 when no usable JSON)"""
     if current:
         task += "\n\nLỜI HIỆN TẠI (JSON, sửa trên bản này):\n" + json.dumps(
             {k: current.get(k) for k in ("hookType", "parts", "nguon", "ghi_chu") + ((NL.KHOA,) if NL.tu_khai(current.get(NL.KHOA)) else ())}, ensure_ascii=False, indent=1)
@@ -1298,12 +1320,12 @@ def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) 
 
 
 def trung_mo_dau(r: "Run", nar: dict) -> list[str]:
-    """khuôn v6: kiểu câu mở đầu (hookType) khác 2 tập liền trước — phải biết TRƯỚC khi khoá lời, vì sửa được chỉ bằng cách đổi lời"""
+    """khuôn v6: kiểu câu mở đầu (hookType) khác 3 tập gần nhất — phải biết TRƯỚC khi khoá lời, vì sửa được chỉ bằng cách đổi lời"""
     if not getattr(r, "v6", False) or not nar.get("hookType"):
         return []
     import anti_repeat as AR
     prev = [p.get("hook_type") for p in AR.previous({"id": r.id})[:AR.LIMITS["hook_prev"]]]
-    return [f"chống lặp: kiểu câu mở đầu {nar['hookType']} trùng 2 tập liền trước {prev}: đổi câu 1–2 và hookType"] if nar["hookType"] in prev else []
+    return [f"chống lặp: kiểu câu mở đầu {nar['hookType']} trùng 1 trong {AR.LIMITS['hook_prev']} tập gần nhất {prev}: đổi câu 1–2 và hookType"] if nar["hookType"] in prev else []
 
 
 def _loi_moi_cu(ep_id: str) -> dict[str, list[str]]:
@@ -1332,7 +1354,7 @@ def narration_lint(r: "Run", nar: dict) -> list[str]:
     lines = nr.sentences(nar)
     kh = NL.khoang(nar, bool(getattr(r, "v6", False)))
     pseudo = {"segments": [{"phrases": [{"text": t} for t in lines]}], **({"khuon": "v6", NL.KHOA: nar[NL.KHOA]} if kh.khai else {})}
-    lint = lint_script("\n".join(lines))
+    lint = lint_script("\n".join(lines), kh=kh)
     errs = NL.nhac(nar, bool(getattr(r, "v6", False))) + lint_words(pseudo, lines, lint) + trung_mo_dau(r, nar)
     est = lint.get("estimated_duration_sec")
     if est is not None and not (kh.uoc[0] <= float(est) <= kh.uoc[1]):
@@ -1486,7 +1508,7 @@ def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list 
             "style": (f"{len(r.s.get('narration_style_runs', []))} lượt, lượt cuối sửa {sr['applied']} câu, còn {sr['hits_after']} mẫu máy "
                       f"({r.mk}/LOC_VAN_PHONG.md)") if sr else "",
             "v6": bool(getattr(r, "v6", False)),
-            "cost": (f"Claude Opus 5.5 Med ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon Med {acc.get('neon', 0)} lượt · "
+            "cost": (f"Claude Opus 5.6 Med ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon Med {acc.get('neon', 0)} lượt · "
                      f"{acc.get('sec', 0) / 60:.1f} phút"), **narration_cmds(r.id)}
     md = nr.paths(r.ep_dir)["md"]
     md.write_text(nr.to_md(nar, info), encoding="utf-8")
@@ -1584,9 +1606,9 @@ BẢNG NGUỒN của lời:
 
 
 SCRIPT_TASK_V6 = SCRIPT_TASK[:SCRIPT_TASK.index("- Việc của bước này")] + """- Viết HAI file: `episode.json` (schema 2, "khuon": "v6", segments/phrases chỉ có "text" (+ "hl" từ khoá tô vệt bút, "ttsText" khi cần),
-  câu tóm ý cuối cùng của thân có "goBua": true (đứng trước câu gợi trường hợp riêng, nếu có, và lời mời nhóm), "hookType": "{hook}", validNumbers) và `canh.json` theo tài liệu KHUÔN v6.
+  câu tóm ý cuối cùng của thân có "goBua": true (ngay sau nó là câu gợi trường hợp riêng, rồi tới lời mời nhóm), "hookType": "{hook}", validNumbers) và `canh.json` theo tài liệu KHUÔN v6.
 - canh.json khai đủ "chu_de", "khong_khi", "anh" (từng ảnh: câu, 1 vật chính, từ khoá tiếng Anh, ý, điều cấm); dáng cú thật sự thiếu mới khai "dang_moi".
-- Kiểm bằng `--validate` tới khi hết lỗi. Bước sau máy tự lấy ảnh, vẽ dáng, chọn nhạc rồi trình Sếp tờ asset.
+- Kiểm bằng `--validate` tới khi hết lỗi. Bước sau máy tự lấy ảnh, vẽ dáng, chọn nhạc, tự kiểm rồi dựng luôn.
 BẢNG NGUỒN của lời:
 {nguon}"""
 
@@ -1685,6 +1707,7 @@ def write_script_review(r: "Run"):
 
 # ---------------------------------------------------------------- report
 def write_report(r: Run, stopped: str = ""):
+    import asset_tap
     qcs = r.s.get("qc", [])
     best = max(qcs, key=lambda q: (q.get("gates_ok", False), q.get("diem") or 0), default=None)
     L = [f"# BÁO CÁO make_episode — {r.id}", f"- Lúc: {datetime.now():%Y-%m-%d %H:%M} · tổng thời gian luồng: {r.s.get('elapsed_sec', 0) / 60:.1f} phút"
@@ -1736,8 +1759,9 @@ def write_report(r: Run, stopped: str = ""):
               f"- Video: file://{best['mp4']}",
               f"- Bảng ảnh 1 khung/giây: file://{Path(best['mp4']).with_name(f'r{best['round']}_contact_1s.jpg')}",
               (f"- FINAL (qua cổng máy): file://{r.out / f'{r.id}-FINAL.mp4'}" if best["gates_ok"] and not thu_nghiem(r)
-               else "- FINAL: KHÔNG có (duyệt thử nghiệm) — video trên chỉ để xem" if best["gates_ok"]
-               else "- FINAL: KHÔNG có (cổng máy trượt) — video trên là bản ứng viên")]
+               else f"- FINAL: KHÔNG có ({asset_tap.khong_final(r.ep_json)}) — video trên chỉ để xem" if best["gates_ok"]
+               else "- FINAL: KHÔNG có (cổng máy trượt) — video trên là bản ứng viên"),
+              "- **Chưa đăng:** chờ Sếp xem và duyệt trước khi đăng (lần duyệt 2/2)"]
         if best["issues"]:
             L += ["", "## Điểm còn tồn đọng (Neon, bản tốt nhất)"] + [f"- {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}"
                                                                       + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in best["issues"]]
@@ -1771,7 +1795,7 @@ def main():
                     help="Sếp duyệt lời thuyết minh: khoá sha vào episodes/<id>/narration.lock.json (rồi chạy --resume)")
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời (kèm --approve-narration)")
     ap.add_argument("--khuon", choices=["v6"], help="tập MỚI dùng khuôn v6 (docs/KHUON_V6.md); không khai = khuôn cũ")
-    ap.add_argument("--approve-asset", action="store_true", help="khuôn v6: Sếp duyệt tờ asset -> khoá, cất kho chung; rồi --resume")
+    ap.add_argument("--approve-asset", action="store_true", help="lệnh cũ, không còn cần: luồng tự khoá asset khi máy tự kiểm đạt")
     ap.add_argument("--plan", help="JSON kế hoạch series cho tập (make_batch.py: hookType, bgm, bộ cảnh)")
     ap.add_argument("--dry-warn", action="store_true", help="kiểm trước render chỉ cảnh báo (chỉ dùng kèm --no-fix cho tập cũ)")
     a = ap.parse_args()
@@ -1844,7 +1868,7 @@ def main():
         r.done("research")
     r.cap_time()
 
-    # 1b lời thuyết minh -> cổng Sếp duyệt lời (duy nhất) -> 2 kịch bản từ lời khoá (item 37). Tập cũ (episode.json, không
+    # 1b lời thuyết minh -> Sếp duyệt lời -> 2 kịch bản từ lời khoá (item 37). Tập cũ (episode.json, không
     # narration.json) chạy luồng cũ: 2 write -> 2b lọc văn phong -> 3 C0 Neon.
     if nr.load(r.ep_dir) is not None or not r.ep_json.exists():
         narration_step(r)  # DỪNG (9) tới khi Sếp khoá lời
@@ -1869,7 +1893,7 @@ def main():
                 r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0, "dùng lại episode.json có sẵn")
             else:
                 writer(r, f"Viết MỚI `episodes/{a.id}/episode.json` cho chủ đề: {a.topic or '(xem BRIEF.md)'}.\n"
-                          "Trước khi viết, chọn 1 trong các góc mở đầu ở research.json (khác kiểu hook 5 tập gần nhất). "
+                          "Trước khi viết, chọn 1 trong các góc mở đầu ở research.json (khác kiểu mở đầu 3 tập gần nhất). "
                           "Kiểm lại từng đoạn trích số liệu trong research.json: chỉ dùng số có trích nguyên văn.", "write")
                 r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0)
             r.done("write")
@@ -1880,7 +1904,7 @@ def main():
     r.done("c0")
     if a.until == "c0":
         r.save()
-        write_report(r, stopped="dừng theo --until c0 (chờ Cổng Boss 1)")
+        write_report(r, stopped="dừng theo --until c0")
         sys.exit(0)
 
     # 4-7 build -> machine gates (fix + rebuild, no Neon) -> Neon QC (spec_A2 việc 5)
@@ -1919,6 +1943,8 @@ def main():
             writer(r, "Đã có giọng thật, file cảnh phạm luật khuôn. Sửa canh.json (mốc hoặc trò, KHÔNG đổi lời):\n- " + "\n- ".join(k6), f"khuon_fix{r.s['gate_fixes']}")
             r.step("6b Opus sửa cảnh theo giọng thật", 0.0, "; ".join(k6)[:200])
             continue
+        if r.v6 and rc == 3:  # dung_v6.ASSET_TRUOT: chưa dựng gì, đừng lấy bản ứng viên cũ ra chấm
+            stop(r, 7, f"asset không đạt máy tự kiểm lúc dựng, xem {r.mk / 'build.log'}")
         gates_ok = rc == 0
         r.step("6 render + nhạc + cổng máy", time.time() - t0, "cổng qua" if gates_ok else f"cổng TRƯỢT (rc {rc})")
         mp4 = r.out / f"{r.id}-FINAL.mp4" if gates_ok and not thu_nghiem(r) else r.out / "_work" / f"{r.id}-candidate.mp4"

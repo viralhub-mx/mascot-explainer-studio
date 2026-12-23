@@ -12,7 +12,7 @@ Mỗi tập ghi episodes/<id>/fingerprint.json:
                hoặc sha1 nội dung — cùng 1 ảnh gốc cắt 2 tỉ lệ vẫn là 1 ảnh)
 
 Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
-  R1 kiểu mở đầu không trùng 2 tập liền trước
+  R1 kiểu mở đầu không trùng 3 tập gần nhất (Sếp chốt 23/12/2026, mọi khuôn)
   R2 bài nhạc không trùng 2 tập liền trước (chỉ cảnh báo khi remotion-app/public/bgm có < 3 bài)
   R3 độ trùng cảnh thân bài = số cảnh thân bài của tập mới có mã cảnh mẫu:biến thể xuất hiện ở tập cũ / số cảnh thân
      bài tập mới; <= 50 % với TỪNG tập trong 5 tập gần nhất (<= 65 % khi thư viện cảnh mẫu còn < 12 cảnh × 2 biến thể)
@@ -71,7 +71,7 @@ BGM_DIR = PUBLIC / "bgm"
 BGM_MIN_FOR_RULE = 3                       # R2 only blocks once >= 3 approved tracks exist (else it can never pass)
 NOT_SCENES = {"header", "pills"}           # chrome of a scene, not a scene template
 MEDIA_KEYS = ("src", "video", "videoSrc")  # "logo" is collected as kind=logo
-LIMITS = {"hook_prev": 2, "bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
+LIMITS = {"hook_prev": int(BS["chong_lap"]["mo_dau_khac"]), "bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
           "small_lib_templates": 12 * 2, "media_window": 10, "transition_run_max": 2}
 
 
@@ -346,7 +346,7 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
         rules["R1_hook"] = {"pass": False, "detail": f"thiếu hookType trong episode.json (một trong {HOOK_TYPES})"}
     else:
         ok = fp["hook_type"] not in last
-        rules["R1_hook"] = {"pass": ok, "hook_type": fp["hook_type"], "previous_2": last}
+        rules["R1_hook"] = {"pass": ok, "hook_type": fp["hook_type"], "previous": last}
     # R2 bgm
     lastb = [p.get("bgm") for p in prev[:L["bgm_prev"]]]
     n_bgm = len([p for p in BGM_DIR.glob("*") if p.suffix.lower() in (".mp3", ".m4a", ".wav", ".ogg")]) if BGM_DIR.exists() else 0
@@ -457,7 +457,7 @@ def mo_ta(ma: str, r: dict) -> str:
     if ma == "R0_kho":
         return f"kho dấu vân tay chạy thật đang rỗng, chưa so với tập nào, trong khi kho thử có {', '.join(r['thieu'])}. Xem rồi chép sang: anti_repeat.py dong-bo [--ghi]"
     if ma == "R1_hook":
-        return f"kiểu câu mở đầu {r.get('hook_type')} trùng tập trước {r.get('previous_2')}" if r.get("hook_type") else "thiếu hookType"
+        return f"kiểu câu mở đầu {r.get('hook_type')} trùng 1 trong {len(r.get('previous') or [])} tập gần nhất {r.get('previous')}" if r.get("hook_type") else "thiếu hookType"
     if ma == "R2_bgm":
         return f"bài nhạc {r['bgm']} đã dùng ở các tập gần nhất"
     if ma == "R3_body_overlap":

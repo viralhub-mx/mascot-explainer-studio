@@ -160,18 +160,18 @@ def bang_kieu() -> str:
     for k, v in KIEU.items():
         o.append(f"| `{k}` | {'mở đầu' if v['mo'] else 'kết' if v['ket'] else 'thân'} | {', '.join(v['can'])} | {', '.join(v['moc'])} | {LUU_Y.get(k, '')} |")
     o += ["", "| Trò của cú | Cú làm gì | Hợp thẻ |", "|---|---|---|"]
-    dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("cho_sep")}
+    dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("an")}
     o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
     o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in dang.items() if not k.startswith(("bua_", "dat_de")))]
     o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"])]
     return "\n".join(o)
 
 
-def dang_cho_sep(C: dict) -> list[str]:
-    """dáng đang chờ Sếp quyết ("cho_sep" trong kho dáng): tập MỚI không được dùng; tập đã viết trước đó vẫn dựng được"""
+def dang_an(C: dict) -> list[str]:
+    """dáng đã ẩn ("an" trong kho dáng, Sếp chốt 23/12/2026): file ảnh giữ nguyên, tập MỚI khuôn v6 không được dùng; tập đã viết trước đó vẫn dựng được"""
     kho, tro = doc_kho("dang")["dang"], doc_kho("tro")["tro"]
     dung = {d["p"] for d in C["dang"]} | {x for t in C["tro"] for x in (t.get("dang") or tro[t["ten"]].get("dang"), tro[t["ten"]].get("dang2")) if x}
-    return [f"dáng {d} đang chờ Sếp quyết, chọn dáng (hoặc trò) khác trong bảng tra" for d in sorted(dung) if kho.get(d, {}).get("cho_sep")]
+    return [f"dáng {d} đã ẩn ở khuôn v6, chọn dáng (hoặc trò) khác trong bảng tra" for d in sorted(dung) if kho.get(d, {}).get("an")]
 
 
 KHONG_VE_ANH = ("thiep_moi",)  # thẻ không vẽ "anh": tập cũ còn khai thì bỏ, khỏi tìm và trả tiền cho ảnh không ai thấy

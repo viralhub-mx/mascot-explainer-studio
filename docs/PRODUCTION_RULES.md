@@ -2,6 +2,8 @@
 
 Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 10 thông số đã kiểm chứng thực tế** dưới đây.
 Quy trình làm và các cổng tự động kiểm những thông số này: **`docs/QUY_TRINH_CHUAN.md`** (khi mâu thuẫn, tài liệu đó thắng).
+> Vị trí thẻ, phụ đề, cú ở luật 1 và cảnh kết ở luật 3 là của **khuôn cũ**: tập mới dùng khuôn v6 (`docs/KHUON_V6.md`); khuôn này giữ để dựng lại tập cũ. Hai khuôn khác nhau về cảnh, cú, búa, ảnh thì KHUON_V6 thắng.
+
 Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không viết số trực tiếp.
 
 1. **Tỷ lệ dọc chuẩn Facebook Reels / TikTok (`1080×1920`, 30 fps):**
@@ -28,6 +30,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
 
 5. **Biểu cảm khớp 100% ngữ cảnh câu nói:**
    - CẤM đặt dáng `?` (`curious`) trên câu khẳng định. Chỉ dùng `curious` cho câu hỏi thật sự.
+   - Khuôn v6: 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` **đã ẩn ở khuôn v6** (Sếp chốt 23/12/2026; ảnh vẫn giữ, chỉ khuôn cũ dùng).
 
 6. **Ảnh minh họa 100% đúng nghĩa & sạch chữ tiếng Anh:**
    - 0% hình người, 0% watermark, 0% chữ tiếng Anh thừa (`FOR LEASE`, `Tax Withholding`...).
@@ -49,10 +52,10 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - Âm lượng tổng: **`-14.5 LUFS`**, đỉnh **`-2.0 dBFS`**, `AAC 192k 48kHz`, `+faststart`.
 
 10. **Kiểm duyệt 2 lớp + 6 cổng nhị phân `PASS/FAIL` (`scripts/run_qa.py`):**
-    - **Cổng `C0` (trên LỜI THUYẾT MINH, trước khi Sếp duyệt lời):** 1 agent độc lập (Neon Med) soát riêng **logic & số liệu/luật** của lời (chống lỗi tính sai trước khi thu giọng). Item 37 (Sếp chốt 20/12/2026): lời viết và duyệt **trước** kịch bản — `make_episode.py` dừng ở `episodes/<id>/narration.md` (mã 9), Sếp duyệt bằng `--approve-narration` (khoá sha). Đây là cổng Sếp duy nhất; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, máy so khớp chữ 100 % (chỉ bỏ qua khoảng trắng / xuống dòng), lệch là chặn (mã 11), không tự sửa lời. Sửa lời sau khi khoá → quay lại bước lời, duyệt lại.
+    - **Cổng `C0` (trên LỜI THUYẾT MINH, trước khi Sếp duyệt lời):** 1 agent độc lập (Neon Med) soát riêng **logic & số liệu/luật** của lời (chống lỗi tính sai trước khi thu giọng). Item 37 (Sếp chốt 20/12/2026): lời viết và duyệt **trước** kịch bản — `make_episode.py` dừng ở `episodes/<id>/narration.md` (mã 9), Sếp duyệt bằng `--approve-narration` (khoá sha). Đây là lần duyệt 1/2, lần 2 là trước khi đăng; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, máy so khớp chữ 100 % (chỉ bỏ qua khoảng trắng / xuống dòng), lệch là chặn (mã 11), không tự sửa lời. Sửa lời sau khi khoá → quay lại bước lời, duyệt lại.
     - **Kho nghiên cứu & kịch bản (`python scripts/setup_tools.py`):** Tự động tải 4 bộ hỗ trợ Bước 1–2 (`last30days`, `TubeLabHQ`, `humanizer`, và 4 mẫu nén ý `fabric`) vào `./tools/`. Kết hợp tham khảo [docs/WINNING_STRUCTURES.md](WINNING_STRUCTURES.md) *(5 khung xương video triệu view thật — **chỉ tham khảo nhịp điệu, không chép nội dung**)*.
     - **Nguyên tắc dùng "tủ đồ nghề":** Chạy hằng ngày đúng bộ lõi (`EnrichLabs`, `last30days`, `TubeLabHQ`, `script_lint.py`, `humanizer`, `fetch_logo.py`, `librosa RMS`, `Remotion`, `run_qa.py`). Các công cụ nâng cao (`GSAP`, `Rough.js`, `fabric`...) **chỉ lôi ra khi cần** để giữ gọn ~15 phút/tập.
-    - **Duyệt ảnh tĩnh + MP3 trước khi render MP4:** Xuất vài khung ảnh tĩnh bằng `remotion still` + 1 file MP3 trộn nhạc để duyệt trước khi chạy render Full HD đúng 1 lần.
+    - **Soát ảnh tĩnh + MP3 trước khi render MP4 (không phải lần duyệt của Sếp):** Xuất vài khung ảnh tĩnh bằng `remotion still` + 1 file MP3 trộn nhạc để người làm soát trước khi chạy render Full HD đúng 1 lần.
     - **Khái niệm trừu tượng không nhồi ảnh stock:** Số liệu/luật/thuế/hoàn tiền dùng **Biểu đồ cột (`bar_threshold`) · Bảng tính UI (`calcCard`) · Thẻ icon (`split_compare`)**; chỉ dùng ảnh chụp cho đồ vật cụ thể (qua **bài test Che Chữ** — che tiêu đề vẫn đoán đúng nghĩa).
     - **Font & Cân dòng:** Dùng trọn bộ **`Be Vietnam Pro` offline** (`public/fonts/`) + CSS **`textWrap: 'balance'`** trên mọi tiêu đề/phụ đề/mô tả (0 rớt 1 từ lẻ). Logo tối trên thẻ đen tự lót **ô trắng bo góc**.
     - Bắt buộc soi bằng mắt cả **lưới 9 khung (`qc_sheet_9grid.jpg`)** VÀ **ảnh zoom cận cảnh 1:1 mặt linh vật & bảng chữ (`qc_closeup_1x1.jpg`)** trước khi bàn giao.

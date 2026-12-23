@@ -15,7 +15,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
 
 Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-60 s · 4 image check failed · 1 QA gate failed
             · 6 script not reviewed (no QUA for this script)
-  v3.8: --stills (Cổng Boss 2: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
+  v3.8: --stills (soát ảnh tĩnh: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
         no gates) · --audio-only (re-mix music on the raw render, gates) · mix = two-pass linear loudnorm
 Usage:
   python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2] [--qa-only]
@@ -31,6 +31,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+from bang_so import BS  # noqa: E402
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -111,7 +112,7 @@ def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path, dur: float | None = None)
     return bgm_mp3, vol
 
 
-def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str, dich: float = -14.5) -> str:
+def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str, dich: float = BS["video"]["do_to_lufs"]) -> str:
     """Two-pass loudnorm -> ONE constant gain to -14.5 LUFS (v3.8). The old single pass ran in dynamic mode: it
     rode the gain like a compressor and lifted the music in the end scene (~2.5 dB over the mid-video gaps)."""
     p = subprocess.run([ffmpeg, "-hide_banner", *inputs, "-filter_complex",
@@ -172,7 +173,7 @@ def raw_signature(active_src: Path, active_pub: Path) -> str:
 
 
 def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_dir: Path, ep: dict, T) -> None:
-    """Cổng Boss 2: one still per sentence (middle of the sentence) + voice-with-music MP3 + one grid.
+    """Soát ảnh tĩnh (not an approval gate): one still per sentence (middle of the sentence) + voice-with-music MP3 + one grid.
     Sentences whose picture changed since the last --stills run are marked ĐỔI (per-sentence content hash)."""
     import time as _t
     import vh_cache
@@ -300,10 +301,10 @@ def main():
     ap.add_argument("--audio-only", action="store_true",
                     help="re-mix music onto the existing raw render (must match the current scene/voice/images), then gates")
     ap.add_argument("--stills", action="store_true",
-                    help="Cổng Boss 2: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
+                    help="soát ảnh tĩnh: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
-    ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng thử khi tờ asset CHƯA được Sếp duyệt (không bao giờ ra FINAL)")
+    ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng để xem khi asset chưa đạt máy tự kiểm (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:
         os.environ["VH_NO_CACHE"] = "1"  # inherited by every sub-step
