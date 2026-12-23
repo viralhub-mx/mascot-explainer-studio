@@ -2,8 +2,9 @@
 """
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45-60 s) from the MEASURED reading speed of the voice in
-config/voice_profile.json (VieNeu "Hải Đăng" 4.46 tiếng/s, nhịp chuẩn + ~0.45 s pause per sentence + end hold),
-hook punchiness (<= 18w, no greetings), sentence length (<= 22w), re-hook density, Vietnamese AI cliches,
+config/voice_profile.json (VieNeu "Hải Đăng" 4.46 tiếng/s, nhịp chuẩn + average pause per sentence + end hold),
+no greetings in the hook, sentence length (<= 12w, last one <= 14w, config/bang_so.json "loi"), one re-hook every 20-25 s,
+Vietnamese AI cliches,
 and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
 Accepts a .txt/.md script or an episode.json (lints the spoken phrases).
 This is only an estimate: build_episode.py / compose_scene.py measure the real length after TTS and stop
@@ -44,7 +45,7 @@ AI_CLICHES_VI = [
     "trên hành trình", "mang lại giá trị", "đừng bỏ lỡ cơ hội",
 ]
 HOOK_BANNED = ["xin chào", "chào các bạn", "hello", "hôm nay mình", "hôm nay tôi", "trong video này"]
-CONTRAST_MARKERS = ["nhưng", "tuy nhiên", "ngược lại", "thực tế", "sai lầm", "sự thật", "vậy thì", "nhưng khoan", "tại sao", "?"]
+CONTRAST_MARKERS = ["nhưng", "tuy nhiên", "ngược lại", "sai lầm", "sự thật", "vậy thì", "nhưng khoan", "tại sao", "?"]
 
 
 def clean_spoken_text(raw: str) -> str:
@@ -61,8 +62,8 @@ def clean_spoken_text(raw: str) -> str:
     return "\n".join(lines)
 
 
-def lint_script(text: str, wps: float | None = None, dai: tuple | None = None) -> dict:
-    """dai = (thấp, cao) giây của tập có ngoại lệ độ dài (NL.khoang(...).uoc); bỏ trống = khung mặc định"""
+def lint_script(text: str, wps: float | None = None, dai: tuple | None = None, kh: NL.Khoang = NL.CU) -> dict:
+    """dai = (thấp, cao) giây của tập có ngoại lệ độ dài (NL.khoang(...).uoc); kh = ngưỡng số từ mỗi câu của tập; bỏ trống = mặc định"""
     wps = wps or float(PROFILE.get("words_per_sec", 4.5))
     pause = float(PROFILE.get("pause_per_sentence_sec", 0.45))
     tail = float(PROFILE.get("tail_hold_sec", 2.5)) + float(PROFILE.get("lead_sec", 0.18))
@@ -78,7 +79,8 @@ def lint_script(text: str, wps: float | None = None, dai: tuple | None = None) -
     target_min = int((lo_sec - len(sentences) * pause - tail) * wps)
     target_max = int((hi_sec - len(sentences) * pause - tail) * wps)
     sent_lens = [len(re.findall(r"\b\w+\b", s, flags=re.UNICODE)) for s in sentences]
-    long_sents = [{"index": i + 1, "words": w, "text": sentences[i]} for i, w in enumerate(sent_lens) if w > 22]
+    long_sents = [{"index": i + 1, "words": w, "text": sentences[i]} for i, w in enumerate(sent_lens)
+                  if w > (kh.cuoi if i == len(sent_lens) - 1 else kh.tieng[1])]
 
     hook_text = sentences[0] if sentences else ""
     hook_words = sent_lens[0] if sent_lens else 0
@@ -86,7 +88,7 @@ def lint_script(text: str, wps: float | None = None, dai: tuple | None = None) -
     cliche_hits = [c for c in AI_CLICHES_VI if c in cleaned.lower()]
     hard_hits = hard_word_hits(cleaned)
     rehooks = sum(1 for s in sentences[1:] if any(m in s.lower() for m in CONTRAST_MARKERS))
-    expected_rehooks = max(2, total_words // 45)
+    expected_rehooks = max(2, int(est_sec // NL.LOI["dai"]["giu_nguoi_xem_giay"][1]))  # cứ 20–25 giây một câu giữ người xem
 
     score = 100
     issues = []
@@ -99,12 +101,9 @@ def lint_script(text: str, wps: float | None = None, dai: tuple | None = None) -
     if hook_banned_hits:
         score -= 20
         issues.append(f"Mo dau rao don: {hook_banned_hits}")
-    if hook_words > 18:
-        score -= 10
-        issues.append(f"Hook qua dai ({hook_words} tu > 18 tu).")
     if long_sents:
         score -= min(20, len(long_sents) * 6)
-        issues.append(f"Co {len(long_sents)} cau dai > 22 tu.")
+        issues.append(f"Co {len(long_sents)} cau dai > {kh.tieng[1]:g} tu (cau cuoi {kh.cuoi:g}).")
     if cliche_hits:
         score -= min(25, len(cliche_hits) * 8)
         issues.append(f"Mui van AI: {cliche_hits}")
@@ -127,7 +126,7 @@ def lint_script(text: str, wps: float | None = None, dai: tuple | None = None) -
         "hook_words": hook_words,
         "ai_cliche_hits": cliche_hits,
         "rehook_beats": rehooks,
-        "long_sentences_over_22w": long_sents,
+        "long_sentences": long_sents,
         "vieneu_hard_words": hard_hits,
         "issues": issues,
     }
@@ -139,13 +138,14 @@ def main():
     args = parser.parse_args()
     p = Path(args.script_file)
     raw = p.read_text(encoding="utf-8-sig")
-    dai = None
+    dai, kh = None, NL.CU
     if p.suffix == ".json":  # episode.json / narration.json: lint the spoken phrases
         ep = json.loads(raw)
         loi = "parts" in ep
         raw = "\n".join([c for x in ep["parts"] for c in x["cau"]] if loi else [ph["text"] for seg in ep["segments"] for ph in seg["phrases"]])
-        dai = NL.khoang(ep, True if loi else None).uoc  # narration.json không ghi khuôn; ngoại lệ chỉ khuôn v6 mới khai
-    res = lint_script(raw, dai=dai)
+        kh = NL.khoang(ep, True if loi else None)
+        dai = kh.uoc  # narration.json không ghi khuôn; ngoại lệ chỉ khuôn v6 mới khai
+    res = lint_script(raw, dai=dai, kh=kh)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     for h in res["vieneu_hard_words"]:
         print(f"[CANH BAO] dong {h['line']}: '{h['word']}' VieNeu hay doc thanh {h['heard_as']} -> thay bang: {', '.join(h['use_instead'])}")

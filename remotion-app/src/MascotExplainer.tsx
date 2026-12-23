@@ -1472,7 +1472,7 @@ const GIAY: number[] = INPUT.giay || [0];
 export const SO_KHUNG_GIAY = GIAY.length;
 export const KhungGiay: React.FC = () => <MascotExplainer frameOverride={Math.round(GIAY[Math.min(useCurrentFrame(), GIAY.length - 1)] * SCENE.fps)} silent />;
 
-/** Review stills (Cổng Boss 2): frame i = the middle of sentence i, silent. */
+/** Review stills: frame i = the middle of sentence i, silent. */
 export const ReviewStills: React.FC = () => {
   const f = useCurrentFrame();
   const b = SCENE.beats[Math.min(f, SCENE.beats.length - 1)];

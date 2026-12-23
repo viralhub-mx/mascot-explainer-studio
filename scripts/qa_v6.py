@@ -2,7 +2,7 @@
 """qa_v6.py — cổng QA của khuôn v6 (dung_v6.py gọi sau khi trộn). Dùng lại máy đo có sẵn của run_qa / qa_safe / anti_repeat;
 bỏ các cổng chỉ đo được thẻ khuôn cũ. Báo cáo: outputs/<id>/qc/qa_report.json (cùng dạng với run_qa).
 
-Chặn: định dạng · độ to −14 ±1 LUFS, búa to nhất · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
+Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa to nhất · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
       luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
 """
 from __future__ import annotations
@@ -90,7 +90,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
         r = AR.check(fp)
         G["G20_anti_repeat"] = {"pass": r["pass"], "fails": [AR.mo_ta(k, r["rules"][k]) for k in r["fails"]], "so_voi": r["compared_with"][:3], "blocking": bool(BS["chong_lap"]["chan"])}
         lufs = f_lufs.result()
-        G["G7_loudness"] = {"pass": abs(lufs + 14.0) <= 1.0, "lufs": lufs, "dich": -14.0}
+        G["G7_loudness"] = {"pass": abs(lufs - BS["video"]["do_to_lufs"]) <= BS["video"]["do_to_sai_so"], "lufs": lufs, "dich": BS["video"]["do_to_lufs"]}
         G["V6_bua_to_nhat"] = f_bua.result()
         G["G5_beak_pairs"] = f_mo.result()
         for k, g in f_safe.result()["cong"].items():

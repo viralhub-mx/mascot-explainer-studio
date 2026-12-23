@@ -13,7 +13,7 @@ import {
 
 const BG = '#F5F1E8';
 const INK = '#18181B';
-const ACCENT = '#E0532C';
+const ACCENT = '#CC6B49';
 const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 
 const PaperBase: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -33,7 +33,7 @@ const PaperBase: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 
 const Badge: React.FC<{ num: string; title: string }> = ({ num, title }) => (
   <div style={{ position: 'absolute', top: 155, left: 56, right: 56, zIndex: 30 }}>
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: ACCENT, color: '#FFF', fontSize: 22, fontWeight: 900, padding: '9px 22px', borderRadius: 99, letterSpacing: 0.8, boxShadow: '0 6px 18px rgba(224,83,44,0.28)' }}>
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: ACCENT, color: '#FFF', fontSize: 22, fontWeight: 900, padding: '9px 22px', borderRadius: 99, letterSpacing: 0.8, boxShadow: '0 6px 18px rgba(204,107,73,0.28)' }}>
       <span>#{num}</span>
       <span style={{ opacity: 0.7 }}>·</span>
       <span>{title}</span>
@@ -242,7 +242,7 @@ const Fx3SplitFlip: React.FC<{ f: number }> = ({ f }) => {
           <FlipDigit prev={prevStr[1]} curr={currStr[1]} progress={localP} />
           <div style={{ fontSize: 100, fontWeight: 900, color: ACCENT, marginLeft: 8 }}>%</div>
         </div>
-        <div style={{ background: ACCENT, color: '#FFF', fontSize: 32, fontWeight: 900, padding: '14px 36px', borderRadius: 16, boxShadow: '0 10px 24px rgba(224,83,44,0.3)' }}>
+        <div style={{ background: ACCENT, color: '#FFF', fontSize: 32, fontWeight: 900, padding: '14px 36px', borderRadius: 16, boxShadow: '0 10px 24px rgba(204,107,73,0.3)' }}>
           = 15.000.000 Đ / 100 TRIỆU ADS
         </div>
       </div>
@@ -357,7 +357,7 @@ const Fx6ShapeMorph: React.FC<{ f: number; fps: number }> = ({ f, fps }) => {
     <PaperBase>
       <Badge num="6" title="BIẾN HÌNH MƯỢT GIỮA CÁC BIỂU TƯỢNG (MORPH)" />
       <div style={{ position: 'absolute', top: 370, left: 0, right: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 20 }}>
-        <svg viewBox="0 0 620 560" style={{ width: 620, height: 560, filter: 'drop-shadow(0 20px 36px rgba(224,83,44,0.22))' }}>
+        <svg viewBox="0 0 620 560" style={{ width: 620, height: 560, filter: 'drop-shadow(0 20px 36px rgba(204,107,73,0.22))' }}>
           <path d={d} fill={ACCENT} stroke={INK} strokeWidth="12" strokeLinejoin="round" />
         </svg>
         <div style={{ background: INK, color: '#FACC15', fontSize: 32, fontWeight: 900, padding: '14px 36px', borderRadius: 99, letterSpacing: 1 }}>

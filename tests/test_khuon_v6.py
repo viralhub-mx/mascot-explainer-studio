@@ -1,4 +1,4 @@
-"""Khuôn v6: mốc neo chữ, luật cú, chống lặp 3 tập, khoá tờ asset, kho dùng chung, chỗ dừng chờ Sếp trong luồng một lệnh."""
+"""Khuôn v6: mốc neo chữ, luật cú, chống lặp 3 tập, máy khoá asset, kho dùng chung, luồng một lệnh không dừng ở asset."""
 import copy
 import json
 import os
@@ -73,7 +73,7 @@ class Luat(unittest.TestCase):
 
     def test_dang_kho_nguyen_con(self):
         for k, d in K.doc_kho("dang")["dang"].items():
-            if not d.get("cho_sep"):
+            if not d.get("an"):
                 self.assertIsNone(asset_tap._cu_nguyen_con(d), k)
 
     def test_de_go_cho_ban_dung_yen(self):
@@ -173,15 +173,15 @@ class Asset(unittest.TestCase):
     def test_khoa_mat_hieu_luc_khi_doi(self):
         with tempfile.TemporaryDirectory() as d:
             e = self.tap(d)
-            self.assertFalse(asset_tap.da_duyet(e)[0])
+            self.assertFalse(asset_tap.da_khoa(e)[0])
             (e.parent / "asset.json").write_text("{}", encoding="utf-8")
-            self.assertFalse(asset_tap.da_duyet(e)[0])
+            self.assertFalse(asset_tap.da_khoa(e)[0])
             (e.parent / "asset.lock.json").write_text(json.dumps({"by": "Sếp", "dau": asset_tap.dau(e)}), encoding="utf-8")
-            self.assertTrue(asset_tap.da_duyet(e)[0])
+            self.assertTrue(asset_tap.da_khoa(e)[0])
             C = json.loads((e.parent / "canh.json").read_text(encoding="utf-8"))
             C["dang"][2]["p"] = "sad"
             (e.parent / "canh.json").write_text(json.dumps(C), encoding="utf-8")
-            self.assertFalse(asset_tap.da_duyet(e)[0])
+            self.assertFalse(asset_tap.da_khoa(e)[0])
 
     def test_thieu_anh_thi_khong_khoa(self):
         with tempfile.TemporaryDirectory() as d:
@@ -192,6 +192,80 @@ class Asset(unittest.TestCase):
             self.assertTrue(any("thiếu ảnh" in x for x in asset_tap.kiem(e)))
             self.assertEqual(asset_tap.duyet(e, "Sếp"), 3)
             self.assertFalse((e.parent / "asset.lock.json").exists())
+
+    def test_tap_cu_dung_o_ma_12_chay_tiep(self):
+        """có asset.json, chưa có khoá: --resume tự kiểm, đạt thì khoá và đi tiếp; trượt thì chặn; không cần --approve-asset"""
+        with tempfile.TemporaryDirectory() as d:
+            e = self.tap(d)
+            self.assertFalse(asset_tap.tu_khoa(e)[0])  # chưa làm bước asset
+            (e.parent / "asset.json").write_text('{"chi_phi_usd": 0.4}', encoding="utf-8")
+            with mock.patch.object(asset_tap, "cat_kho", return_value=0) as cat, mock.patch.object(asset_tap, "ghi_to", return_value=({}, ["ảnh lệch câu"])):
+                self.assertEqual(asset_tap.tu_khoa(e), (False, ["ảnh lệch câu"]))
+                self.assertFalse((e.parent / "asset.lock.json").exists())
+                cat.assert_not_called()
+            with mock.patch.object(asset_tap, "cat_kho", return_value=0), mock.patch.object(asset_tap, "ghi_to", return_value=({}, [])) as g:
+                self.assertEqual(asset_tap.tu_khoa(e), (True, []))
+                self.assertEqual(g.call_args[0][1], 0.4)  # giữ tiền đã tiêu
+            self.assertEqual(json.loads((e.parent / "asset.lock.json").read_text(encoding="utf-8"))["by"], asset_tap.MAY_KHOA)
+            self.assertTrue(asset_tap.da_khoa(e)[0])
+
+    def test_khoa_lai_giu_ten_thu_nghiem(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(asset_tap, "cat_kho", return_value=0):
+            e = self.tap(d)
+            asset_tap.khoa(e, "THU NGHIEM a")
+            asset_tap.khoa(e)
+            self.assertTrue(asset_tap.thu_nghiem(e))
+            asset_tap.khoa(e, "Sếp")
+            asset_tap.khoa(e)
+            self.assertFalse(asset_tap.thu_nghiem(e))
+
+    def test_dung_khong_chay_khi_asset_truot(self):
+        """build v6 (không phải --thu): asset trượt máy tự kiểm thì thoát 3, chưa soát lời, chưa đọc giọng, chưa dựng"""
+        import argparse
+        import build_episode as BE
+        import dung_v6 as D
+        with tempfile.TemporaryDirectory() as d:
+            e, t = self.tap(d), Path(d)
+            with mock.patch.object(D.active, "use"), mock.patch.object(D.active, "src_dir", return_value=t / "s"), mock.patch.object(D.active, "pub_dir", return_value=t / "p"), \
+                    mock.patch.object(D.vh_paths, "out_root", return_value=t / "o"), mock.patch.object(asset_tap, "tu_khoa", return_value=(False, ["ảnh lệch câu"])), \
+                    mock.patch.object(BE, "script_review_check") as c0, mock.patch.object(BE, "build_audio_pack") as giong:
+                self.assertEqual(D.dung(e, argparse.Namespace(thu=False)), D.ASSET_TRUOT)
+            c0.assert_not_called()
+            giong.assert_not_called()
+
+    def test_lam_tran_tien_cong_don_va_kiem_truot_khong_khoa(self):
+        """không còn người xem giữa các lượt nên trần tính dồn cả tập; máy tự kiểm trượt thì mã 3, không khoá; đạt thì khoá, mã 0"""
+        import build_episode as BE
+        import pixabay_media as PM
+        with tempfile.TemporaryDirectory() as d:
+            e = self.tap(d)
+            C = (e.parent / "canh.json").read_text(encoding="utf-8").replace("episodes/mau_v6_dong_goi/", "episodes/khong_co/")
+            (e.parent / "canh.json").write_text(C, encoding="utf-8")
+            (e.parent / "asset.json").write_text('{"chi_phi_usd": 1.99}', encoding="utf-8")
+            khoa = e.parent / "asset.lock.json"
+            with mock.patch.object(asset_tap.vh_paths, "out_root", return_value=Path(d) / "o"), mock.patch.object(asset_tap, "_tim_kho", return_value=None), \
+                    mock.patch.object(BE, "ensure_nr_key"), mock.patch.object(PM, "resolve"), mock.patch.object(asset_tap, "_ep_anh", return_value=e), \
+                    mock.patch.object(asset_tap.subprocess, "run") as ve:
+                self.assertEqual(asset_tap.lam(e, 2.0), 5)
+                ve.assert_not_called()
+                self.assertFalse(khoa.exists())
+                with mock.patch.object(asset_tap, "cat_kho", return_value=0):
+                    with mock.patch.object(asset_tap, "ghi_to", return_value=(dict(tro=[], dang=[], dang_moi=[]), ["thiếu nguồn"])):
+                        self.assertEqual(asset_tap.lam(e, 99.0), 3)
+                    self.assertFalse(khoa.exists())
+                    with mock.patch.object(asset_tap, "ghi_to", return_value=(dict(tro=[], dang=[], dang_moi=[]), [])):
+                        self.assertEqual(asset_tap.lam(e, 99.0), 0)
+                    self.assertTrue(khoa.exists())
+
+    def test_final_can_loi_sep_khoa(self):
+        import narration as nr
+        with tempfile.TemporaryDirectory() as d:
+            e = self.tap(d)
+            cau = [p["text"] for s in mau(1)[0]["segments"] for p in s["phrases"]]
+            for khoa, chu in ((None, "chưa được Sếp duyệt"), ({"cau": cau[:-1] + ["Khác."]}, "lệch lời"), ({"cau": cau}, None)):
+                with mock.patch.object(nr, "lock_valid", return_value=khoa):
+                    vi = asset_tap.khong_final(e)
+                self.assertIn(chu, vi) if chu else self.assertIsNone(vi)
 
     def test_nhac_khac_3_tap_gan(self):
         ep, C = mau(1)
@@ -310,12 +384,12 @@ class TheTrong(unittest.TestCase):
         self.assertLess(Q.khoang_trong(day, 5, 3.0)["max"], .05)
 
 
-class ChoSep(unittest.TestCase):
-    def test_6_dang_dang_cho(self):
-        self.assertEqual({k for k, v in K.doc_kho("dang")["dang"].items() if v.get("cho_sep")}, {"curious", "shocked", "pointing", "magnifier", "eureka", "sign"})
+class DangAn(unittest.TestCase):
+    def test_6_dang_bi_an(self):
+        self.assertEqual({k for k, v in K.doc_kho("dang")["dang"].items() if v.get("an")}, {"curious", "shocked", "pointing", "magnifier", "eureka", "sign"})
         ep, C = mau(1)
         C["dang"][0]["p"] = "shocked"
-        self.assertTrue(any("shocked" in x for x in K.dang_cho_sep(C)))
+        self.assertTrue(any("shocked" in x for x in K.dang_an(C)))
 
 
 class ThuNghiem(unittest.TestCase):
@@ -328,17 +402,42 @@ class ThuNghiem(unittest.TestCase):
 
 
 class MotLenh(unittest.TestCase):
-    def test_dung_12_cho_sep(self):
+    def buoc_asset(self, rc):
+        """chạy asset_step khi asset chưa khoá và asset_tap.py trả mã rc -> (mã dừng hoặc None, số lượt gọi)"""
         import make_episode as ME
-        r = mock.Mock(ep_json=Path("x"), id="t", no_fix=False, s={}, mk=Path("/x"), out=Path("/x"))
-        with mock.patch.object(asset_tap, "da_duyet", return_value=(False, "")), mock.patch.object(ME, "sh", return_value=12), \
-                mock.patch.object(ME, "stop", side_effect=SystemExit(12)) as st:
-            with self.assertRaises(SystemExit):
+        r = mock.Mock(ep_json=Path("x"), id="t", no_fix=True, s={}, mk=Path("/x"), out=Path("/x"))
+        with mock.patch.object(asset_tap, "da_khoa", return_value=(False, "")), mock.patch.object(ME, "sh", return_value=rc) as sh, \
+                mock.patch.object(ME, "stop", side_effect=lambda r, ma, *a: sys.exit(ma)):
+            try:
                 ME.asset_step(r)
-            self.assertEqual(st.call_args[0][1], 12)
-        with mock.patch.object(asset_tap, "da_duyet", return_value=(True, "ok")), mock.patch.object(ME, "sh") as sh:
-            ME.asset_step(r)
+            except SystemExit as x:
+                return x.code, sh.call_count
+        return None, sh.call_count
+
+    def test_buoc_asset_khong_dung_cho_duyet(self):
+        """Sếp bỏ cổng duyệt tờ asset 23/12/2026 (trước đây dừng mã 12)"""
+        import make_episode as ME
+        self.assertEqual(self.buoc_asset(0), (None, 1))
+        with mock.patch.object(asset_tap, "da_khoa", return_value=(True, "ok")), mock.patch.object(ME, "sh") as sh:
+            ME.asset_step(mock.Mock(ep_json=Path("x"), s={}))
             sh.assert_not_called()
+
+    def test_bao_cao_nhac_duyet_truoc_khi_dang(self):
+        import make_episode as ME
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            q = dict(round=1, gates_ok=True, diem=90, ket_luan="ĐẠT", muc_phu={}, mp4=str(d / "a.mp4"), issues=[], sec=1.0, **{"pass": True})
+            r = mock.Mock(id="t", v6=True, mk=d, out=d, ep_dir=d, ep_json=d / "episode.json", s=dict(qc=[q], ai_calls=dict(neon=0, opus=0), steps=[]))
+            for vi, chu in (("lời chưa được Sếp duyệt (khoá lời)", "KHÔNG có (lời chưa được Sếp duyệt"), (None, "t-FINAL.mp4")):
+                with mock.patch.object(asset_tap, "khong_final", return_value=vi):
+                    ME.write_report(r)
+                t = (d / "BAO_CAO.md").read_text(encoding="utf-8")
+                self.assertIn(chu, t)
+                self.assertIn("duyệt trước khi đăng", t)
+
+    def test_buoc_asset_may_van_chan(self):
+        self.assertEqual(self.buoc_asset(3)[0], 7)  # máy tự kiểm trượt
+        self.assertEqual(self.buoc_asset(5)[0], 5)  # quá trần tiền
 
     def test_loi_khoa_pham_luat_chu_thi_dung_truoc_khi_goi_opus(self):
         """chạy thử 22/12: lời khoá còn từ giọng hay đọc sai, câu 13 từ, trùng kiểu mở đầu; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
@@ -352,7 +451,7 @@ class MotLenh(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 ME.script_step(R())
         w.assert_not_called()
-        self.assertIn("trùng 2 tập liền trước", st.call_args[0][3])
+        self.assertIn("trùng 1 trong 3 tập gần nhất", st.call_args[0][3])
         self.assertIn("đều", st.call_args[0][3])
 
     def test_duyet_lai_loi_thi_go_khoa_cu(self):
@@ -369,9 +468,9 @@ class MotLenh(unittest.TestCase):
         import make_episode as ME
         t = ME.writer_system_file(True).read_text(encoding="utf-8")
         dang = K.doc_kho("dang")["dang"]
-        for k in [*K.KIEU, *(k for k, v in K.doc_kho("tro")["tro"].items() if not dang[v["dang"]].get("cho_sep"))]:
+        for k in [*K.KIEU, *(k for k, v in K.doc_kho("tro")["tro"].items() if not dang[v["dang"]].get("an"))]:
             self.assertIn(f"`{k}`", t)
-        self.assertNotIn("`shocked`", t)  # 6 dáng chờ Sếp quyết không được mời dùng
+        self.assertNotIn("`shocked`", t)  # 6 dáng đã ẩn không được mời dùng
         self.assertNotEqual(ME.writer_system_file(), ME.writer_system_file(True))
 
     def test_so_tren_the_phai_co_nguon(self):
@@ -405,6 +504,107 @@ class MotLenh(unittest.TestCase):
              "items": [{"text": "a", "at": "x"}], "moi": "m", "moiAt": "x"}]}]}]}
         with mock.patch.object(xv, "hop", return_value=["go_bua", "the_nhom"]):
             self.assertEqual(list(xv.chon(e, []).values()), ["the_nhom"])
+
+
+class CuoiBai(unittest.TestCase):
+    """câu tóm ý (gõ búa) -> câu gợi trường hợp riêng -> lời mời (Sếp chốt 23/12/2026)"""
+
+    def bai(self, *cau):
+        return {"segments": [{"phrases": [dict(text=t, **({"goBua": True} if b else {})) for t, b in cau]}]}
+
+    def test_thu_tu(self):
+        import make_episode as ME
+        than, tom, goi, moi = ("Thân.", 0), ("Tóm ý.", 1), ("Vừa bán sỉ vừa bán lẻ thì sao?", 0), ("Vào nhóm nhé.", 0)
+        self.assertEqual(ME.thu_tu_cuoi(self.bai(than, tom, goi, moi)), [])
+        self.assertEqual(ME.thu_tu_cuoi(self.bai(than, tom, goi, moi, moi)), [])
+        self.assertTrue(ME.thu_tu_cuoi(self.bai(than, tom, moi))[0].startswith("cảnh báo"))
+        x = ME.thu_tu_cuoi(self.bai(than, tom, than, goi, moi, moi))
+        self.assertEqual(len(x), 1)
+        self.assertFalse(x[0].startswith("cảnh báo"))
+
+    def test_validate_hai_mau(self):
+        """chạy --validate thật, kho dấu vân tay rỗng: hai mẫu đều theo tóm ý -> gợi -> mời và phải qua"""
+        with tempfile.TemporaryDirectory() as d:
+            for m in MAU:
+                n = len([1 for s in json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"] for _ in s["phrases"]])
+                cau = [p for s in json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"] for p in s["phrases"]]
+                self.assertEqual([i for i, p in enumerate(cau) if p.get("goBua")], [n - 3], m.name)
+                p = subprocess.run([sys.executable, "scripts/make_episode.py", "--validate", str(m / "episode.json")], cwd=ROOT, capture_output=True, text=True,
+                                   env=dict(os.environ, VH_MODE="edit", VH_FP_DIR=d))
+                self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+
+
+class MoDau3Tap(unittest.TestCase):
+    GAN = [{"id": "a", "hook_type": "cau_hoi"}, {"id": "b", "hook_type": "con_so"}, {"id": "c", "hook_type": "tinh_huong"}, {"id": "d", "hook_type": "noi_nguoc"}]
+
+    def test_truoc_khi_khoa_loi(self):
+        import make_episode as ME
+        self.assertEqual(AR.LIMITS["hook_prev"], 3)
+        r = mock.Mock(v6=True, id="x")
+        with mock.patch.object(AR, "previous", return_value=self.GAN):
+            for k in ("cau_hoi", "con_so", "tinh_huong"):
+                self.assertTrue(ME.trung_mo_dau(r, {"hookType": k}), k)
+            self.assertFalse(ME.trung_mo_dau(r, {"hookType": "noi_nguoc"}))  # tập thứ 4 thì được
+
+
+    def test_cong_R1_va_ke_hoach_lo(self):
+        import make_batch as MB
+        ep, C = mau(1)
+        fp = AR.fingerprint_from(ep, K.ban_do(ep, *ghep(ep, C)), hook_type="cau_hoi")
+        def r1(*gan):
+            fps = [{**fp, "id": f"t{i}", "hook_type": h, "made_at": f"2026-01-0{9 - i}"} for i, h in enumerate(gan)]
+            return next(v["pass"] for k, v in AR.check({**fp, "made_at": "2026-02-01"}, fps)["rules"].items() if k.startswith("R1_"))
+        self.assertFalse(r1("con_so", "tinh_huong", "cau_hoi"))
+        self.assertTrue(r1("con_so", "tinh_huong", "hieu_lam", "cau_hoi"))
+        with mock.patch.object(AR, "all_fingerprints", return_value=[{"id": str(i), "hook_type": h} for i, h in enumerate(("cau_hoi", "con_so", "tinh_huong"))]):
+            ke = [v["hookType"] for v in MB.series_plan(["m1", "m2", "m3"]).values()]
+        day = ["cau_hoi", "con_so", "tinh_huong", *ke]
+        self.assertTrue(all(day[i] not in day[max(0, i - 3):i] for i in range(3, 6)), day)
+
+
+class MotSo(unittest.TestCase):
+    def test_do_to_mot_so(self):
+        import bang_so
+        import dung_v6
+        import run_qa
+        so = bang_so.BS["video"]["do_to_lufs"]
+        self.assertEqual(so, -14.5)
+        self.assertEqual(dung_v6.LUFS, so)
+        for f in ("dung_v6", "qa_v6", "run_qa", "build_episode", "build_audio"):
+            self.assertNotRegex((ROOT / f"scripts/{f}.py").read_text(encoding="utf-8"), r"-14\.0\b|I=-14", f)
+
+    def test_cau_dai_theo_bang_so(self):
+        from script_lint import lint_script
+        def dai(n, sau=1):
+            t = " ".join(["bán"] * n) + "."
+            return lint_script("\n".join([t] + ["Bạn bán hàng."] * sau))["long_sentences"]
+        self.assertFalse(dai(12))
+        self.assertTrue(dai(13))
+        self.assertFalse(lint_script("Bạn bán hàng.\n" + " ".join(["bán"] * 14) + ".")["long_sentences"])
+        self.assertTrue(lint_script("Bạn bán hàng.\n" + " ".join(["bán"] * 15) + ".")["long_sentences"])
+
+    def test_neon_muc_medium_ca_khi_goi_tay(self):
+        """RUBRIC_CHECKER và QUY_TRINH_CHUAN 1c bảo gọi tay scripts/neon.py không kèm --model"""
+        import neon
+        self.assertEqual({neon.MODEL, *(v[1] for v in neon.STEP_MODELS.values())}, {"gemini-4-neon-medium"})
+
+    def test_vi_du_mo_dau_dung_7_12_tu(self):
+        import re
+        t = (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
+        vi_du = re.findall(r'- \*"(.+?)"\*', t[t.index("## PHẦN 1"):t.index("## PHẦN 2")])
+        self.assertEqual(len(vi_du), 15)
+        for cau in (c for v in vi_du for c in re.split(r"(?<=[.?!])\s+", v)):
+            self.assertTrue(7 <= len(cau.split()) <= 12, f"{len(cau.split())} từ: {cau}")
+
+    def test_tai_lieu_khong_con_luat_cu(self):
+        cu = {r"≤ ?22 từ|> 22 từ|`22 từ`|10–16 từ|145–175": "số từ cũ", r"mỗi 10–12 giây": "nhịp cũ", r"Đỏ: JNT duyệt|phải có JNT duyệt": "JNT duyệt",
+              r"cổng Sếp duy nhất|[Cc]ổng Boss \d|DỪNG 12|chờ Sếp duyệt tờ asset": "số lần duyệt cũ", r"cho_sep|chờ Sếp quyết\)": "dáng chờ quyết", r"gõ \*\*1 con số": "kết bằng gõ số"}
+        import re
+        cu.update({r"3 kịch bản|3 phương án|3 [Gg]óc độ|bản Vô địch": "nhiều kịch bản mỗi tập", r"neon-high": "Neon mức High", r"nhép[^|]{0,20}`Rhubarb": "nhép mỏ Rhubarb", r"đỏ đất": "màu nhấn cũ"})
+        for p in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("scripts/*.py"), ROOT / "assets/kho/dang.json"]:
+            t = p.read_text(encoding="utf-8")
+            for mau_cu, ten in cu.items():
+                self.assertIsNone(re.search(mau_cu, t), f"{p.relative_to(ROOT)}: {ten}")
 
 
 class LuuYThe(unittest.TestCase):

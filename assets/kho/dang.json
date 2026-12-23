@@ -529,7 +529,7 @@
    ],
    "mo_mo": true,
    "nguon": "bộ gốc",
-   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+   "an": "Sếp chốt 23/12/2026: ẩn ở khuôn v6 vì nét khác bộ còn lại; giữ file, không dùng cho tập mới"
   },
   "shocked": {
    "src": "mascot/mascot_2_shocked",
@@ -545,7 +545,7 @@
    ],
    "mo_mo": true,
    "nguon": "bộ gốc",
-   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+   "an": "Sếp chốt 23/12/2026: ẩn ở khuôn v6 vì nét khác bộ còn lại; giữ file, không dùng cho tập mới"
   },
   "pointing": {
    "src": "mascot/mascot_3_pointing",
@@ -561,7 +561,7 @@
    ],
    "mo_mo": true,
    "nguon": "bộ gốc",
-   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+   "an": "Sếp chốt 23/12/2026: ẩn ở khuôn v6 vì nét khác bộ còn lại; giữ file, không dùng cho tập mới"
   },
   "magnifier": {
    "src": "mascot/mascot_4_magnifier",
@@ -577,7 +577,7 @@
    ],
    "mo_mo": true,
    "nguon": "bộ gốc",
-   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+   "an": "Sếp chốt 23/12/2026: ẩn ở khuôn v6 vì nét khác bộ còn lại; giữ file, không dùng cho tập mới"
   },
   "eureka": {
    "src": "mascot/mascot_5_eureka",
@@ -593,7 +593,7 @@
    ],
    "mo_mo": true,
    "nguon": "bộ gốc",
-   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+   "an": "Sếp chốt 23/12/2026: ẩn ở khuôn v6 vì nét khác bộ còn lại; giữ file, không dùng cho tập mới"
   },
   "sign": {
    "src": "mascot/mascot_6_sign",
@@ -609,7 +609,7 @@
    ],
    "mo_mo": true,
    "nguon": "bộ gốc",
-   "cho_sep": "22/12/2026: nét khác bộ còn lại, chờ Sếp chọn vẽ lại, bỏ hay giữ; tập mới chưa dùng"
+   "an": "Sếp chốt 23/12/2026: ẩn ở khuôn v6 vì nét khác bộ còn lại; giữ file, không dùng cho tập mới"
   },
   "keo_day": {
    "src": "mascot_v6/keo_day",

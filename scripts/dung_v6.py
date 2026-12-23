@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """dung_v6.py — đường dựng của khuôn v6 (build_episode.py gọi khi episode.json khai "khuon": "v6").
 
-giọng (đã có thì giữ) -> khuon6 (mốc, trò, tiếng) -> soát luật khuôn -> tờ asset đã duyệt? -> render -> trộn -> cổng QA (qa_v6) -> FINAL.
-Tờ asset chưa duyệt: DỪNG mã 12. --thu: vẫn dựng để xem, nhưng không bao giờ ra FINAL.
+asset đã qua máy tự kiểm? -> giọng (đã có thì giữ) -> khuon6 (mốc, trò, tiếng) -> soát luật khuôn -> render -> trộn -> cổng QA (qa_v6) -> FINAL.
+Không chờ ai duyệt tờ asset: chưa khoá thì máy tự kiểm lại, đạt là dựng. Máy tự kiểm trượt, hoặc chưa làm bước asset: DỪNG mã 3.
+Lời chưa được Sếp khoá thì chỉ ra bản xem. --thu: vẫn dựng để xem, nhưng không bao giờ ra FINAL.
 """
 from __future__ import annotations
 
@@ -17,16 +18,17 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import khuon6  # noqa: E402
+from bang_so import BS  # noqa: E402
 import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
-LUFS = -14.0
-CHO_ASSET = 12
+LUFS = BS["video"]["do_to_lufs"]
+ASSET_TRUOT = 3
 
 
 def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) -> None:
-    """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; −14 LUFS.
+    """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; độ to theo bang_so.json (−14,5 LUFS).
     Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video."""
     import build_episode as BE
     bgm, vol = BE.bgm_volume(ffmpeg, ep, voice)
@@ -114,12 +116,13 @@ def dung(ep_path: Path, a) -> int:
     for d in (src, pub, work):
         d.mkdir(parents=True, exist_ok=True)
     T = BE.Timer(work / "timing.json")
-    ok, vi = asset_tap.da_duyet(ep_path)
+    ok, vi = asset_tap.tu_khoa(ep_path)
     if not ok:
-        print(f"[ASSET] {vi}")
+        for x in vi:
+            print("[ASSET] LỖI", x)
         if not getattr(a, "thu", False):
-            print(f"[ASSET] DỪNG chờ Sếp duyệt tờ asset: {od / 'asset' / 'to-asset.jpg'}")
-            return CHO_ASSET
+            print(f"[ASSET] DỪNG: asset chưa đạt máy tự kiểm. Sửa rồi chạy: python scripts/asset_tap.py lam {ep_path}")
+            return ASSET_TRUOT
         print("[ASSET] --thu: dựng để xem, KHÔNG ra FINAL")
     ok_c0, msg = BE.script_review_check(ep_path)
     print(("[SCRIPT-REVIEW] " if ok_c0 else "[STOP] script review: ") + msg)
@@ -168,11 +171,9 @@ def dung(ep_path: Path, a) -> int:
     if not r["passed"]:
         print(f"[BLOCKED] cổng QA trượt — không ra FINAL. Bản xem: {cand}")
         return 1
-    if asset_tap.thu_nghiem(ep_path):
-        print(f"[THỬ] cổng máy đạt, duyệt thử nghiệm — không ra FINAL. Bản xem: {cand}")
-        return 0
-    if not (ok and ok_c0):
-        print(f"[THỬ] cổng máy đạt nhưng chưa có duyệt — không ra FINAL. Bản xem: {cand}")
+    vi_sao = asset_tap.khong_final(ep_path) or (None if ok and ok_c0 else "asset chưa đạt máy tự kiểm hoặc lời chưa qua C0")
+    if vi_sao:
+        print(f"[THỬ] cổng máy đạt, không ra FINAL: {vi_sao}. Bản xem: {cand}")
         return 0
     if final.exists():
         final.rename(od / f"{ep_id}-FINAL.prev.mp4")

@@ -1,8 +1,8 @@
 # Kho Hiệu Ứng Đặc Biệt Đã Được Boss Duyệt — Kênh Kiến thức Ecom
 
-> **Ghi chú M4 (item 47, Sếp chốt 21/12/2026):** trên máy M4 màu nhấn là **`#CC6B49`** (mọi số đề mục cùng 1 màu này), không phải `#E0532C` ghi bên dưới; nhép mỏ librosa RMS, không Rhubarb. Khi dùng mẫu chỉ lấy logic chuyển động, 2–3 hiệu ứng/video. Quy trình chính: `docs/DNA.md` mục 5.
+> **Ghi chú M4 (item 47, Sếp chốt 21/12/2026):** trên máy M4 màu nhấn là **`#CC6B49`** (mọi số đề mục cùng 1 màu này); nhép mỏ librosa RMS, không Rhubarb. Khi dùng mẫu chỉ lấy logic chuyển động, 2–3 hiệu ứng/video. Quy trình chính: `docs/DNA.md` mục 5.
 
-> Quy chuẩn chung: Giữ nguyên nhận diện **giấy kem (`#F5F1E8`) + mực đen (`#18181B`) + 1 màu nhấn đỏ đất (`#E0532C`)**. Sạch, sắc nét, có chiều sâu điện ảnh hoặc cảm giác cơ khí thật — **không** rung lắc khó chịu, **không** nền đen bất ngờ, **không** nét vẽ tay lộn xộn.
+> Quy chuẩn chung: Giữ nguyên nhận diện **giấy kem (`#F5F1E8`) + mực đen (`#18181B`) + 1 màu nhấn cam đất (`#CC6B49`)**. Sạch, sắc nét, có chiều sâu điện ảnh hoặc cảm giác cơ khí thật — **không** rung lắc khó chịu, **không** nền đen bất ngờ, **không** nét vẽ tay lộn xộn.
 
 ---
 
@@ -13,7 +13,7 @@
 | **FX-01** | **Xé giấy chuyển cảnh (Paper Tear)** | Tờ giấy kem xé toạc ra hai bên với mép răng cưa, để lộ ảnh/sự thật bên dưới | Mở đầu video (Hook) hoặc bẻ lái một hiểu nhầm phổ biến | `SixFxDemo.tsx` (`#1`, 0:00–0:03) |
 | **FX-02** | **Lấy nét ống kính điện ảnh (Rack Focus)** | Làm mờ toàn bộ hậu cảnh và chú Cú, chỉ phóng nét căng vào đúng 1 thẻ/con số quan trọng nhất | Nhấn mạnh 1 con số tiền, mức phạt, hoặc luật cốt lõi | `SixFxDemo.tsx` (`#2`, 0:03–0:06) |
 | **FX-03** | **Bảng lật số cơ khí sân bay (Split-Flip)** | Từng lá số cơ khí lật `00% → 15%` kèm tiếng tách-tách | Khi đọc tỷ lệ %, số tiền, mốc năm, số ngày | `SixFxDemo.tsx` (`#3`, 0:06–0:09) |
-| **FX-04** | **Biến hình mượt giữa các biểu tượng (Shape Morph)** | Biểu tượng đỏ đất tự uốn dẻo biến hình liên mạch sang khái niệm kế tiếp (VD: Mũ xây dựng → Giỏ hàng → Khiên thuế) | Chuyển ý giữa 2 khái niệm liên quan hoặc ví von dễ hiểu | `SixFxDemo.tsx` (`#6`, 0:15–0:18) |
+| **FX-04** | **Biến hình mượt giữa các biểu tượng (Shape Morph)** | Biểu tượng cam đất tự uốn dẻo biến hình liên mạch sang khái niệm kế tiếp (VD: Mũ xây dựng → Giỏ hàng → Khiên thuế) | Chuyển ý giữa 2 khái niệm liên quan hoặc ví von dễ hiểu | `SixFxDemo.tsx` (`#6`, 0:15–0:18) |
 
 ---
 
@@ -23,10 +23,10 @@
 |---|---|---|---|---|
 | **FX-05** | **Thẻ nghiêng 3D + Ánh sáng lướt (3D Card Tilt & Glare)** | Thẻ số liệu/hóa đơn nghiêng 3D mượt kèm vệt ánh sáng bóng lướt chéo mặt thẻ | Trình bày hóa đơn, mức phí, số liệu tiền quan trọng | `SixFxDemoWave2.tsx` (`#7`, 0:00–0:03) |
 | **FX-06** | **Thanh kéo so sánh Trước / Sau (Before–After Curtain)** | Đường kẻ dọc có tay cầm kéo vén trực diện từ trạng thái cũ sang mới (khi dùng thật vén hết qua trái để lộ trọn số mới) | So sánh luật cũ ↔ luật mới, trước ↔ sau thay đổi | `SixFxDemoWave2.tsx` (`#8`, 0:03–0:06) |
-| **FX-07** | **Phóng cận văn bản + Bút nhớ dòng (Document Highlighter)** | Phóng nhẹ vào trang thông tư/luật thật, vệt bút nhớ dòng vàng + gạch chân đỏ đất quét mượt qua câu chốt | Trích dẫn điều luật, thông tư, điều khoản hợp đồng để tăng độ uy tín | `SixFxDemoWave2.tsx` (`#9`, 0:06–0:09) |
-| **FX-08** | **Đường nối dòng tiền / quy trình (Red-Thread Flow Line)** | Các mắt xích `01 → 02 → 03` bật lên kèm đường nét đứt đỏ đất vẽ nối mượt theo đường đi của tiền | Giải thích dòng tiền, quy trình, chuỗi trách nhiệm | `SixFxDemoWave2.tsx` (`#10`, 0:09–0:12) |
+| **FX-07** | **Phóng cận văn bản + Bút nhớ dòng (Document Highlighter)** | Phóng nhẹ vào trang thông tư/luật thật, vệt bút nhớ dòng vàng + gạch chân cam đất quét mượt qua câu chốt | Trích dẫn điều luật, thông tư, điều khoản hợp đồng để tăng độ uy tín | `SixFxDemoWave2.tsx` (`#9`, 0:06–0:09) |
+| **FX-08** | **Đường nối dòng tiền / quy trình (Red-Thread Flow Line)** | Các mắt xích `01 → 02 → 03` bật lên kèm đường nét đứt cam đất vẽ nối mượt theo đường đi của tiền | Giải thích dòng tiền, quy trình, chuỗi trách nhiệm | `SixFxDemoWave2.tsx` (`#10`, 0:09–0:12) |
 | **FX-09** | **Lật thẻ 3D: Hỏi bẫy → Đáp thật (3D Card Flip)** | Tấm thẻ cứng xoay 180 độ dứt khoát từ câu hỏi lầm tưởng sang mặt sau tối màu hiện đáp án thật | Phản biện hiểu nhầm, câu hỏi bẫy ở Hook hoặc giữa bài | `SixFxDemoWave2.tsx` (`#11`, 0:12–0:15) |
-| **FX-10** | **Màn trập chuyển cảnh (Kinetic Shutter Wipe)** | 4 dải màn trập đen & đỏ đất chạy so le cắt mở sang cảnh mới cực sắc | Chuyển chương, chuyển từ tổng quan sang phân tích sâu | `SixFxDemoWave2.tsx` (`#12`, 0:15–0:18) |
+| **FX-10** | **Màn trập chuyển cảnh (Kinetic Shutter Wipe)** | 4 dải màn trập đen & cam đất chạy so le cắt mở sang cảnh mới cực sắc | Chuyển chương, chuyển từ tổng quan sang phân tích sâu | `SixFxDemoWave2.tsx` (`#12`, 0:15–0:18) |
 
 ---
 
@@ -52,4 +52,4 @@
 - Cọ mực quét lộ ảnh (Ink Brush Reveal)
 - Nhịp 12fps + nét rung vẽ tay (Hand-Drawn Boil)
 - Tiền xu rơi vật lý (`Matter.js`), kính lúp soi hóa đơn, búa gỗ emoji
-- Đổi nền đen đột ngột (`darkBg`), nhiều màu cho số đề mục (`01, 02, 03, 04` phải cùng 1 màu `#E0532C`)
+- Đổi nền đen đột ngột (`darkBg`), nhiều màu cho số đề mục (`01, 02, 03, 04` phải cùng 1 màu `#CC6B49`)

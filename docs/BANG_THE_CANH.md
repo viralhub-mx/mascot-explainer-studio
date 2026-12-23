@@ -1,5 +1,7 @@
 # BẢNG THẺ CẢNH — tóm tắt cho người viết `episode.json` (lời dặn Opus trong `make_episode.py`)
 
+> Bảng này là của **khuôn cũ**: tập mới dùng khuôn v6 (`docs/KHUON_V6.md`); khuôn này giữ để dựng lại tập cũ, nên code và luật để nguyên. Khuôn v6 dùng bảng `python scripts/khuon6.py bang`.
+
 Đọc bảng này thay cho code dựng cảnh (`MascotExplainer.tsx`, `compose_scene.py`) và các tập mẫu. Khung kênh cố định:
 layout `"sections"`, nền giấy kẻ ô kem, nhấn cam đất; vùng thẻ ở giữa trên, phụ đề giữa, cú dưới. Mỗi câu = 1 phần tử của
 `phrases`; `cards` là các thẻ trên màn trong câu đó, **từ trên xuống**. Viết `{"key": "<key cũ>"}` để GIỮ thẻ của câu trước
@@ -46,7 +48,7 @@ layout `"sections"`, nền giấy kẻ ô kem, nhấn cam đất; vùng thẻ �
 | `split` | 2 vế (compare: true → có VS) hoặc 3 ảnh liệt kê (left/mid/right, KHÔNG compare) | **key, left{title, tone, image\|icon+iconLabel}, right{…}**, mid, label, compare, cross{at} (X đỏ phủ cả nhóm khi phủ định) | `{"key":"sp5","type":"split","compare":true,"label":"THUẾ 10%","left":{"title":"Chưa xác thực","tone":"light","icon":"🌐","iconLabel":"Meta nộp"},"right":{"title":"Đã xác thực","tone":"light","icon":"🏢","iconLabel":"Công ty nộp"}}` |
 | `beforeafter` | trước → sau một hành động | **before{tag,label,value}, after{…}, afterAt**, title | `{"type":"beforeafter","before":{"tag":"TRƯỚC","label":"Chụp tối","value":"mờ"},"after":{"tag":"SAU","label":"Cạnh cửa sổ","value":"rõ"},"afterAt":"cửa sổ"}` |
 | `image` | đồ vật cụ thể | **key, image{src\|pixabay, aspect, meaning, forbid[]}**, badge (≤ 26 ký tự), parallax, stamp | ảnh AI: `"src":"episodes/<id>/ai_<ten>_16x9.jpg"` + `"draw"`; Pixabay: `"pixabay":"laptop desk"` |
-| `cta` | câu cuối, kêu gọi bình luận 2 lựa chọn rõ ràng | **key, question, commentSample, promptPill, typeAt, heartAt, followAt**, heartTarget (CHỈ khi có số thật, có trong validNumbers + nguồn; không khai → chỉ tim đập, không số) | `{"key":"cta","type":"cta","commentSample":"1 · 2","promptPill":"bình luận số 1 hoặc 2 bên dưới","question":"…?","typeAt":"số một","heartAt":"số hai","followAt":"<chữ cuối câu>"}` |
+| `cta` | câu cuối, mời vào nhóm ở bình luận (không bắt gõ số hay từ khoá) | **key, question, commentSample, promptPill, typeAt, heartAt, followAt**, heartTarget (CHỈ khi có số thật, có trong validNumbers + nguồn; không khai → chỉ tim đập, không số) | `{"key":"cta","type":"cta","commentSample":"<1 câu hỏi mẫu về trường hợp riêng>","promptPill":"vào nhóm ở bình luận","question":"<lời mời>","typeAt":"<chữ trong câu>","heartAt":"<chữ trong câu>","followAt":"<chữ cuối câu>"}` |
 
 **Trường của câu (phrase):** **text**, hl[] (cụm tô cam, nguyên văn), **pose**, cards[], cues[{sfx, at}] (sfx: question, check, coin,
 money, stamp, mark, strike…), pauseAfter (0,22; sang mục 0,52, máy tự đặt), enter (chỉ khi cần: pop_up/slide_left/slide_right/drop_in),

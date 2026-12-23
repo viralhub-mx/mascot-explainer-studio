@@ -4,7 +4,7 @@ Dùng ở **K5** của `docs/QUY_TRINH_CHUAN.md`. Người chấm (Checker) ph�
 Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kịch bản đã duyệt (`episode.json`), nguồn (`BRIEF.md`) và các tờ kiểm.
 
 **Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 1c):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
-(`gemini-4-neon-high`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
+(`gemini-4-neon-medium`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
 số liệu, tiếng vấp. **Soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (cổng 6). Claude checker chỉ để **phân xử** khi cần.
 Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → Sếp quyết.
 
