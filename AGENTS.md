@@ -16,10 +16,10 @@
 > Khâu 1–2 (chủ đề, kịch bản) là phần **TẠM**, chưa phải luật — Sếp sẽ còn thay đổi. Từ `episode.json` đã duyệt trở đi (Khâu 3–6) làm **đúng theo `docs/QUY_TRINH_CHUAN.md`** (K3–K6).
 
 - **Khâu 1 — Chốt Chủ đề & Cấu trúc:** Xác định mục tiêu video + chủ đề + khung mở đầu đối lập (`VS`) và `3–4` mảnh ghép cốt lõi. *(Nếu là chủ đề Pháp lý / Thuế: bắt buộc kiểm chứng mọi con số, điều luật & nghị định hiện hành với người dùng trước khi viết kịch bản.)*
-- **Khâu 2 — Đấu trường Kịch bản 3 Góc độ:**
-  - Dùng kho công thức mở đầu & luật khử văn AI tại `docs/VIRAL_HOOKS_AND_HUMANIZER.md` để viết nhanh **3 phương án** khác đòn tâm lý *(Nỗi đau · Đảo ngược niềm tin · So sánh số liệu trực diện)*.
+- **Khâu 2 — Lời thuyết minh (mỗi tập 1 lời):**
+  - Dùng kho công thức mở đầu & luật khử văn AI tại `docs/VIRAL_HOOKS_AND_HUMANIZER.md` để viết **1 lời thuyết minh**. Làm **3 bản hook** khác đòn tâm lý *(Nỗi đau · Đảo ngược niềm tin · So sánh số liệu trực diện)*, chỉ khác nhau ở 3 giây đầu.
   - Chạy `python scripts/script_lint.py <file_kich_ban.txt>` ước lượng độ dài video theo tốc độ đọc **đo thật** của giọng VieNeu (`config/voice_profile.json`, 4,46 tiếng/giây; mục tiêu `45–60 giây` — độ dài thật được đo lại sau khi đọc, ngoài khung thì dừng, trừ tập có `ngoaiLe` theo `docs/LUONG_MOT_LENH.md`), câu ngắn dễ đọc (`7–12 từ`, câu cuối `≤ 14`; `15–20 câu`), 0 từ sáo mùi văn AI.
-  - Chọn **1 bản Vô địch (`≥ 85/100`)** trình người dùng duyệt trước khi dựng.
+  - Lời phải đạt lint `≥ 85/100` và qua C0 rồi mới trình Sếp duyệt.
   - Luồng một lệnh (item 37, Sếp chốt 20/12/2026): `make_episode.py` viết **lời thuyết minh** trước (Opus Med → lọc văn phong → C0 Neon trên lời) → `episodes/<id>/narration.md` → dừng chờ Sếp duyệt lời (`--approve-narration`, khoá sha) — lần duyệt 1/2, lần 2 là trước khi đăng; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, lệch 1 chữ là chặn. Chi tiết `docs/LUONG_MOT_LENH.md`.
 - **Khâu 3–5 — Giọng, ảnh, dựng, cổng tự động, chấm độc lập:** làm theo `docs/QUY_TRINH_CHUAN.md` (mục 1–6):
   - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.

@@ -94,6 +94,7 @@ của `scripts/run_qa.py`. Chi tiết ở `docs/QUY_TRINH_CHUAN.md` mục 3 và 
 
 Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ nguyên bộ cú 24 ảnh mỏ, phong cách, nền giấy kem, màu nhấn
 `#CC6B49`, giọng VieNeu; nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.6 Med**, không Sonnet.
+Chọn chủ đề là Sếp giao đề bài, không tính vào 2 lần duyệt.
 Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026); áp cho mọi tập, kể cả tập Đỏ.
 
 ### 5.1 Luồng
@@ -101,8 +102,8 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 | # | Bước | Model / công cụ | Dừng / cổng |
 |---|---|---|---|
 | 1 | Gom ~30 chuyện, đo Trends + YouTube, kiểm link | Neon Med + máy (`topics.py`) | — |
-| 2 | 7 cửa, chấm 100, trình tối đa 5 | Opus 5.6 Med + máy cộng điểm | Sếp chọn chủ đề |
-| 3 | Viết lời thuyết minh, **làm 3 bản hook** cho mỗi video (chọn hook theo skill viral-hooks), lời đọc liền 1 bản | Opus 5.6 Med | — |
+| 2 | 7 cửa, chấm 100, trình tối đa 5 | Opus 5.6 Med + máy cộng điểm | Sếp chọn chủ đề (giao đề bài) |
+| 3 | Viết lời thuyết minh, mỗi tập **1 lời**; **làm 3 bản hook** chỉ khác nhau ở 3 giây đầu (chọn hook theo skill viral-hooks) | Opus 5.6 Med | — |
 | 4 | Lọc văn phong AI (skill humanizer + `config/ai_style_patterns.json`) | máy + Opus 5.6 Med | — |
 | 5 | **Lớp LỜI**: C0 + 6 cổng G1–G6 trong **một lượt** Neon Med, tối đa 3 vòng (Opus Med sửa giữa vòng) | Neon Med | trượt 3 vòng → báo Sếp |
 | 6 | **Sếp duyệt lời** → khoá sha (lần duyệt 1/2) | người | chờ duyệt |

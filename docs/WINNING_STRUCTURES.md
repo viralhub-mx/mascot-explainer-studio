@@ -64,7 +64,7 @@
   - `0:19–0:31` · **Countermeasure (Tầng 2 — chặn phản biện):** *"Còn nếu cố tình che camera?"* → App kiểm kho tự đối chiếu vẫn bắt được.
   - `0:31–0:37` · **CTA:** Chuyển nhẹ sang lời mời nhận tài liệu.
 - **Khung nhịp trừu tượng:** `[Câu hỏi "Vì sao không thể lách/làm X?"] → [Cơ chế tầng 1 (ai cũng đoán được)] → [Chặn phản biện: "Thế nếu lách bằng cách Y?"] → [Cơ chế tầng 2 (cú lật bất ngờ!)] → [Chốt]`.
-- **Gợi ý tùy biến cho Cú Luật Sư:** **Cực kỳ hợp chủ đề Pháp lý & Thuế Ecommerce!** VD: *"Vì sao bán hàng không xuất hóa đơn giờ vẫn bị soi ra?"* → Tầng 1 (sàn báo cáo) → **Chặn phản biện:** *"Thế nhận tiền qua tài khoản cá nhân / giao ngoài sàn thì sao?"* → Tầng 2 (đối chiếu dòng tiền/đơn vị vận chuyển).
+- **Gợi ý tùy biến cho Cú Luật Sư:** **Cực kỳ hợp chủ đề Pháp lý & Thuế Ecommerce!** VD: *"Bán hàng mà không xuất hóa đơn. Vì sao giờ vẫn bị soi ra?"* → Tầng 1 (sàn báo cáo) → **Chặn phản biện:** *"Thế nhận tiền qua tài khoản cá nhân thì sao? Hay là giao hàng ngoài sàn thì sao?"* → Tầng 2 (đối chiếu dòng tiền/đơn vị vận chuyển).
 
 ---
 

@@ -1,6 +1,6 @@
 # KHO CÔNG THỨC HOOK 3 GIÂY & LUẬT KHỬ MÙI VĂN AI (HUMANIZER)
 
-> Tài liệu tham khảo nhanh cho **Khâu 2 (Đấu trường Kịch bản 3 Góc độ)** — giúp sản xuất 50–100 tập video ngắn mà không bị lặp kiểu mở bài hay mang giọng điệu máy móc của AI.
+> Tài liệu tham khảo nhanh cho **Khâu 2 (lời thuyết minh: mỗi tập 1 lời, 3 bản hook chỉ khác 3 giây đầu)** — giúp sản xuất 50–100 tập video ngắn mà không bị lặp kiểu mở bài hay mang giọng điệu máy móc của AI.
 
 ---
 
@@ -21,30 +21,30 @@
 ## PHẦN 1: 10 NHÓM ĐÒN TÂM LÝ MỞ ĐẦU (HOOK 0–2 GIÂY · MỖI CÂU 7–12 TỪ)
 
 1. **Đối lập số liệu gây sốc (`VS` — mạnh nhất cho bố cục 2 thẻ):**
-   - *"Mở shop mặt phố chôn ngay 200 triệu, còn mở gian hàng online vốn 0 đồng..."*
-   - *"Cùng doanh thu 1 tỷ, nhưng shop A lãi 200 triệu còn shop B lỗ ngược vì 1 lỗi này."*
+   - *"Mở shop mặt phố chôn ngay 200 triệu. Còn mở gian hàng online vốn 0 đồng."*
+   - *"Hai shop cùng đạt doanh thu 1 tỷ. Shop A lãi 200 triệu, shop B lỗ ngược vì 1 lỗi."*
 2. **Đảo ngược niềm tin số đông (Contrarian):**
-   - *"Ai cũng nghĩ chạy quảng cáo càng nhiều càng ra đơn — sự thật đang đốt tiền sạch ví."*
-   - *"Đừng vội nhập hàng khi mới bán online, 80% người mới chết ngay ở bước này."*
+   - *"Ai cũng nghĩ chạy quảng cáo càng nhiều càng ra đơn. Sự thật là đang đốt tiền sạch ví."*
+   - *"Đừng vội nhập hàng khi mới bán online. 80% người mới chết ngay ở bước này."*
 3. **Cảnh báo mất tiền / rủi ro pháp lý (Fear of Loss):**
-   - *"3 lỗi hóa đơn khiến chủ shop Shopee dễ bị truy thu phạt nguội mà không hay biết."*
-   - *"Bán hàng không tính đủ 4 khoản phí này, càng nổ đơn bạn càng lỗ nặng."*
+   - *"3 lỗi hóa đơn khiến chủ shop Shopee dễ bị truy thu. Bị phạt nguội mà chủ shop không hay biết."*
+   - *"Bán hàng mà không tính đủ 4 khoản phí này. Càng nổ đơn thì bạn càng lỗ nặng."*
 4. **Con số cụ thể & mốc thời gian (Specificity):**
-   - *"Chỉ cần 45 giây để nắm gọn 4 mô hình bán hàng online vốn dưới 5 triệu."*
-   - *"Doanh thu đúng mức này là bắt buộc phải kê khai thuế, không thể né được."*
+   - *"45 giây để nắm gọn 4 mô hình bán hàng online. Mô hình nào cũng cần vốn dưới 5 triệu."*
+   - *"Doanh thu đúng mức này là bắt buộc phải kê khai thuế. Mức này thì không thể né được."*
 5. **Khoảng trống tò mò (Curiosity Gap):**
-   - *"Vì sao cùng 1 món hàng, shop kia bán nghìn đơn còn shop bạn đứng im?"*
-   - *"Có 1 chi tiết nhỏ trên trang sản phẩm quyết định 70% khách có bấm mua hay không."*
+   - *"Cùng 1 món hàng, shop kia bán nghìn đơn. Vì sao shop của bạn lại đứng im?"*
+   - *"Có 1 chi tiết nhỏ trên trang sản phẩm. Nó quyết định 70% khách có bấm mua hay không."*
 6. **Gọi đích danh nỗi đau người xem (Direct Call-out):**
    - *"Đăng 50 sản phẩm lên sàn mà vẫn 0 đơn? Vì bạn đang thiếu đúng 3 mảnh này."*
 7. **Bóc tách sự thật / Mổ xẻ (Teardown / Authority):**
-   - *"Hôm nay bóc trần 100% bảng tính lời lỗ thật của một đơn hàng 200 nghìn trên sàn."*
+   - *"Hôm nay bóc trần 100% bảng tính lời lỗ thật. Đây là một đơn hàng 200 nghìn trên sàn."*
 8. **Sai lầm phổ biến (Mistake Alert):**
-   - *"Sai lầm chết người của 9 trên 10 chủ shop mới: nhìn doanh thu tưởng mình đang lãi."*
+   - *"Sai lầm chết người của 9 trên 10 chủ shop mới. Nhìn doanh thu mà tưởng mình đang lãi."*
 9. **Thứ tự ưu tiên (What Comes First):**
-   - *"Trước khi bỏ 1 đồng nhập kho, hãy kiểm tra đúng 3 điều kiện này trước."*
+   - *"Khoan bỏ 1 đồng nào ra nhập kho. Hãy kiểm tra đúng 3 điều kiện này trước."*
 10. **Lời thú nhận / Góc nhìn thực tế (Confession):**
-    - *"Ai mới bán online cũng từng ôm hàng tồn kho — cho đến khi hiểu nguyên tắc này."*
+    - *"Ai mới bán online cũng từng ôm hàng tồn kho. Cho đến khi họ hiểu nguyên tắc này."*
 
 ---
 
@@ -55,7 +55,7 @@ Mọi kịch bản trước khi đưa vào `episode.json` **BẮT BUỘC** lọc
 1. **Xóa sạch cụm từ sáo rỗng của AI:** Cấm dùng *"trong thời đại số"*, *"trong bối cảnh hiện nay"*, *"chìa khóa thành công"*, *"hãy cùng tìm hiểu"*, *"đột phá vượt bậc"*, *"tối ưu hóa trải nghiệm"*, *"tóm lại là"*, *"trên hành trình"*.
 2. **Cấm cấu trúc lặp "Không chỉ X mà còn Y":** Đổi sang câu nói trực diện ngắn gọn (ví dụ thay *"không chỉ tiết kiệm vốn mà còn bán toàn quốc"* → *"vốn 0 đồng, bán khắp cả nước"*).
 3. **Viết để ĐỌC BẰNG MIỆNG, không viết để đọc mắt:**
-   - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu`. Ví dụ ở Phần 1 dài hơn thì tách làm 2 câu.
+   - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu`.
    - Ưu tiên động từ đời thường sắc nét: *chôn vốn, trừ sạch, ôm kho, đứng đơn, mổ xẻ, kéo khách* thay vì từ văn bản hành chính (*vốn khởi điểm, tối ưu chuyển đổi, đo lường phản hồi*).
 4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem không lướt qua ở giây thứ 15.
 5. **Kết bài theo đúng thứ tự:** câu tóm ý → câu gợi một trường hợp riêng để người xem muốn hỏi → lời mời vào nhóm ở bình luận (tối đa 2 câu). **Không** kết bằng gõ số hay gõ từ khoá.

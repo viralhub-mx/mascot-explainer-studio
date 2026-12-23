@@ -2,7 +2,7 @@
 """
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45-60 s) from the MEASURED reading speed of the voice in
-config/voice_profile.json (VieNeu "Hải Đăng" 4.46 tiếng/s, nhịp chuẩn + ~0.45 s pause per sentence + end hold),
+config/voice_profile.json (VieNeu "Hải Đăng" 4.46 tiếng/s, nhịp chuẩn + average pause per sentence + end hold),
 no greetings in the hook, sentence length (<= 12w, last one <= 14w, config/bang_so.json "loi"), one re-hook every 20-25 s,
 Vietnamese AI cliches,
 and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.

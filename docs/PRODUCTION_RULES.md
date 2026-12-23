@@ -2,6 +2,8 @@
 
 Mọi tập video xuất từ xưởng đều **BẮT BUỘC tuân thủ cứng 10 thông số đã kiểm chứng thực tế** dưới đây.
 Quy trình làm và các cổng tự động kiểm những thông số này: **`docs/QUY_TRINH_CHUAN.md`** (khi mâu thuẫn, tài liệu đó thắng).
+> Vị trí thẻ, phụ đề, cú ở luật 1 và cảnh kết ở luật 3 là của **khuôn cũ**: tập mới dùng khuôn v6 (`docs/KHUON_V6.md`); khuôn này giữ để dựng lại tập cũ. Hai khuôn khác nhau về cảnh, cú, búa, ảnh thì KHUON_V6 thắng.
+
 Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không viết số trực tiếp.
 
 1. **Tỷ lệ dọc chuẩn Facebook Reels / TikTok (`1080×1920`, 30 fps):**

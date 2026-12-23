@@ -583,10 +583,24 @@ class MotSo(unittest.TestCase):
         self.assertFalse(lint_script("Bạn bán hàng.\n" + " ".join(["bán"] * 14) + ".")["long_sentences"])
         self.assertTrue(lint_script("Bạn bán hàng.\n" + " ".join(["bán"] * 15) + ".")["long_sentences"])
 
+    def test_neon_muc_medium_ca_khi_goi_tay(self):
+        """RUBRIC_CHECKER và QUY_TRINH_CHUAN 1c bảo gọi tay scripts/neon.py không kèm --model"""
+        import neon
+        self.assertEqual({neon.MODEL, *(v[1] for v in neon.STEP_MODELS.values())}, {"gemini-4-neon-medium"})
+
+    def test_vi_du_mo_dau_dung_7_12_tu(self):
+        import re
+        t = (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
+        vi_du = re.findall(r'- \*"(.+?)"\*', t[t.index("## PHẦN 1"):t.index("## PHẦN 2")])
+        self.assertEqual(len(vi_du), 15)
+        for cau in (c for v in vi_du for c in re.split(r"(?<=[.?!])\s+", v)):
+            self.assertTrue(7 <= len(cau.split()) <= 12, f"{len(cau.split())} từ: {cau}")
+
     def test_tai_lieu_khong_con_luat_cu(self):
         cu = {r"≤ ?22 từ|> 22 từ|`22 từ`|10–16 từ|145–175": "số từ cũ", r"mỗi 10–12 giây": "nhịp cũ", r"Đỏ: JNT duyệt|phải có JNT duyệt": "JNT duyệt",
               r"cổng Sếp duy nhất|[Cc]ổng Boss \d|DỪNG 12|chờ Sếp duyệt tờ asset": "số lần duyệt cũ", r"cho_sep|chờ Sếp quyết\)": "dáng chờ quyết", r"gõ \*\*1 con số": "kết bằng gõ số"}
         import re
+        cu.update({r"3 kịch bản|3 phương án|3 [Gg]óc độ|bản Vô địch": "nhiều kịch bản mỗi tập", r"neon-high": "Neon mức High", r"nhép[^|]{0,20}`Rhubarb": "nhép mỏ Rhubarb", r"đỏ đất": "màu nhấn cũ"})
         for p in [*ROOT.glob("*.md"), *ROOT.glob("docs/**/*.md"), *ROOT.glob("scripts/*.py"), ROOT / "assets/kho/dang.json"]:
             t = p.read_text(encoding="utf-8")
             for mau_cu, ten in cu.items():

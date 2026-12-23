@@ -1,6 +1,9 @@
 # Khuôn v5 (Sếp duyệt 22/12/2026)
 
-> **Tập mới dùng khuôn v6** (`docs/KHUON_V6.md`). Khuôn v5 giữ nguyên cho tập đã khai v5 và làm nguồn biến thể.
+> **Tập mới dùng khuôn v6** (`docs/KHUON_V6.md`). **Khuôn v5 giữ để dựng lại tập cũ**, nên code và luật của nó để nguyên. Vì vậy có 3 chỗ khác v6:
+> - nhạc, khung kết, chuyển cảnh, cách hiện ảnh so với **2 tập** trước (v6: 3 tập); riêng kiểu mở đầu thì khuôn nào cũng so 3 tập;
+> - búa gõ **ngay trước câu mời** (v6: câu tóm ý gõ búa → câu gợi trường hợp riêng → lời mời);
+> - còn dùng 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` (v6: đã ẩn).
 > Khung cuối `go_bua` (cú quay lại gõ búa vào khung chữ) **tắt mặc định** theo Sếp chốt 22/12/2026: máy không tự chọn nữa, chỉ dùng khi tập ghi rõ.
 
 Bật bằng **một dòng** trong `episode.json`: `"khuon": "v5"`. Tập không khai dòng này dựng y như trước.

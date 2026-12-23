@@ -29,4 +29,4 @@ Script tự động:
 `scripts/run_qa.py` (chạy cuối mỗi `build_episode.py`) cũng kiểm lại 6 cặp và xuất `outputs/<id>/qc_mascot_pairs.jpg`.
 
 ## Bước 3 — Chạy lại `build_episode.py`
-Toàn bộ video tự động đổi sang linh vật mới và nhép miệng chuẩn `Rhubarb Lip Sync` mà không cần sửa 1 dòng code nào!
+Toàn bộ video tự động đổi sang linh vật mới và nhép mỏ theo độ to giọng (`librosa RMS`) mà không cần sửa 1 dòng code nào!
