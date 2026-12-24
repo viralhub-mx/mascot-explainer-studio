@@ -77,8 +77,8 @@ def dai_khung(mp4: Path, giay: float, out: Path) -> Path:
     return out
 
 
-def doi_chieu(v: dict, mp4: Path, od: Path, nhin=None) -> dict:
-    """-> {"dong": [nhận xét kèm "ket_qua", "thay"], "sai", "da_xem", "qua_nguong", "loi"}. Hết máy nhìn thì ghi "loi", giữ nguyên mọi nhận xét"""
+def doi_chieu(v: dict, mp4: Path, od: Path, nhin=None, nguoi_cham: str = "neon") -> dict:
+    """nguoi_cham = khoá model vừa ra phiếu này, không được tự đối chiếu. -> {"dong": [nhận xét kèm "ket_qua", "thay"], "sai", "da_xem", "qua_nguong", "loi"}. Hết máy nhìn thì ghi "loi", giữ nguyên mọi nhận xét"""
     nhin, od = nhin or DM.nhin, Path(od)
     od.mkdir(parents=True, exist_ok=True)
     dong = nhan_xet(v)
@@ -91,7 +91,7 @@ def doi_chieu(v: dict, mp4: Path, od: Path, nhin=None) -> dict:
 
     def mot(ds):
         cau = "\n".join(f"Ảnh {i} (quanh giây {x['giay']}): «{x['ta']}»" for i, x in enumerate(ds, 1))
-        return nhin(HOI.format(ds=cau), [x["anh"] for x in ds], (1320,), "đối chiếu nhận xét", BUOC)
+        return nhin(HOI.format(ds=cau), [x["anh"] for x in ds], (1320,), "đối chiếu nhận xét", BUOC, {nguoi_cham})
     with ThreadPoolExecutor(2) as ex:
         for ds, f in [(ds, ex.submit(mot, ds)) for ds in lo]:
             try:

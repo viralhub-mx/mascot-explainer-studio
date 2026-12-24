@@ -1227,7 +1227,7 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int = 0) -> dict:
         thieu = k5_thieu(v)
     if all(_la_so((v.get("diem_phan") or {}).get(k)) for k in CHAM["phan"]):  # tổng do máy cộng, không lấy số người chấm tự cộng
         v["diem_nguoi_cham_ghi"], v["diem"] = v.get("diem"), round(sum(min(m, max(0, v["diem_phan"][k])) for k, m in CHAM["phan"].items()), 1)
-    dc = DCH.doi_chieu(v, mp4, tmp / "doi_chieu_hinh")
+    dc = DCH.doi_chieu(v, mp4, tmp / "doi_chieu_hinh", nguoi_cham=DM.model(res.get("model") or DM.chinh("cham_video").khoa).khoa)
     v = DCH.bo_ta_sai(v, dc)
     mo, sua = diem_mo_dau(v), v.get("sua_mo_dau") if isinstance(v.get("sua_mo_dau"), dict) else {}
     yeu, can_loi = mo < CHAM["mo_dau_toi_thieu"], str(sua.get("phan", "")).strip().lower() in ("loi", "lời")

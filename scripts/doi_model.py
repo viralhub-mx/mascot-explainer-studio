@@ -614,7 +614,7 @@ def hoi_anh(m: Model, cau_hoi: str, anh: list[bytes], ep_id: str = "_le", timeou
 _NHIN_HET: list = []  # đã hết cả hai máy nhìn trong tiến trình này: khỏi hỏi lại từng ảnh
 
 
-def nhin(cau_hoi: str, anh: list, canh: tuple = (1024, 768), ten: str = "", buoc: str = "kiem_anh") -> dict:
+def nhin(cau_hoi: str, anh: list, canh: tuple = (1024, 768), ten: str = "", buoc: str = "kiem_anh", viet: set | None = None) -> dict:
     """bước 8: hỏi máy nhìn theo bảng model. anh = ảnh PIL hoặc đường dẫn. -> câu trả lời JSON; {"error"} khi trả lời không đọc được. Ném DungModel khi phải dừng"""
     import active
     if _NHIN_HET and buoc == "kiem_anh":
@@ -626,7 +626,7 @@ def nhin(cau_hoi: str, anh: list, canh: tuple = (1024, 768), ten: str = "", buoc
         dung["id"] = m["id"]
         return hoi_anh(m, cau_hoi, du_lieu, active.current() or "_le")
     try:
-        kq = chay_buoc(buoc, lam, so=so_tap(), ten=ten)
+        kq = chay_buoc(buoc, lam, so=so_tap(), viet=viet, ten=ten)
     except DungModel as e:
         if e.loai in (HET, DANG_NHAP) and buoc == "kiem_anh":
             _NHIN_HET.append(e)

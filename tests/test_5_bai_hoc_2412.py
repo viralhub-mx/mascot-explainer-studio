@@ -134,7 +134,7 @@ class DoiChieuHinh(Nen):
         self.nhin = self.va(DM, "nhin", side_effect=self.mat)
 
     @staticmethod
-    def mat(cau, anh, canh, ten, buoc):
+    def mat(cau, anh, canh, ten, buoc, viet):
         dong = [x for x in cau.splitlines() if x.startswith("Ảnh ")]
         return {"_model": "opus", "kq": [{"so": i, "thay": "hộp cây", "ket_qua": "sai" if "voi tím" in x else "dung"} for i, x in enumerate(dong, 1)]}
 
@@ -187,6 +187,12 @@ class DoiChieuHinh(Nen):
     def test_nguoi_cham_khong_tu_doi_chieu(self):
         self.assertEqual(DM.cfg()["buoc"][DCH.BUOC]["soat_bai_cua"], ["cham_video"])
         self.assertEqual(DM.thu_tu(DCH.BUOC), ["opus", "neon"])
+        self.cham(phieu(9))
+        self.assertEqual(self.nhin.call_args[0][5], {"neon"})  # nói thẳng ai vừa chấm, không trông vào sổ
+        goi = []
+        for cham, mong in (("neon", "opus"), ("opus", "neon")):
+            DM.chay_buoc(DCH.BUOC, lambda m: goi.append(m.khoa) or {"text": "{}"}, so=DM.So(self.tmp / f"{cham}.jsonl"), viet={cham})
+            self.assertEqual(goi[-1], mong)
 
 
 # ---------------------------------------------------------------- 3. cặp âm đọc giống nhau
