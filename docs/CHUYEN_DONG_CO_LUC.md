@@ -3,7 +3,7 @@
 Mục đích: vật trên hình có sức nặng, va vào nhau thì có phản ứng. Trang này bổ sung cho `QUY_TAC_HIEU_UNG.md` (hiệu ứng nào hợp nghĩa câu nào), không thay luật nào. Trang này không thêm trường nào cho `canh.json`: người viết cảnh vẫn chỉ dùng thẻ, trò và dáng có trong bảng tra (`python scripts/khuon6.py bang`).
 
 ## Luật cũ vẫn đứng trên
-- Mặc định mượt, không rung giật. Cú va mạnh chỉ 1–2 lần mỗi video, đúng ý chốt.
+- Mặc định mượt, không rung giật. Cú va mạnh chỉ 1–2 lần mỗi video, đúng ý chốt. Cú gõ búa, kể cả rung màn hình của nó, **không tính** vào giới hạn này vì là dấu riêng của kênh (Sếp chốt 24/12/2026).
 - Số hiện đúng giá trị cuối từ khung đầu. Không bẹp, giãn hay làm nhoè số và chữ đang đọc.
 - Cú là một ảnh nguyên con: chỉ dời, xoay, co giãn cả con, chân làm gốc.
 - Cảnh gõ búa: giữ nguyên cách diễn theo `KHUON_V6.md`, tiếng gõ vẫn to nhất video. Sếp chốt 24/12/2026: các tập sau đặt búa ở **đầu** video, từ giây 0 tới lúc đọc câu 1 không quá 1,5 giây. Phần code do nhánh khác làm; khi chưa gộp thì vẫn khai búa theo `KHUON_V6.md`.
@@ -49,7 +49,7 @@ Khung 0 là lúc giọng đọc tới chữ "phí".
 ## Tự soát trước khi dựng bản cuối
 - [ ] Khung va trùng từ khoá, tiếng trùng khung va.
 - [ ] Vật bị chạm có phản ứng, không đứng trơ.
-- [ ] Không quá 2 cú va mạnh trong video.
+- [ ] Không quá 2 cú va mạnh trong video, không tính cú gõ búa.
 - [ ] Số và chữ không méo, không nhoè, không sai ở khung nào.
 - [ ] Không vật nào trượt đều đều một tốc độ (trừ nền trôi và thanh tiến độ).
 - [ ] Tắt tiếng xem một lượt vẫn biết ai tác động vào cái gì.
