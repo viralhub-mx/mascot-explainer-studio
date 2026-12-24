@@ -48,8 +48,8 @@
     "phan": { "1": 10, "2": 10, "3": 15, "4": 15, "5": 10, "6": 10, "7": 5, "8": 5, "9": 10, "10": 5, "11": 5 }
   },
   "nguoi_xem": {
-    "_doc": "Cổng đóng vai người xem trên lời, trước khi trình Sếp (Sếp chốt 24/12/2026: cả 2 vai phải 9/10 trở lên). muc_qua: điểm tối thiểu từng vai. vong: số lần chấm tối đa, giữa hai lần người viết phải sửa lời. vai_b_mac_dinh: dùng khi thẻ nghiên cứu của tập không ghi khán giả. scripts/nguoi_xem.py đọc mục này.",
-    "muc_qua": { "A": 9, "B": 9 }, "vong": 3,
+    "_doc": "Cổng đóng vai người xem trên lời, trước khi trình Sếp (Sếp chốt 24/12/2026: chỉ chặn theo khán giả của tập, vai B, từ 7 điểm; vai A lướt giải trí chỉ góp ý nên không có mức). muc_qua: điểm tối thiểu của vai B. vong: số lần chấm tối đa, giữa hai lần người viết phải sửa lời. vai_b_mac_dinh: dùng khi thẻ nghiên cứu của tập không ghi khán giả. scripts/nguoi_xem.py đọc mục này.",
+    "muc_qua": { "B": 7 }, "vong": 3,
     "vai_a": "Người đang lướt giải trí buổi tối, không bán hàng.",
     "vai_b_mac_dinh": "Người đang bán hoặc định bán hàng ra nước ngoài, cũng đang lướt giải trí."
   },

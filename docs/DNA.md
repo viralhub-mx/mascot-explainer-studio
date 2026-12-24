@@ -65,7 +65,7 @@ riêng, trước khi có cảnh, thẻ hay ảnh:
    trong bảng nguồn phải có trong `research.json`) → lọc văn phong AI → **Neon Med C0 trên lời**, chạy cùng lúc với
    **đối chiếu độc lập** (`scripts/doi_chieu.py`: Opus Med có công cụ web tự tra số liệu, điều luật, hạn chót, ngưỡng trong lời ở nguồn gốc, không được xem
    kết luận của Neon). Sai hoặc không xác nhận được là chặn. Cả hai dùng chung ≤ 3 vòng, Opus Med sửa giữa vòng.
-   Rồi tới **cổng người xem** (`scripts/nguoi_xem.py`): Neon Med đóng vai người lướt giải trí và khán giả của tập, cả hai phải từ 9/10; trượt thì sửa, C0 lại, tối đa 3 vòng.
+   Rồi tới **cổng người xem** (`scripts/nguoi_xem.py`): Neon Med đóng vai khán giả của tập, phải từ 7/10, và người lướt giải trí, chỉ góp ý; trượt thì sửa, C0 lại, tối đa 3 vòng.
 3. `episodes/<id>/narration.md` (3 bản mở đầu và bản khuyên dùng, lời đọc liền, từng câu, nguồn, kết quả đối chiếu kèm link, thời lượng ước tính, C0, chi phí) → **dừng chờ Sếp duyệt lời**.
    Đây là lần duyệt 1 trong đúng 2 lần của Sếp; lần 2 là trước khi đăng.
 4. Sếp duyệt → `make_episode.py --id <id> --approve-narration --hook 1|2|3 --by '<tên>'` (bỏ `--hook` thì lấy bản khuyên dùng) ghi sha của lời đã ghép bản được chọn vào `narration.lock.json`.
@@ -118,7 +118,7 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 | 3 | Viết lời thuyết minh: **1 thân bài + 3 bản mở đầu** khác kiểu (8 kiểu, trích skill viral-hooks) | Opus 5.6 Med | — |
 | 4 | Lọc văn phong AI (skill humanizer + `config/ai_style_patterns.json`) | máy + Opus 5.6 Med | — |
 | 5 | **Lớp LỜI**: C0 + 8 cổng G1–G8 cho cả 3 bản trong **một lượt** Neon Med, cùng lúc Opus Med tự tra lại số liệu; tối đa 3 vòng (Opus Med sửa giữa vòng) | Neon Med + Opus 5.6 Med | trượt 3 vòng → báo Sếp |
-| 5b | **Cổng người xem**: 2 vai, mỗi bản mở đầu 1 phiên riêng, cả 2 vai từ 9/10, cần ít nhất 1 bản qua | Neon Med (hết thì Opus 5.6 Med) | trượt → sửa, C0 lại, tối đa 3 vòng → báo Sếp điểm thật |
+| 5b | **Cổng người xem**: 2 vai, mỗi bản mở đầu 1 phiên riêng; chỉ chặn theo khán giả của tập, từ 7/10; cần ít nhất 1 bản qua | Neon Med (hết thì Opus 5.6 Med) | trượt → sửa, C0 lại, tối đa 3 vòng → báo Sếp điểm thật |
 | 6 | **Sếp chọn câu mở đầu và duyệt lời** → khoá sha (lần duyệt 1/2) | người | chờ duyệt |
 | 7 | Máy viết kịch bản (chia cảnh, thẻ, ảnh, hiệu ứng) khớp lời khoá 100 % | Opus 5.6 Med | lệch 1 chữ → chặn |
 | 7b | Khuôn v6: tạo asset theo tập, xuất tờ asset để xem lại | máy tự kiểm (`asset_tap.py`) | đạt → chạy tiếp, không chờ duyệt; trượt → dừng |

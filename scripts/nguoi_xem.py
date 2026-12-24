@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
 nguoi_xem.py — CỔNG ĐÓNG VAI NGƯỜI XEM trên lời thuyết minh (Sếp chốt 24/12/2026: "trước khi viết 1 kịch bản gì đưa cho tôi, em nên có 1 cổng là
-đóng vai người xem xem liệu có đủ để dừng lại xem hết không", "cả 2 phải 9/10 trở lên").
+đóng vai người xem xem liệu có đủ để dừng lại xem hết không"; mức chặn sửa cùng ngày: chỉ theo khán giả của tập, từ 7 điểm).
 
 Đứng sau C0 và đối chiếu, trước khi trình Sếp duyệt lời. Hai vai: A người lướt giải trí, B khán giả của tập (research.json "khan_gia"; không có thì
-người bán hoặc định bán hàng ra nước ngoài). Một lời QUA khi cả hai vai đủ điểm (config/bang_so.json mục nguoi_xem) VÀ đều dừng lại, xem hết.
+người bán hoặc định bán hàng ra nước ngoài). Một lời QUA khi vai B đủ điểm (config/bang_so.json mục nguoi_xem), không xét gì khác. Vai A chỉ góp ý.
+Dừng hay lướt, bỏ ở câu mấy của cả hai vai vẫn ghi ra cho Sếp đọc.
 
 - Mỗi bản mở đầu ghép với thân là một PHIÊN RIÊNG, chạy song song. Không gộp một lượt: đọc bản 1 xong là đã biết thân bài, hai bản sau hết bất ngờ
   và bị so với nhau.
 - Người chấm chỉ nhận đề bài và lời: không biết có bản khác, không thấy điểm hay nhận xét cũ.
 - Cùng chữ, cùng vai thì dùng kết quả đã lưu, không bao giờ chấm lại để kiếm điểm.
-- Thiếu điểm, thiếu quyết định hoặc đọc không ra là LỖI (ném LoiCham), không tính là qua hay trượt.
+- Thiếu điểm vai B hoặc đọc không ra là LỖI (ném LoiCham), không tính là qua hay trượt. Thiếu phần của vai A hay chi tiết khác thì ghi rõ, không chặn.
+- Phiếu chỉ lưu điểm và nhận xét, không lưu qua hay trượt: đổi mức trong config thì phiếu cũ tự tính lại, không gọi model.
 
 File của tập: episodes/<id>/nguoi_xem.json = {"ket_qua": {khoá lời: phiếu}, "dot": n, "vong": [{"dot", "vong", "luc", "ban": {"1": khoá lời}}]}
 "dot" tăng khi Sếp sửa lời: số vòng tính lại từ đầu.
@@ -35,6 +37,8 @@ from bang_so import BS  # noqa: E402
 
 CFG = BS["nguoi_xem"]
 VAI = ("A", "B")
+CHAN = "B"  # vai duy nhất có quyền chặn: khán giả của tập
+MUC = float(CFG["muc_qua"][CHAN])
 SO_VONG = int(CFG["vong"])
 
 PROMPT = """Bạn đóng vai một người xem Việt Nam đang lướt video ngắn trên Facebook. Bạn không quen kênh này, không nợ ai sự lịch sự, và mặc định là LƯỚT.
@@ -50,7 +54,7 @@ Với mỗi người:
 3. Các câu làm muốn lướt nhất và câu giữ lại mạnh nhất (ghi số câu).
 4. Xem xong nhớ được gì, có gửi cho ai không.
 5. Điểm giữ chân 0-10.
-Sau đó: chỗ nào khó hiểu, vô lý trong cốt truyện hoặc không giống người nói; và đúng 3 sửa đổi đáng làm nhất. Nói thẳng, ngắn gọn, tiếng Việt.
+Sau đó: chỗ nào khó hiểu, vô lý trong cốt truyện hoặc không giống người nói; và đúng 3 sửa đổi đáng làm nhất, ghi rõ sửa cho ai. Nói thẳng, ngắn gọn, tiếng Việt.
 
 LỜI VIDEO:
 {loi}
@@ -59,7 +63,7 @@ Trả về JSON:
 {{"vai": {{"A": {{"sau_cau_2": "DUNG" | "LUOT", "nghi_gi": "…", "xem_het": true | false, "bo_o_cau": <số câu, xem hết thì null>, "vi_sao": "<vì sao bỏ, hoặc vì sao ở lại tới hết>",
   "cau_muon_luot": [<số câu>], "cau_giu_lai": [<số câu>], "nho_gi": "…", "gui_cho_ai": "…", "diem": <0-10>}}, "B": {{…cùng các khoá…}}}},
  "kho_hieu": ["câu mấy: khó hiểu, vô lý hoặc không giống người nói ở chỗ nào"],
- "nen_sua": [{{"cau": <số câu>, "van_de": "…", "de_xuat": "…"}}, …đúng 3 mục]}}
+ "nen_sua": [{{"cau": <số câu>, "vai": "A" | "B" | "AB", "van_de": "…", "de_xuat": "…"}}, …đúng 3 mục]}}
 """
 
 
@@ -94,33 +98,36 @@ def _dung(x) -> bool | None:
     return {"DUNG": True, "LUOT": False}.get(s)
 
 
+def _so_cau(x) -> list[int]:
+    return [n for n in x if isinstance(n, int) and not isinstance(n, bool)] if isinstance(x, list) else []
+
+
+def _doc_vai(x, so_cau: int) -> dict:
+    """phần của 1 vai; chỗ nào người chấm bỏ trống hoặc ghi sai khuôn thì là None (hiện «không rõ»)"""
+    x = x if isinstance(x, dict) else {}
+    het, bo = x.get("xem_het") if isinstance(x.get("xem_het"), bool) else None, x.get("bo_o_cau")
+    bo = bo if het is False and isinstance(bo, int) and not isinstance(bo, bool) and 1 <= bo <= so_cau else None
+    return {"diem": _diem(x.get("diem")), "dung": _dung(x.get("sau_cau_2")), "xem_het": het, "bo_o_cau": bo,
+            **{k: _so_cau(x.get(k)) for k in ("cau_muon_luot", "cau_giu_lai")}, **{k: nr.norm(str(x.get(k) or "")) for k in ("vi_sao", "nghi_gi", "nho_gi", "gui_cho_ai")}}
+
+
 def doc_phieu(d, so_cau: int) -> dict:
-    """câu trả lời của người chấm -> phiếu gọn. Thiếu điểm, thiếu quyết định, thiếu chỗ nên sửa: LoiCham"""
-    vai, ra = d.get("vai") if isinstance(d, dict) else None, {}
-    for v in VAI:
-        x = vai.get(v) if isinstance(vai, dict) else None
-        if not isinstance(x, dict):
-            raise LoiCham(f"không có phần của vai {v}")
-        diem, dung, het = _diem(x.get("diem")), _dung(x.get("sau_cau_2")), x.get("xem_het")
-        if diem is None:
-            raise LoiCham(f"vai {v} không có điểm 0–10 (nhận được {x.get('diem')!r})")
-        if dung is None or not isinstance(het, bool):
-            raise LoiCham(f"vai {v} không nói rõ dừng hay lướt, xem hết hay bỏ")
-        bo = x.get("bo_o_cau")
-        if not het and not (isinstance(bo, int) and not isinstance(bo, bool) and 1 <= bo <= so_cau):
-            raise LoiCham(f"vai {v} bỏ giữa chừng mà không nói bỏ ở câu mấy")
-        ra[v] = {"diem": diem, "dung": dung, "xem_het": het, "bo_o_cau": None if het else bo, "vi_sao": nr.norm(x.get("vi_sao") or ""), "nghi_gi": nr.norm(x.get("nghi_gi") or ""),
-                 **{k: [n for n in x.get(k) or [] if isinstance(n, int)] if isinstance(x.get(k), list) else [] for k in ("cau_muon_luot", "cau_giu_lai")},
-                 "nho_gi": nr.norm(x.get("nho_gi") or ""), "gui_cho_ai": nr.norm(str(x.get("gui_cho_ai") or ""))}
-    sua = [{"cau": s.get("cau"), "van_de": nr.norm(s.get("van_de") or ""), "de_xuat": nr.norm(s.get("de_xuat") or "")} for s in d.get("nen_sua") or [] if isinstance(s, dict)]
-    if not any(s["van_de"] or s["de_xuat"] for s in sua):
-        raise LoiCham("không nêu chỗ nào nên sửa")
+    """câu trả lời của người chấm -> phiếu gọn. Thiếu điểm của vai chặn (B): LoiCham. Thiếu thứ khác: ghi trống, không chặn"""
+    d = d if isinstance(d, dict) else {}
+    vai = d.get("vai") if isinstance(d.get("vai"), dict) else {}
+    ra = {v: _doc_vai(vai.get(v), so_cau) for v in VAI}
+    if ra[CHAN]["diem"] is None:
+        nhan = vai[CHAN].get("diem") if isinstance(vai.get(CHAN), dict) else None
+        raise LoiCham(f"vai {CHAN} (khán giả của tập) không có điểm 0–10 (nhận được {nhan!r})")
+    sua = [{"cau": s.get("cau"), "vai": s.get("vai") if s.get("vai") in ("A", "B", "AB") else "", "van_de": nr.norm(str(s.get("van_de") or "")), "de_xuat": nr.norm(str(s.get("de_xuat") or ""))}
+           for s in (d.get("nen_sua") if isinstance(d.get("nen_sua"), list) else []) if isinstance(s, dict)]
     kho = d.get("kho_hieu")
-    return {"vai": ra, "nen_sua": sua[:3], "kho_hieu": [nr.norm(str(k)) for k in kho] if isinstance(kho, list) else []}
+    return {"vai": ra, "nen_sua": [s for s in sua if s["van_de"] or s["de_xuat"]][:3], "kho_hieu": [nr.norm(str(k)) for k in kho] if isinstance(kho, list) else []}
 
 
 def qua(p: dict) -> bool:
-    return all(p["vai"][v]["diem"] >= CFG["muc_qua"][v] and p["vai"][v]["dung"] and p["vai"][v]["xem_het"] for v in VAI)
+    """chỉ xét điểm vai khán giả của tập (Sếp chốt 24/12/2026)"""
+    return p["vai"][CHAN]["diem"] >= MUC
 
 
 # ---------------------------------------------------------------- kết quả đã lưu
@@ -201,21 +208,40 @@ def _so(x: float) -> str:
 
 
 def diem(p: dict | None) -> str:
-    """«A 8/10, B 9/10: TRƯỢT»"""
-    return ", ".join(f"{v} {_so(p['vai'][v]['diem'])}/10" for v in VAI) + (": QUA" if qua(p) else ": TRƯỢT") if p else "chưa chấm"
+    """«B 7/10: QUA (A 2/10, góp ý)»: vai chặn đứng trước, vai góp ý trong ngoặc"""
+    if not p:
+        return "chưa chấm"
+    a = p["vai"].get("A") or {}
+    return f"B {_so(p['vai'][CHAN]['diem'])}/10: {'QUA' if qua(p) else 'TRƯỢT'} (A {_so(a['diem']) + '/10' if a.get('diem') is not None else 'thiếu điểm'}, góp ý)"
+
+
+def _dung_chu(x: dict) -> str:
+    return {True: "dừng", False: "LƯỚT"}.get(x.get("dung"), "không rõ")
+
+
+def _toi_dau(x: dict) -> str:
+    return {True: "xem hết", False: f"bỏ ở câu {x.get('bo_o_cau') or '(không rõ)'}"}.get(x.get("xem_het"), "không rõ xem tới đâu")
+
+
+def _nen_sua(p: dict) -> list[dict]:
+    """chỗ nên sửa, xếp việc riêng của vai góp ý xuống cuối. Phiếu cũ không ghi sửa cho ai thì giữ nguyên thứ tự"""
+    return sorted(p["nen_sua"], key=lambda s: s.get("vai") == "A")
 
 
 def nhan_xet(phieu: dict[int, dict], mot_ban: bool) -> str:
-    """nhận xét đưa cho người viết sửa"""
+    """nhận xét đưa cho người viết sửa: vai khán giả của tập trước, vai góp ý sau"""
     L = []
     for k, p in phieu.items():
         L.append(f"{'Lời' if mot_ban else f'Ghép bản mở đầu {k} với thân'}: {diem(p)}")
-        for v in VAI:
-            x = p["vai"][v]
-            L.append(f"- Vai {v}: sau câu 2 {'dừng' if x['dung'] else 'LƯỚT'} (nghĩ: {x['nghi_gi']}); " + ("xem hết" if x["xem_het"] else f"bỏ ở câu {x['bo_o_cau']}") + f": {x['vi_sao']}"
+        for v, ten in ((CHAN, "Vai B, khán giả của tập, PHẢI SỬA THEO"), ("A", "Vai A, người lướt giải trí, chỉ tham khảo")):
+            x = p["vai"].get(v) or {}
+            if x.get("diem") is None and not x.get("vi_sao"):
+                L.append(f"- {ten}: không có nhận xét")
+                continue
+            L.append(f"- {ten}: sau câu 2 {_dung_chu(x)} (nghĩ: {x['nghi_gi']}); {_toi_dau(x)}: {x['vi_sao']}"
                      + (f". Câu muốn lướt: {', '.join(map(str, x['cau_muon_luot']))}" if x["cau_muon_luot"] else "") + (f". Câu giữ lại: {', '.join(map(str, x['cau_giu_lai']))}" if x["cau_giu_lai"] else ""))
         L += [f"- Khó hiểu: {x}" for x in p["kho_hieu"]]
-        L += [f"- Nên sửa câu {s['cau']}: {s['van_de']} → {s['de_xuat']}" for s in p["nen_sua"]]
+        L += [f"- {'Tham khảo (vai A)' if s.get('vai') == 'A' else 'Nên sửa'} câu {s['cau']}: {s['van_de']} → {s['de_xuat']}" for s in _nen_sua(p)]
     return "\n".join(L)
 
 
@@ -232,18 +258,19 @@ def muc_md(ep_dir: Path, nar: dict, chi: int | None = None) -> list[str]:
     if not vong and not any(phieu.values()):
         return []
     o = lambda x: str(x or "").replace("|", "/")  # noqa: E731
-    L = ["## Cổng người xem", "", f"Máy đóng vai người lướt Facebook, chỉ đọc lời. Qua khi A từ {CFG['muc_qua']['A']}/10, B từ {CFG['muc_qua']['B']}/10, cả hai đều dừng lại và xem hết.",
-         f"- **A.** {CFG['vai_a']}", f"- **B.** {vai_b(ep_dir)}", "", "| Lời | Vai | Điểm | Sau câu 1–2 | Xem tới | Vì sao |", "|---|---|---:|---|---|---|"]
+    L = ["## Cổng người xem", "", f"Máy đóng vai người lướt Facebook, chỉ đọc lời. Qua khi vai B từ {_so(MUC)}/10. Vai A chỉ góp ý, không chặn.",
+         f"- **B, khán giả của tập.** {vai_b(ep_dir)}", f"- **A, góp ý.** {CFG['vai_a']}", "", "| Lời | Vai | Điểm | Sau câu 1–2 | Xem tới | Vì sao |", "|---|---|---:|---|---|---|"]
     ten = lambda k: f"Bản {k}" if len(nr.cac_ban(nar)) else "Lời"  # noqa: E731
     for k, p in phieu.items():
         if not p:
             L.append(f"| {ten(k)} | | chưa chấm | | | |")
             continue
-        L += [f"| {ten(k)}{' **QUA**' if qua(p) else ' **TRƯỢT**'} | {v} | {_so(x['diem'])} | {'dừng' if x['dung'] else 'LƯỚT'} | {'hết' if x['xem_het'] else f'bỏ ở câu {x['bo_o_cau']}'} | {o(x['vi_sao'])} |"
-              for v, x in p["vai"].items()]
+        for v in (CHAN, "A"):
+            x = p["vai"].get(v) or {}
+            L.append(f"| {ten(k)}{(' **QUA**' if qua(p) else ' **TRƯỢT**') if v == CHAN else ''} | {v if v == CHAN else 'A (góp ý)'} | {_so(x['diem']) if x.get('diem') is not None else '**thiếu**'} | {_dung_chu(x)} | {_toi_dau(x)} | {o(x.get('vi_sao'))} |")
     for k, p in phieu.items():
         if p:
-            L += ["", f"**{ten(k)}, nên sửa** (người chấm: {DM.model(p['model'])['ten']}):"] + [f"{i}. Câu {s['cau']}: {s['van_de']} → {s['de_xuat']}" for i, s in enumerate(p["nen_sua"], 1)]
+            L += ["", f"**{ten(k)}, nên sửa** (người chấm: {DM.model(p['model'])['ten']}):"] + ([f"{i}. Câu {s['cau']}{' (vai A, tham khảo)' if s.get('vai') == 'A' else ''}: {s['van_de']} → {s['de_xuat']}" for i, s in enumerate(_nen_sua(p), 1)] or ["Người chấm không nêu."])
     if vong:
         L += ["", "Điểm từng vòng:"] + [f"- {x}" for x in vong]
     return L

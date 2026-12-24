@@ -51,7 +51,7 @@ Khán giả và từ khoá gom nằm ở `config/chu_de.json`. Chủ đề đã 
 | Nghiên cứu chủ đề | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_RESEARCH` |
 | Soát C0 (tối đa 3 vòng) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_C0` |
 | Đối chiếu độc lập số liệu trong lời (có web, không xem kết luận Neon) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
-| Cổng người xem (2 vai, mức 9/10 mỗi vai, tối đa 3 vòng) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_NGUOI_XEM` |
+| Cổng người xem (khán giả của tập từ 7/10, vai lướt giải trí chỉ góp ý, tối đa 3 vòng) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_NGUOI_XEM` |
 | Chấm video K5 (ngưỡng 85, mở đầu ≥ 7/10, tối đa 3 lần) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_QC` |
 | Kiểm ảnh (quá 85 % hạn mức Gemini thì Opus) | Neon `gemini-4-neon-medium` | không có |
 | Chọn chủ đề, viết + sửa kịch bản (cả sửa sau C0) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
@@ -210,19 +210,22 @@ Luật khoá:
 
 ### Cổng người xem (Sếp chốt 24/12/2026)
 
-> "trước khi viết 1 kịch bản gì đưa cho tôi, em nên có 1 cổng là đóng vai người xem xem liệu có đủ để dừng lại xem hết không" · "cả 2 phải 9/10 trở lên"
+> "trước khi viết 1 kịch bản gì đưa cho tôi, em nên có 1 cổng là đóng vai người xem xem liệu có đủ để dừng lại xem hết không"
+>
+> Mức chặn, Sếp sửa cùng ngày sau khi xem điểm đo thật: chỉ chặn theo khán giả của tập, từ 7 điểm. Người lướt giải trí vẫn chấm nhưng chỉ góp ý.
 
 Đứng sau C0 và đối chiếu, trước khi trình Sếp. Người chấm đóng 2 vai, chỉ đọc lời: **A** người lướt giải trí, không bán hàng; **B** khán giả của tập
 (`khan_gia` trong `research.json`; không có thì người bán hoặc định bán hàng ra nước ngoài).
 
-- **Qua** khi cả hai vai từ 9/10, đều dừng lại sau câu 1–2 và đều xem hết. Mức và số vòng ở `config/bang_so.json` mục `nguoi_xem`.
+- **Qua** khi vai B từ 7/10, không xét gì khác. Điểm vai A, dừng hay lướt, bỏ ở câu mấy vẫn ghi ra để Sếp đọc. Mức và số vòng ở `config/bang_so.json` mục `nguoi_xem`.
 - **3 bản mở đầu = 3 phiên riêng**, chạy song song, mỗi phiên một bản ghép với thân. Không gộp một lượt: đọc bản đầu xong là đã biết thân bài, hai bản sau hết
   bất ngờ và bị so với nhau. Người chấm không biết có bản khác, không thấy điểm hay nhận xét cũ.
 - **Cần ít nhất 1 bản qua.** Bản trượt vẫn trình, ghi rõ điểm; máy khuyên dùng một bản đã qua (Sếp từng chọn bản nào thì giữ bản đó). Bản C0 đã loại thì không chấm.
-- **Không bản nào qua:** Opus sửa theo nhận xét → lint, lọc văn phong, C0, đối chiếu lại → chấm lại. Tối đa 3 vòng chấm, rồi dừng mã 14 với điểm thật từng vòng.
+- **Không bản nào qua:** Opus sửa, ưu tiên nhận xét của vai B, nhận xét của vai A chỉ tham khảo → lint, lọc văn phong, C0, đối chiếu lại → chấm lại. Tối đa 3 vòng chấm, rồi dừng mã 14 với điểm thật từng vòng.
   Lời của từng vòng nằm ở `outputs/<id>/_make/loi_nguoi_xem_dot*_vong*.json`. Sếp vẫn duyệt được lời trượt như thường; làm theo lô thì phải gọi đích danh bằng `--only`.
 - **Không chấm lại để kiếm điểm:** cùng chữ, cùng vai thì lấy phiếu đã lưu trong `nguoi_xem.json`, kể cả khi `--resume`. Sếp sửa lời thì số vòng tính lại từ đầu.
-- **Lỗi khác với trượt:** thiếu điểm, đọc không ra, hết cả hai model thì dừng mã 6, không tính là qua. `--resume` chỉ hỏi lại bản bị lỗi.
+- **Đổi mức thì phiếu cũ vẫn dùng được:** phiếu lưu điểm, không lưu qua hay trượt. Máy tính lại theo mức đang có trong config, không gọi model lại.
+- **Lỗi khác với trượt:** thiếu điểm vai B, đọc không ra, hết cả hai model thì dừng mã 6, không tính là qua. `--resume` chỉ hỏi lại bản bị lỗi. Thiếu phần của vai A thì ghi "thiếu", không chặn.
 - **Lời Sếp đã khoá hoặc dặn giữ nguyên văn:** chấm 1 lần để ghi nhận xét. Không sửa, không chặn, chấm lỗi cũng đi tiếp. Câu Sếp sửa tay thì người viết không được đổi.
 - Kết quả hiện ở `narration.md`, `BAO_CAO.md`, trang duyệt lời của lô. Xem lại không tốn lượt gọi: `python scripts/nguoi_xem.py episodes/<id>`.
 

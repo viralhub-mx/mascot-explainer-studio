@@ -16,7 +16,7 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.6 Med viết lời đọc
                liền mạch hook -> thân -> CTA (chưa chia cảnh, chưa thẻ, chưa ảnh; giữ mọi luật viết docs/DNA.md) -> lint máy
                -> lọc văn phong AI (2b) -> Neon Med C0 trên lời SONG SONG với Opus Med tự tra nguồn gốc (scripts/doi_chieu.py), ≤ 3 vòng,
-               Opus Med sửa giữa vòng -> CỔNG NGƯỜI XEM (scripts/nguoi_xem.py: Neon Med đóng 2 vai, mỗi bản mở đầu 1 phiên riêng, cả 2 vai từ 9/10;
+               Opus Med sửa giữa vòng -> CỔNG NGƯỜI XEM (scripts/nguoi_xem.py: Neon Med đóng 2 vai, mỗi bản mở đầu 1 phiên riêng, khán giả của tập từ 7/10, vai lướt giải trí chỉ góp ý;
                trượt thì Opus sửa, C0 lại, chấm lại, ≤ 3 vòng) -> episodes/<id>/narration.md (3 câu mở đầu, lời, nguồn, đối chiếu từng câu, thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt lời.
                Sếp duyệt đúng 2 lần (chốt 23/12/2026): duyệt lời ở đây, và xem video trước khi đăng (ngoài luồng này).
                Duyệt: `make_episode.py --id <id> --approve-narration [--hook 1|2|3] --by '<tên>'` (ghi sha vào narration.lock.json) rồi --resume.
@@ -1988,7 +1988,7 @@ def cong_nguoi_xem(r: "Run", nar: dict, base: dict) -> tuple[dict, str, int, str
     print(f"[MAKE] cổng người xem vòng {vong}: " + " · ".join(f"bản {k} {NX.diem(p)}" for k, p in phieu.items()))
     if qua:
         if not mot_ban and nr.khuyen_dung(nar) not in qua:  # khuyên dùng một bản đã qua cổng
-            nar = {**nar, "mo_dau": {**nar["mo_dau"], "khuyen_dung": max(qua, key=lambda k: sum(x["diem"] for x in phieu[k]["vai"].values()))}}
+            nar = {**nar, "mo_dau": {**nar["mo_dau"], "khuyen_dung": max(qua, key=lambda k: phieu[k]["vai"][NX.CHAN]["diem"])}}
             nar = nr.ghep(nar, nr.khuyen_dung(nar))
             nr.save(r.ep_dir, nar)
         return nar, "CHỜ SẾP DUYỆT", vong, ""
@@ -2001,8 +2001,9 @@ def cong_nguoi_xem(r: "Run", nar: dict, base: dict) -> tuple[dict, str, int, str
     return nar, "", vong, NX.nhan_xet(phieu, mot_ban)
 
 
-NGUOI_XEM_SUA = """Lời đã đúng nguồn, nhưng người xem thử (hai vai: người lướt giải trí và khán giả của tập) chưa muốn dừng lại xem hết. Cần cả hai vai từ {muc}/10.
-Viết lại cho giữ người hơn theo nhận xét dưới đây: được đổi cả câu mở đầu lẫn thân bài, bỏ câu thừa, đổi thứ tự. Vẫn theo mọi luật viết, chỉ dùng số có trong research.json,
+NGUOI_XEM_SUA = """Lời đã đúng nguồn, nhưng người xem thử đóng vai khán giả của tập (vai B) chấm chưa đủ. Cần ít nhất một bản mở đầu có vai B từ {muc}/10.
+Viết lại cho giữ khán giả này hơn, ưu tiên nhận xét của vai B. Nhận xét của vai A (người lướt giải trí, không phải khán giả của tập) chỉ để tham khảo: trái với vai B thì theo vai B.
+Cách sửa: được đổi cả câu mở đầu lẫn thân bài, bỏ câu thừa, đổi thứ tự. Vẫn theo mọi luật viết, chỉ dùng số có trong research.json,
 cập nhật "nguon" và "giu" theo số câu mới. Nhận xét chỉ là ý người xem: đề xuất nào sai sự thật, trái luật viết hay giật gân thì bỏ qua.
 {nhan_xet}"""
 
@@ -2097,7 +2098,7 @@ def narration_step(r: "Run"):
             stop(r, 14, f"cổng người xem trượt, người viết trả lại y lời cũ — báo Sếp ({md})", "\n".join(NX.bang_vong(r.ep_dir)) + f"\n{nhan_xet}")
         vong_truoc = vong
         t0, giu = time.time(), {nr.sentences(nar)[i - 1] for i in nr.da_duyet(r.ep_dir, nar)}
-        moi = opus_narration(r, NGUOI_XEM_SUA.format(muc=" và ".join(f"{m:g}" for m in dict.fromkeys(NX.CFG["muc_qua"].values())), nhan_xet=nhan_xet), f"loi_nguoi_xem_sua{vong}", current=nar)
+        moi = opus_narration(r, NGUOI_XEM_SUA.format(muc=f"{NX.MUC:g}", nhan_xet=nhan_xet), f"loi_nguoi_xem_sua{vong}", current=nar)
         if not giu <= {c for v in nr.tach_phan(moi).values() for c in v}:
             md = narration_export(r, nar, base, "CỔNG NGƯỜI XEM TRƯỢT — người viết đòi đổi câu Sếp đã duyệt, giữ lời cũ")
             stop(r, 14, f"cổng người xem trượt, sửa tiếp thì phải đổi câu Sếp đã duyệt — báo Sếp ({md})", nhan_xet)

@@ -78,7 +78,7 @@ def fake_tra(nar, can, topic, mk, ten):
 
 
 def nguoi_xem_qua(r, ban, nar):
-    """cổng người xem: cả hai vai 9 điểm (cổng thật thử ở test_nguoi_xem.py)"""
+    """cổng người xem: qua (cổng thật thử ở test_nguoi_xem.py)"""
     vai = {"diem": 9.0, "dung": True, "xem_het": True}
     return {k: {"vai": {"A": vai, "B": vai}} for k in ban}
 

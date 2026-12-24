@@ -27,10 +27,10 @@ from test_7_cho_2412 import BAN, Nen, Tap, loi3, tra_c0  # noqa: E402
 BAO_CAO = ME.write_report
 
 
-def phieu(a=9, b=9, **sua) -> dict:
-    """câu trả lời của người chấm; điểm dưới 9 thì vai đó bỏ ở câu 4"""
+def phieu(a=2, b=7, **sua) -> dict:
+    """câu trả lời của người chấm; mặc định vừa đủ qua: B đúng mức 7, A chê. Điểm dưới 7 thì vai đó lướt, bỏ ở câu 4"""
     def vai(d):
-        het = isinstance(d, (int, float)) and d >= 9
+        het = isinstance(d, (int, float)) and d >= 7
         return {"sau_cau_2": "DỪNG" if het else "LƯỚT", "nghi_gi": "hộp gì đây", "xem_het": het, "bo_o_cau": None if het else 4, "vi_sao": "kể dài dòng",
                 "cau_muon_luot": [4], "cau_giu_lai": [1], "nho_gi": "hộp vừa", "gui_cho_ai": "không", "diem": d}
     return {"vai": {"A": vai(a), "B": vai(b)}, "kho_hieu": [], "nen_sua": [{"cau": i, "van_de": f"lỗi {i}", "de_xuat": f"sửa {i}"} for i in (1, 4, 9)], **sua}
@@ -101,13 +101,13 @@ class Cong(Nen):
         self.assertEqual((self.c0.call_count, self.r.s["ai_calls"]["neon"]), (1, 3))
         md = self.md()
         self.assertIn("**CHỜ SẾP DUYỆT", md.replace("Trạng thái:** ", "**"))
-        self.assertEqual(md.count("Người xem: **A 9/10, B 9/10: QUA**"), 3)
+        self.assertEqual(md.count("Người xem: **B 7/10: QUA (A 2/10, góp ý)**"), 3)
         self.assertIn("## Cổng người xem", md)
         with contextlib.redirect_stdout(io.StringIO()):
             BAO_CAO(self.r)
         bc = (self.r.mk / "BAO_CAO.md").read_text(encoding="utf-8")
         self.assertIn("## Cổng người xem", bc)
-        self.assertIn("vòng 1: bản 1 A 9/10, B 9/10: QUA", bc)
+        self.assertIn("vòng 1: bản 1 B 7/10: QUA (A 2/10, góp ý)", bc)
 
     def test_moi_ban_mot_phien_khong_biet_ban_khac_khong_thay_diem_cu(self):
         lan = []
@@ -127,44 +127,71 @@ class Cong(Nen):
                 self.assertNotIn(x, de)
 
     def test_mot_ban_qua_la_trinh_ban_truot_ghi_ro_diem(self):
-        self.tra = lambda ten, de: phieu() if ten.endswith("3") else phieu(7, 9)
+        self.tra = lambda ten, de: phieu() if ten.endswith("3") else phieu(10, 6.5)
         self.assertEqual((self.dung(), self.opus.call_count), (9, 1))
         md = self.md()
-        self.assertEqual(md.count("Người xem: **A 7/10, B 9/10: TRƯỢT**"), 2)
+        self.assertEqual(md.count("Người xem: **B 6,5/10: TRƯỢT (A 10/10, góp ý)**"), 2)
         self.assertRegex(md, r"\*\*Bản 3\*\*[^\n]*KHUYÊN DÙNG")          # C0 khuyên bản 2, nhưng chỉ bản 3 qua cổng người xem
         ok, msg = nr.approve(self.r.ep_dir, "Sếp", 1)                    # Sếp vẫn được chọn bản trượt
         self.assertTrue(ok, msg)
-        self.assertIn("A 7/10, B 9/10: TRƯỢT", msg)
+        self.assertIn("B 6,5/10: TRƯỢT", msg)
 
     # ---- trượt
-    def test_truot_mot_vai_thi_sua_roi_chay_lai_c0_va_cong(self):
-        self.tra = lambda ten, de: phieu(8, 10) if "chậu một lớp" in de else phieu()
+    def test_khan_gia_duoi_7_thi_sua_roi_chay_lai_c0_va_cong(self):
+        self.tra = lambda ten, de: phieu(10, 6) if "chậu một lớp" in de else phieu()
         self.assertEqual(self.dung(), 9)
         self.assertEqual((self.opus.call_count, self.c0.call_count, len(self.de)), (2, 2, 6))
         viec = self.opus.call_args[0][1]
-        for x in ("A 8/10, B 10/10: TRƯỢT", "LƯỚT", "bỏ ở câu 4: kể dài dòng", "Nên sửa câu 9: lỗi 9 → sửa 9", "từ 9/10"):
+        for x in ("B 6/10: TRƯỢT (A 10/10, góp ý)", "LƯỚT", "bỏ ở câu 4: kể dài dòng", "Nên sửa câu 9: lỗi 9 → sửa 9", "từ 7/10", "ưu tiên nhận xét của vai B"):
             self.assertIn(x, viec)
-        self.assertIn("- vòng 1: bản 1 A 8/10, B 10/10: TRƯỢT", self.md())
-        self.assertIn("- vòng 2: bản 1 A 9/10, B 9/10: QUA", self.md())
+        self.assertLess(viec.index("- Vai B"), viec.index("- Vai A"))
+        self.assertIn("- vòng 1: bản 1 B 6/10: TRƯỢT (A 10/10, góp ý)", self.md())
+        self.assertIn("- vòng 2: bản 1 B 7/10: QUA (A 2/10, góp ý)", self.md())
 
-    def test_du_diem_ma_luot_hoac_bo_giua_chung_thi_khong_qua(self):
-        for sua in ({"sau_cau_2": "LƯỚT"}, {"xem_het": False, "bo_o_cau": 12}):
-            p = phieu(10, 10)
-            p["vai"]["A"].update(sua)
-            self.assertFalse(NX.qua(NX.doc_phieu(p, 17)))
+    def test_chi_xet_diem_khan_gia(self):
+        """lướt, bỏ giữa chừng, vai giải trí 0 điểm: vẫn qua, vẫn ghi ra cho Sếp đọc"""
+        p = phieu(0, 7)
+        p["vai"]["B"].update(sau_cau_2="LƯỚT", xem_het=False, bo_o_cau=12)
+        self.assertTrue(NX.qua(NX.doc_phieu(p, 17)))
+        self.assertFalse(NX.qua(NX.doc_phieu(phieu(10, 6.9), 17)))
+        self.tra = lambda ten, de: p
+        self.assertEqual((self.dung(), self.opus.call_count), (9, 1))
+        self.assertIn("| B | 7 | LƯỚT | bỏ ở câu 12 |", self.md())
+        self.assertIn("| A (góp ý) | 0 | LƯỚT | bỏ ở câu 4 |", self.md())
+
+    def test_gop_y_rieng_cua_vai_giai_tri_xep_cuoi(self):
+        p = NX.doc_phieu(phieu(1, 5, nen_sua=[{"cau": 2, "vai": "A", "van_de": "khô", "de_xuat": "pha trò"}, {"cau": 5, "vai": "B", "van_de": "thiếu số", "de_xuat": "thêm số"}]), 17)
+        nx = NX.nhan_xet({1: p}, True)
+        self.assertLess(nx.index("Nên sửa câu 5"), nx.index("Tham khảo (vai A) câu 2"))
+
+    def test_phieu_cu_tinh_lai_theo_muc_moi_khong_goi_model(self):
+        """phiếu chấm từ lúc mức còn khác (nen_sua chưa ghi vai): cùng lời đó giờ qua, không hỏi lại"""
+        self.tra = lambda ten, de: phieu(1, 6)
+        self.assertEqual(self.dung(), 14)
+        n = len(self.de), self.opus.call_count, self.c0.call_count
+        d = NX.doc(self.r.ep_dir)
+        for x in d["ket_qua"].values():
+            x["vai"]["B"]["diem"] = 7.0
+            for s in x["nen_sua"]:
+                s.pop("vai")
+        NX._ghi(self.r.ep_dir, d)
+        self.assertEqual(self.dung(), 9)
+        self.assertEqual((len(self.de), self.opus.call_count), n[:2])
+        self.assertIn("B 7/10: QUA (A 1/10, góp ý)", self.md())
+        self.assertNotIn("TRƯỢT", self.md())
 
     def test_het_vong_thi_dung_bao_diem_tung_vong(self):
-        self.tra = lambda ten, de: phieu(5 if "chậu một lớp" in de else 6 if "chậu hai lớp" in de else 7.5, 9)
+        self.tra = lambda ten, de: phieu(9, 5 if "chậu một lớp" in de else 6 if "chậu hai lớp" in de else 6.5)
         self.assertEqual(self.dung(), 14)
         self.assertEqual((len(self.de), self.opus.call_count, self.c0.call_count), (3 * NX.SO_VONG, NX.SO_VONG, NX.SO_VONG))
-        for x in ("vòng 1: bản 1 A 5/10", "vòng 2: bản 1 A 6/10", "vòng 3: bản 1 A 7,5/10"):
+        for x in ("vòng 1: bản 1 B 5/10", "vòng 2: bản 1 B 6/10", "vòng 3: bản 1 B 6,5/10"):
             self.assertIn(x, self.md())
             self.assertIn(x, self.chu.getvalue())
         self.assertEqual(len(list(self.r.mk.glob("loi_nguoi_xem_dot1_vong*.json"))), 3)
         n = len(self.de), self.opus.call_count, self.c0.call_count
         self.assertEqual(self.dung(), 14)                                # --resume: không chấm lại, không sửa thêm, vẫn còn đủ điểm
         self.assertEqual((len(self.de), self.opus.call_count, self.c0.call_count), n)
-        self.assertIn("vòng 1: bản 1 A 5/10", self.md())
+        self.assertIn("vòng 1: bản 1 B 5/10", self.md())
         self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])             # Sếp có quyền dùng lời trượt
 
     def test_sep_sua_lai_thi_tinh_vong_tu_dau(self):
@@ -194,7 +221,7 @@ class Cong(Nen):
         self.assertEqual((len(self.de), self.opus.call_count, self.c0.call_count), (1, 0, 0))
         self.assertEqual(nr.load(self.r.ep_dir)["parts"], nar["parts"])
         self.assertTrue(nr.lock_valid(self.r.ep_dir))
-        self.assertIn("A 3/10, B 4/10: TRƯỢT", self.md())
+        self.assertIn("B 4/10: TRƯỢT (A 3/10, góp ý)", self.md())
         self.assertIn("ĐÃ KHOÁ", self.md())
 
     def test_loi_da_khoa_cham_loi_van_di_tiep(self):
@@ -235,7 +262,7 @@ class Cong(Nen):
         del hong["vai"]["B"]["diem"]
         self.tra = lambda ten, de: hong if ten.endswith("2") else phieu()
         self.assertEqual((self.dung(), self.opus.call_count), (6, 1))
-        self.assertIn("vai B không có điểm", self.chu.getvalue())
+        self.assertIn("vai B (khán giả của tập) không có điểm", self.chu.getvalue())
         self.assertIn("CHƯA CHẤM ĐƯỢC", self.md())
         self.tra, n = lambda ten, de: phieu(), len(self.de)
         self.assertEqual(self.dung(), 9)
@@ -243,10 +270,30 @@ class Cong(Nen):
 
     def test_doc_phieu_hong(self):
         p = phieu()
-        for d in (None, [], {}, {"vai": "x"}, {**p, "nen_sua": []}, *({**p, "vai": {**p["vai"], "A": {**p["vai"]["A"], **s}}} for s in (
-                {"diem": "9"}, {"diem": True}, {"diem": 11}, {"diem": None}, {"sau_cau_2": "chưa biết"}, {"xem_het": None}, {"xem_het": False, "bo_o_cau": None}, {"xem_het": False, "bo_o_cau": 99}))):
+        for d in (None, [], {}, {"vai": "x"}, {"vai": {"A": p["vai"]["A"]}}, *({**p, "vai": {**p["vai"], "B": {**p["vai"]["B"], "diem": x}}} for x in ("9", True, 11, None))):
             with self.subTest(d=str(d)[:60]), self.assertRaises(NX.LoiCham):
                 NX.doc_phieu(d, 17)
+
+    def test_thieu_phan_vai_giai_tri_thi_ghi_ro_khong_chan(self):
+        for a in (None, "x", {}, {"diem": "chín"}):
+            with self.subTest(a=a):
+                p = phieu()
+                p["vai"]["A"] = a
+                self.assertTrue(NX.qua(NX.doc_phieu(p, 17)))
+        del p["vai"]["A"]
+        self.tra = lambda ten, de: p
+        self.assertEqual((self.dung(), self.opus.call_count), (9, 1))
+        self.assertIn("B 7/10: QUA (A thiếu điểm, góp ý)", self.md())
+        self.assertIn("| A (góp ý) | **thiếu** |", self.md())
+        self.assertIn("người lướt giải trí, chỉ tham khảo: không có nhận xét", NX.nhan_xet({1: NX.doc_phieu(p, 17)}, True))
+
+    def test_thieu_chi_tiet_khac_thi_ghi_khong_ro(self):
+        p = phieu(nen_sua=None)
+        p["vai"]["B"].update(sau_cau_2="chưa biết", xem_het=False, bo_o_cau=99)
+        self.tra = lambda ten, de: p
+        self.assertEqual(self.dung(), 9)
+        self.assertIn("| B | 7 | không rõ | bỏ ở câu (không rõ) |", self.md())
+        self.assertIn("Người chấm không nêu.", self.md())
 
     def test_cung_chu_thi_dung_ket_qua_da_luu(self):
         self.dung()
@@ -270,7 +317,7 @@ class DuPhong(Nen):
         p.start()
         self.addCleanup(p.stop)
         gem = self.va(neon, "run", return_value=(4, {"parsed": None, "stem": "x", "meta": {"loai_loi": DM.HET, "error_verbatim": "Individual quota reached"}}))
-        opus = self.va(DM, "hoi", return_value={"text": "", "parsed": phieu(8, 9), "sec": 3, "usd": .05, "usage": {}, "id_that": "claude-opus-5-6", "workdir": "x"})
+        opus = self.va(DM, "hoi", return_value={"text": "", "parsed": phieu(8, 6), "sec": 3, "usd": .05, "usage": {}, "id_that": "claude-opus-5-6", "workdir": "x"})
         with contextlib.redirect_stdout(io.StringIO()):
             p = ME.goi_nguoi_xem(r, [1], nar)[1]
         self.assertEqual((gem.call_count, opus.call_count, p["model"]), (1, 1, "opus"))
@@ -292,7 +339,7 @@ class DuPhong(Nen):
 
 class CauHinh(Nen):
     def test_muc_va_so_vong_sep_chot(self):
-        self.assertEqual((BS["nguoi_xem"]["muc_qua"], BS["nguoi_xem"]["vong"]), ({"A": 9, "B": 9}, 3))
+        self.assertEqual((BS["nguoi_xem"]["muc_qua"], BS["nguoi_xem"]["vong"]), ({"B": 7}, 3))
         b = DM.buoc_cfg("nguoi_xem")
         self.assertEqual((b["thu_tu"], DM.muc("nguoi_xem")), (["neon", "opus"], "medium"))
 
