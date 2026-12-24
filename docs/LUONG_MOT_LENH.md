@@ -156,7 +156,7 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narrat
   `--approved` để dựng luôn. Tập chưa khoá lời bị bỏ qua ở pha C (ghi log). Không còn trang duyệt kịch bản / tải trước ảnh ở pha A
   (kịch bản viết trong pha C, ảnh tải trong `--stills`).
 - **Pha C** (dây chuyền): làn dựng chạy `make_episode.py --id <k> --resume` lần lượt; làn giọng thu trước tập k+1 cùng lúc
-  (`build_audio.py --flow`, cùng cache bản đọc `outputs/<k+1>/_work`). VieNeu chỉ 1 tiến trình một lúc (`proc_slot` "tts").
+  (`build_audio.py --flow`, cùng cache bản đọc `outputs/<k+1>/_work`). Cả máy chỉ 1 tiến trình nạp VieNeu một lúc (mục "Giọng" bên dưới).
 - **Pha D**: `outputs/_batch/<lô>/TONG_KET.html` — video, bảng ảnh 1 khung/giây, điểm Neon, lỗi còn lại, chi phí, thời gian từng tập.
 - Mỗi tập chạy tiếp riêng được bằng `make_episode.py --id <id> --resume`; chạy lại `make_batch` bỏ qua tập đã xong pha.
 
@@ -170,6 +170,12 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narrat
 - **Khoá render:** `proc_slot "render"` — tối đa `VH_RENDER_SLOTS` (mặc định **1**) tập render + trộn nhạc + cổng QA cùng lúc;
   tập khác chờ, log ghi "chờ khoá render". Ảnh tĩnh `--stills`, ảnh, nghiên cứu, viết vẫn chạy song song.
 - **Giọng:** cả khâu giọng 1 tập nằm trong `proc_slot "voice"` (1 tập/lúc) → giọng mỗi tập đọc liền 1 phiên, không xen tập khác.
+  Mọi khoá nằm ở `$VH_HOME/locks`; không đặt `VH_HOME` thì vẫn là `/Users/ViralHub-Universe/locks`, nên các workspace chặn được nhau.
+  **Cả máy chỉ 1 tiến trình ôm VieNeu** (24/12/2026, máy 16 GB): khoá lấy trước khi nạp mô hình, nhả khi mô hình đã ra khỏi RAM.
+- **Script thử giọng:** dùng `build_audio.Voice` hoặc `scripts/pron_test.py` thì khoá tự lấy, không phải viết gì thêm; đang có tiến trình
+  khác giữ thì in `[SLOT] voice: … chờ` rồi xếp hàng. Đọc xong mà script còn chạy lâu thì gọi `vx.dong()` để trả RAM và khoá.
+  Tự gọi `Vieneu()` thì phải gọi `proc_slot.giu_giong()` **trước** (lấy "voice" rồi "tts", không đảo). Khoá này lấy lồng trong cùng
+  tiến trình được. Đừng mở 2 script thử để chạy nhanh hơn: script thứ hai sẽ chỉ đứng chờ.
 - **Lô:** `make_batch.py --approved --build-par 2` (hoặc `VH_BUILD_PAR`, trần = `VH_SLOTS`, mặc định 3) chạy pha C 2 tập
   song song; `--build-par 1` = dây chuyền cũ (làn giọng thu trước tập k+1). Khi song song, `VH_VISION_PAR` chia đều cho các tập.
 - **Cổng QA song song:** `run_qa.py` chạy G4 (chép lời), G10 (AI nhìn) và tờ soát ở luồng phụ; `VH_QA_PAR=0` = nối tiếp như cũ.
