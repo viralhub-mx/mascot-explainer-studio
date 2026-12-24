@@ -88,7 +88,7 @@ Bảng dưới là model chính. Dự phòng từng bước (Sếp chốt 24/12/
 | Viết lời thuyết minh, đối chiếu số liệu trong lời (có web), sửa lời theo C0, viết kịch bản từ lời khoá, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.6 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
 | Kiểm ảnh | **Neon Med**, quá 85 % hạn mức thì Opus 5.6 Med | Hết cả hai: dừng, báo Sếp |
 | Ảnh AI | 9router (`gpt-image-2.6-sunburst`, chất lượng medium) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
-| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
+| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình ôm VieNeu một lúc trên máy (`proc_slot.giu_giong`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
 | Render | Remotion 4 | 1 tập render một lúc (`VH_RENDER_SLOTS`); mỗi tập thư mục riêng `outputs/<id>/_active/` |
 
 **Không có trần tiền** (Sếp bỏ 24/12/2026): luồng không tự dừng vì tiền, nhưng báo cáo vẫn ghi đủ chi phí từng bước. Ai đặt `VH_CAP_USD` thì vẫn có hiệu lực.

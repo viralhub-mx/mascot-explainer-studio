@@ -30,6 +30,7 @@ import shutil
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import librosa
@@ -455,7 +456,8 @@ def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
 
 
 class Voice:
-    """Lazy VieNeu + faster-whisper, take cache on disk."""
+    """Lazy VieNeu + faster-whisper, take cache on disk.
+    Nạp VieNeu là giữ khoá máy "voice" + "tts" (proc_slot.giu_giong) tới khi dong() hoặc tiến trình thoát."""
 
     def __init__(self, voice: str, tempo: float, cache: Path, fresh: bool, whisper_model: str, session: str = ""):
         self.voice, self.tempo, self.cache, self.fresh, self.session = voice, tempo, cache, fresh, session
@@ -463,15 +465,42 @@ class Voice:
         self.ffmpeg = find_ffmpeg()
         self._tts = None
         self._asr = None
+        self._nap = threading.Lock()
+        self.pool = None
         cache.mkdir(parents=True, exist_ok=True)
 
     @property
     def tts(self):
-        if self._tts is None:
-            from vieneu import Vieneu
-            print(f"[TTS] Loading VieNeu-TTS (voice: {self.voice})...")
-            self._tts = Vieneu()
-        return self._tts
+        with self._nap:
+            if self._tts is None:
+                import proc_slot
+                proc_slot.giu_giong()  # trước cả import: thư viện giọng cũng nặng
+                try:
+                    from vieneu import Vieneu
+                    print(f"[TTS] Loading VieNeu-TTS (voice: {self.voice})...")
+                    self._tts = Vieneu()
+                except BaseException:
+                    proc_slot.nha_giong()
+                    raise
+            return self._tts
+
+    def dong(self) -> None:
+        """đưa VieNeu ra khỏi RAM rồi mới nhả khoá máy; gọi lại nhiều lần không sao, đọc tiếp thì tự nạp và khoá lại"""
+        if self.pool is not None:  # luồng đọc trước còn câu chờ (khi lỗi giữa chừng) thì bỏ, không để nó nạp lại mô hình
+            self.pool.shutdown(wait=True, cancel_futures=True)
+        with self._nap:
+            if self._tts is None:
+                return
+            import gc
+            import proc_slot
+            try:
+                getattr(self._tts, "close", lambda: None)()
+            finally:
+                self._tts = None
+                gc.collect()
+                if "torch" in sys.modules and sys.modules["torch"].backends.mps.is_available():
+                    sys.modules["torch"].mps.empty_cache()
+                proc_slot.nha_giong()
 
     def doc(self, chu: str, ra: Path) -> None:
         """bước 11: VieNeu đọc ra file; lỗi thì chạy lại đúng 1 lần, vẫn lỗi thì dừng (không đổi giọng)"""
@@ -500,7 +529,6 @@ class Voice:
 
     def synth(self, tts_text: str, k: int, boost_db: float) -> Path:
         """TTS + tempo/EQ only (no ASR) -> processed wav; cached on disk; safe to call from the TTS pipeline thread"""
-        import threading
         if not hasattr(Voice, "_tts_lock"):
             Voice._tts_lock = threading.Lock()
         sess = f"|{self.session}" if self.session else ""
@@ -508,10 +536,8 @@ class Voice:
         raw = self.cache / f"{key}_raw.wav"
         with Voice._tts_lock:
             if self.fresh or not raw.exists():
-                from proc_slot import slot
                 tmp = raw.with_suffix(".part.wav")
-                with slot("tts"):  # one VieNeu reader on the machine (make_batch: voice lane next to a render lane)
-                    self.doc(tts_text, tmp)
+                self.doc(tts_text, tmp)  # khoá máy nằm ở self.tts, giữ suốt lúc mô hình còn trong RAM
                 tmp.replace(raw)
         proc = self.cache / f"{key}_{self.tempo}_{boost_db}.wav"
         if self.fresh or not proc.exists():
@@ -677,18 +703,26 @@ def rms_lipsync(ffmpeg: str, out_voice: Path, total_dur: float, timeline: list) 
     return mouth_cues, flaps, float(in_cap.sum() / 30.0)
 
 
+_PHIEN = threading.RLock()  # khoá "voice" tính theo tiến trình, nên 2 luồng cùng tiến trình xếp hàng ở đây
+
+
 def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
                      fresh: bool = False, takes: int | None = None) -> dict:
     """Giọng của MỘT tập trong MỘT phiên liền (luật Sếp): khi chạy 2–3 tập cùng lúc, cả khâu giọng của tập này giữ
     khoá máy "voice" (1 tập một lúc) — không đọc xen kẽ câu của tập khác, không chia câu ra nhiều tiến trình.
-    (Khoá "tts" bên trong vẫn giữ từng lượt VieNeu như cũ.)"""
+    Xong khâu giọng (kể cả khi lỗi) thì đưa VieNeu ra khỏi RAM rồi mới nhả khoá, nên lúc render không ôm mô hình."""
     from proc_slot import slot
-    with slot("voice", 1):
-        return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes)
+    with _PHIEN, slot("voice", 1):
+        mo: list[Voice] = []
+        try:
+            return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes, mo)
+        finally:
+            for vx in mo:
+                vx.dong()
 
 
 def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
-                      fresh: bool = False, takes: int | None = None) -> dict:
+                      fresh: bool = False, takes: int | None = None, mo: list | None = None) -> dict:
     prof = load_profile()
     pron = load_pron()
     ffmpeg = find_ffmpeg()
@@ -713,6 +747,8 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     active_src_dir.mkdir(parents=True, exist_ok=True)
     active_pub_dir.mkdir(parents=True, exist_ok=True)
     vx = Voice(ep.get("voice", "Hải Đăng"), tempo, audio_parts / "takes", fresh, prof["whisper_model"], str(ep.get("voiceSession", "")))
+    if mo is not None:
+        mo.append(vx)  # build_audio_pack đóng mô hình
 
     parts: list[Path] = []
     timeline, report = [], []

@@ -45,11 +45,16 @@ def cache_dir() -> Path:
     return j.parent / "_cache" if j else ROOT / "outputs" / "_cache"
 
 
+def vh_home() -> Path:
+    """thư mục tổng của máy; các phiên Orca thường không đặt VH_HOME nên phải có mặc định"""
+    return Path(os.environ.get("VH_HOME") or "/Users/ViralHub-Universe")
+
+
 def nhac_dir() -> Path:
     """kho mp3 nhạc nền dùng chung, ngoài git (scripts/nhac.py)"""
     if os.environ.get("VH_NHAC_DIR"):
         return Path(os.environ["VH_NHAC_DIR"]).expanduser().resolve()
-    return Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data" / "kien-thuc-ecom" / "_nhac"
+    return vh_home() / "data" / "kien-thuc-ecom" / "_nhac"
 
 
 def version_tag() -> str:
