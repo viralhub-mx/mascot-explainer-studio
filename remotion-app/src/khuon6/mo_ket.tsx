@@ -66,25 +66,28 @@ export const DanMo: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => 
 const NutNhom: React.FC<KP & { w: number }> = ({ s, c, w }) => { const xong = s >= c.m.nut + 0.5; return s < c.m.nut ? null : <div style={{ width: w, height: 104, ...vao(s, c.m.nut, 'nay') }}><div style={{ width: '100%', height: '100%', borderRadius: 28, background: xong ? T.G.dk : T.G.c, ...mid, gap: 14, fontSize: vuaCo(50, c.nut, w - 90, 32), fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap', transform: `scale(${pulse(s, c.m.nut + 0.5, -0.07, 0.3)})` }}>{xong && <Ico k="check" s={52} col="#FFF" />}{c.nut}</div></div>; };
 const Mat: React.FC<{ d: number; nen: string; cu?: boolean }> = ({ d, nen, cu }) => <div style={{ width: d, height: d, flex: 'none', borderRadius: d, background: nen, overflow: 'hidden', ...mid }}>{cu ? <Img src={staticFile(`${V.cu.nguoc_nhin.src}_closed.png`)} style={{ height: d * 1.5, marginTop: d * 0.36 }} /> : <Ico k="user" s={d * 0.62} col="#FFF" />}</div>;
 
-/* ---- kết 3: khung bình luận, dòng ghim dẫn vào nhóm nằm trên cùng; ảnh ở nửa dưới, mờ đi khi bình luận hiện lên */
-export const BinhLuan: React.FC<KP> = ({ s, c }) => (
+/* ---- kết 3: trước mốc link là ảnh đầy thẻ; đúng mốc link ảnh lùi xuống nửa dưới, khung nhóm + dòng ghim hiện ở trên; ảnh mờ đi khi bình luận hiện lên */
+export const BinhLuan: React.FC<KP> = ({ s, c }) => {
+  const khung = Math.max(c.t + 0.1, c.m.link), k = c.m.link <= c.t + 0.1 ? 1 : eio(P(s, khung - 0.2, 0.34)), y = lerp(466, 772, k), h = 1030 - y;
+  return (
   <>
     <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), transform: `scale(${lerp(0.92, 1, bo(P(s, c.t + 0.05, 0.42), 1.2)).toFixed(4)})` }} />
-    <div style={{ ...abs(76, 466, 928, 292), background: WH, borderRadius: 26, border: `5px solid ${T.B.mid}`, boxSizing: 'border-box', ...vao(s, c.t + 0.1, 'no') }}>
+    <div style={{ ...abs(76, 466, 928, 292), background: WH, borderRadius: 26, border: `5px solid ${T.B.mid}`, boxSizing: 'border-box', ...vao(s, khung, 'no') }}>
       <div style={{ ...abs(26, 20, 860, 56), display: 'flex', alignItems: 'center', gap: 14 }}><Ico k="link" s={46} col={T.B.c} /><span style={{ fontSize: 40, fontWeight: 900, color: T.B.dk, whiteSpace: 'pre' }}><Nhan s={c.link} c={T.B.c} /></span></div>
       <div style={{ ...abs(26, 90, 470, 170), display: 'flex', alignItems: 'center', gap: 20 }}><Mat d={124} nen={T.Y.mid} cu /><div style={{ fontSize: Math.min(vuaCo(44, c.ten[0], 320, 30), vuaCo(44, c.ten[1], 320, 30)), fontWeight: 900, color: INK, lineHeight: 1.18, whiteSpace: 'nowrap' }}><div>{c.ten[0]}</div><div>{c.ten[1]}</div></div></div>
       <div style={abs(514, 122, 384, 110)}><NutNhom s={s} c={c} w={380} /></div>
     </div>
-    <div style={{ ...abs(0, 0, 1080, 1920), ...vao(s, c.t + 0.14, 'no'), transformOrigin: '540px 901px' }}>
-      <Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(76, 772, 928, 258)} pos={c.pos} r={26} />
-      <div style={{ ...abs(76, 772, 928, 258), borderRadius: 26, background: WH, opacity: 0.6 * eo(P(s, c.m.gui - 0.1, 0.3)) }} />
+    <div style={{ ...abs(0, 0, 1080, 1920), ...vao(s, c.t + 0.14, 'no'), transformOrigin: `540px ${y + h / 2}px` }}>
+      <Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(76, y, 928, h)} pos={c.pos} r={26} />
+      <div style={{ ...abs(76, y, 928, h), borderRadius: 26, background: WH, opacity: 0.6 * eo(P(s, c.m.gui - 0.1, 0.3)) }} />
     </div>
     <div style={{ ...abs(76, 776, 928, 250), display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
       <Gr s={s} t={c.m.gui} h={122}><div style={{ width: 928, paddingLeft: 16, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 18 }}><Mat d={84} nen={T.B.c} /><div style={{ background: T.B.tint, borderRadius: '8px 30px 30px 30px', padding: '16px 26px', fontSize: vuaCo(44, c.hoi.replace('\n', ' '), 740, 30), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.hoi.replace('\n', ' ')}</div></div></Gr>
       <Gr s={s} t={c.m.tra} h={122}><div style={{ width: 928, paddingLeft: 116, boxSizing: 'border-box', display: 'flex', alignItems: 'center', gap: 18 }}><Mat d={84} nen={T.G.c} /><div style={{ background: T.G.tint, border: `4px solid ${T.G.c}`, borderRadius: '8px 30px 30px 30px', padding: '8px 26px', fontSize: 42, fontWeight: 900, color: INK, lineHeight: 1.18, whiteSpace: 'pre' }}><div style={{ fontSize: 34, color: T.G.dk }}>{c.tra[0]}</div>{c.tra[1]}</div></div></Gr>
     </div>
   </>
-);
+  );
+};
 
 /* ---- kết 4: phong bì mở nắp, thiệp mời vào nhóm trượt lên; câu hỏi đáp hiện hai bên thân thiệp */
 export const ThiepMoi: React.FC<KP> = ({ s, c }) => {

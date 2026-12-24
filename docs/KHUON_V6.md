@@ -17,7 +17,8 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 
 **18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
 mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có gỗ trơn. Phụ đề câu gõ búa dài quá 1 dòng thì máy tự tách 2 vế,
-để lúc búa giơ cao chỉ còn 1 dòng, đầu búa không chạm chữ (`tach_cau_bua`). Phương án bàn thấp có chân (`"ban": "chan"`) để sẵn, tắt mặc định.
+để lúc búa giơ cao còn ít dòng nhất (`tach_cau_bua`). Riêng cảnh búa, phụ đề dời lên 14 px (1 dòng) hoặc 44 px (2 dòng) để đầu búa
+không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều nhất khoảng 5,5 % (`phu_de_bua`). Cú, búa, bàn, đế và nhịp gõ không đổi. Phương án bàn thấp có chân (`"ban": "chan"`) để sẵn, tắt mặc định.
 
 ## 2. Mỗi tập gồm những file nào
 
@@ -50,6 +51,8 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - Dáng ghi `"an"` trong `assets/kho/dang.json` (`curious, shocked, pointing, magnifier, eureka, sign`: khác nét các dáng còn lại, Sếp chốt ẩn ở khuôn v6 ngày 23/12/2026)
   không hiện trong bảng tra và bị `--validate` chặn. Ảnh vẫn giữ trong kho vì khuôn cũ còn dùng.
 - Thẻ mở đầu đọc liền `tem` + `de` + `so` + `donVi` phải ra đúng ý câu 1; câu trả lời chỉ hiện ở mặt sau.
+- `chong_anh`: ảnh sau đè mép ảnh trước. Nhãn bị che thì máy dời hoặc thu nhỏ vào phần còn thấy; vẫn mất chữ thì `khuon6.py kiem` báo lỗi.
+- `binh_luan`: trước mốc `link` chỉ có ảnh và câu hỏi. Khung nhóm, tên nhóm, dòng link hiện đúng mốc `link`; khai `nut` sớm hơn thì máy dời nút tới sau `link` 0,3 s.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`) và cột giá (`phieu`).
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 

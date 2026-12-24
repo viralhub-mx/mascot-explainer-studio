@@ -78,13 +78,15 @@ const Caption: React.FC<{ s: number; i: number; dx?: number }> = ({ s, i, dx = 0
   };
   const st: CS = { gridArea: '1/1', fontSize: F.cap, fontWeight: 900, lineHeight: 1.26, letterSpacing: -0.3, textWrap: 'balance' as any };
   return (
-    <div style={{ ...abs(54 + dx, CAPY, 972, CAPH), ...mid, textAlign: 'center', zIndex: 90, transform: `translateY(${y.toFixed(1)}px)` }}>
+    <div style={{ ...abs(54 + dx, CAPY - (!GOC && V.bua?.cau === i ? V.bua.phu?.nang[bo ? 1 : 0] ?? 0 : 0), 972, CAPH), ...mid, textAlign: 'center', zIndex: 90, transform: `translateY(${y.toFixed(1)}px)` }}>
       <div style={{ display: 'grid' }}><div style={{ ...st, color: BG, WebkitTextStroke: `20px ${BG}`, strokeLinejoin: 'round' } as CS}>{body(true)}</div><div style={st}>{body(false)}</div></div>
     </div>
   );
 };
 
 /* ================================================================== GHÉP */
+/** câu búa dài: phụ đề dời lên nên thẻ thu lại vừa đủ (mép trên đứng yên) trước khi phụ đề hiện, trả lại cỡ cũ lúc bàn trượt xuống */
+const thuThe = (s: number) => { const the = V.bua?.phu?.the; return the ? lerp(1, the, eio(P(s, BUA_S - 0.42, 0.25)) * (1 - eio(P(s, BUA.out, 0.34)))) : 1; };
 const TR = 0.44;
 const VIEW: Record<string, React.FC<KP>> = {
   xe_giay: XeGiay, ba_o: BaO, anh_the: AnhThe, bang_lat: BangLat, hoa_don: HoaDon, lich: Lich, giu_lai: GiuLai, dong_tien: DongTien, phieu: Phieu, the_lat: TheLat, lech: Lech, so_hai: SoHai, nhom: Nhom, ...THE_MOI,
@@ -119,7 +121,7 @@ export const Khuon6: React.FC = () => {
       {IN.voiceSrc && !V.clip && <Audio src={staticFile(IN.voiceSrc)} />}
       <AbsoluteFill style={{ transform: shake ? `translate(${(shake * 3).toFixed(1)}px,${(shake * 13).toFixed(1)}px) scale(1.012)` : undefined }}>
         {o.st.foot > 1100 && !(judging && !GOC && s > BUA_S + 0.2) && <Shadow st={o.st} />}
-        {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0}px) scale(${K})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
+        {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0}px) scale(${K * thuThe(s)})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
         <div style={{ position: 'absolute', inset: 0, zIndex: o.z || 40, clipPath: o.clip || !(GOC || (BAN_LIEN && judging)) ? `inset(0 0 ${1920 - (o.clip || DAY)}px 0)` : undefined }}><Owl st={o.st} pose={o.pose} open={on} nhay={!flying && blinkAt(s) && !(judging && s > M.block)} /></div>
         {desk && <CanhBan s={s} />}
         {s < het + 0.24 && <Caption s={s} i={Math.max(1, ci)} />}

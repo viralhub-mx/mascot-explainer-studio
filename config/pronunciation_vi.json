@@ -66,7 +66,10 @@
     "s c ben": "etsy bền",
     "s c": "etsy",
     "s i": "etsy",
-    "e c": "etsy"
+    "e c": "etsy",
+    "itax": "etax",
+    "i tax": "etax",
+    "e tax": "etax"
   },
   "_tests": {
     "_how": "VieNeu 3.8.7 giọng Hải Đăng, 3 bản/câu, faster-whisper medium int8, WER theo vi_text.wer_vs_script. Ngày 2026-12-17.",
@@ -87,6 +90,7 @@
       "kept": true
     },
     "Etsy (20/12/2026)": "pron_test 3 bản: giọng đọc 'ét-xi', faster-whisper chép 'SC'/'SG'/'HC' (mlx 'Exi'); viết 'Ét xi' vẫn chép 'SC' -> giữ chữ gốc + asr_alias. 'Etsy bền' bị chép dính 'SCBEN'/'XCven' -> alias 'etsy bền'.",
+    "eTax (24/12/2026)": "pron_test 3 bản, sau khi thêm alias: WER [0.0, 0.091, 0.273]; bản 1 chép 'Etax', hai bản kia đọc lệch thật ('Atex', 'ghi touch') và vẫn bị chặn. Trong tập, cả 2 mô hình chép 'Itax' cho bản đọc đúng -> alias itax / i tax / e tax -> etax.",
     "xu (20/12/2026)": "pron_test 3 bản 'mất hai mươi xu': giọng đọc 'xu' (x = s giọng Bắc), whisper chép '20x' / '20 su'; viết 'Xu' hay thêm ngắt không đổi -> giữ chữ gốc + asr_alias."
   },
   "_alias_flow": "18/12/2026 make_episode: chuẩn hoá viết tắt Ecom/VAT/TikTok trước khi so chữ (áp cho cả kịch bản lẫn bản chép)",
