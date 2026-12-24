@@ -6,7 +6,6 @@ make_episode.py dùng các hàm này cho bước "narration" và bước "script
 Luồng (chi tiết: docs/LUONG_MOT_LENH.md):
   1 narration  Opus 5.6 Med viết lời đọc liền mạch (hook -> thân -> CTA), chưa chia cảnh / thẻ / ảnh
                -> lint máy -> LỌC VĂN PHONG AI -> Neon Med C0 trên lời (≤ 3 vòng, Opus Med sửa giữa vòng)
-               -> CỔNG NGƯỜI XEM (scripts/nguoi_xem.py, ≤ 3 vòng)
                -> episodes/<id>/narration.md (lời + nguồn từng số liệu + thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt.
   2 duyệt      make_episode.py --id <id> --approve-narration --by '<tên>' -> episodes/<id>/narration.lock.json (sha của lời).
   3 script     Opus Med chia câu/cảnh, gắn thẻ, ảnh, hiệu ứng từ lời đã khoá; máy so khớp chữ 100 % (bỏ qua khoảng
@@ -22,12 +21,10 @@ File của tập (episodes/<id>/):
   narration.json       nguồn máy: {"id", "parts": [{"part": "hook"|"than"|"cta", "cau": [câu, …]}],
                        "nguon": [{"cau": n, "so": "...", "ma": "R3", "ghi_chu": "..."}], "hookType", "writer",
                        "mo_dau": {"khuyen_dung": 1, "chon": 1, "ban": [{"hookType", "cau": [2 câu], "nguon": [...], "vi_sao", "truot"?}]},
-                       "giu": [số câu giữ người xem], "sep_viet": [câu Sếp sửa tay, máy không viết lại],
-                       "giu_nguyen_van": "<nguyên văn lời Sếp dặn giữ y lời này>": máy không viết lại câu nào, lỗi chỉ báo}
+                       "giu": [số câu giữ người xem], "sep_viet": [câu Sếp sửa tay, máy không viết lại]}
   narration.md         bản cho Sếp đọc + SỬA (khối LOI:BAT_DAU … LOI:KET_THUC, mỗi dòng 1 câu)
   narration_review.json phiếu Neon C0 trên lời (narration_sha)
   doi_chieu.json       kết quả Opus tự tra từng câu (scripts/doi_chieu.py)
-  nguoi_xem.json       phiếu đóng vai người xem và điểm từng vòng (scripts/nguoi_xem.py)
   narration.lock.json  khoá: {"sha", "cau", "approved_by", "approved_at"}
 
   python scripts/narration.py episodes/<id>/narration.json            in sha, số câu, thời lượng ước tính
@@ -50,7 +47,6 @@ PARTS = ("hook", "than", "cta")
 PART_NAME = {"hook": "Hook", "than": "Thân", "cta": "Lời mời (CTA)"}
 MD_BEGIN, MD_END = "<!-- LOI:BAT_DAU", "<!-- LOI:KET_THUC -->"
 CONG = ("G1", "G2", "G3", "G4", "G5", "G6", "G7", "G8")  # cổng lời; G7 giữ người xem, G8 trả lời điều câu mở đầu hứa (24/12/2026)
-GIU = "giu_nguyen_van"  # narration.json: Sếp dặn giữ y lời này; chỉ người ghi tay, không lấy từ câu trả lời của model
 MISMATCH_TAG = "lời lệch bản khoá"  # validate() / script_c0(): error prefix (also a "word error" after the word lock)
 
 
@@ -226,16 +222,12 @@ def approve(ep_dir: Path, by: str, hook: int | None = None) -> tuple[bool, str]:
             "review": str(paths(ep_dir)["review"].name), **({"hook": nar["mo_dau"]["chon"]} if ban else {})}
     paths(ep_dir)["lock"].write_text(json.dumps(lock, ensure_ascii=False, indent=1), encoding="utf-8")
     hook_ghi = f", bản mở đầu {nar['mo_dau']['chon']}" if ban else ""
-    import nguoi_xem  # Sếp duyệt thì khoá, kể cả khi cổng người xem trượt; chỉ nhắc điểm
-    k = nar["mo_dau"]["chon"] if ban else 1
-    return True, f"đã khoá lời sha {sha} ({len(lock['cau'])} câu{hook_ghi}) — người duyệt: {by} · người xem: {nguoi_xem.diem(nguoi_xem.tra_cuu(ep_dir, nar)[k])}"
+    return True, f"đã khoá lời sha {sha} ({len(lock['cau'])} câu{hook_ghi}) — người duyệt: {by}"
 
 
 def da_duyet(ep_dir: Path, nar: dict) -> list[int]:
     """số thứ tự các câu máy không được viết lại: còn y nguyên như bản Sếp đã duyệt (khoá hiện tại, hoặc khoá gần nhất vừa mất hiệu lực vì
-    sửa chỗ khác), hoặc Sếp vừa sửa tay trong narration.md. Sếp dặn giữ nguyên văn (GIU) thì là mọi câu"""
-    if nar.get(GIU):
-        return list(range(1, len(sentences(nar)) + 1))
+    sửa chỗ khác), hoặc Sếp vừa sửa tay trong narration.md"""
     lk = load_lock(ep_dir)
     if not lk:
         cu = sorted(Path(ep_dir).glob("narration.lock.void-*.json"))
@@ -369,9 +361,6 @@ def to_md(nar: dict, info: dict) -> str:
         dc = info["doi_chieu"]
         L.append(f"- **Đối chiếu độc lập (Opus tự tra nguồn gốc, không xem kết luận của Neon):** {'ĐẠT' if not dc['chua_dat'] else 'CHƯA ĐẠT'} · "
                  f"{sum(x['ket_qua'] == 'dung' for x in dc['dong'])} điều đúng nguồn" + (f" · còn {len(dc['chua_dat'])} câu chưa xác nhận" if dc["chua_dat"] else ""))
-    nx = info.get("nguoi_xem") or {}
-    if nx.get("diem") and not ban:
-        L.append(f"- **Cổng người xem:** {nx['diem'][1]}")
     if info.get("style"):
         L.append(f"- **Lọc văn phong AI:** {info['style']}")
     if info.get("cost"):
@@ -384,13 +373,11 @@ def to_md(nar: dict, info: dict) -> str:
         for i, b in enumerate(ban, 1):
             dau = (" · ĐÃ CHỌN" if lk and i == nar["mo_dau"].get("chon") else "") + (" · **KHUYÊN DÙNG**" if i == kd else "") + (f" · **KHÔNG CHỌN ĐƯỢC:** {b['truot']}" if b.get("truot") else "")
             L += [f"**Bản {i}** · `{b.get('hookType')}` ({KIEU.get(b.get('hookType'), '?')}){dau}", "", "> " + " ".join(norm(c) for c in b["cau"]), ""]
-            L += [f"Người xem: **{nx['diem'][i]}**", ""] if nx.get("diem") else []
             L += [f"Vì sao: {b['vi_sao']}", ""] if b.get("vi_sao") else []
         L.append(f"Thân bài dùng chung cho cả {len(ban)} bản. Phần dưới đang ghép với bản {nar['mo_dau'].get('chon') or kd}.")
     L += ["", "## Đọc liền", ""]
     for p in nar.get("parts", []):
         L += [f"**{PART_NAME.get(p['part'], p['part'])}.** " + " ".join(norm(c) for c in p["cau"]), ""]
-    L += [*nx["muc"], ""] if nx.get("muc") else []
     L += ["## Lời từng câu — SỬA Ở ĐÂY", "",
           f"Mỗi dòng 1 câu ({NL.doan(kh.tieng)} từ, câu cuối ≤ {kh.cuoi:g}); giữ các dòng `[hook]` `[than]` `[cta]`. "
           + ("Sửa 2 câu ở `[hook]` thì lời chỉ còn 1 bản mở đầu là bản vừa sửa. " if ban else "") + f"Câu sửa tay máy giữ nguyên. Sửa xong chạy lại "

@@ -138,7 +138,7 @@ def run_logged(cmd: list, log: Path, env: dict | None = None) -> tuple[int, floa
 def phase_ab(b: Batch, par: int):
     """pha A: research + lời thuyết minh + lọc văn phong + C0 trên lời, dừng ở cổng duyệt lời (make_episode thoát 9).
     Tập đã ở cổng lời chạy lại được: lời Sếp sửa trong narration.md qua lọc + C0 lại."""
-    todo = [e for e in b.s["episodes"] if e.get("phase", "") in ("", "ab_failed", "gate_loi", "truot_nguoi_xem")]
+    todo = [e for e in b.s["episodes"] if e.get("phase", "") in ("", "ab_failed", "gate_loi")]
     if not todo:
         return
 
@@ -149,7 +149,7 @@ def phase_ab(b: Batch, par: int):
         b.log(f"{e['id']}: pha A bắt đầu")
         rc, sec = run_logged(cmd, log)
         e["ab_rc"], e["ab_sec"] = rc, round(sec)
-        e["phase"] = {9: "gate_loi", 0: "loi_khoa", 14: "truot_nguoi_xem"}.get(rc, "ab_failed")  # 9 = chờ Sếp duyệt lời, 0 = lời đã khoá từ trước, 14 = hết vòng cổng người xem
+        e["phase"] = {9: "gate_loi", 0: "loi_khoa"}.get(rc, "ab_failed")  # 9 = chờ Sếp duyệt lời, 0 = lời đã khoá từ trước
         b.log(f"{e['id']}: pha A xong rc {rc} sau {sec / 60:.1f} phút -> {e['phase']}")
 
     with ThreadPoolExecutor(max_workers=max(1, par)) as pool:
@@ -164,7 +164,6 @@ def ep_state(ep_id: str) -> dict:
 def gate_loi_page(b: Batch) -> Path:
     """CỔNG DUYỆT LỜI: lời thuyết minh cả lô 1 trang (lời đọc liền, từng câu, nguồn, ước tính, C0, chi phí)"""
     import narration as nr
-    import nguoi_xem as NX
     from script_lint import lint_script
     rows = []
     for e in b.s["episodes"]:
@@ -183,15 +182,12 @@ def gate_loi_page(b: Batch) -> Path:
         acc = st.get("narration") or {}
         state = (f"<b class='ok'>ĐÃ KHOÁ</b> ({html.escape(str(lk.get('approved_by')))})" if lk else
                  "<b class='ok'>C0 QUA — chờ duyệt</b>" if rv else "<b class='bad'>C0 CHƯA QUA</b>")
-        phieu = NX.tra_cuu(ep_dir, nar)
-        if e.get("phase") == "truot_nguoi_xem" and not lk:
-            state += " <b class='bad'>TRƯỢT CỔNG NGƯỜI XEM (muốn dùng thì duyệt đích danh bằng --only)</b>"
         doc = "".join(f"<p><b>{nr.PART_NAME.get(p['part'], p['part'])}.</b> {html.escape(' '.join(p['cau']))}</p>" for p in nar["parts"])
         ban = nr.cac_ban(nar)
         if ban:
             kd = nr.khuyen_dung(nar)
             doc = "<p><b>Câu mở đầu, chọn 1:</b></p><ol>" + "".join(
-                f"<li>{html.escape(' '.join(x['cau']))} <small>({html.escape(nr.KIEU.get(x.get('hookType'), '?'))}; người xem: {html.escape(NX.diem(phieu[i]))}){' <b>khuyên dùng</b>' if i == kd else ''}"
+                f"<li>{html.escape(' '.join(x['cau']))} <small>({html.escape(nr.KIEU.get(x.get('hookType'), '?'))}){' <b>khuyên dùng</b>' if i == kd else ''}"
                 f"{' <b class=bad>không chọn được: ' + html.escape(x['truot']) + '</b>' if x.get('truot') else ''}</small></li>" for i, x in enumerate(ban, 1)) + "</ol>" + doc
         li = "".join(f"<li>{html.escape(t)} <small>({len(t.split())} từ)</small></li>" for t in lines)
         src = "".join(f"<li>câu {html.escape(str(x.get('cau')))}: {html.escape(str(x.get('so')))} — {html.escape(str(x.get('ma')))}</li>"
@@ -199,7 +195,7 @@ def gate_loi_page(b: Batch) -> Path:
         rows.append(f"<section><h2>{html.escape(e['id'])} — {state}</h2>"
                     f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br>"
                     f"<b>Ước tính:</b> {est} s, {len(lines)} câu · sha {nr.narration_sha(nar)} · bước lời ~${acc.get('usd', 0):.2f}, "
-                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút<br><b>Người xem:</b> {html.escape(' · '.join((f'bản {k}: ' if ban else '') + NX.diem(p) for k, p in phieu.items()))}</p>{doc}<details><summary>Từng câu + nguồn</summary>"
+                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút</p>{doc}<details><summary>Từng câu + nguồn</summary>"
                     f"<ol>{li}</ol><ul>{src}</ul></details>"
                     f"<p><small>Sửa lời: khối lời trong {html.escape(str(ep_dir / 'narration.md'))} rồi chạy lại lệnh pha A</small></p></section>")
     page = b.dir / "CONG_BOSS_LOI.html"
@@ -223,14 +219,13 @@ def doc_hook(s: str | None) -> dict[str, str]:
 
 
 def approve_all(b: Batch, only: set[str] | None, by: str, hook: dict[str, str] | None = None) -> bool:
-    """khoá lời từng tập đang chờ duyệt (make_episode.py --approve-narration); False nếu có tập không khoá được.
-    Tập trượt cổng người xem chỉ khoá khi được gọi đích danh trong --only"""
+    """khoá lời từng tập đang chờ duyệt (make_episode.py --approve-narration); False nếu có tập không khoá được"""
     la = set(hook or {}) - {e["id"] for e in b.s["episodes"]}
     if la:
         raise SystemExit(f"[BATCH] --hook có tập không thuộc lô: {', '.join(sorted(la))}")
     ok_all = True
     for e in b.s["episodes"]:
-        if (only and e["id"] not in only) or e.get("phase") not in ("gate_loi", "loi_khoa", *(("truot_nguoi_xem",) if only else ())):
+        if (only and e["id"] not in only) or e.get("phase") not in ("gate_loi", "loi_khoa"):
             continue
         log = b.dir / f"{e['id']}.log"
         rc, _ = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--approve-narration", "--by", by,
@@ -293,7 +288,7 @@ def phase_c(b: Batch, only: set[str] | None, par: int = 1):
         b.log(f"{e['id']}: lời chưa khoá / đã đổi sau khi khoá — bỏ qua pha C (chạy lại pha A rồi duyệt lời)")
         e["phase"] = "gate_loi"
         eps.remove(e)
-    skipped = [e["id"] for e in b.s["episodes"] if e.get("phase") in ("gate_loi", "truot_nguoi_xem") and (not only or e["id"] in only)]
+    skipped = [e["id"] for e in b.s["episodes"] if e.get("phase") == "gate_loi" and (not only or e["id"] in only)]
     if skipped:
         b.log(f"chưa duyệt lời, không dựng: {', '.join(skipped)}")
     if par > 1:
