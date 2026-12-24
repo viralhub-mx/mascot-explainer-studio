@@ -2,6 +2,7 @@
 import copy
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,7 @@ os.environ.setdefault("VH_MODE", "edit")
 import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
 import khuon6 as K  # noqa: E402
+from bang_so import BS  # noqa: E402
 
 PUB = ROOT / "remotion-app" / "public"
 MAU = [ROOT / "examples" / x for x in ("mau_v6_chup_anh", "mau_v6_dong_goi")]
@@ -115,7 +117,8 @@ class ChongLap(unittest.TestCase):
         cu = {**fp, "id": "cu"}
         khac = {**fp, "id": "k", "mo_dau": "xe_giay", "end_frame": "v6:nhom", "bgm": "x.mp3", "tro": ["a", "b"]}
         r = AR.luat_v6(fp, [khac, khac, cu])
-        self.assertEqual({k for k, v in r.items() if not v["pass"]} >= {"R2_bgm", "R8_end_frame", "R10_mo_dau", "R11_tro"}, True)
+        self.assertEqual({k for k, v in r.items() if not v["pass"]} >= {"R2_bgm", "R8_end_frame", "R11_tro"}, True)
+        self.assertNotIn("R10_mo_dau", r)  # Sếp bỏ luật kiểu mở đầu 24/12/2026
         r = AR.luat_v6(fp, [khac, khac, khac, cu])  # tập thứ 4 thì được
         self.assertEqual([k for k, v in r.items() if not v["pass"]], [])
 
@@ -440,7 +443,7 @@ class MotLenh(unittest.TestCase):
         self.assertEqual(self.buoc_asset(5)[0], 5)  # quá trần tiền
 
     def test_loi_khoa_pham_luat_chu_thi_dung_truoc_khi_goi_opus(self):
-        """chạy thử 22/12: lời khoá còn từ giọng hay đọc sai, câu 13 từ, trùng kiểu mở đầu; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
+        """chạy thử 22/12: lời khoá còn từ giọng hay đọc sai, câu 13 từ; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
         import make_episode as ME
         class R:  # noqa: E306
             v6, id, ep_dir, ep_json, s = True, "x", Path("/khong_co"), ROOT / "examples/mau_v6_chup_anh/episode.json", {}
@@ -451,7 +454,7 @@ class MotLenh(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 ME.script_step(R())
         w.assert_not_called()
-        self.assertIn("trùng 1 trong 3 tập gần nhất", st.call_args[0][3])
+        self.assertNotIn("tập gần nhất", st.call_args[0][3])  # trùng kiểu mở đầu không còn là lỗi
         self.assertIn("đều", st.call_args[0][3])
 
     def test_duyet_lai_loi_thi_go_khoa_cu(self):
@@ -534,32 +537,73 @@ class CuoiBai(unittest.TestCase):
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
 
 
-class MoDau3Tap(unittest.TestCase):
-    GAN = [{"id": "a", "hook_type": "cau_hoi"}, {"id": "b", "hook_type": "con_so"}, {"id": "c", "hook_type": "tinh_huong"}, {"id": "d", "hook_type": "noi_nguoc"}]
+class TrungKieuMoDau(unittest.TestCase):
+    """Sếp bỏ luật «kiểu mở đầu khác 3 tập gần nhất» 24/12/2026: trùng thì qua, các luật chống lặp khác giữ nguyên"""
 
-    def test_truoc_khi_khoa_loi(self):
-        import make_episode as ME
-        self.assertEqual(AR.LIMITS["hook_prev"], 3)
-        r = mock.Mock(v6=True, id="x")
-        with mock.patch.object(AR, "previous", return_value=self.GAN):
-            for k in ("cau_hoi", "con_so", "tinh_huong"):
-                self.assertTrue(ME.trung_mo_dau(r, {"hookType": k}), k)
-            self.assertFalse(ME.trung_mo_dau(r, {"hookType": "noi_nguoc"}))  # tập thứ 4 thì được
-
-
-    def test_cong_R1_va_ke_hoach_lo(self):
-        import make_batch as MB
+    def hai_tap(self, khuon, **khac):
+        """tập liền trước chỉ giống tập mới ở kiểu mở đầu (câu và thẻ), cộng những mục ghi ở khac"""
         ep, C = mau(1)
-        fp = AR.fingerprint_from(ep, K.ban_do(ep, *ghep(ep, C)), hook_type="cau_hoi")
-        def r1(*gan):
-            fps = [{**fp, "id": f"t{i}", "hook_type": h, "made_at": f"2026-01-0{9 - i}"} for i, h in enumerate(gan)]
-            return next(v["pass"] for k, v in AR.check({**fp, "made_at": "2026-02-01"}, fps)["rules"].items() if k.startswith("R1_"))
-        self.assertFalse(r1("con_so", "tinh_huong", "cau_hoi"))
-        self.assertTrue(r1("con_so", "tinh_huong", "hieu_lam", "cau_hoi"))
-        with mock.patch.object(AR, "all_fingerprints", return_value=[{"id": str(i), "hook_type": h} for i, h in enumerate(("cau_hoi", "con_so", "tinh_huong"))]):
-            ke = [v["hookType"] for v in MB.series_plan(["m1", "m2", "m3"]).values()]
-        day = ["cau_hoi", "con_so", "tinh_huong", *ke]
-        self.assertTrue(all(day[i] not in day[max(0, i - 3):i] for i in range(3, 6)), day)
+        moi = {**AR.fingerprint_from(ep, K.ban_do(ep, *ghep(ep, C)), hook_type="cau_hoi"), "made_at": "2026-02-01", "media": [{"src": "a.jpg", "kind": "photo", "id": "p:1"}]}
+        if khuon != "v6":
+            moi = {k: v for k, v in moi.items() if k not in ("khuon", "mo_dau", "ket", "tro")}
+        cu = {"id": "cu", "made_at": "2026-01-01", "hook_type": "cau_hoi", "mo_dau": moi.get("mo_dau"), "bgm": "bgm/khac.mp3", "end_frame": "v6:khac", "ket": "khac", "tro": ["khac"], "media": []}
+        return moi, {**cu, **{k: moi[k] for k in khac.get("giong", ())}}
+
+    def test_chong_lap_v5_v6(self):
+        for khuon in ("v5", "v6"):
+            moi, cu = self.hai_tap(khuon)
+            sach = AR.check(moi, [])["fails"]  # lỗi tự thân của mẫu (nếu có), không phải do so với tập trước
+            self.assertEqual(AR.check(moi, [cu])["fails"], sach, khuon)
+            self.assertTrue(AR.check(moi, [cu])["rules"]["R1_hook"]["pass"])
+            for giong, ma in ({"bgm": "R2_bgm", "media": "R4_media_reuse", "end_frame": "R8_end_frame"} | ({"tro": "R11_tro"} if khuon == "v6" else {})).items():
+                self.assertIn(ma, AR.check(*(lambda a, b: (a, [b]))(*self.hai_tap(khuon, giong=(giong,))))["fails"], (khuon, giong))
+
+    def test_thieu_hookType_van_bao(self):
+        moi, _ = self.hai_tap("v6")
+        r = AR.check({**moi, "hook_type": None}, [])
+        self.assertIn("R1_hook", r["fails"])
+        self.assertIn("hookType", AR.mo_ta("R1_hook", r["rules"]["R1_hook"]))
+
+    def test_validate(self):
+        import make_episode as ME
+        for m in ("mau_v6_chup_anh", "mau_khuon_cu"):
+            f = ROOT / "examples" / m / "episode.json"
+            ep = json.loads(f.read_text(encoding="utf-8"))
+            cu = {"id": "cu", "made_at": "2026-01-01", "hook_type": ep["hookType"], "bgm": "bgm/khac.mp3", "media": []}
+            if m != "mau_khuon_cu":
+                cu.update(mo_dau=json.loads(K.tim_canh(f).read_text(encoding="utf-8"))["canh"][0]["kieu"], ket="khac", tro=["khac"])
+            loi = []
+            for truoc in ([], [cu]):
+                with mock.patch.object(AR, "all_fingerprints", return_value=truoc), mock.patch.object(AR, "thieu_kho", return_value=(False, [])):
+                    loi.append([re.sub(r'"vs": .*', "", x) for x in ME.validate(f)])  # "vs" chỉ kể đã so với tập nào
+            self.assertEqual(loi[0], loi[1], m)
+            with mock.patch.object(AR, "all_fingerprints", return_value=[{**cu, "end_frame": self._ket(f)}]), mock.patch.object(AR, "thieu_kho", return_value=(False, [])):
+                self.assertTrue([x for x in ME.validate(f) if x.startswith("chống lặp") and ("khung kết" in x or "R8" in x)], m)
+
+    @staticmethod
+    def _ket(f):
+        """khung kết thật của mẫu, lấy đúng chỗ --validate đưa vào cổng chống lặp"""
+        import make_episode as ME
+        ra, goc = [], AR.check
+        with mock.patch.object(AR, "check", side_effect=lambda fp, *a: ra.append(fp) or goc(fp, *a)):
+            ME.validate(f)
+        return ra[0]["end_frame"]
+
+    def test_ke_hoach_lo(self):
+        import make_batch as MB
+        truoc = [{"id": str(i), "hook_type": "cau_hoi", "bgm": b} for i, b in enumerate(MB.BGM_APPROVED[:2])]
+        with mock.patch.object(AR, "all_fingerprints", return_value=truoc):
+            ke = list(MB.series_plan(["m1", "m2", "m3"]).values())
+        self.assertFalse([k for x in ke for k in x if "hook" in k.lower()])  # người viết tự chọn kiểu
+        nhac = [f["bgm"] for f in truoc] + [x["bgmFile"] for x in ke]
+        self.assertTrue(all(nhac[i] not in nhac[i - 2:i] for i in range(2, 5)), nhac)
+
+    def test_khong_con_loi_nhac_doi_khac(self):
+        self.assertNotIn("mo_dau_khac", json.dumps(BS["chong_lap"]))
+        doi = re.compile(r"[Kk]hông (?:được )?lặp kiểu mở đầu|KHÔNG lặp kiểu mở đầu|kiểu mở đầu[^.;|\n]{0,20}khác \**3 tập|khác kiểu mở đầu 3 tập|mo_dau_khac|HOOK_KHAC")
+        for f in [*ROOT.glob("*.md"), *ROOT.glob("*.json"), *(ROOT / "docs").rglob("*.md"), *(ROOT / "config").rglob("*.*"), *(ROOT / "scripts").glob("*.py")]:
+            if f.suffix in (".md", ".json", ".py"):
+                self.assertIsNone(doi.search(f.read_text(encoding="utf-8")), f)
 
 
 class MotSo(unittest.TestCase):
@@ -592,7 +636,7 @@ class MotSo(unittest.TestCase):
         import re
         t = (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
         vi_du = re.findall(r'- \*"(.+?)"\*', t[t.index("## PHẦN 1"):t.index("## PHẦN 2")])
-        self.assertEqual(len(vi_du), 15)
+        self.assertEqual(len(vi_du), 16)  # 8 kiểu, mỗi kiểu 2 ví dụ
         for cau in (c for v in vi_du for c in re.split(r"(?<=[.?!])\s+", v)):
             self.assertTrue(7 <= len(cau.split()) <= 12, f"{len(cau.split())} từ: {cau}")
 

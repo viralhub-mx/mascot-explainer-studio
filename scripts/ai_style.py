@@ -6,7 +6,7 @@ Chạy sau mỗi lần Opus viết / sửa lời và TRƯỚC C0 (và trước k
   Lớp máy   mẫu cấm trong config/ai_style_patterns.json (thêm mẫu = thêm 1 dòng): mở câu "Bước một:", "Ví dụ:",
             "Thực tế,", "Hãy cùng", "Bạn có biết"; "Không chỉ… mà còn"; "Điều quan trọng là"; "Tóm lại"; câu định nghĩa
             "X là hệ thống/nền tảng…"; liệt kê kiểu thẻ; từ sáo "vô cùng", "cực kỳ quan trọng", "hành trình", "bí quyết", "chìa khoá".
-  Lớp model Opus 5.6 Med (`claude -p --model opus --effort medium`, không công cụ) đọc toàn kịch bản như người Việt nói chuyện
+  Lớp model (bước "viet_loi" trong config/model_buoc.json, chính là Opus 5.6 Med; không công cụ) đọc toàn kịch bản như người Việt nói chuyện
             với bạn, đánh dấu câu/từ văn AI và viết lại tự nhiên (khẩu ngữ: nhé, luôn, cỡ, tầm; xưng "bạn"), giữ nguyên ý,
             số liệu, 7–12 từ/câu (câu cuối ≤ 14). Ví dụ giọng chuẩn: mẫu trung tính trong file config.
   Máy soát lại từng câu Opus sửa: đúng số câu, độ dài, KHÔNG đổi số (chữ số + từ chỉ số), câu có "ttsText" phải kèm bản đọc
@@ -20,8 +20,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
-import subprocess
 import sys
 import time
 import unicodedata
@@ -31,6 +29,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng khi hết hạn mức
 import ngoai_le as NL  # noqa: E402
 CFG = ROOT / "config" / "ai_style_patterns.json"
 OPUS_TIMEOUT = 900
@@ -151,31 +150,17 @@ def humanizer_excerpt() -> str:
 
 
 def call_opus(prompt: str, out_dir: Path, tag: str) -> tuple[dict | None, dict]:
-    """Opus 5.6 Med, no tools; returns (json, info{sec, usd, turns, cache_read, cache_write, error})"""
-    if not shutil.which("claude"):
-        return None, {"error": "không có lệnh claude"}
-    cmd = ["claude", "-p", "--model", "opus", "--effort", "medium", "--output-format", "json", "--tools", "",
-           "--no-session-persistence"]
+    """bước "viet_loi" (Opus 5.6 Med, hết hạn mức thì dự phòng), không công cụ; returns (json, info{sec, usd, turns, cache_read, cache_write, error}).
+    info["dung"] = True: hết model, người gọi phải dừng chứ không được bỏ qua bước lọc"""
     (out_dir / f"opus_style{tag}.prompt.md").write_text(prompt, encoding="utf-8")
-    t0 = time.time()
     try:
-        p = subprocess.run(cmd, input=prompt, cwd=ROOT, capture_output=True, text=True, timeout=OPUS_TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return None, {"sec": round(time.time() - t0), "error": f"quá {OPUS_TIMEOUT} s"}
-    (out_dir / f"opus_style{tag}.out.json").write_text(p.stdout or "", encoding="utf-8")
-    info = {"sec": round(time.time() - t0), "rc": p.returncode}
-    try:
-        res = json.loads(p.stdout)
-    except Exception:  # noqa: BLE001
-        info["error"] = ((p.stdout or "")[-600:] + (p.stderr or "")[-600:]).strip()
-        return None, info
-    u = res.get("usage") or {}
-    info.update({"usd": res.get("total_cost_usd"), "turns": res.get("num_turns"), "is_error": res.get("is_error"),
-                 "cache_read": u.get("cache_read_input_tokens"), "cache_write": u.get("cache_creation_input_tokens")})
-    sys.path.insert(0, str(ROOT / "scripts"))
-    from neon import extract_json
-    data = extract_json(res.get("result", ""))
-    return (data if isinstance(data, dict) else None), info
+        kq = DM.chay_buoc("viet_loi", lambda m: DM.hoi(m, prompt, f"style{tag}", "_loc_van_phong", timeout=OPUS_TIMEOUT), so=DM.So(out_dir / "model_dung.jsonl"), ten=f"style{tag}")
+    except DM.DungModel as e:
+        return None, {"error": str(e), "dung": True}
+    (out_dir / f"opus_style{tag}.out.json").write_text(kq["raw"], encoding="utf-8")
+    u = kq.get("usage") or {}
+    info = {"sec": round(kq["sec"]), "usd": kq["usd"], "turns": kq.get("turns"), "model": kq["id_that"], "cache_read": u.get("cache_read_input_tokens"), "cache_write": u.get("cache_creation_input_tokens")}
+    return (kq["parsed"] if isinstance(kq["parsed"], dict) else None), info
 
 
 def _phrases(ep: dict) -> list[dict]:
@@ -209,7 +194,7 @@ def _err_key(e: str) -> str:
     return re.sub(r"«[^»]*»", "«…»", e)
 
 
-def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False, tag: str = "") -> dict:
+def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False, tag: str = "", ghi_chu: str = "") -> dict:
     """filter the spoken words of episode.json in place. validate_fn() -> set of hard validate errors of the file on disk
     (make_episode passes its validate); an edit that adds an error is undone. Returns the report dict."""
     t0 = time.time()
@@ -224,7 +209,7 @@ def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False,
     rep = {"at": datetime.now().isoformat(timespec="seconds"), "episode": ep.get("id"), "hits_before": hits,
            "applied": [], "rejected": [], "opus": None}
     if not scan_only:
-        data, info = call_opus(NL.theo(build_prompt(lines, tts, hits, cfg, anchors(phs)), kh), out_dir, tag)
+        data, info = call_opus(NL.theo(build_prompt(lines, tts, hits, cfg, anchors(phs)), kh) + ghi_chu, out_dir, tag)
         rep["opus"] = info
         if data is None:
             rep["error"] = info.get("error") or "Opus không trả JSON"
@@ -278,7 +263,7 @@ def write_report(rep: dict, out_dir: Path):
     o = rep.get("opus") or {}
     L = [f"# Lọc văn phong AI — {rep.get('episode')} ({rep['at']})", "",
          f"- Lớp máy: {len(rep['hits_before'])} mẫu cấm trước, {len(rep['hits_after'])} còn lại sau sửa (config/ai_style_patterns.json)",
-         f"- Lớp model: Opus 5.6 Med · {o.get('sec', 0)} s · ~${o.get('usd') or 0:.2f}" + (f" · LỖI: {rep['error']}" if rep.get("error") else ""),
+         f"- Lớp model: {o.get('model') or 'không model nào trả lời'} · {o.get('sec', 0)} s · ~${o.get('usd') or 0:.2f}" + (f" · LỖI: {rep['error']}" if rep.get("error") else ""),
          f"- Đã sửa {len(rep['applied'])} câu, từ chối {len(rep['rejected'])} đề xuất" + (f" · nhận xét: {rep['nhan_xet']}" if rep.get("nhan_xet") else ""),
          "", "## Câu đã sửa (trước → sau)", ""]
     L += [f"- **câu {a['cau']}** ({a.get('ly_do') or ''}): «{a['truoc']}» → «{a['sau']}»" for a in rep["applied"]] or ["- (không có)"]

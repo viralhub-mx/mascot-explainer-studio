@@ -42,7 +42,7 @@ class Backoff(unittest.TestCase):
             return Resp(b'{"data": []}')
 
         slept = []
-        with mock.patch.object(gi.urllib.request, "urlopen", fake):
+        with mock.patch.object(gi.urllib.request, "urlopen", fake), mock.patch.object(gi, "RETRY", 2):
             self.assertEqual(gi._post(object(), 5, sleep=slept.append), {"data": []})
         self.assertEqual(len(calls), 3)
         self.assertEqual(len(slept), 2)

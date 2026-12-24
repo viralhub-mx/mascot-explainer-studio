@@ -472,6 +472,11 @@ class Voice:
             self._tts = Vieneu()
         return self._tts
 
+    def doc(self, chu: str, ra: Path) -> None:
+        """bước 11: VieNeu đọc ra file; lỗi thì chạy lại đúng 1 lần, vẫn lỗi thì dừng (không đổi giọng)"""
+        import doi_model
+        doi_model.thu_lai("giong", lambda: self.tts.save(self.tts.infer(chu, voice=self.voice), str(ra)))
+
     def process(self, raw: Path, proc: Path, boost_db: float) -> None:
         if self.fresh or not proc.exists():
             raw_dur = get_duration(self.ffmpeg, raw)
@@ -487,7 +492,7 @@ class Voice:
         raw = self.cache / f"whole_{key}_raw.wav"
         if self.fresh or not raw.exists():
             print(f"[TTS] reading the whole script in one pass ({len(tts_full)} chars)...")
-            self.tts.save(self.tts.infer(tts_full, voice=self.voice), str(raw))
+            self.doc(tts_full, raw)
         proc = self.cache / f"whole_{key}_{self.tempo}_{boost_db}.wav"
         self.process(raw, proc, boost_db)
         return proc
@@ -505,7 +510,7 @@ class Voice:
                 from proc_slot import slot
                 tmp = raw.with_suffix(".part.wav")
                 with slot("tts"):  # one VieNeu reader on the machine (make_batch: voice lane next to a render lane)
-                    self.tts.save(self.tts.infer(tts_text, voice=self.voice), str(tmp))
+                    self.doc(tts_text, tmp)
                 tmp.replace(raw)
         proc = self.cache / f"{key}_{self.tempo}_{boost_db}.wav"
         if self.fresh or not proc.exists():
@@ -519,7 +524,7 @@ class Voice:
         key = hashlib.sha1(f"{tts_text}|{self.voice}|{k}{sess}".encode()).hexdigest()[:12]
         raw = self.cache / f"{key}_raw.wav"
         if self.fresh or not raw.exists():
-            self.tts.save(self.tts.infer(tts_text, voice=self.voice), str(raw))
+            self.doc(tts_text, raw)
         proc = self.cache / f"{key}_{self.tempo}_{boost_db}.wav"
         if self.fresh or not proc.exists():
             raw_dur = get_duration(self.ffmpeg, raw)

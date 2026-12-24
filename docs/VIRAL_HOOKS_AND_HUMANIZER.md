@@ -1,6 +1,6 @@
 # KHO CÔNG THỨC HOOK 3 GIÂY & LUẬT KHỬ MÙI VĂN AI (HUMANIZER)
 
-> Tài liệu tham khảo nhanh cho **Khâu 2 (lời thuyết minh: mỗi tập 1 lời, 3 bản hook chỉ khác 3 giây đầu)** — giúp sản xuất 50–100 tập video ngắn mà không bị lặp kiểu mở bài hay mang giọng điệu máy móc của AI.
+> Tài liệu tham khảo nhanh cho **Khâu 2 (lời thuyết minh: mỗi tập 1 thân bài, 3 bản mở đầu khác kiểu, Sếp chọn 1)** — giúp sản xuất 50–100 tập video ngắn mà không bị lặp kiểu mở bài hay mang giọng điệu máy móc của AI.
 
 ---
 
@@ -18,33 +18,36 @@
 
 ---
 
-## PHẦN 1: 10 NHÓM ĐÒN TÂM LÝ MỞ ĐẦU (HOOK 0–2 GIÂY · MỖI CÂU 7–12 TỪ)
+## PHẦN 1: 8 KIỂU MỞ ĐẦU (CÂU 1–2 · MỖI CÂU 7–12 TỪ)
 
-1. **Đối lập số liệu gây sốc (`VS` — mạnh nhất cho bố cục 2 thẻ):**
-   - *"Mở shop mặt phố chôn ngay 200 triệu. Còn mở gian hàng online vốn 0 đồng."*
-   - *"Hai shop cùng đạt doanh thu 1 tỷ. Shop A lãi 200 triệu, shop B lỗ ngược vì 1 lỗi."*
-2. **Đảo ngược niềm tin số đông (Contrarian):**
-   - *"Ai cũng nghĩ chạy quảng cáo càng nhiều càng ra đơn. Sự thật là đang đốt tiền sạch ví."*
-   - *"Đừng vội nhập hàng khi mới bán online. 80% người mới chết ngay ở bước này."*
-3. **Cảnh báo mất tiền / rủi ro pháp lý (Fear of Loss):**
-   - *"3 lỗi hóa đơn khiến chủ shop Shopee dễ bị truy thu. Bị phạt nguội mà chủ shop không hay biết."*
-   - *"Bán hàng mà không tính đủ 4 khoản phí này. Càng nổ đơn thì bạn càng lỗ nặng."*
-4. **Con số cụ thể & mốc thời gian (Specificity):**
-   - *"45 giây để nắm gọn 4 mô hình bán hàng online. Mô hình nào cũng cần vốn dưới 5 triệu."*
-   - *"Doanh thu đúng mức này là bắt buộc phải kê khai thuế. Mức này thì không thể né được."*
-5. **Khoảng trống tò mò (Curiosity Gap):**
-   - *"Cùng 1 món hàng, shop kia bán nghìn đơn. Vì sao shop của bạn lại đứng im?"*
-   - *"Có 1 chi tiết nhỏ trên trang sản phẩm. Nó quyết định 70% khách có bấm mua hay không."*
-6. **Gọi đích danh nỗi đau người xem (Direct Call-out):**
-   - *"Đăng 50 sản phẩm lên sàn mà vẫn 0 đơn? Vì bạn đang thiếu đúng 3 mảnh này."*
-7. **Bóc tách sự thật / Mổ xẻ (Teardown / Authority):**
-   - *"Hôm nay bóc trần 100% bảng tính lời lỗ thật. Đây là một đơn hàng 200 nghìn trên sàn."*
-8. **Sai lầm phổ biến (Mistake Alert):**
-   - *"Sai lầm chết người của 9 trên 10 chủ shop mới. Nhìn doanh thu mà tưởng mình đang lãi."*
-9. **Thứ tự ưu tiên (What Comes First):**
-   - *"Khoan bỏ 1 đồng nào ra nhập kho. Hãy kiểm tra đúng 3 điều kiện này trước."*
-10. **Lời thú nhận / Góc nhìn thực tế (Confession):**
-    - *"Ai mới bán online cũng từng ôm hàng tồn kho. Cho đến khi họ hiểu nguyên tắc này."*
+Danh sách gốc ở `config/bang_so.json`, mục `mo_dau.kieu` (Sếp duyệt 24/12/2026). Mỗi tập viết **1 thân bài + 3 bản mở đầu khác kiểu nhau**, trùng kiểu với tập trước cũng được (Sếp bỏ luật khác 3 tập gần nhất 24/12/2026); Sếp chọn 1 bản khi duyệt lời.
+
+Luật chung: câu 1 nghe riêng là hiểu; câu 2 trả lời hoặc lật ý; **số nào cũng phải có nguồn**; hứa gì ở đây thì thân bài phải trả lời. Không dùng lối giật gân ("họ không muốn bạn biết", "không ai nói cho bạn"), không tự đặt tỉ lệ ("phần lớn người mới bỏ cuộc ở bước này").
+
+1. **Câu hỏi** (`cau_hoi`): hỏi đúng nỗi lo đang có trong đầu người xem; câu 2 trả lời ngay.
+   - *"Khách trả hàng thì phí ship ai chịu đây? Tuỳ lý do trả, và có một ngoại lệ."*
+   - *"Bán trên hai sàn thì gộp doanh thu thế nào? Cộng hết lại, rồi mới trừ từng khoản phí."*
+2. **Đập hiểu lầm** (`hieu_lam`): nói điều nhiều người đang tưởng, câu 2 lật lại bằng điều có nguồn.
+   - *"Nhiều người tưởng đăng càng nhiều mẫu càng ra đơn. Thật ra trang bán rối thì khách thoát ra luôn."*
+   - *"Bạn nghĩ hết tháng mới cần xem lãi lỗ à? Để tới lúc đó thì chỗ lỗ đã lớn rồi."*
+3. **Con số** (`con_so`): một con số CÓ NGUỒN trong research.json; không có nguồn thì chọn kiểu khác.
+   - *"Phí sàn kỳ này là [số có nguồn] phần trăm. Bạn cộng khoản đó vào giá bán chưa đấy?"*
+   - *"Còn đúng [số có nguồn] ngày là hết hạn. Việc cần làm chỉ mất một lần mở máy thôi."*
+4. **Tình huống** (`tinh_huong`): một lúc cụ thể người xem hay gặp, nói thẳng với «bạn».
+   - *"Bạn mở máy buổi sáng, gian hàng bị khoá. Việc đầu tiên không phải là gửi đơn kháng ngay."*
+   - *"Đơn vừa giao xong thì khách nhắn đòi hoàn tiền. Lúc này bạn cần đúng một thứ trong máy."*
+5. **So sánh** (`so_sanh`): hai vế cùng loại, khác đúng một điều; hợp bố cục 2 thẻ.
+   - *"Cùng một cái áo, hai shop bán cùng giá. Shop này có lãi, shop kia bán càng nhiều càng lỗ."*
+   - *"Tự gói hàng ở nhà hay gửi kho ngoài? Chọn sai thì tiền lời mỗi đơn bay mất."*
+6. **Kể chuyện** (`ke_chuyen`): một nhân vật, một khoảnh khắc; nói rõ là ví dụ, không nói hay ám chỉ là chuyện có thật.
+   - *"Thử tưởng tượng chị Lan bán nến thơm ở nhà. Đơn đầu tiên đi Mỹ, hộp nến tới nơi vỡ."*
+   - *"Ví dụ anh Nam mở máy lúc gần nửa đêm. Một dòng thông báo làm anh tỉnh ngủ hẳn."*
+7. **Sai lầm** (`sai_lam`): một việc cụ thể nhiều người làm sai, câu 2 nói vì sao sai; không ghi tỉ lệ người mắc khi không có nguồn.
+   - *"Nhiều người đặt giá bán trước rồi mới tính phí. Làm ngược vậy nên đơn nào cũng thiếu tiền."*
+   - *"Đừng xoá bài đăng cũ khi vừa đổi giá. Khách cũ mất luôn đường quay lại chỗ bạn."*
+8. **Kết quả trước** (`ket_qua_truoc`): nói thứ người xem cầm được, rồi mới kể cách làm.
+   - *"Cuối bài này bạn tự tính được tiền lời mỗi đơn. Bắt đầu từ khoản nhiều người hay quên nhất."*
+   - *"Một trang giấy là đủ nhìn ra đơn nào lỗ. Kẻ ba cột như thế này là xong."*
 
 ---
 
@@ -57,5 +60,5 @@ Mọi kịch bản trước khi đưa vào `episode.json` **BẮT BUỘC** lọc
 3. **Viết để ĐỌC BẰNG MIỆNG, không viết để đọc mắt:**
    - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu`.
    - Ưu tiên động từ đời thường sắc nét: *chôn vốn, trừ sạch, ôm kho, đứng đơn, mổ xẻ, kéo khách* thay vì từ văn bản hành chính (*vốn khởi điểm, tối ưu chuyển đổi, đo lường phản hồi*).
-4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem không lướt qua ở giây thứ 15. Đây là luật của **lời**; nhịp đổi **hình** là số riêng: quá 12 giây không đổi cảnh thì cổng G21 cảnh báo (`config/bang_so.json`, `video.hinh_dung_toi_da_giay`).
+4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem ở lại. Video 45–60 giây bắt buộc có 1 câu như vậy quanh giây 20–25; câu đó phải mang tin mới hoặc lật ý, không phải câu đệm (cổng G5, G7). Đây là luật của **lời**; nhịp đổi **hình** là số riêng: quá 12 giây không đổi cảnh thì cổng G21 cảnh báo (`config/bang_so.json`, `video.hinh_dung_toi_da_giay`).
 5. **Kết bài theo đúng thứ tự:** câu tóm ý → câu gợi một trường hợp riêng để người xem muốn hỏi → lời mời vào nhóm ở bình luận (tối đa 2 câu). **Không** kết bằng gõ số hay gõ từ khoá.

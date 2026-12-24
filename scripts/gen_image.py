@@ -6,8 +6,7 @@ gen_image.py — Draw an episode image with the AI image model (9router) FROM IT
   image.aspect   the slot's frame aspect -> generated at the nearest model size, then centre-cropped to it
   image.draw     optional concrete scene description
 
-Key: env NR_KEY (never printed). Load it without echoing, e.g.
-  export NR_KEY=$(sqlite3 ~/.9router/db/data.sqlite "select key from apiKeys where name='Default Key' limit 1")
+Key: env NR_KEY hoặc kho 9router trên máy (never printed). Thoát 3 = hết máy vẽ (docs/MODEL_DU_PHONG.md).
 
 Usage:
   python scripts/gen_image.py episodes/<id>/episode.json --missing          # draw every slot whose file is missing
@@ -15,8 +14,8 @@ Usage:
 An existing file is never deleted: it is renamed to <name>.prevN.jpg before the new one is written.
 
 Song song (Sếp duyệt 20/12/2026: đo 8 ảnh vẽ lần lượt 24–38 s/ảnh = 222 s, chặn đường găng sau giọng 414 s/tập):
-  --missing vẽ tối đa VH_IMG_AI_PAR ảnh cùng lúc (mặc định 6; đo 8 ảnh: 256 s lần lượt, 66 s với 4, 45 s với 8, 0 lỗi 429). Lỗi 429 / 5xx / mạng -> thử lại tối đa VH_IMG_AI_RETRY lần
-  (mặc định 4), chờ theo Retry-After hoặc lũy thừa 2 (4, 8, 16 s … trần 60 s) + ngẫu nhiên. Thứ tự nguồn không đổi: script
+  --missing vẽ tối đa VH_IMG_AI_PAR ảnh cùng lúc (mặc định 6; đo 8 ảnh: 256 s lần lượt, 66 s với 4, 45 s với 8, 0 lỗi 429). Lỗi 429 / 5xx / mạng -> thử lại VH_IMG_AI_RETRY lần
+  (mặc định 1, rồi mới sang máy vẽ dự phòng; Sếp chốt 24/12/2026), chờ theo Retry-After hoặc lũy thừa 2 (4, 8, 16 s … trần 60 s) + ngẫu nhiên. Thứ tự nguồn không đổi: script
   này chỉ chạy cho ô đã trượt kho -> Pixabay/Pexels -> web/Wikimedia (build_episode.py gọi sau pixabay_media).
 """
 import argparse
@@ -25,6 +24,7 @@ import io
 import json
 import os
 import random
+import re
 import sys
 import threading
 import time
@@ -35,13 +35,17 @@ from pathlib import Path
 
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import doi_model as DM  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "remotion-app" / "public"
 URL = "http://127.0.0.1:20128/v1/images/generations"
-MODEL = "cx/gpt-image-2.6-sunburst"
+MODEL = DM.chinh("ve_anh")["id"]  # config/model_buoc.json, bước "ve_anh"; mức vẽ (quality) cũng lấy ở đó
 SIZES = {"1536x1024": 1.5, "1024x1536": 2 / 3, "1024x1024": 1.0}
 PAR = max(1, int(os.environ.get("VH_IMG_AI_PAR", "6")))  # đo 20/12: 8 ảnh = 256 s (1), 66 s (4), 45 s (8), 0 lỗi 429
-RETRY = max(0, int(os.environ.get("VH_IMG_AI_RETRY", "4")))
+RETRY = max(0, int(os.environ.get("VH_IMG_AI_RETRY", "1")))
+HET_MAY_VE = 3  # mã thoát: hết máy vẽ, người viết phải đổi sang ảnh thật khác
 RETRY_CODES = {429, 500, 502, 503, 504}
 STATS = {"retries": 0, "429": 0}
 _LOCK = threading.Lock()
@@ -103,15 +107,21 @@ def backoff_sec(attempt: int, retry_after: str | None = None) -> float:
 
 
 def _post(req, timeout: int, sleep=time.sleep) -> dict:
-    """POST with retry/backoff on 429 / 5xx / network errors (RETRY times); other HTTP errors raise at once"""
+    """POST with retry/backoff on 429 / 5xx / network errors (RETRY times); other HTTP errors raise at once.
+    Hết hạn mức (9router trả 503 kèm "usage limit") -> ném LoiModel ngay, chờ cũng vô ích"""
     for attempt in range(RETRY + 1):
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
+            loi = DM.loi_http(e)  # đọc thân trả lời, chỉ đọc được 1 lần
+            if loi.loai == DM.HET:
+                raise loi from None
             if e.code not in RETRY_CODES or attempt == RETRY:
+                e.loi = loi
                 raise
-            wait = backoff_sec(attempt + 1, e.headers.get("Retry-After") if e.headers else None)
+            cho = re.search(r"reset after (\d+)s\b", loi.chi_tiet)
+            wait = backoff_sec(attempt + 1, (e.headers.get("Retry-After") if e.headers else None) or (cho and cho[1]))
             with _LOCK:
                 STATS["retries"] += 1
                 STATS["429"] += e.code == 429
@@ -127,21 +137,35 @@ def _post(req, timeout: int, sleep=time.sleep) -> dict:
     raise RuntimeError("unreachable")
 
 
-def generate(prompt: str, size: str, timeout: int = 600) -> Image.Image:
-    key = os.environ.get("NR_KEY")
-    if not key:
-        sys.exit("NR_KEY is not set (see --help; never paste the key into files or chat)")
-    body = {"model": MODEL, "prompt": prompt, "size": size, "n": 1}
-    req = urllib.request.Request(URL, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-    d = _post(req, timeout)
-    item = d["data"][0]
-    if item.get("b64_json"):
-        raw = base64.b64decode(item["b64_json"])
-    else:
+def goi_9router(m, body: dict, timeout: int = 600) -> bytes:
+    """1 ảnh từ 9router -> bytes; lỗi thành LoiModel đã phân loại (dùng chung với ve_dang.py)"""
+    DM._cam_goi()
+    req = urllib.request.Request(URL, data=json.dumps({"model": m["id"], "n": 1, **body}).encode(), method="POST",
+                                 headers={"Authorization": "Bearer " + DM.khoa_router(), "Content-Type": "application/json"})
+    try:
+        item = _post(req, timeout)["data"][0]
+        if item.get("b64_json"):
+            return base64.b64decode(item["b64_json"])
         with urllib.request.urlopen(item["url"], timeout=120) as r2:
-            raw = r2.read()
-    return Image.open(io.BytesIO(raw)).convert("RGB")
+            return r2.read()
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+        loi = getattr(e, "loi", None) or DM.loi_http(e)
+        loi.da_thu_lai = True  # _post đã thử lại
+        raise loi from None
+
+
+def generate(prompt: str, size: str, timeout: int = 600, ten: str = "") -> Image.Image:
+    """bước "ve_anh": 9router, hết hạn mức thì công cụ vẽ của Antigravity; hết cả hai thì ném DungModel (cach_khac = anh_that)"""
+    dung = {}
+
+    def lam(m):
+        dung["id"] = m["id"] if m.cong_cu == "9router_anh" else f"{m.khoa}:{m['id']}"
+        if m.cong_cu == "9router_anh":
+            return Image.open(io.BytesIO(goi_9router(m, {"prompt": prompt, "size": size, "quality": DM.muc("ve_anh")}, timeout)))
+        return DM.ve_anh_agy(m, f"{prompt} Picture size about {size} (width x height).")
+    img = DM.chay_buoc("ve_anh", lam, so=DM.so_tap(), ten=ten).convert("RGB")
+    img.info["model"] = dung["id"]
+    return img
 
 
 def crop_to(img: Image.Image, aspect: float) -> Image.Image:
@@ -158,7 +182,9 @@ def crop_to(img: Image.Image, aspect: float) -> Image.Image:
 def draw_one(sentence: str, spec: dict, feedback: str | None = None) -> Path:
     prompt, size, aspect = build_prompt(sentence, spec, feedback)
     t = time.time()
-    img = crop_to(generate(prompt, size), aspect)
+    img = generate(prompt, size, ten=Path(spec["src"]).name)
+    may_ve = img.info.get("model", MODEL)
+    img = crop_to(img, aspect)
     long_side = 1344
     if img.width >= img.height:
         img = img.resize((long_side, int(round(long_side / aspect))), Image.LANCZOS)
@@ -173,7 +199,7 @@ def draw_one(sentence: str, spec: dict, feedback: str | None = None) -> Path:
         out.rename(out.with_name(f"{out.stem}.prev{n}{out.suffix}"))
     img.save(out, "JPEG", quality=90)
     log = out.with_suffix(".prompt.txt")
-    log.write_text(f"model={MODEL} size={size} crop={spec['aspect']}\n\n{prompt}\n", encoding="utf-8")
+    log.write_text(f"model={may_ve} quality={DM.muc('ve_anh')} size={size} crop={spec['aspect']}\n\n{prompt}\n", encoding="utf-8")
     print(f"[IMG] {spec['src']} {img.size} in {time.time() - t:.0f}s (prompt saved to {log.name})")
     return out
 
@@ -198,7 +224,7 @@ def main():
         return
     failed = draw_many(jobs, a.feedback, a.par)
     if failed:
-        sys.exit(1)
+        sys.exit(HET_MAY_VE if any(e.startswith("DungModel") for _, e in failed) else 1)
 
 
 def wanted(ep: dict, missing: bool, srcs: list) -> list:

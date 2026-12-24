@@ -69,7 +69,7 @@ const NhanDan: React.FC<KP> = ({ s, c }) => {
 
 /* ---- 2-3 ảnh in đặt chồng lên nhau, mỗi ảnh 1 nhãn */
 const ChongAnh: React.FC<KP> = ({ s, c }) => {
-  const y0 = top(c), H = 1045 - y0, n = c.anhs.length, w = n > 2 ? 318 : 466, h = Math.min(H - 60, n > 2 ? 470 : w * 1.04);  // 3 ảnh: chỉ gối mép nhau, không che nhãn của nhau
+  const y0 = top(c), H = 1045 - y0, n = c.anhs.length, w = n > 2 ? 318 : 466, h = Math.min(H - 60, n > 2 ? 470 : w * 1.04);  // ảnh sau đè mép ảnh trước: scripts/khuon6.py (nhan_chong_anh, cùng hình học) dời / thu nhãn vào phần còn thấy
   return (
     <>
       <div style={{ ...abs(48, y0, 984, H), ...card((c.nen || 'Y') as Tone, 6) }} />
@@ -79,7 +79,7 @@ const ChongAnh: React.FC<KP> = ({ s, c }) => {
         return (
           <div key={i} style={{ ...abs(x, y, w, h), background: WH, borderRadius: 18, padding: 16, boxSizing: 'border-box', boxShadow: `0 ${lerp(50, 14, k)}px ${lerp(70, 28, k)}px rgba(60,40,20,0.28)`, opacity: cl((d + 0.02) / 0.08), transform: `translateY(${(-120 * (1 - k)).toFixed(1)}px) rotate(${lerp(r * 2.6, r, k).toFixed(2)}deg) scale(${(lerp(1.18, 1, k) + 0.012 * ring(d - 0.3, 0.08, 30)).toFixed(4)})` }}>
             <div style={{ position: 'relative', width: '100%', height: h - 122, overflow: 'hidden', borderRadius: 10 }}><Img src={staticFile(a.anh)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: a.pos || 'center', transform: `scale(${(1.02 + 0.014 * Math.max(0, d)).toFixed(4)})` }} /></div>
-            <div style={{ height: 88, ...mid, fontSize: vuaCo(n > 2 ? 46 : 54, a.nhan, w - 60, 34), fontWeight: 900, color: T[(a.mau || 'B') as Tone].dk, whiteSpace: 'nowrap' }}>{a.nhan}</div>
+            <div style={{ height: 88, ...mid, fontSize: coChu(c, 'anhs', vuaCo(n > 2 ? 46 : 54, a.nhan, w - 60, 34), i), fontWeight: 900, color: T[(a.mau || 'B') as Tone].dk, whiteSpace: 'nowrap', transform: `translateX(${coChu(c, 'anhsDx', 0, i)}px)` }}>{a.nhan}</div>
           </div>
         );
       })}

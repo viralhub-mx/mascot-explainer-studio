@@ -3,10 +3,10 @@
 episodes/<id>/canh.json, TRƯỚC khi dựng. Máy tự kiểm ĐẠT thì tự khoá asset, cất ảnh vào kho chung và luồng chạy tiếp sang dựng;
 không có chỗ chờ người duyệt (Sếp bỏ cổng duyệt tờ asset 23/12/2026). Tờ asset vẫn được xuất để xem lại. Máy tự kiểm TRƯỢT thì chặn (mã 3).
 
-  VH_MODE=edit python scripts/asset_tap.py lam   episodes/<id>/episode.json [--tran-usd 2]   # bảng asset -> kho / tạo mới -> tự kiểm -> tờ asset
+  VH_MODE=edit python scripts/asset_tap.py lam   episodes/<id>/episode.json [--tran-usd N]   # bảng asset -> kho / tạo mới -> tự kiểm -> tờ asset
   python scripts/asset_tap.py kiem  episodes/<id>/episode.json                                # chỉ tự kiểm lại
   python scripts/asset_tap.py duyet episodes/<id>/episode.json --by '<tên>'                   # lệnh cũ, không còn bắt buộc: tự kiểm rồi khoá kèm tên
-Mã thoát của lam: 0 đạt, đã khoá · 1 vẽ dáng chưa xong · 2 thiếu khai ảnh · 3 máy tự kiểm trượt · 5 vượt trần tiền (--tran-usd, tính DỒN cả tập).
+Mã thoát của lam: 0 đạt, đã khoá · 1 vẽ dáng chưa xong · 2 thiếu khai ảnh · 3 máy tự kiểm trượt · 5 vượt trần tiền (chỉ khi đặt --tran-usd hoặc VH_CAP_USD; mặc định không trần, Sếp bỏ 24/12/2026).
 
 canh.json khai thêm cho bước này:
   "khong_khi": một trong 5 không khí của assets/kho/nhac.json (bỏ trống: máy chọn bài ít dùng nhất)
@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -177,7 +178,13 @@ def _doi_anh(a: Path, b: Path) -> None:
             shutil.move(x, y)
 
 
-def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
+def da_chi(ep_path: Path) -> float:
+    """USD ước đã chi cho ảnh AI của tập (cộng dồn các lần chạy)"""
+    f = Path(ep_path).parent / "asset.json"
+    return float((_doc(f) if f.exists() else {}).get("chi_phi_usd") or 0.0)
+
+
+def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     ep, C = _doc(ep_path), _canh(ep_path)
     od = vh_paths.out_root() / ep["id"] / "asset"
     od.mkdir(parents=True, exist_ok=True)
@@ -231,8 +238,6 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     # nguồn thật có giấy phép
     thieu = {k: v for k, v in anh.items() if k not in cu and not (PUB / k).exists()}
     if thieu:
-        import build_episode as BE
-        BE.ensure_nr_key()
         for lan in (1, 2):  # lỗi mạng thoáng qua: thử lại một lần (ảnh đã chấm được nhớ, không hỏi lại)
             loi_nhin = PM.resolve(_ep_anh(ep_path, ep, {k: v for k, v in thieu.items() if not (PUB / k).exists()}))["loi_nhin"]
             if not loi_nhin:
@@ -266,7 +271,8 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
                             shutil.move(f, od / "anh_loai" / f"{dau_}_{f.name}")
                     print(f"[ASSET] {k}: ảnh AI bị loại, {vi}")
                     continue
-                _ghi_credit(ep_path, dict(src=k, provider="9router", id=k, kind="ai", license="ảnh AI tự tạo"))
+                may = re.search(r"model=(\S+)", (PUB / k).with_suffix(".prompt.txt").read_text(encoding="utf-8")) if (PUB / k).with_suffix(".prompt.txt").exists() else None
+                _ghi_credit(ep_path, dict(src=k, provider="9router" if not may or may[1].startswith("cx/") else may[1].split(":")[0], id=k, kind="ai", license="ảnh AI tự tạo", **({"model": may[1]} if may else {})))
         if chua:
             f_as.write_text(json.dumps({**(_doc(f_as) if f_as.exists() else {}), "chi_phi_usd": round(chi, 2)}, ensure_ascii=False, indent=1), encoding="utf-8")  # tiền đã chi vẫn phải tính vào trần
             print(f"[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa chấm được ảnh AI vừa vẽ {chua}; đã cất ở {cho}, chạy lại lệnh này là chấm tiếp, không vẽ lại.")
@@ -276,7 +282,11 @@ def lam(ep_path: Path, tran_usd: float = 2.0) -> int:
     ve = {n: v for n, v in C.get("dang_moi", {}).items() if n not in kho_dang}
     if ve:
         import ve_dang
-        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi) or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
+        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi)
+        if rc == ve_dang.HET_MAY_VE:
+            print(f"[ASSET] hết máy vẽ dáng cú {sorted(ve)}: dùng lại dáng có sẵn (bỏ các dáng này khỏi \"dang_moi\", chọn dáng khác trong `python scripts/khuon6.py bang`)")
+            return 3
+        rc = rc or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
         if rc:
             print("[ASSET] vẽ dáng cú chưa xong, chạy lại lệnh này để làm tiếp (dáng đã vẽ không tốn thêm)")
             return 1
@@ -617,7 +627,7 @@ def main():
     ap.add_argument("viec", choices=["lam", "kiem", "duyet"])
     ap.add_argument("episode_json")
     ap.add_argument("--by")
-    ap.add_argument("--tran-usd", type=float, default=2.0)
+    ap.add_argument("--tran-usd", type=float, default=float(os.environ.get("VH_CAP_USD") or "inf"), help="trần tiền ảnh cả tập (tính dồn); không đặt = không trần")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
         sys.exit("[ASSET] thiếu VH_MODE (run | edit)")

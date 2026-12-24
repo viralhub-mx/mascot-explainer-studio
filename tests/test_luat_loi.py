@@ -71,10 +71,10 @@ class DoDai(unittest.TestCase):
         self.assertEqual((prof["target_min_sec"], prof["target_max_sec"]), NL.CU.dai)
         import dry_check
         self.assertEqual((dry_check.MIN_SEC, dry_check.MAX_SEC), NL.CU.dai)
-        self.assertEqual(ME.CAP_USD, 7)
+        self.assertEqual(ME.CAP_USD, float(os.environ.get("VH_CAP_USD") or "inf"))  # Sếp bỏ trần tiền 24/12/2026
 
     def test_bai_mau_qua_lint(self):
-        self.assertEqual(lint(loi(MAU)), [])
+        self.assertEqual(lint(loi(MAU, giu=[8])), [])
         r = lint_script("\n".join(MAU))
         self.assertEqual((r["verdict"], ai_style.scan(MAU)), ("PASS", []))
 

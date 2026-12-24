@@ -62,6 +62,16 @@ def clean_spoken_text(raw: str) -> str:
     return "\n".join(lines)
 
 
+def moc_cau(lines: list[str], wps: float | None = None) -> list[tuple[float, float]]:
+    """giây bắt đầu, kết thúc ƯỚC của từng câu, cùng tốc độ với lint_script"""
+    wps, t, out = wps or float(PROFILE.get("words_per_sec", 4.5)), float(PROFILE.get("lead_sec", 0.18)), []
+    for c in lines:
+        het = t + len(re.findall(r"\b\w+\b", c, flags=re.UNICODE)) / wps
+        out.append((round(t, 1), round(het, 1)))
+        t = het + float(PROFILE.get("pause_per_sentence_sec", 0.45))
+    return out
+
+
 def lint_script(text: str, wps: float | None = None, dai: tuple | None = None, kh: NL.Khoang = NL.CU) -> dict:
     """dai = (thấp, cao) giây của tập có ngoại lệ độ dài (NL.khoang(...).uoc); kh = ngưỡng số từ mỗi câu của tập; bỏ trống = mặc định"""
     wps = wps or float(PROFILE.get("words_per_sec", 4.5))

@@ -6,6 +6,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 **Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 1c):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
 (`gemini-4-neon-medium`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
 số liệu, tiếng vấp. **Soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (cổng 6). Claude checker chỉ để **phân xử** khi cần.
+**Neon hết hạn mức** (Sếp chốt 24/12/2026): Opus 5.6 chấm thay, phiên mới, chấm mù, nhận khung hình và bản chép tiếng thay cho video (`docs/MODEL_DU_PHONG.md` mục 5); điểm trượt thì không đổi người chấm.
 Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → Sếp quyết.
 
 ## Đầu vào Checker phải mở
@@ -37,17 +38,53 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 
 | Phần | Điểm | Chấm gì | Trừ điểm |
 |---|---|---|---|
-| 1. Đúng sự thật & nguồn | 15 | Mọi con số khớp `BRIEF.md`, phép tính đúng (ví dụ 6 % × 20.000 = 1.200) | −5 mỗi chỗ diễn đạt dễ hiểu lầm (lỗi sai số = X1) |
-| 2. Giọng đọc | 15 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −3 mỗi chữ đọc lệch không đổi nghĩa; −5 nếu nhịp gấp/vấp rõ hoặc có câu > 4,5 tiếng/giây; −3 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
-| 3. Hình khớp câu | 20 | Mỗi câu có hình/thẻ riêng nói đúng ý câu; thẻ, số, bước hiện **đúng lúc** giọng đọc tới | −4 mỗi câu thiếu hình riêng; −3 mỗi thẻ hiện lệch > 0,7 s so với chữ |
+| 1. Đúng sự thật & nguồn | 10 | Mọi con số khớp `BRIEF.md`, phép tính đúng (ví dụ 6 % × 20.000 = 1.200) | −3 mỗi chỗ diễn đạt dễ hiểu lầm (lỗi sai số = X1) |
+| 2. Giọng đọc | 10 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −2 mỗi chữ đọc lệch không đổi nghĩa; −3 nếu nhịp gấp/vấp rõ hoặc có câu > 4,5 tiếng/giây; −2 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
+| 3. Hình khớp câu | 15 | Mỗi câu có hình/thẻ riêng nói đúng ý câu; thẻ, số, bước hiện **đúng lúc** giọng đọc tới | −3 mỗi câu thiếu hình riêng; −2 mỗi thẻ hiện lệch > 0,7 s so với chữ |
 | 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; câu hỏi/twist có một thẻ lớn giữa vùng; chuyển cảnh không có khung chỉ còn tiêu đề mờ/thẻ xám; chữ đủ lớn đọc được trên điện thoại (xem `qc_phone_390.jpg`); tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc; −3 mỗi đoạn vùng thẻ trống/chỉ còn mảnh lẻ > 0,5 s (cảnh báo G1 — khung viền đỏ trên `qc_contact_30.jpg`; không còn là lỗi chặn theo Sếp 17/12/2026, Checker tự xem và chấm) |
 | 5. Ảnh | 10 | Ảnh đúng ý, vật chính trọn trong ô, cùng tông kem, không chữ | −3 mỗi ảnh yếu ý hoặc bị cắt nhẹ |
 | 6. Linh vật | 10 | Dáng khớp ý câu (khẳng định → chỉ tay, hỏi → "?", sốc → "!!", soi số → kính lúp, giải pháp → bóng đèn, CTA → bảng hoặc khung cuối); nhép mỏ theo tiếng | −3 mỗi câu sai dáng (dùng "?" cho câu khẳng định = −5) |
 | 7. Chuyển động & nhịp — hiệu ứng hợp nghĩa câu | 5 | Mỗi nhấn mạnh đúng nghĩa và đúng lúc từ khoá (highlight/khoanh = chỉ vào chi tiết đúng; X/gạch = phủ định; dòng tiền = tiền đi đúng chiều; tích = xác nhận; tem + rung ≤ 2 lần ở ý chốt); trong một phần chỉ dựng dần, giữa phần đổi tiêu đề số; morph chỉ cho cùng đối tượng; không cảnh đứng yên | −2 mỗi hiệu ứng lệch nghĩa nhẹ hoặc lệch > 0,5 s so với từ khoá; −2 mỗi đoạn đứng yên > 2 s; trái nghĩa = X11 |
 | 8. Âm thanh tổng | 5 | Nhạc nền ~20 % (−14 dB dưới giọng), giữ đều, không lấn giọng; SFX theo **nghĩa** (cùng nghĩa = cùng họ tiếng cả video, chuỗi liệt kê cao độ tăng dần), không quá 1 tiếng khác loại trong 0,8 s, chuyển động phụ im lặng; to đều | −2 mỗi lỗi nghe thấy (tiếng sai họ, boom cho gạch/X, tiếng dồn) |
-| 9. Mở đầu & CTA | 5 | 3 giây đầu có hình + số gây chú ý; CTA rõ cách bình luận | −2 mỗi điểm yếu |
+| 9. Mở đầu 3 giây | 10 | Người đang lướt có dừng lại không: xem giây 0–3 **một lần tắt tiếng, một lần có tiếng** | theo mốc ở mục B1 |
+| 10. Nhịp giữa bài | 5 | Người xem có lý do ở lại quanh giây 20–25 (bài dài: cứ 20–25 giây) | theo mốc ở mục B1 |
+| 11. Lời mời | 5 | Đoạn cuối làm người xem muốn vào nhóm hỏi, và biết bấm vào đâu | theo mốc ở mục B1 |
 
-**ĐẠT** = ≥ 85 điểm **và** 0 lỗi chặn. Dưới 85 hoặc có lỗi chặn = **TRƯỢT** (maker sửa, tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý").
+### B1. Mốc điểm phần 9, 10, 11 (Sếp duyệt 24/12/2026)
+
+Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 lượt chấm cho điểm tối đa nên không phân biệt được video mạnh với video yếu. Từ nay chấm theo mốc: **bắt đầu từ mốc giữa**, có bằng chứng mới cộng lên. Phần nào cũng phải ghi bằng chứng kèm **giây**: trên màn hình có gì, lời đang nói gì. Không ghi được bằng chứng thì không quá nửa số điểm; phiếu thiếu bằng chứng bị trả lại.
+
+**Phần 9: mở đầu 3 giây (0–10).** Ghi ít nhất 2 mốc: khung ở giây 0–1 và khung ở giây 2–3.
+
+| Điểm | Khi nào |
+|---|---|
+| 9–10 | Đủ cả bốn: (a) ngay giây 0–1 đã thấy vật thật, con số hoặc cảnh đúng chuyện đang nói, to và rõ trên điện thoại; (b) tắt tiếng vẫn hiểu video nói chuyện gì; (c) câu 1 chạm đúng một nỗi lo hoặc điều lạ cụ thể, câu 2 trả lời hoặc lật ý; (d) hình đổi hoặc chuyển động có nghĩa trong 3 giây. 10 điểm chỉ khi không nghĩ ra cách mở nào mạnh hơn cho chuyện này |
+| 7–8 | Có (b) và (c), thiếu một trong hai điều (a), (d) hoặc có nhưng yếu |
+| 5–6 | Phải nghe tiếng mới hiểu; hoặc hình chung chung dùng cho video nào cũng được (cú đứng, câu hỏi chữ to, biểu tượng); hoặc hình chính vào sau giây 1,5 |
+| 3–4 | Hết giây 3 vẫn chưa rõ chuyện gì; hoặc khung đầu gần trống, chỉ có tiêu đề |
+| 0–2 | Chào hỏi, giới thiệu kênh, hoặc mở không liên quan tới nội dung |
+
+**Phần 10: nhịp giữa bài (0–5).** Ghi giây của câu giữ người xem.
+
+| Điểm | Khi nào |
+|---|---|
+| 5 | Quanh giây 20–25 có câu mang tin mới hoặc lật ý, **hình đổi theo đúng lúc đó**, và không đoạn nào quá 5 giây chùng xuống |
+| 3–4 | Có câu đó nhưng hình không đổi theo, hoặc có một đoạn chùng |
+| 1–2 | Giữa bài kể đều đều, chỉ có câu đệm kiểu "xem tiếp nhé" |
+| 0 | Lặp ý, người xem không mất gì khi lướt đi |
+
+**Phần 11: lời mời (0–5).** Ghi giây của câu gợi và của lời mời.
+
+| Điểm | Khi nào |
+|---|---|
+| 5 | Có câu gợi một trường hợp riêng đúng chủ đề, rồi mời vào nhóm ở bình luận; màn hình chỉ rõ chỗ bấm, hiện cùng lúc với lời |
+| 3–4 | Lời mời rõ nhưng câu gợi chung chung, hoặc hình không chỉ chỗ bấm |
+| 1–2 | Chỉ kêu gọi chung (theo dõi, bấm thích), hoặc bắt gõ số, gõ từ khoá |
+| 0 | Không có lời mời |
+
+**ĐẠT** = ≥ 85 điểm **và** 0 lỗi chặn **và** mở đầu (phần 9) ≥ 7/10. Thiếu một trong ba = **TRƯỢT** (maker sửa, tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý"). Tổng điểm do máy cộng từ 11 phần (`config/bang_so.json`, mục `cham`).
+
+Mở đầu trượt thì **sửa hình trước** (hình vào sớm hơn, vật và số to hơn, có chuyển động). Đã sửa hình mà vẫn trượt, và chỉ còn cách đổi hai câu đầu, thì dừng báo Sếp vì lời đã khoá.
 
 ## C. Mẫu báo cáo `outputs/<id>/qc/qc_report.md`
 
@@ -58,8 +95,9 @@ Kết luận: ĐẠT | TRƯỢT   Điểm: <x>/100   Lỗi chặn: <không | X?:
 
 | Phần | Điểm | Ghi chú (kèm giây) |
 |---|---|---|
-| 1 Sự thật | /15 | |
+| 1 Sự thật | /10 | |
 | ... | | |
+| 9 Mở đầu 3 giây | /10 | @0.5s … · @2.5s … |
 
 ## Lỗi cần sửa (theo thứ tự ưu tiên)
 1. @12.4s — <lỗi> — đề xuất sửa ở <episode.json / ảnh / từ điển phát âm>

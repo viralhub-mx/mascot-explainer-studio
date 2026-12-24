@@ -18,6 +18,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import doi_chieu  # noqa: E402
 import make_episode as me  # noqa: E402
 import narration as nr  # noqa: E402
 
@@ -71,6 +72,11 @@ def fake_c0(verdict="QUA"):
     return _c0
 
 
+def fake_tra(nar, can, topic, mk, ten):
+    """Opus đối chiếu: câu nào cũng ổn"""
+    return {m["khoa"]: [{"khang_dinh": "", "ket_qua": "khong_can", "thuc_te": "", "trich": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}
+
+
 def episode_from(lines: list[str]) -> dict:
     return {"schema": 2, "id": "zz_loi", "segments": [{"phrases": [{"text": t} for t in lines[:2]]},
                                                       {"phrases": [{"text": t} for t in lines[2:]]}]}
@@ -86,6 +92,8 @@ class NarrationBase(unittest.TestCase):
                         mock.patch.object(me, "narration_style", side_effect=lambda r, nar: nar),
                         mock.patch.object(me, "narration_c0", side_effect=fake_c0()),
                         mock.patch.object(me, "narration_lint", return_value=[]),
+                        mock.patch.object(doi_chieu, "tra", side_effect=fake_tra),
+                        mock.patch("research.dam_bao_da_kiem", return_value=0),
                         mock.patch.object(me, "write_report"),
                         mock.patch("script_review.ROOT", self.tmp)]  # check() prints paths relative to the repo root
         for p in self.patches:

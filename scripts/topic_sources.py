@@ -13,7 +13,6 @@ Thử tay: VH_MODE=edit python scripts/topic_sources.py trends "payoneer"
 """
 from __future__ import annotations
 
-import gzip
 import html
 import ipaddress
 import json
@@ -27,6 +26,7 @@ import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -79,8 +79,8 @@ class _Redirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def tai(url: str, timeout: int = 25) -> tuple[str, str]:
-    """(final url, html text)"""
+def tai_tho(url: str, timeout: int = 25, toi_da: int = MAX_BYTES) -> tuple[str, str, str, bytes]:
+    """(final url, content type, charset, raw bytes), public http(s) hosts only"""
     _cong_khai(url)
     p = urllib.parse.urlsplit(url)
     url = urllib.parse.urlunsplit((p.scheme, p.netloc, urllib.parse.quote(p.path, safe="/%:@!$&'()*+,;=~-._"),
@@ -88,12 +88,18 @@ def tai(url: str, timeout: int = 25) -> tuple[str, str]:
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,*/*", "Accept-Encoding": "gzip",
                                                "Accept-Language": "vi,en;q=0.8"})
     with urllib.request.build_opener(_Redirect).open(req, timeout=timeout) as r:
-        raw, ctype = r.read(MAX_BYTES), r.headers.get("Content-Type", "")
+        raw = r.read(toi_da)
         if r.headers.get("Content-Encoding") == "gzip":
-            raw = gzip.decompress(raw)
-        if "html" not in ctype and "xml" not in ctype and "text" not in ctype:
-            raise ValueError(f"không phải trang chữ ({ctype.split(';')[0] or 'không rõ loại'})")
-        return r.geturl(), raw.decode(r.headers.get_content_charset() or "utf-8", "replace")
+            raw = zlib.decompressobj(31).decompress(raw, toi_da * 8)  # đọc được cả khi trang dài bị cắt giữa chừng
+        return r.geturl(), r.headers.get("Content-Type", "").lower(), r.headers.get_content_charset() or "utf-8", raw
+
+
+def tai(url: str, timeout: int = 25) -> tuple[str, str]:
+    """(final url, html text)"""
+    cuoi, ctype, ma, raw = tai_tho(url, timeout)
+    if "html" not in ctype and "xml" not in ctype and "text" not in ctype:
+        raise ValueError(f"không phải trang chữ ({ctype.split(';')[0] or 'không rõ loại'})")
+    return cuoi, raw.decode(ma, "replace")
 
 
 THANG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]

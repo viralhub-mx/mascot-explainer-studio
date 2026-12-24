@@ -28,6 +28,29 @@
     "so_cau": [15, 20], "tu_moi_cau": [7, 12], "tu_cau_cuoi": 14, "tu_trung_binh": [10, 12], "loi_moi_toi_da_cau": 2,
     "dai": { "tran_that": 120, "tran_uoc": 115, "cau_90_giay": 32, "cau_120_giay": 44, "giu_nguoi_xem_giay": [20, 25] }
   },
+  "mo_dau": {
+    "_doc": "Câu mở đầu (Sếp duyệt 24/12/2026). so_ban bản mở đầu cho 1 thân bài, mỗi bản đúng so_cau câu, khác kiểu với nhau; trùng kiểu với tập trước thì được (Sếp bỏ luật khác 3 tập gần nhất, 24/12/2026). kieu: danh sách DUY NHẤT các hookType, mọi script và lời nhắc đọc ở đây.",
+    "so_ban": 3, "so_cau": 2,
+    "kieu": {
+      "cau_hoi": "câu hỏi đúng nỗi lo của người xem",
+      "hieu_lam": "điều nhiều người đang tưởng, câu 2 lật lại",
+      "con_so": "một con số có nguồn",
+      "tinh_huong": "tình huống cụ thể người xem hay gặp, nói thẳng với «bạn»",
+      "so_sanh": "đặt hai lựa chọn hoặc hai kết quả cùng loại cạnh nhau",
+      "ke_chuyen": "một nhân vật, một khoảnh khắc; là chuyện minh hoạ, không nói hay ám chỉ là chuyện có thật",
+      "sai_lam": "một việc cụ thể nhiều người làm sai, câu 2 nói vì sao sai",
+      "ket_qua_truoc": "nói kết quả hoặc việc làm được trước, rồi mới kể cách làm"
+    }
+  },
+  "cham": {
+    "_doc": "Thang chấm video K5 (Sếp duyệt 24/12/2026), tổng 100. ĐẠT = tổng >= dat, 0 lỗi chặn, VÀ phần mo_dau >= mo_dau_toi_thieu. Máy cộng điểm từng phần. can_bang_chung: phần phải có bằng chứng kèm giây.",
+    "dat": 85, "mo_dau": "9", "mo_dau_toi_thieu": 7, "can_bang_chung": ["9", "10", "11"],
+    "phan": { "1": 10, "2": 10, "3": 15, "4": 15, "5": 10, "6": 10, "7": 5, "8": 5, "9": 10, "10": 5, "11": 5 }
+  },
+  "gioi_han": {
+    "_doc": "Trần chất lượng và chống chạy lặp. KHÔNG có trần tiền mặc định (Sếp bỏ 24/12/2026); ai đặt VH_CAP_USD, --tran-usd, --max-usd thì vẫn có hiệu lực.",
+    "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "anh_ai": 10, "phut": 90
+  },
   "chu": { "nho_nhat_px_390": 10, "dien_thoai_px": 390 },
   "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5 },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0, "_doc_trong": "khuôn v6: khoảng trống (mảng phẳng, không chữ, không hình) đứng yên trong_dung_yen_giay giây không được quá trong_dung_yen_toi_da diện tích vùng thẻ. Mốc đo 22/12/2026: bản đạt cao nhất 11 %, bản bị chê thẻ trống 18–21 %.", "trong_dung_yen_giay": 3.0, "trong_dung_yen_toi_da": 0.16 },
@@ -47,6 +70,6 @@
     "da_kiem": { "ten": "xanh lá", "nghia": "đã kiểm tra, làm được", "tone": "green", "c": "#5F7F48", "nen": "#EDF3E6", "vua": "#CBDBBB", "dam": "#3F5A2C", "chu": "#FFFFFF" },
     "vi_du": { "ten": "vàng", "nghia": "ví dụ", "tone": "yellow", "c": "#E3AC45", "nen": "#FCF3DD", "vua": "#F4DCA2", "dam": "#7A5410", "chu": "#1F1F1F" }
   },
-  "chong_lap": { "_doc": "mo_dau_khac: kiểu mở đầu (hookType) khác bấy nhiêu tập gần nhất, áp cho mọi khuôn (Sếp chốt 23/12/2026). chan: khuôn v5 lặp tập trước thì KHÔNG ra FINAL (Sếp chốt quyết định 6, bật ở Đợt 2). Khuôn cũ chỉ cảnh báo.", "chan": true, "mo_dau_khac": 3, "so_tap_truoc": 2, "dang_cu_toi_da": 0.4, "chuyen_canh_trung_toi_da": 0.6, "kieu_hien_thi_trung_toi_da": 0.5,
-    "v6": { "_doc": "khuôn v6: so với 3 tập gần nhất (Sếp chốt 22/12/2026). Kiểu mở đầu: MỌI khuôn đều so 3 tập, xem mo_dau_khac", "so_tap_truoc": 3, "tro_trung_toi_da": 0.5, "chuyen_canh_trung_toi_da": 0.7 } }
+  "chong_lap": { "_doc": "Không so kiểu mở đầu (Sếp bỏ luật này 24/12/2026). chan: khuôn v5 lặp tập trước thì KHÔNG ra FINAL (Sếp chốt quyết định 6, bật ở Đợt 2). Khuôn cũ chỉ cảnh báo.", "chan": true, "so_tap_truoc": 2, "dang_cu_toi_da": 0.4, "chuyen_canh_trung_toi_da": 0.6, "kieu_hien_thi_trung_toi_da": 0.5,
+    "v6": { "_doc": "khuôn v6: so với 3 tập gần nhất (Sếp chốt 22/12/2026).", "so_tap_truoc": 3, "tro_trung_toi_da": 0.5, "chuyen_canh_trung_toi_da": 0.7 } }
 }

@@ -11,9 +11,8 @@ import argparse
 import base64
 import io
 import json
-import os
+import math
 import sys
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,6 +22,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import doi_model as DM  # noqa: E402
+
+HET_MAY_VE = 3  # mã trả của ve(): hết máy vẽ, tập phải dùng lại dáng có sẵn
 PUB = ROOT / "remotion-app" / "public"
 OUT = PUB / "mascot_v6"
 KHO = ROOT / "assets" / "kho" / "dang.json"
@@ -39,10 +41,10 @@ MO_MO = ("Redraw this picture EXACTLY as it is, pixel for pixel: same pose, same
          "the upper beak stays where it is, the lower beak drops a little and a small dark-brown mouth opening with a hint of pink tongue shows between them. Nothing else changes.")
 
 
-def _data(im: Image.Image) -> str:
+def _png(im: Image.Image) -> bytes:
     b = io.BytesIO()
     im.save(b, "PNG")
-    return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+    return b.getvalue()
 
 
 def _nen_trang(p: Path, k: int = 1) -> Image.Image:
@@ -57,46 +59,48 @@ def _nen_trang(p: Path, k: int = 1) -> Image.Image:
     return s
 
 
-def _goi(prompt: str, imgs: list) -> Image.Image:
+def _goi(prompt: str, imgs: list[bytes], ten: str = "") -> Image.Image:
+    """bước "ve_dang" của config/model_buoc.json. Dự phòng vẽ đang TẮT: hết hạn mức thì ném DungModel để tập dùng lại dáng có sẵn"""
     import gen_image as G
-    body = {"model": G.MODEL, "prompt": prompt, "size": "1024x1024", "n": 1, "quality": "high", "images": imgs}
-    q = urllib.request.Request(G.URL, data=json.dumps(body).encode(), method="POST",
-                               headers={"Authorization": "Bearer " + os.environ["NR_KEY"], "Content-Type": "application/json"})
-    it = G._post(q, 600)["data"][0]
-    raw = base64.b64decode(it["b64_json"]) if it.get("b64_json") else urllib.request.urlopen(it["url"], timeout=120).read()
-    return Image.open(io.BytesIO(raw)).convert("RGBA")
+
+    def lam(m):
+        if m.cong_cu == "9router_anh":
+            return Image.open(io.BytesIO(G.goi_9router(m, {"prompt": prompt, "size": "1024x1024", "quality": DM.muc("ve_dang"), "images": ["data:image/png;base64," + base64.b64encode(b).decode() for b in imgs]})))
+        return (DM.ve_anh_agy if m.cong_cu == "agy_anh" else DM.ve_anh_grok)(m, prompt + " Square 1:1 picture.", imgs)
+    return DM.chay_buoc("ve_dang", lam, so=DM.so_tap(), ten=ten).convert("RGBA")
 
 
-def ve(yc: dict, tho: Path, tran: float) -> int:
+def ve(yc: dict, tho: Path, tran: float = math.inf) -> int:
     """vẽ bản mỏ đóng rồi mỏ mở; dáng đã có file nháp thì bỏ qua (không trả tiền 2 lần)"""
-    import build_episode as BE
     tho.mkdir(parents=True, exist_ok=True)
     can = [n for n in yc if not (tho / f"{n}_open.png").exists()]
     n_anh = sum((not (tho / f"{n}_{s}.png").exists()) for n in can for s in ("closed", "open"))
     uoc = n_anh * GIA_ANH
-    print(f"[DANG] {len(can)} dáng, {n_anh} ảnh, ước {uoc:.2f} USD (trần {tran:.2f})")
+    print(f"[DANG] {len(can)} dáng, {n_anh} ảnh, ước {uoc:.2f} USD" + (f" (trần {tran:.2f})" if math.isfinite(tran) else ""))
     if uoc > tran:
         print("[DANG] vượt trần chi: DỪNG, hỏi Sếp")
         return 4
     if not n_anh:
         return 0
-    BE.ensure_nr_key()
-    refs = [_data(_nen_trang(PUB / "mascot" / f"mascot_{r}_closed.png", 3)) for r in REF]
-    loi = []
+    refs = [_png(_nen_trang(PUB / "mascot" / f"mascot_{r}_closed.png", 3)) for r in REF]
+    loi, het = [], []
 
     def mot(n):
         try:
             a, b = tho / f"{n}_closed.png", tho / f"{n}_open.png"
             if not a.exists():
-                _goi(BASE + yc[n]["ve"], refs).save(a)
-            _goi(MO_MO, [_data(_nen_trang(a))]).save(b)
+                _goi(BASE + yc[n]["ve"], refs, n).save(a)
+            _goi(MO_MO, [_png(_nen_trang(a))], f"{n} mở mỏ").save(b)
             print("  xong", n, flush=True)
+        except DM.DungModel as e:
+            het.append(n)
+            print("  HẾT MÁY VẼ", n, str(e)[:300], flush=True)
         except Exception as e:  # noqa: BLE001 — một dáng hỏng không làm mất dáng khác
             loi.append(n)
             print("  LỖI", n, type(e).__name__, str(e)[:160], flush=True)
     with ThreadPoolExecutor(2) as x:
         list(x.map(mot, can))
-    return 1 if loi else 0
+    return HET_MAY_VE if het else 1 if loi else 0
 
 
 # ---------------------------------------------------------------- chuẩn cỡ
@@ -252,7 +256,7 @@ def main():
     ap.add_argument("viec", choices=["ve", "nap"])
     ap.add_argument("yeu_cau")
     ap.add_argument("--tho", required=True)
-    ap.add_argument("--tran", type=float, default=2.0, help="trần chi USD cho lần vẽ này")
+    ap.add_argument("--tran", type=float, default=math.inf, help="trần chi USD cho lần vẽ này; không đặt = không trần")
     ap.add_argument("--nguon", default="vẽ AI theo dáng gốc (9router codex)")
     a = ap.parse_args()
     yc = json.loads(Path(a.yeu_cau).read_text(encoding="utf-8"))
