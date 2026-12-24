@@ -285,7 +285,7 @@ export const Phieu: React.FC<KP> = ({ s, c }) => {
 
 /** ảnh thật rõ dần, thẻ hai mặt được hất lật */
 export const TheLat: React.FC<KP> = ({ s, c }) => {
-  const t0 = c.t, tT = c.m.nhan, tF = c.m.the, k = eio(P(s, tF, 0.42)), f = eio(P(s, c.m.lat + 0.06, 0.6)), lift = Math.sin(f * Math.PI);
+  const t0 = c.t, tT = c.m.nhan, tF = c.m.the, k = eio(P(s, tF, 0.42)), f = eio(P(s, c.m.lat + 0.06, 0.6)), lift = Math.sin(f * Math.PI), dong: string[] = c.truoc.chu.split('\n');
   const face: CS = { position: 'absolute', inset: 0, borderRadius: 34, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 30, paddingLeft: 66, boxShadow: '0 20px 40px rgba(70,45,20,0.28)' };
   return (
     <>
@@ -296,11 +296,11 @@ export const TheLat: React.FC<KP> = ({ s, c }) => {
           <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', transform: `translateY(${(-18 * lift).toFixed(1)}px) scale(${(1 - 0.05 * lift).toFixed(4)}) rotateX(${(180 * f).toFixed(2)}deg)` }}>
             <div style={{ ...face, background: `linear-gradient(170deg,#FFFCF6,${T[c.truoc.mau as Tone].tint})`, border: `7px solid ${T[c.truoc.mau as Tone].c}` }}>
               <div style={{ width: 150, height: 150, flex: 'none', borderRadius: 42, background: T[c.truoc.mau as Tone].c, ...mid }}><Ico k={c.truoc.hinh} s={112} col="#FFF" /></div>
-              <div><div style={{ fontSize: 50, fontWeight: 900, color: T[c.truoc.mau as Tone].dk, lineHeight: 1, marginBottom: 36 }}>{c.truoc.de}</div>{<div style={{ fontSize: vuaCo(98, c.truoc.chu, 470, 54), fontWeight: 900, color: INK, lineHeight: 1.05, letterSpacing: -4, whiteSpace: 'nowrap', transformOrigin: '0 50%', ...vao(s, c.m.chu, 'so') }}>{c.truoc.chu}</div>}</div>
+              <div><div style={{ fontSize: coChu(c, 'truocDe', 50), fontWeight: 900, color: T[c.truoc.mau as Tone].dk, lineHeight: 1, marginBottom: dong.length > 1 ? 14 : 36, whiteSpace: 'nowrap' }}>{c.truoc.de}</div>{<div style={{ fontSize: coChu(c, 'truoc', Math.min(...dong.map((x) => vuaCo(dong.length > 1 ? 74 : 98, x, 470, 54)))), fontWeight: 900, color: INK, lineHeight: dong.length > 1 ? 1.18 : 1.05, letterSpacing: -4, whiteSpace: 'pre', transformOrigin: '0 50%', ...vao(s, c.m.chu, 'so') }}>{c.truoc.chu}</div>}</div>
             </div>
             <div style={{ ...face, transform: 'rotateX(180deg)', background: `linear-gradient(170deg,${T.A.mid},#EDB9A3)`, border: `7px solid ${A}` }}>
               <div style={{ width: 150, height: 150, flex: 'none', borderRadius: 42, background: A, ...mid }}><Ico k={c.sau.hinh} s={112} col="#FFF" /></div>
-              <div style={{ fontSize: Math.min(...c.sau.chu.split('\n').map((x: string) => vuaCo(88, x, 470, 50))), fontWeight: 900, color: T.A.dk, lineHeight: 1.14, letterSpacing: -2, whiteSpace: 'pre' }}>{c.sau.chu}</div>
+              <div style={{ fontSize: coChu(c, 'sau', Math.min(...c.sau.chu.split('\n').map((x: string) => vuaCo(88, x, 470, 50)))), fontWeight: 900, color: T.A.dk, lineHeight: 1.14, letterSpacing: -2, whiteSpace: 'pre' }}>{c.sau.chu}</div>
             </div>
           </div>
         </div>

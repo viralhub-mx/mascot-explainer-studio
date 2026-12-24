@@ -53,7 +53,12 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - Thẻ mở đầu đọc liền `tem` + `de` + `so` + `donVi` phải ra đúng ý câu 1; câu trả lời chỉ hiện ở mặt sau.
 - `chong_anh`: ảnh sau đè mép ảnh trước. Nhãn bị che thì máy dời hoặc thu nhỏ vào phần còn thấy; vẫn mất chữ thì `khuon6.py kiem` báo lỗi.
 - `binh_luan`: trước mốc `link` chỉ có ảnh và câu hỏi. Khung nhóm, tên nhóm, dòng link hiện đúng mốc `link`; khai `nut` sớm hơn thì máy dời nút tới sau `link` 0,3 s.
-- Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`) và cột giá (`phieu`).
+- `the_lat`: `truoc.chu` và `sau.chu` nhận tối đa 2 dòng, xuống dòng bằng `\n`. Dài quá thì máy thu nhỏ; vẫn không vừa thì `khuon6.py kiem` báo lỗi.
+- `dien_thoai`: câu hỏi hiện đúng mốc `gui`, kể cả khi `gui` sớm hơn `link`. Đặt `gui` vào đúng câu nêu câu hỏi.
+- Mở đầu có chữ hoa nhiều dấu ("VỠ HẾT"): máy tự dời dòng nhãn lên và chỉnh cỡ để dấu không đè dòng trên (`khuon6.cho_dau`). Số và chữ không dấu giữ nguyên.
+- Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`), cột giá (`phieu`),
+  chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
+- Giọng luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 
 ## 3. Bước tạo asset theo tập (máy tự kiểm, không chờ duyệt)
@@ -116,6 +121,9 @@ Tập ghi trước khi có hai mục khung kết, trò thì máy in cảnh báo 
 **Chữ tràn khung** (`khuon6.khop_chu`): đề mục, `phieu`, `anh_so` và mặt trước của `dan_mo`, `lat_mo`, `keo_rem` được đo bằng phông thật. Vừa thì giữ
 nguyên cỡ gốc; tràn thì thu nhỏ; thu tới sàn vẫn tràn thì `khuon6.py kiem` báo lỗi kèm độ dài nên rút còn. `hoa_don` nhận tối đa 5 dòng, và ở mọi thẻ
 có danh sách, số mục phải bằng số mốc.
+
+**Hai lớp chữ đè nhau (S7):** máy đọc chữ không chắc ở 2 mẫu liền nhau thì chặn. Chỉ tha khi đọc ra trọn đúng nguyên văn phụ đề đang hiện, và cắt riêng
+dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`qa_safe.chu_de`).
 
 **Mức nhạc:** đo trên đúng đoạn nhạc dùng trong video (kể cả đoạn lặp lại) và trên cả bài giọng; nhạc luôn dưới giọng 14 dB, áp cho mọi tập.
 

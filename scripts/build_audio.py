@@ -692,6 +692,8 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     pron = load_pron()
     ffmpeg = find_ffmpeg()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    if ep.get("khuon") == "v6":  # khuôn v6 luôn đọc theo luồng 1 bản/câu, kể cả khi người viết quên khai (thiếu thì trước đây rơi về 3 bản/câu)
+        ep.setdefault("voiceTakes", 1)
     if ep.get("voiceTakes"):  # make_episode.py flow: 1 take/sentence, at most voiceRetakes re-reads of a bad one
         prof.update({"takes": int(ep["voiceTakes"]), "extra_takes_if_bad": int(ep.get("voiceRetakes", 2)), "flow_strict": True})
     n_takes = int(takes or prof["takes"])  # first pass: 1 take per sentence (voice_profile "takes")
