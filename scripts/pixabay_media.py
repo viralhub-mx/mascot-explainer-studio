@@ -28,7 +28,7 @@ trước, chờ đủ 8 lượt nhìn AI (timeout 120 s), và KHÔNG nhớ gì �
 Giờ: các nhóm từ khoá chạy song song (VH_IMG_PAR, mặc định 4), ảnh xem trước tải song song (timeout 8 s), nhìn AI theo lô
 4 ảnh và dừng ngay khi có ảnh qua (tối đa VH_VISION_PAR lượt nhìn cùng lúc), timeout ngắn hơn; bộ đệm outputs/_cache/:
 kết quả tìm (7 ngày), byte ảnh, phán quyết nhìn AI, và "nhóm từ khoá này đã trượt hết" (lần sau bỏ qua thẳng sang nguồn
-kế; nhớ VH_IMG_NOHIT_TTL_H giờ, mặc định 24; khoá theo subject + từ khoá chính; --force hoặc VH_IMG_RETRY=1 để thử lại); trần thời gian cả khâu VH_IMG_BUDGET_SEC (mặc định 300 s) — hết giờ thì ô
+kế; nhớ VH_IMG_NOHIT_TTL_H giờ, mặc định 24; khoá theo subject + từ khoá chính; --force hoặc VH_IMG_RETRY=1 để thử lại); trần thời gian cả khâu VH_IMG_BUDGET_SEC (mặc định 900 s: đo thật 6 ảnh 464 s, Gemini tối đa 2 lượt cùng lúc) — hết giờ thì ô
 còn lại chuyển sang nguồn kế (không ghi "đã trượt"). VH_NO_CACHE=1 tắt mọi bộ đệm.
 
 Keys: PIXABAY_API_KEY / PEXELS_API_KEY from the environment, else keys.local.json, else $VH_HOME/config/secrets.env
@@ -59,6 +59,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from subject_rule import main_subject  # noqa: E402  luật "subject" 1 vật chính (Sếp duyệt 20/12/2026)
+import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng
 import vh_cache  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,7 +71,7 @@ PEOPLE = {"people", "person", "woman", "man", "women", "men", "girl", "boy", "ch
           "finger", "fingers", "face", "portrait", "businessman", "businesswoman", "human", "lady", "baby", "model", "couple", "team"}
 TEXTY = {"text", "sign", "letters", "letter", "words", "word", "logo", "typography", "font", "alphabet", "quote", "label", "signage"}
 
-T_SEARCH, T_PREVIEW, T_WEB, T_LARGE, T_VISION = 12, 8, 20, 45, 60
+T_SEARCH, T_PREVIEW, T_WEB, T_LARGE = 12, 8, 20, 45
 SEARCH_TTL = 7 * 86400
 BATCH = 4  # candidates looked at per vision round (stop at the first round with a pass)
 TOP = 8  # at most this many candidates per query reach the vision check
@@ -358,68 +359,42 @@ def ket_luan_nhin(v: dict, spec: dict) -> bool:
           (v.get("text") and ("chữ" in fb or "logo" in fb)) or v.get("map") or v.get("old")
     return not bad
 
-def _nr_key() -> str:
-    """9router key for the vision screen (env NR_KEY, else the local 9router db) — never printed"""
-    if os.environ.get("NR_KEY"):
-        return os.environ["NR_KEY"]
-    db = Path.home() / ".9router" / "db" / "data.sqlite"
-    if db.exists():
-        import sqlite3
-        row = sqlite3.connect(str(db)).execute("select key from apiKeys where name='Default Key' limit 1").fetchone()
-        if row and row[0]:
-            return row[0]
-    return ""
-
 
 CHUA_CHAM = "không nhận ảnh chưa chấm"  # có câu này trong lý do = máy nhìn lỗi, KHÔNG phải ảnh bị chê
-VISION_ERRORS = [0]  # lượt nhìn lỗi (mạng / 9router rate limit) trong tiến trình này
+VISION_ERRORS = [0]  # lượt nhìn lỗi (mạng, hết hạn mức) trong tiến trình này
 _VERR_LOCK = threading.Lock()
 
 
-def vision_ok(img, spec: dict, model: str = "cx/gpt-6.2-sol", sentence: str = "", cache_id: str | None = None) -> tuple[bool, str]:
+def vision_ok(img, spec: dict, sentence: str = "", cache_id: str | None = None) -> tuple[bool, str]:
     """AI look at the CROPPED candidate: right meaning, no people / body parts, no readable text, nothing forbidden.
-    No key -> (True, 'unchecked') — the in-slot check (image_check.py, G8) still runs later. Model down / rate limited
+    Model lấy ở bước "kiem_anh" của config/model_buoc.json (doi_model.nhin). Không model nào nhìn được
     -> (False, ...): a picture nobody looked at is never taken (20/12/2026).
-    cache_id (source url + crop) -> the verdict is remembered in outputs/_cache/px_vision/."""
-    import base64
-    key = _nr_key()
-    if not key:
-        return True, "unchecked (no NR_KEY)"
+    cache_id (source url + crop) -> the verdict is remembered in outputs/_cache/px_vision/, theo model đã chấm."""
     q = (VISION_Q_NHE if spec.get("cham") == "mat_thuong" else VISION_Q).format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
                         subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or spec.get("pixabay") or "",
                         sentence=sentence or "(không có)", nam=time.localtime().tm_year)
-    ck = vh_cache.key(model, q, cache_id) if cache_id else None
-    if ck:
-        v = vh_cache.get("px_vision", ck)
+    for m in DM.ma_nhin() if cache_id else []:
+        v = vh_cache.get("px_vision", vh_cache.key(m, q, cache_id))
         if v:
             return v["ok"], v["why"] + " (nhớ)"
-    im = img.copy()
-    im.thumbnail((1280, 1280) if spec.get("cham") == "mat_thuong" else (768, 768))  # đủ to để đọc được năm in nhỏ trên lịch
-    buf = io.BytesIO()
-    im.convert("RGB").save(buf, "JPEG", quality=85)
-    body = {"model": model, "temperature": 0, "messages": [{"role": "user", "content": [
-        {"type": "text", "text": q}, {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()}}]}]}
     try:
-        req = urllib.request.Request("http://127.0.0.1:20128/v1/chat/completions", data=json.dumps(body).encode(), method="POST",
-                                     headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
-        with VISION_SEM, urllib.request.urlopen(req, timeout=T_VISION) as r:
-            txt = json.load(r)["choices"][0]["message"]["content"]
-        v = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
-    except Exception as e:  # noqa: BLE001
-        # 20/12/2026 (chạy 2 tập cùng lúc): 9router trả 503/429 "rate limit" cho model nhìn -> trước đây ảnh được NHẬN mà
-        # chưa ai nhìn ("unchecked") và lọt ảnh lệch ý (máy quẹt thẻ cho "thẻ ngân hàng"). Giờ: chưa nhìn được = KHÔNG nhận,
-        # không nhớ phán quyết, và nhóm từ khoá không bị ghi "đã trượt" (pick() xem VISION_ERRORS).
+        with VISION_SEM:
+            v = DM.nhin(q, [img], canh=(1280 if spec.get("cham") == "mat_thuong" else 768,), ten=str(spec.get("subject") or "")[:60])  # đủ to để đọc được năm in nhỏ trên lịch
+        loi = v.get("error")
+    except DM.DungModel as e:
+        loi = str(e)
+    if loi:
+        # chưa nhìn được = KHÔNG nhận, không nhớ phán quyết, và nhóm từ khoá không bị ghi "đã trượt" (pick() xem VISION_ERRORS).
         with _VERR_LOCK:
             VISION_ERRORS[0] += 1
-        code = getattr(e, "code", "")
-        return False, f"chưa nhìn được ({type(e).__name__} {code}) — {CHUA_CHAM}"
+        return False, f"chưa nhìn được ({loi}) — {CHUA_CHAM}"
     ok, why = ket_luan_nhin(v, spec), str(v.get("why", ""))
     if not ok:  # ghi rõ loại vì mục nào, để người đọc nhật ký biết đổi từ khoá hướng nào
         ten = dict(map="bản đồ/cờ", old="lộ thời cũ", text="chữ to", people="có người", forbidden="phạm điều cấm")
         cho = [n for k, n in ten.items() if v.get(k)] + [n for k, n in dict(main_subject="không rõ vật chính", matches="không khớp câu").items() if not v.get(k)]
         why = f"[{', '.join(cho)}] {why}"
-    if ck:
-        vh_cache.put("px_vision", ck, {"ok": ok, "why": why})
+    if cache_id:
+        vh_cache.put("px_vision", vh_cache.key(v["_model"], q, cache_id), {"ok": ok, "why": why})
     return ok, why
 
 
@@ -725,7 +700,7 @@ def resolve(ep_path: Path, force: bool = False, dry: bool = False) -> dict:
         if (force or not (APP / "public" / sp["src"]).exists()) and w not in need and (force or w not in by_query or sp.get("cham") == "mat_thuong"):
             by_query.pop(w, None)  # khuôn v6: ảnh từng chọn ở lần trước phải tìm và chấm lại theo luật ảnh hiện hành, không dùng lại thẳng
             need.append(w)
-    ctx = Ctx(ep["id"], shapes, sentences, used, force, float(os.environ.get("VH_IMG_BUDGET_SEC", "300")))
+    ctx = Ctx(ep["id"], shapes, sentences, used, force, float(os.environ.get("VH_IMG_BUDGET_SEC", "900")))
     results: dict[str, tuple] = dict(by_query) if not force else {}
     if need:
         print(f"[PHOTO] {len(need)} nhóm từ khoá cần ảnh thật, song song {os.environ.get('VH_IMG_PAR', '4')}, "

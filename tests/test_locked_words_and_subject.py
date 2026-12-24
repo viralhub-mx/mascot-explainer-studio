@@ -124,7 +124,7 @@ class NoHitCache(unittest.TestCase):
         def fake_get(ns, k):
             return None
 
-        with mock.patch.object(self.pm, "_nr_key", return_value="x"), mock.patch.object(self.vc, "get", fake_get):
+        with mock.patch.object(self.vc, "get", fake_get):
             # stop right after the prompt is built: the cache lookup key carries the prompt text
             with mock.patch.object(self.vc, "key", side_effect=lambda *a: seen.setdefault("q", a[1]) and (_ for _ in ()).throw(RuntimeError)):
                 with self.assertRaises(RuntimeError):

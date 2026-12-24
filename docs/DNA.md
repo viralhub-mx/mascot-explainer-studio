@@ -80,11 +80,14 @@ trong nước nhiều người quan tâm. Ví dụ, sàn và tiền theo đúng 
 
 ## 3. Luồng model và giới hạn
 
+Bảng dưới là model chính. Dự phòng từng bước (Sếp chốt 24/12/2026): `config/model_buoc.json`, luật ở `docs/MODEL_DU_PHONG.md`.
+
 | Bước | Model | Ghi chú |
 |---|---|---|
 | Nghiên cứu, C0 soát kịch bản, chấm K5 | **Neon Med** (`gemini-4-neon-medium` qua CLI `agy`) | Biến: `VH_NEON_MODEL_RESEARCH`, `VH_NEON_MODEL_C0`, `VH_NEON_MODEL_QC`. QC đạt khi **≥ 85 điểm, 0 lỗi chặn và mở đầu ≥ 7/10**, tối đa **3 lần chấm**. C0 tối đa 3 vòng |
 | Viết lời thuyết minh, đối chiếu số liệu trong lời (có web), sửa lời theo C0, viết kịch bản từ lời khoá, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.6 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
-| Ảnh AI, nhìn ảnh | 9router (`gpt-image-2.6-sunburst` vẽ, `gpt-6.2-sol` nhìn) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
+| Kiểm ảnh | **Neon Med**, quá 85 % hạn mức thì Opus 5.6 Med | Hết cả hai: dừng, báo Sếp |
+| Ảnh AI | 9router (`gpt-image-2.6-sunburst`, chất lượng medium) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
 | Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
 | Render | Remotion 4 | 1 tập render một lúc (`VH_RENDER_SLOTS`); mỗi tập thư mục riêng `outputs/<id>/_active/` |
 

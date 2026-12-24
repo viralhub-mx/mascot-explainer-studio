@@ -5,6 +5,7 @@
 > **Tập mới dùng khuôn v6** (`--khuon v6`, [`docs/KHUON_V6.md`](docs/KHUON_V6.md), Sếp duyệt 22/12/2026): gõ búa cuối là signature, 18 % đáy sạch, thêm **bước tạo asset theo tập**: máy tự kiểm đạt thì chạy tiếp sang dựng, không chờ duyệt; tờ asset để xem lại; trượt thì dừng.
 > Mọi AI Agent khi tiếp nhận repo này **BẮT BUỘC đọc file này + [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) (quy trình chuẩn dựng 1 tập — tài liệu thắng khi có mâu thuẫn) trước khi làm việc**.
 > Chấm độc lập: [`docs/RUBRIC_CHECKER.md`](docs/RUBRIC_CHECKER.md). Điều phối nhiều tập song song (lô, làn, cổng Sếp): [`docs/DIEU_PHOI_NHIEU_TAP.md`](docs/DIEU_PHOI_NHIEU_TAP.md).
+> **Model từng bước và model dự phòng** (Sếp chốt 24/12/2026): bảng ở `config/model_buoc.json`, luật ở [`docs/MODEL_DU_PHONG.md`](docs/MODEL_DU_PHONG.md). Hết hạn mức thì máy tự chuyển; điểm trượt không đổi người chấm; người viết không tự soát, trừ bước khai trong bảng.
 > Tham khảo thêm: `docs/PRODUCTION_RULES.md`, `docs/DECISION_MATRIX.md`.
 
 ## 1. Quy tắc Cốt lõi

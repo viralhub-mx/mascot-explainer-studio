@@ -12,6 +12,8 @@ Kết quả nhớ theo TỪNG CÂU ở episodes/<id>/doi_chieu.json (khoá = câ
   vi_du           số minh hoạ, phép tính đúng
   khong_can       câu không có điều gì phải tra
 
+Model lấy ở config/model_buoc.json, bước "doi_chieu": Sếp chốt không có dự phòng, hết hạn mức thì dừng và báo.
+
   python scripts/doi_chieu.py episodes/<id>          in các câu chưa đạt (không gọi AI)
 Chạy trong luồng: make_episode.py (bước 1b) và make_episode.py --kiem-truoc-dang.
 """
@@ -19,14 +21,12 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
-import subprocess
 import sys
-import time
 from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import doi_model as DM  # noqa: E402  bảng model + ghi model thật đã dùng
 import kiem_nguon as KN  # noqa: E402
 import narration as nr  # noqa: E402
 from ai_style import numbers  # noqa: E402
@@ -135,31 +135,27 @@ def ghep_ket_qua(can: list[dict], tra: list) -> dict[str, list[dict]]:
 
 
 def goi_opus(prompt: str, mk: Path, ten: str) -> tuple[dict | None, dict]:
-    """Opus 5.6 Med chỉ có 2 công cụ web, không đọc được file hay cấu hình trên máy; đứng ở thư mục trống"""
-    if os.environ.get("VH_WRITER") == "manual" or not shutil.which("claude"):
-        return None, {"error": "không gọi được claude"}
+    """bước "doi_chieu" (Opus 5.6 Med, phiên mới) chỉ có 2 công cụ web, không đọc được file hay cấu hình trên máy; đứng ở thư mục trống.
+    Sếp chốt không có dự phòng: hết hạn mức thì trả lỗi, người gọi dừng và báo"""
+    if os.environ.get("VH_WRITER") == "manual":
+        return None, {"error": "người viết là tay, không gọi model"}
     (mk / f"opus_{ten}.prompt.md").write_text(prompt, encoding="utf-8")
     trong = mk / "trong"
     trong.mkdir(exist_ok=True)
-    t0 = time.time()
+
+    def lam(m):
+        kq = DM.goi_claude(m, prompt, trong, "WebSearch,WebFetch", TIMEOUT, os.environ.get("VH_CLAUDE_EFFORT", DM.muc("doi_chieu")))
+        (mk / f"opus_{ten}.out.json").write_text(kq["raw"], encoding="utf-8")
+        return kq
     try:
-        p = subprocess.run(["claude", "-p", "--model", "opus", "--effort", os.environ.get("VH_CLAUDE_EFFORT", "medium"), "--output-format", "json",
-                            "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch", "--strict-mcp-config", "--setting-sources", "",
-                            "--no-session-persistence"], input=prompt, cwd=trong, capture_output=True, text=True, timeout=TIMEOUT)
-    except subprocess.TimeoutExpired:
-        return None, {"sec": round(time.time() - t0), "error": f"quá {TIMEOUT} s"}
-    (mk / f"opus_{ten}.out.json").write_text(p.stdout or "", encoding="utf-8")
-    info = {"sec": round(time.time() - t0)}
-    try:
-        res = json.loads(p.stdout)
-    except ValueError:
-        return None, {**info, "error": ((p.stdout or "")[-400:] + (p.stderr or "")[-400:]).strip()}
-    u = res.get("usage") or {}
-    info.update(usd=res.get("total_cost_usd"), turns=res.get("num_turns"), cache_read=u.get("cache_read_input_tokens"), cache_write=u.get("cache_creation_input_tokens"))
-    from neon import extract_json
-    d = extract_json(res.get("result") or "")
-    if res.get("is_error") or not isinstance(d, dict) or not isinstance(d.get("cau"), list):
-        return None, {**info, "error": f"không trả JSON đúng mẫu ({str(res.get('result'))[:200]})"}
+        kq = DM.chay_buoc("doi_chieu", lam, so=DM.So(mk / "model_dung.jsonl"), ten=ten)
+    except DM.DungModel as e:
+        return None, {"error": str(e)}
+    u = kq["usage"] or {}
+    info = {"sec": round(kq["sec"]), "usd": kq["usd"], "turns": kq["turns"], "cache_read": u.get("cache_read_input_tokens"), "cache_write": u.get("cache_creation_input_tokens")}
+    d = DM.tach_json(kq["text"])
+    if not isinstance(d, dict) or not isinstance(d.get("cau"), list):
+        return None, {**info, "error": f"không trả JSON đúng mẫu ({kq['text'][:200]})"}
     return d, info
 
 

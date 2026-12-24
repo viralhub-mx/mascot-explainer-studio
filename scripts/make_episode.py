@@ -46,7 +46,7 @@ VH_NEON_MODEL_C0, VH_NEON_MODEL_QC; mặc định gemini-4-neon-medium, xem scri
 render / cổng máy / QC (Sếp chốt 20/12/2026: KHÔNG dùng Sonnet ở bất kỳ khâu nào).
 Trần: > 90 phút, > 3 lần QC, > 10 ảnh AI/tập -> DỪNG, báo (config/bang_so.json mục gioi_han). KHÔNG có trần tiền, trừ khi đặt VH_CAP_USD.
 Ngay trước khi đăng: `make_episode.py --id <id> --kiem-truoc-dang` (mở lại nguồn + Opus tự tra lại lời đã khoá, chỉ báo).
-Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (Opus không chạy được) · 3 C0 trượt 3 vòng
+Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 cần người viết (hết model viết, hoặc sửa xong vẫn lỗi) · 3 C0 trượt 3 vòng
        · 4 kiểm trước render trượt 2 lượt · 5 vượt trần · 6 lỗi Neon (4 = đăng nhập/hạn mức: báo Sếp, không lách) · 7 lỗi dựng
        · 8 cần đổi lời đã khoá · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời đã khoá / C0 nhẹ trượt
        · 13 kiểm trước khi đăng thấy có thay đổi
@@ -72,6 +72,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import so_lieu  # noqa: E402  số 48 giờ sau đăng, người đăng ghi tay
+import doi_model as DM  # noqa: E402  bảng model từng bước, tự sang dự phòng (docs/MODEL_DU_PHONG.md)
 import doi_chieu  # noqa: E402  Opus tự tra số liệu trong lời (24/12/2026)
 import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
 from bang_so import BS  # noqa: E402
@@ -88,7 +89,6 @@ CAP_GATE_FIX = GH["sua_cong_may"]  # Opus fix + rebuild rounds when machine gate
 CAP_USD = float(os.environ.get("VH_CAP_USD") or "inf")  # Sếp bỏ trần tiền 24/12/2026: chỉ dừng vì tiền khi có người đặt VH_CAP_USD
 CAP_C0 = GH["c0_vong"]  # Đợt 3: C0 Neon Med tối đa 3 vòng
 CLAUDE_EFFORT = os.environ.get("VH_CLAUDE_EFFORT", "medium")  # Đợt 3: Claude --effort medium
-CLAUDE_MODEL = "opus"  # Sếp chốt 20/12/2026: mọi khâu dùng Opus Med, KHÔNG Sonnet. Bí danh "opus" = claude-opus-5-6 (đo 23/12/2026 trên M4, modelUsage của claude -p)
 
 
 # ---------------------------------------------------------------- state / log
@@ -111,6 +111,10 @@ class Run:
                 self.state_p.rename(self.mk / f"state.{datetime.now():%Y%m%d-%H%M%S}.json")
             self.s = {"id": ep_id, "started": datetime.now().isoformat(timespec="seconds"), "runs": 1, "done": {},
                       "steps": [], "qc": [], "ai_calls": {"neon": 0, "opus": 0}, "elapsed_sec": 0.0}
+        so_p = self.mk / "model_dung.jsonl"  # model thật của từng lượt gọi; --resume ghi nối tiếp, không mất
+        if not resume and so_p.exists():
+            so_p.rename(self.mk / f"model_dung.{datetime.now():%Y%m%d-%H%M%S}.jsonl")
+        self.so = DM.So(so_p)
         self.t_run = time.time()
         self.base_elapsed = float(self.s.get("elapsed_sec", 0.0))
         self.save()
@@ -123,7 +127,7 @@ class Run:
         self.s["elapsed_sec"] = round(self.base_elapsed + time.time() - self.t_run, 1) if hasattr(self, "t_run") else 0.0
         self.state_p.write_text(json.dumps(self.s, ensure_ascii=False, indent=1), encoding="utf-8")
         (self.mk / "make_log.json").write_text(json.dumps({"id": self.id, "elapsed_sec": self.s["elapsed_sec"],
-                                                           "ai_calls": self.s["ai_calls"], "steps": self.s["steps"],
+                                                           "ai_calls": self.s["ai_calls"], "model_dung": self.so.tong_hop(), "steps": self.s["steps"],
                                                            "qc": self.s["qc"]}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     def step(self, name: str, sec: float, note: str = ""):
@@ -625,60 +629,127 @@ def khoang_tap(r: "Run") -> NL.Khoang:
     return NL.khoang(d, bool(getattr(r, "v6", False)))
 
 
-def call_opus(r: Run, task: str, name: str, model: str = CLAUDE_MODEL, system_file: Path | None = None,
+def buoc_viet(name: str, no_tools: bool = False) -> str:
+    """tên lượt viết -> bước trong config/model_buoc.json"""
+    return "viet_loi" if no_tools else "viet_kich_ban" if name.startswith(("script", "write", "c0_fix")) else "sua_dung"
+
+
+def call_opus(r: Run, task: str, name: str, model: str | None = None, system_file: Path | None = None,
               no_tools: bool = False, prefix: str | None = None) -> tuple[bool, str]:
-    """headless Claude Opus 5.6 for every step (writing, C0 fixes, fixes after dry check / gates / QC), cwd = repo,
+    """người viết (writing, C0 fixes, fixes after dry check / gates / QC): model chính là Claude Opus 5.6, cwd = repo,
     may only touch episodes/<id>/ (+ run --validate / script_lint / kho ảnh). Static rules + card sheet go in the
     system prompt (same bytes every call -> prompt cache); the episode part + task go in the message. Returns (ok, text).
+    Hết hạn mức thì doi_model.chay_buoc chuyển sang model dự phòng của bước (config/model_buoc.json); (False, lý do) = phải dừng.
     Narration step: system_file = narration rules, no_tools (everything is in the message), prefix replaces the episode part."""
-    if os.environ.get("VH_WRITER") == "manual" or not shutil.which("claude"):
-        return False, "writer=manual"
-    if "sonnet" in model.lower():  # Sếp chốt 20/12/2026: không Sonnet ở bất kỳ khâu nào
-        raise ValueError(f"model {model!r} bị cấm — make_episode chỉ gọi Opus ({CLAUDE_MODEL})")
+    if os.environ.get("VH_WRITER") == "manual":
+        return False, "người viết là tay (--writer manual / --no-fix)"
+    if "sonnet" in (model or "").lower():  # Sếp chốt 20/12/2026: không Sonnet ở bất kỳ khâu nào
+        raise ValueError(f"model {model!r} bị cấm, model lấy ở {DM.CFG.name}")
     sysf = system_file or writer_system_file(r.v6, khoang_tap(r))
     prompt = (episode_text(r) if prefix is None else prefix) + "\n\n# VIỆC LẦN NÀY\n" + task
-    (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf.relative_to(ROOT)} · model {model} · effort {CLAUDE_EFFORT} -->\n"
-                                                 + prompt, encoding="utf-8")
+    buoc = buoc_viet(name, no_tools)
+    (r.mk / f"opus_{name}.prompt.md").write_text(f"<!-- system: {sysf} · bước {buoc} · effort {CLAUDE_EFFORT} -->\n" + prompt, encoding="utf-8")
+
+    def lam(m):
+        if m.cong_cu == "claude":
+            return _claude_viet(r, m, prompt, sysf, name, no_tools)
+        sys_txt = sysf.read_text(encoding="utf-8")
+        return DM.hoi(m, sys_txt + "\n\n" + prompt, name, r.id, timeout=OPUS_TIMEOUT) if no_tools else viet_ho(r, m, sys_txt, prompt, name)
+    try:
+        kq = DM.chay_buoc(buoc, lam, so=r.so, ten=name)
+    except DM.DungModel as e:
+        print(f"[MAKE] {e}")
+        return False, str(e)
+    m_that = kq.get("id_that") or "?"
+    text, cost = kq["text"], kq.get("usd")
+    _account_claude(r, name, {**kq, **{k: (kq.get("usage") or {}).get(v) for k, v in (("cache_read", "cache_read_input_tokens"), ("cache_write", "cache_creation_input_tokens"))}})
+    r.save()
+    print(f"[VIẾT {m_that}] {name}: xong {kq['sec']:.0f} s{f', ${cost:.2f}' if cost else ''}\n{text[-1200:]}")
+    if r.s["opus_cost_usd"] > CAP_USD:
+        stop(r, 5, f"chi phí Claude ~${r.s['opus_cost_usd']:.2f} > trần ${CAP_USD:g}/tập (VH_CAP_USD)")
+    return kq.get("ok", True), text
+
+
+def _claude_viet(r: Run, m, prompt: str, sysf: Path, name: str, no_tools: bool) -> dict:
+    """1 lượt `claude -p` cho người viết; ném LoiModel khi công cụ báo lỗi"""
+    DM._cam_goi()
     allowed = ["Read", "Glob", "Grep", f"Write(episodes/{r.id}/**)", f"Edit(episodes/{r.id}/**)",
                f"Write(/{r.ep_dir}/**)", f"Edit(/{r.ep_dir}/**)",  # "//abs/path": absolute form of the same folder
                "Bash(.venv/bin/python scripts/make_episode.py --validate:*)", "Bash(.venv/bin/python scripts/khuon6.py bang:*)", "Bash(.venv/bin/python scripts/script_lint.py:*)",
                "Bash(.venv/bin/python scripts/asset_library.py find:*)", "Bash(.venv/bin/python scripts/anti_repeat.py check:*)"]
     denied = ["Read(remotion-app/src/**)", f"Read(/{ROOT}/remotion-app/src/**)", "Read(scripts/compose_scene.py)",
               f"Read(/{ROOT}/scripts/compose_scene.py)", "Grep(remotion-app/src/**)", "WebFetch", "WebSearch", "Task", "Agent"]
-    cmd = ["claude", "-p", "--model", model, "--effort", CLAUDE_EFFORT, "--output-format", "json", "--append-system-prompt-file", str(sysf),
+    cmd = ["claude", "-p", "--model", m["id"], "--effort", CLAUDE_EFFORT, "--output-format", "json", "--append-system-prompt-file", str(sysf),
            "--exclude-dynamic-system-prompt-sections"]
     cmd += ["--tools", "", "--no-session-persistence"] if no_tools else ["--allowedTools", *allowed, "--disallowedTools", *denied]
     t0 = time.time()
-    r.s["ai_calls"]["opus"] += 1
     try:
         p = subprocess.run(cmd, input=prompt, cwd=ROOT, capture_output=True, text=True, timeout=OPUS_TIMEOUT)
     except subprocess.TimeoutExpired:
-        return False, f"{model} quá {OPUS_TIMEOUT} s"
+        raise DM.LoiModel(DM.QUA_GIO, f"claude quá {OPUS_TIMEOUT} s") from None
+    except OSError as e:
+        raise DM.LoiModel(DM.LA, f"không chạy được claude: {e}") from None
     (r.mk / f"opus_{name}.out.json").write_text(p.stdout or "", encoding="utf-8")
-    usage = {}
-    try:
-        res = json.loads(p.stdout)
-        text, ok = res.get("result", ""), not res.get("is_error") and p.returncode == 0
-        cost, usage = res.get("total_cost_usd"), res.get("usage") or {}
-    except Exception:  # noqa: BLE001
-        text, ok, cost = (p.stdout or "")[-2000:] + (p.stderr or "")[-2000:], False, None
-    r.s.setdefault("opus_cost_usd", 0.0)
-    r.s["opus_cost_usd"] = round(r.s["opus_cost_usd"] + (cost or 0.0), 3)
-    r.s.setdefault("claude_calls", []).append({"name": name, "model": model, "effort": CLAUDE_EFFORT, "sec": round(time.time() - t0), "usd": cost,
-                                               "turns": (res.get("num_turns") if isinstance(locals().get("res"), dict) else None),
-                                               "cache_read": usage.get("cache_read_input_tokens"),
-                                               "cache_write": usage.get("cache_creation_input_tokens")})
-    r.save()
-    print(f"[CLAUDE {model}] {name}: {'ok' if ok else 'LỖI'} {time.time() - t0:.0f} s{f', ${cost:.2f}' if cost else ''}\n{text[-1200:]}")
-    if r.s["opus_cost_usd"] > CAP_USD:
-        stop(r, 5, f"chi phí Claude ~${r.s['opus_cost_usd']:.2f} > trần ${CAP_USD:g}/tập (VH_CAP_USD)")
-    return ok, text
+    e = DM.loi_claude(p)
+    if e:
+        raise e
+    res = json.loads(p.stdout)
+    return {"text": res.get("result") or "", "sec": round(time.time() - t0, 1), "usd": res.get("total_cost_usd"), "usage": res.get("usage"), "turns": res.get("num_turns"), "id_that": DM.id_that(res)}
 
 
-def manual_stop(r: Run, task: str, name: str):
+FILE_VIET = ("episode.json", "canh.json", "CAN_DOI_LOI.md", "LOI_KY_THUAT.md")  # model dự phòng chỉ ghi được đúng các file này
+VIET_HO = """
+
+# CÁCH TRẢ KẾT QUẢ (bạn không có công cụ và không ghi được file; máy ghi thay)
+Mọi file cần đọc đã dán ở dưới. Chỗ nào ở trên bảo chạy lệnh hay mở file thì bỏ qua, máy tự kiểm rồi gửi lại lỗi cho bạn.
+Trả về DUY NHẤT một khối JSON: {"files": {"<tên file>": <nội dung>}, "tom_tat": "3 dòng"}. Chỉ được dùng các tên: """ + ", ".join(FILE_VIET) + """.
+File .json: đưa TOÀN BỘ nội dung dưới dạng đối tượng JSON, không phải phần thay đổi. File .md: chuỗi chữ. Không đổi file nào thì không đưa file đó."""
+
+
+def viet_ho(r: Run, m, sys_txt: str, prompt: str, name: str) -> dict:
+    """model dự phòng viết file cảnh: không cho công cụ, nhận file qua JSON, máy ghi vào episodes/<id>/ rồi --validate, tối đa 3 vòng"""
+    mau = [ROOT / "examples" / d / f for d in (("mau_v6_dong_goi", "mau_v6_chup_anh") if r.v6 else ("mau_khuon_cu",)) for f in ("episode.json", "canh.json")]
+    tra_cuu = [r.ep_dir / "BRIEF.md", r.ep_dir / "research.json", ROOT / "docs" / "QUY_TAC_HIEU_UNG.md", *mau]
+    dan = lambda ds: "".join(f"\n\n===== {f.relative_to(ROOT) if f.is_relative_to(ROOT) else f.name} =====\n{f.read_text(encoding='utf-8')}" for f in ds if f.exists())  # noqa: E731
+    tong, loi, ghi_duoc = {"sec": 0.0, "usd": None}, [], False
+    for vong in range(1, 4):
+        hoi = sys_txt + "\n\n" + prompt + VIET_HO + dan(tra_cuu) + "\n\n# BẢN ĐANG CÓ CỦA TẬP" + (dan([r.ep_json, r.ep_dir / "canh.json"]) or "\n(chưa có, viết mới)")
+        hoi += ("\n\n# MÁY KIỂM BẢN BẠN VỪA TRẢ CÒN LỖI, sửa hết:\n- " + "\n- ".join(loi)) if loi else ""
+        kq = DM.hoi(m, hoi, f"{name}_v{vong}", r.id, timeout=OPUS_TIMEOUT)
+        tong = {**kq, "sec": tong["sec"] + kq["sec"], "usd": (tong["usd"] or 0) + kq["usd"] if kq.get("usd") else tong["usd"]}
+        files = kq["parsed"].get("files") if isinstance(kq["parsed"], dict) else None
+        if not isinstance(files, dict):
+            loi = ["câu trả lời không phải JSON đúng mẫu {\"files\": {…}}"]
+            continue
+        for ten, nd in files.items():
+            if ten not in FILE_VIET:
+                print(f"[MAKE] bỏ file ngoài danh sách do {m['ten']} trả về: {str(ten)[:80]}")
+                continue
+            f = r.ep_dir / ten
+            if ten.endswith(".json"):
+                nd = DM.tach_json(nd) if isinstance(nd, str) else nd
+                if not isinstance(nd, dict):
+                    loi = [f"{ten} không phải đối tượng JSON"]
+                    continue
+                nd = json.dumps(nd, ensure_ascii=False, indent=1)
+            if f.exists():
+                shutil.copy2(f, r.mk / f"truoc_{name}_v{vong}_{ten}")
+            f.write_text(str(nd), encoding="utf-8")
+            ghi_duoc = True
+        if r.ep_json.exists():
+            NL.dong_bo(r.ep_json)
+            loi = [e for e in validate(r.ep_json) if not e.startswith("cảnh báo") and not (r.s.get("locked_sha") and is_word_error(e))]
+        else:
+            loi = ["chưa có episode.json"]
+        if not loi:
+            break
+    return {**tong, "ok": ghi_duoc, "text": f"{tong['text'][-800:] if ghi_duoc else m['ten'] + ' không trả file đúng mẫu sau 3 vòng'}"}
+
+
+def manual_stop(r: Run, task: str, name: str, why: str = "sửa xong vẫn còn lỗi"):
     (r.mk / f"VIEC_CAN_VIET_{name}.md").write_text(writer_system_file().read_text(encoding="utf-8") + "\n\n" + episode_text(r)
                                                    + "\n\n# VIỆC\n" + task, encoding="utf-8")
-    stop(r, 2, f"cần người viết (Opus không chạy được) — bước {name}",
+    stop(r, 2, f"cần người viết ({why}) — bước {name}",
          f"Làm theo {r.mk / f'VIEC_CAN_VIET_{name}.md'}, sửa episodes/{r.id}/episode.json, rồi chạy lại:\n"
          f"  .venv/bin/python scripts/make_episode.py --id {r.id} --resume")
 
@@ -740,20 +811,23 @@ def locked_split(r: "Run", step: str, items: list, is_word) -> list:
     return [x for x in items if not is_word(x)]
 
 
-def writer(r: Run, task: str, name: str, model: str = CLAUDE_MODEL):
+def writer(r: Run, task: str, name: str, model: str | None = None):
     """one writer call + one fix pass with the exact --validate errors (same model). After the word lock (C0 QUA) a
     change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json."""
     locked = r.s.get("locked_sha")
     t_start = time.time()
     ok, text = call_opus(r, task, name, model)
     if not ok:
-        manual_stop(r, task, name)
+        manual_stop(r, task, name, text)
     def hard_errs():
         NL.dong_bo(r.ep_json)
         return locked_split(r, name, [e for e in validate(r.ep_json) if not e.startswith("cảnh báo")], is_word_error)
     errs = hard_errs()
     if errs:  # one more pass with the exact errors (after the lock: layout errors only)
-        ok, _ = call_opus(r, "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs), name + "_fix", model)
+        viec = "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs)
+        ok, vi = call_opus(r, viec, name + "_fix", model)
+        if not ok:
+            manual_stop(r, viec, name + "_fix", vi)
         errs = hard_errs()
         mm = [e for e in errs if e.startswith(nr.MISMATCH_TAG)]
         if mm and not locked:  # luồng lời: kịch bản lệch lời đã khoá -> chặn, không ai tự sửa lời
@@ -820,17 +894,21 @@ def enforce_lock(r: Run, name: str, text: str, t_start: float):
 
 
 # ---------------------------------------------------------------- Neon
-def neon_call(r: Run, name: str, prompt: str, files: list[Path], timeout: int = 1500, step: str = "qc") -> dict:
-    """step: key of neon.STEP_MODELS (c0 | qc) -> model of that step (Đợt 3: mỗi bước 1 biến cấu hình)"""
+def neon_call(r: Run, name: str, prompt: str, files: list[Path], timeout: int = 1500, step: str = "qc", mu=None) -> dict:
+    """người soát / người chấm. step: c0 | qc -> bước soat_loi | cham_video của config/model_buoc.json; hết hạn mức thì sang model kế.
+    mu() -> (prompt, files) cho model KHÔNG xem được video (chấm mù: không điểm, không nhận xét của bên nào)"""
     import neon
-    from proc_slot import slot
-    r.s["ai_calls"]["neon"] += 1
-    with slot("neon"):  # ≤ VH_NEON_MAX (2) agy calls on the machine at once (make_batch.py runs episodes in parallel)
-        code, res = neon.run(r.id, name, prompt, files, timeout=timeout, model=neon.model_for(step))
-    if code != 0:
-        msg = res["meta"].get("error_verbatim", "")[-1500:]
-        stop(r, 6, f"Neon '{name}' thoát {code}" + (" (đăng nhập/hạn mức agy — báo Sếp, không lách)" if code == 4 else ""), msg)
-    return res
+
+    def dem(m, kq):
+        if m.khoa == "neon":
+            r.s["ai_calls"]["neon"] += 1
+        else:
+            _account_claude(r, name, kq)
+        r.save()
+    try:
+        return neon.hoi_buoc(step, r.id, name, prompt, files, timeout=timeout, so=r.so, rieng=(lambda m: (prompt, files) if m.xem_video else mu()) if mu else None, khi_xong=dem)
+    except DM.DungModel as e:
+        stop(r, 6, f"không có ai soát/chấm được «{name}»: {e}", "Không đổi người chấm vì điểm; đây là lỗi hoặc hết hạn mức. Báo Sếp, đợi hạn mức rồi chạy lại với --resume.")
 
 
 C0_FORMAT = NL.dien("""
@@ -906,7 +984,7 @@ def c0(r: Run) -> dict:
     files = [p for p in (r.ep_dir / "BRIEF.md", r.ep_dir / "research.json", ROOT / "docs" / "VIENEU_TU_KHO.md") if p.exists()]
     files += [p for p in r.ep_dir.glob("NGUON_GOC*.md")]
     res = neon_call(r, "c0", prompt, files, timeout=900, step="c0")
-    review = {"script_sha": script_sha(r.ep_json), **_c0_review(res["parsed"] or {}, res, "claude-opus (make_episode.py)")}
+    review = {"script_sha": script_sha(r.ep_json), **_c0_review(res["parsed"] or {}, res, f"{ten_viet(r)} (make_episode.py)")}
     (r.ep_dir / "script_review.json").write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
     return review
 
@@ -995,6 +1073,22 @@ def qc_pass(v: dict, gates_ok: bool) -> bool:
             and m.get("nhan_ra_kenh", 10) >= 8 and m.get("khong_lap", 10) >= 7 and m.get("am_thanh_chuyen_dong", 10) >= 7)
 
 
+def goi_cham_mu(r: Run, n: int, mp4: Path, files: list[Path], them: str = "") -> tuple[str, list[Path]]:
+    """gói cho người chấm không xem được video: khung hình + bản chép tiếng thay MP4. Chấm mù: bỏ điểm và lỗi lần trước, bỏ bảng ý đồ hiệu ứng,
+    episode.json chỉ còn lời đọc và số hợp lệ (không còn ghi chú của người viết)"""
+    d = r.mk / f"qc{n}" / "goi"
+    d.mkdir(parents=True, exist_ok=True)
+    ep = json.loads(r.ep_json.read_text(encoding="utf-8"))
+    gon = {k: ep.get(k) for k in ("id", "khuon", NL.KHOA, "validNumbers") if ep.get(k) is not None}
+    gon["segments"] = [{"id": s.get("id"), "phrases": [{"text": p["text"]} for p in s["phrases"]]} for s in ep["segments"]]
+    (d / "episode.json").write_text(json.dumps(gon, ensure_ascii=False, indent=1), encoding="utf-8")
+    khung, dan = DM.goi_xem(mp4, d / "khung")
+    kh = khoang_tap(r)
+    extra = (NL.ghi_chu(kh) + f"Lỗi chặn X7 của rubric: phần độ dài tính theo {NL.doan(kh.dai)} s (cảnh cuối đứng yên > 3 s vẫn là lỗi).\n") if kh.khai else ""
+    giu = [f for f in files if f.exists() and f.name not in ("FINAL.mp4", "episode.json", "BANG_HIEU_UNG.md")]
+    return K5_PROMPT.format(id=r.id, extra=extra + them) + dan, [*giu, d / "episode.json", *khung]
+
+
 def qc(r: Run, n: int, mp4: Path, gates_ok: bool) -> dict:
     qcd = r.out / "qc"
     tmp = r.mk / f"qc{n}"
@@ -1012,12 +1106,13 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool) -> dict:
         extra += (f"\nĐây là LẦN CHẤM {n}. Lần trước {prev.get('diem')} điểm với các lỗi dưới đây; người làm đã sửa. Soi KỸ các giây đó "
                   f"(± 2 s) xem đã hết lỗi chưa, rồi chấm lại toàn video:\n" +
                   "\n".join(f"  - {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}" for x in prev.get("issues", [])) + "\n")
-    res = neon_call(r, f"k5_r{n}", K5_PROMPT.format(id=r.id, extra=extra), [f for f in files if f.exists()], timeout=1500, step="qc")
+    mu = lambda them="": lambda: goi_cham_mu(r, n, mp4, files, them)  # noqa: E731
+    res = neon_call(r, f"k5_r{n}", K5_PROMPT.format(id=r.id, extra=extra), [f for f in files if f.exists()], timeout=1500, step="qc", mu=mu())
     v, sec = res["parsed"] or {}, res["seconds"]
     thieu = k5_thieu(v)
     if thieu:  # phiếu chấm thiếu điểm phần hoặc bằng chứng: hỏi lại đúng 1 lần
-        res = neon_call(r, f"k5_r{n}_lai", K5_PROMPT.format(id=r.id, extra=extra + "\nPhiếu vừa rồi THIẾU: " + "; ".join(thieu) + ". Chấm lại, trả đủ JSON.\n"),
-                        [f for f in files if f.exists()], timeout=1500, step="qc")
+        nhac = "\nPhiếu vừa rồi THIẾU: " + "; ".join(thieu) + ". Chấm lại, trả đủ JSON.\n"
+        res = neon_call(r, f"k5_r{n}_lai", K5_PROMPT.format(id=r.id, extra=extra + nhac), [f for f in files if f.exists()], timeout=1500, step="qc", mu=mu(nhac))
         v, sec = res["parsed"] or v, sec + res["seconds"]
         thieu = k5_thieu(v)
     if all(_la_so((v.get("diem_phan") or {}).get(k)) for k in CHAM["phan"]):  # tổng do máy cộng, không lấy số người chấm tự cộng
@@ -1039,7 +1134,7 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool) -> dict:
     entry = {"round": n, "diem": v.get("diem"), "ket_luan": v.get("ket_luan"), "muc_phu": v.get("muc_phu"), "gates_ok": gates_ok,
              "mo_dau": mo, "mo_dau_can_doi_loi": bool(yeu and can_loi and not thieu), "locked_sha": r.s.get("locked_sha"), "diem_phan": v.get("diem_phan"),
              "bang_chung": v.get("bang_chung"), "thieu": thieu, "sua_mo_dau": sua,
-             "pass": qc_pass(v, gates_ok), "mp4": str(keep), "neon": res["stem"] + ".json", "issues": issues,
+             "pass": qc_pass(v, gates_ok), "mp4": str(keep), "neon": res["stem"] + ".json", "nguoi_cham": DM.model(res.get("model") or DM.chinh("cham_video").khoa)["ten"], "khong_xem_duoc": v.get("khong_xem_duoc"), "issues": issues,
              "sec": sec}
     r.s["qc"].append(entry)
     r.save()
@@ -1058,6 +1153,10 @@ def mo_dau_het_cach(r: Run, het_luot: bool = False):
 
 
 # ---------------------------------------------------------------- build steps
+DUNG_BUILD = {4: "bước 8 (Kiểm ảnh): hết máy nhìn ảnh, chưa chấm xong ảnh; đợi hạn mức rồi chạy lại với --resume",
+              9: "bước 11 hoặc 12 (Giọng, Nghe lại giọng): lỗi cả 2 lần, không đổi giọng; báo Sếp"}
+
+
 def build(r: Run, mode: str) -> int:
     log = r.mk / "build.log"
     env = dict(os.environ)
@@ -1099,10 +1198,20 @@ def asset_step(r: Run):
         if rc == asset_tap.MAY_NHIN_LOI:
             stop(r, 7, f"máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm hết ảnh, không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại với --resume. Xem {r.mk / 'asset.log'}")
         if rc == 3 and lan == 1 and not r.no_fix:
-            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời):\n- " + "\n- ".join(asset_tap.kiem(r.ep_json)), "asset_fix")
+            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời):\n- " + "\n- ".join([*het_may_ve(r), *asset_tap.kiem(r.ep_json)]), "asset_fix")
             continue
         if rc:
             stop(r, 7, f"bước tạo asset chưa xong hoặc máy tự kiểm trượt (rc {rc}), xem {r.mk / 'asset.log'}")
+
+
+def het_may_ve(r: Run) -> list[str]:
+    """lượt vừa rồi hết máy vẽ thì nói rõ cho người viết biết phải đổi sang cách nào"""
+    ra = []
+    if r.so.cach_khac("ve_anh"):
+        ra.append("MÁY VẼ ẢNH AI ĐANG HẾT HẠN MỨC: ảnh nào còn thiếu thì đổi \"vat\" và \"tu_khoa\" sang vật cụ thể dễ có ảnh thật trên kho ảnh; không khai \"loai\": \"ai\"")
+    if r.so.cach_khac("ve_dang"):
+        ra.append("KHÔNG VẼ ĐƯỢC DÁNG CÚ MỚI: bỏ hết \"dang_moi\", thay bằng dáng có sẵn trong `python scripts/khuon6.py bang`")
+    return ra
 
 
 def stills_and_dry(r: Run, fix_left: list):
@@ -1125,7 +1234,7 @@ def _stills_and_dry(r: Run, fix_left: list):
             if rc == 6:  # script review no longer matches (writer changed words)
                 ensure_c0(r)
                 continue
-            stop(r, 7, f"build_episode --stills thoát {rc} (xem {r.mk / 'build.log'})")
+            stop(r, 7, DUNG_BUILD.get(rc) or f"build_episode --stills thoát {rc} (xem {r.mk / 'build.log'})")
         t0 = time.time()
         import importlib
         import dry_check
@@ -1157,6 +1266,12 @@ def _stills_and_dry(r: Run, fix_left: list):
         ensure_c0(r)
 
 
+def dung_neu_het_model(r: Run, rep: dict):
+    """bước lọc văn phong hết model: dừng, không trình lời chưa lọc"""
+    if (rep.get("opus") or {}).get("dung"):
+        stop(r, 2, f"lọc văn phong chưa chạy được: {rep['opus']['error']}", "Đợi hạn mức rồi chạy lại với --resume.")
+
+
 def style_filter(r: Run):
     """2b lọc văn phong AI for the CURRENT words (once per script_sha), before C0 / the word lock. Skipped after the lock
     and when no writer may edit (--no-fix / --writer manual)."""
@@ -1171,6 +1286,7 @@ def style_filter(r: Run):
     hard = lambda: {e for e in validate(r.ep_json) if not e.startswith("cảnh báo")}  # noqa: E731
     rep = ai_style.run(r.ep_json, r.mk, validate_fn=hard, tag=str(len(runs) + 1))
     _account_claude(r, f"style{len(runs) + 1}", rep.get("opus") or {})
+    dung_neu_het_model(r, rep)
     runs.append({"before": sha, "applied": len(rep["applied"]), "rejected": len(rep["rejected"]),
                  "hits_before": len(rep["hits_before"]), "hits_after": len(rep["hits_after"]), "error": rep.get("error")})
     r.s["style_sha"] = script_sha(r.ep_json)
@@ -1285,7 +1401,7 @@ def qc_fix(r: Run, q: dict) -> bool:
         r.save()
         return False
     t0 = time.time()
-    writer(r, f"Neon chấm lần {n}: {q['diem']}/100. Sửa ĐÚNG các chỗ bị nêu trong episode.json (giữ nguyên phần đã tốt). "
+    writer(r, f"{q.get('nguoi_cham', 'Neon')} chấm lần {n}: {q['diem']}/100. Sửa ĐÚNG các chỗ bị nêu trong episode.json (giữ nguyên phần đã tốt). "
               "Chữ tràn/cắt khung -> rút ngắn chữ trên thẻ hoặc đổi sang thẻ khác hợp hơn. Lỗi nằm ở LỜI -> ghi CAN_DOI_LOI.md, "
               "không sửa lời:\n" +
            "\n".join(f"- {x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
@@ -1391,7 +1507,7 @@ def narration_context(r: "Run") -> str:
     return "\n".join(out)
 
 
-def narration_manual_stop(r: "Run", task: str, name: str, why: str = "Opus không chạy được"):
+def narration_manual_stop(r: "Run", task: str, name: str, why: str):
     f = r.mk / f"VIEC_CAN_VIET_{name}.md"
     f.write_text(narration_system_file(khoang_tap(r)).read_text(encoding="utf-8") + "\n\n" + narration_context(r) + "\n\n# VIỆC\n" + task
                  + f"\n\nGhi kết quả (đúng mẫu JSON ở trên) vào episodes/{r.id}/narration.json rồi chạy lại --resume.", encoding="utf-8")
@@ -1438,14 +1554,14 @@ def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) 
             task += f"\n\nCÂU SẾP ĐÃ DUYỆT (giữ y từng chữ, không viết lại cho hay hơn): câu {', '.join(map(str, duyet))}."
     ok, text = call_opus(r, task, name, system_file=narration_system_file(khoang_tap(r)), no_tools=True, prefix=narration_context(r))
     if not ok:
-        narration_manual_stop(r, task, name)
+        narration_manual_stop(r, task, name, text)
     from neon import extract_json
     d = extract_json(text)
     if not isinstance(d, dict) or not d.get("parts"):
-        narration_manual_stop(r, task, name, "Opus không trả JSON lời đúng mẫu")
+        narration_manual_stop(r, task, name, "người viết không trả JSON lời đúng mẫu")
     d = ghep_tra_loi(nr.clean(d), current)
     d.update({"id": r.id, "topic": r.s.get("topic") or (current or {}).get("topic"),
-              "writer": f"claude {CLAUDE_MODEL} --effort {CLAUDE_EFFORT} (make_episode.py {name})"})
+              "writer": f"{ten_viet(r)} (make_episode.py {name})", "model_viet": sorted(nguoi_viet(r, "viet_loi") | set((current or {}).get("model_viet") or []))})
     khai = NL.gon_tu_khai(d.pop(NL.KHOA, None))  # người viết chỉ được khai LÝ DO dài hơn khuôn; lời cho phép riêng không lấy từ câu trả lời của Opus
     cu = (current or {}).get(NL.KHOA)
     if khai and getattr(r, "v6", False) and (not cu or NL.tu_khai(cu)):
@@ -1592,13 +1708,28 @@ def _lint_mot_loi(r: "Run", nar: dict) -> list[str]:
     return errs
 
 
+def nguoi_viet(r: "Run", *buoc: str) -> set[str]:
+    """model đã viết các bước này của tập: theo sổ, cộng model ghi trong narration.json (sổ mất hoặc tập chạy từ đầu lại thì vẫn biết ai viết)"""
+    so = getattr(r, "so", None)
+    ra = so.da_viet(*buoc) if so else set()
+    if "viet_loi" in buoc:
+        ra |= {k for k in (nr.load(r.ep_dir) or {}).get("model_viet") or [] if k in DM.cfg()["model"]}
+    return ra
+
+
+def ten_viet(r: "Run") -> str:
+    ds = [DM.model(k)["ten"] for k in sorted(nguoi_viet(r, "viet_loi", "viet_kich_ban", "sua_dung"))]
+    return " + ".join(ds) or DM.chinh("viet_loi")["ten"]
+
+
 def _account_claude(r: "Run", name: str, o: dict):
     """cost of a Claude call made outside call_opus (ai_style, doi_chieu) -> state, like call_opus does"""
     if o.get("sec") is None:
         return
-    r.s["ai_calls"]["opus"] += 1
+    ten = o.get("id_that") or o.get("model") or "opus"
+    r.s["ai_calls"]["opus"] += "opus-5-6" in ten or ten == "opus"  # model khác nằm ở bảng «Model đã dùng»
     r.s["opus_cost_usd"] = round(r.s.get("opus_cost_usd", 0.0) + (o.get("usd") or 0.0), 3)
-    r.s.setdefault("claude_calls", []).append({"name": name, "model": CLAUDE_MODEL, "effort": "medium", "sec": o.get("sec"),
+    r.s.setdefault("claude_calls", []).append({"name": name, "model": ten, "effort": CLAUDE_EFFORT, "sec": o.get("sec"),
                                                "usd": o.get("usd"), "turns": o.get("turns"), "cache_read": o.get("cache_read"),
                                                "cache_write": o.get("cache_write")})
 
@@ -1629,6 +1760,7 @@ def narration_style(r: "Run", nar: dict) -> dict:
         nar["mo_dau"] = {**nar["mo_dau"], "ban": [{**b, "cau": c} for b, c in zip(ban, moi)]}
         nar = nr.ghep(nar, nar["mo_dau"]["chon"])
     _account_claude(r, f"style{tag}", rep.get("opus") or {})
+    dung_neu_het_model(r, rep)
     runs.append({"before": sha, "applied": len(rep["applied"]), "rejected": len(rep["rejected"]),
                  "hits_before": len(rep["hits_before"]), "hits_after": len(rep["hits_after"]), "error": rep.get("error")})
     r.s["narration_style_sha"] = nr.sha_tat_ca(nar)
@@ -1642,9 +1774,10 @@ def narration_style(r: "Run", nar: dict) -> dict:
 
 def _c0_review(v: dict, res: dict, writer_name: str) -> dict:
     """Neon C0 answer -> phiếu (verdict QUA only when every sentence ok and the 4 bon_diem items pass)"""
-    import neon
+    m = DM.model(res.get("model") or DM.chinh("soat_loi").khoa)
+    ghi = "" if m.khoa == DM.chinh("soat_loi").khoa else ", DỰ PHÒNG" + (", phiên mới, soát mù; model này cũng là người viết" if m["ten"] in writer_name else "")
     bd = v.get("bon_diem") or {}
-    review = {"writer": writer_name, "reviewer": f"neon ({neon.model_for('c0')}, make_episode.py)", "bon_diem": bd,
+    review = {"writer": writer_name, "reviewer": f"người soát: {m['ten']} ({(res.get('meta') or {}).get('model') or m['id']}, make_episode.py{ghi})", "bon_diem": bd,
               "cong": v.get("cong") or {},
               "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA" if v.get("verdict") == "QUA" else "KHONG_QUA",
               "neon_file": os.path.relpath(res["stem"] + ".json", ROOT), "summary": v.get("summary", ""),
@@ -1710,7 +1843,7 @@ def narration_c0(r: "Run", nar: dict, rnd: int) -> dict:
     files += [p for p in r.ep_dir.glob("NGUON_GOC*.md")]
     res = neon_call(r, f"c0_loi{rnd}", prompt, files, timeout=900, step="c0")
     sha = nr.narration_sha(nar)
-    review = {"narration_sha": sha, "script_sha": sha, **_c0_review(res["parsed"] or {}, res, "claude-opus (make_episode.py narration)")}
+    review = {"narration_sha": sha, "script_sha": sha, **_c0_review(res["parsed"] or {}, res, f"{ten_viet(r)} (make_episode.py narration)")}
     if nr.cac_ban(nar):
         review = xet_ban(nar, review, res["parsed"] or {})
     nr.paths(r.ep_dir)["review"].write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1750,7 +1883,7 @@ def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list 
                       f"({r.mk}/LOC_VAN_PHONG.md)") if sr else "",
             "v6": bool(getattr(r, "v6", False)),
             "doi_chieu": {"dong": doi_chieu.bang(r.ep_dir, nar), "chua_dat": doi_chieu.chua_dat(r.ep_dir, nar), "ten": doi_chieu.TEN} if (r.ep_dir / "doi_chieu.json").exists() else None,
-            "cost": (f"Claude Opus 5.6 Med ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon Med {acc.get('neon', 0)} lượt · "
+            "cost": (f"{ten_viet(r)} viết · Claude ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon {acc.get('neon', 0)} lượt · "
                      f"{acc.get('sec', 0) / 60:.1f} phút"), **narration_cmds(r.id)}
     md = nr.paths(r.ep_dir)["md"]
     md.write_text(nr.to_md(nar, info), encoding="utf-8")
@@ -1779,7 +1912,7 @@ def soat_loi(r: "Run", nar: dict, rnd: int) -> tuple[dict, dict, list[dict]]:
     bo = tuple(f"B{i}." for i, b in enumerate(nr.cac_ban(nar), 1) if b.get("truot"))  # bản đã loại từ lượt trước: không đòi sửa nữa
     sai = [x for x in doi_chieu.loi(r.ep_dir, nar) if not (bo and x["ma"].startswith(bo))]
     if info.get("error"):
-        stop(r, 6, "chưa đối chiếu được nguồn gốc (Opus lỗi) — không trình lời chưa đối chiếu", f"{info['error']}\nChạy lại với --resume.")
+        stop(r, 6, "bước 6b (Đối chiếu nguồn) chưa chạy được — không trình lời chưa đối chiếu", f"{info['error']}\nChạy lại với --resume.")
     if info:
         r.step(f"1b đối chiếu độc lập (Opus tự tra web) vòng {rnd}", info.get("sec") or 0, f"{info['so_cau']} câu, {len(sai)} câu chưa đạt")
     if r.s.get("opus_cost_usd", 0) > CAP_USD:
@@ -2043,7 +2176,7 @@ def write_script_review(r: "Run"):
     rvp = nr.paths(r.ep_dir)["review"]
     nrv = json.loads(rvp.read_text(encoding="utf-8")) if rvp.exists() else {}
     lines = ep_lines(r.ep_json)
-    review = {"script_sha": script_sha(r.ep_json), "narration_sha": lk["sha"], "writer": "claude-opus (make_episode.py script)",
+    review = {"script_sha": script_sha(r.ep_json), "narration_sha": lk["sha"], "writer": f"{ten_viet(r)} (make_episode.py script)",
               "reviewer": f"{nrv.get('reviewer', 'neon')} trên lời đã khoá + máy so khớp lời / số trên thẻ (make_episode.py script_c0)",
               "date": datetime.now().strftime("%Y-%m-%d"), "verdict": "QUA", "bon_diem": nrv.get("bon_diem", {}),
               "summary": f"kịch bản làm từ lời thuyết minh đã khoá sha {lk['sha']} ({lk.get('approved_by')}); C0 Neon trên lời: "
@@ -2105,7 +2238,7 @@ def write_report(r: Run, stopped: str = ""):
         L.append(f"- Bản ứng viên (cổng máy trượt {r.s.get('gate_fail')}, chưa chấm Neon): file://{r.s['last_candidate']}")
     if best:
         verdict = "ĐẠT" if best["pass"] else "CHƯA ĐẠT"
-        L += [f"- **Bản tốt nhất:** lần QC {best['round']} — Neon {best['diem']}/100 ({best.get('ket_luan')}), mở đầu {best.get('mo_dau', '?')}/{CHAM['phan'][CHAM['mo_dau']]}, mục phụ {best.get('muc_phu')}, "
+        L += [f"- **Bản tốt nhất:** lần QC {best['round']} — {best.get('nguoi_cham', 'Neon')} {best['diem']}/100 ({best.get('ket_luan')}), mở đầu {best.get('mo_dau', '?')}/{CHAM['phan'][CHAM['mo_dau']]}, mục phụ {best.get('muc_phu')}, "
               f"cổng máy {'qua' if best['gates_ok'] else 'TRƯỢT'} → **{verdict}**",
               f"- Video: file://{best['mp4']}",
               f"- Bảng ảnh 1 khung/giây: file://{Path(best['mp4']).with_name(f'r{best['round']}_contact_1s.jpg')}",
@@ -2118,11 +2251,12 @@ def write_report(r: Run, stopped: str = ""):
             if bc:
                 L.append(f"- Phần {k}: {(best.get('diem_phan') or {}).get(k)}/{CHAM['phan'][k]} · " + "; ".join(bc))
         if best["issues"]:
-            L += ["", "## Điểm còn tồn đọng (Neon, bản tốt nhất)"] + [f"- {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}"
+            L += ["", f"## Điểm còn tồn đọng ({best.get('nguoi_cham', 'Neon')}, bản tốt nhất)"] + [f"- {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}"
                                                                       + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in best["issues"]]
         if any("số liệu" in str(x.get("loi")) or "bản quyền" in str(x.get("loi")) for x in best["issues"]):
             L.append("\n**KHÔNG ĐĂNG** — còn lỗi số liệu / bản quyền.")
-    L += ["", "## Các lần QC"] + [f"- lần {q['round']}: {q['diem']} điểm, {q.get('ket_luan')}, cổng máy {'qua' if q['gates_ok'] else 'trượt'}, "
+    L += DM.bang_md(r.so) if isinstance(getattr(r, "so", None), DM.So) else []
+    L += ["", "## Các lần QC"] + [f"- lần {q['round']} ({q.get('nguoi_cham', 'Neon')}): {q['diem']} điểm, {q.get('ket_luan')}, cổng máy {'qua' if q['gates_ok'] else 'trượt'}, "
                                   f"{q['sec']:.0f} s · file://{q['mp4']}" for q in qcs]
     L += ["", "## Thời gian từng bước", "| Bước | Giây | Ghi chú |", "|---|---:|---|"] + \
          [f"| {s['step']} | {s['sec']:.0f} | {s.get('note', '')} |" for s in r.s["steps"]]
@@ -2305,6 +2439,8 @@ def main():
         lg = r.mk / "build.log"
         cu = lg.stat().st_size if lg.exists() else 0  # build.log ghi nối: chỉ đọc phần của lượt này
         rc = build(r, "render")
+        if rc in DUNG_BUILD and not (r.v6 and rc == 4):  # chưa dựng ra gì: đừng lấy bản ứng viên cũ ra chấm
+            stop(r, 7, DUNG_BUILD[rc], f"Xem {lg}")
         if r.v6 and rc in (2, 4):  # có giọng thật rồi mới lộ: mốc cảnh / trò phạm luật khuôn. Chưa có video mới, đừng lấy bản cũ ra chấm
             k6 = [x.split("]", 1)[1].strip() for x in lg.read_bytes()[cu:].decode("utf-8", "replace").splitlines() if x.startswith("[KHUON6]") and "(nhắc)" not in x]
             if a.no_fix or not k6 or r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:

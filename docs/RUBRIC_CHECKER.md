@@ -6,6 +6,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 **Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 1c):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
 (`gemini-4-neon-medium`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
 số liệu, tiếng vấp. **Soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (cổng 6). Claude checker chỉ để **phân xử** khi cần.
+**Neon hết hạn mức** (Sếp chốt 24/12/2026): Opus 5.6 chấm thay, phiên mới, chấm mù, nhận khung hình và bản chép tiếng thay cho video (`docs/MODEL_DU_PHONG.md` mục 5); điểm trượt thì không đổi người chấm.
 Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → Sếp quyết.
 
 ## Đầu vào Checker phải mở

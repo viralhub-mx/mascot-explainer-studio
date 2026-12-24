@@ -54,6 +54,9 @@ Ngay trước khi đăng chạy `make_episode.py --id <id> --kiem-truoc-dang`; s
 
 ### 1c. Chia model — "Claude làm, Neon kiểm" (Sếp duyệt 18/12/2026)
 
+**Model dự phòng** (Sếp chốt 24/12/2026): hết hạn mức thì mỗi bước chuyển sang model khác theo `config/model_buoc.json`; luật, dấu hiệu lỗi và mã thoát ở
+[`docs/MODEL_DU_PHONG.md`](MODEL_DU_PHONG.md). Bảng dưới là phân công khi mọi model còn hạn mức. Gemini hết thì Opus 5.6 soát và chấm thay: phiên mới, chấm mù, báo cáo ghi rõ.
+
 **Neon** = `gemini-4-neon-medium` ở mọi bước của luồng video (Sếp chốt 20/12/2026), gọi qua `agy --print`, bọc trong **`scripts/neon.py`** (dùng lại được cho mọi bước):
 
 ```bash
@@ -62,7 +65,7 @@ Ngay trước khi đăng chạy `make_episode.py --id <id> --kiem-truoc-dang`; s
 
 - Neon chỉ thấy **thư mục tạm** `$VH_HOME/tmp/neon/<id>/<viec>_<giờ>/` chứa prompt + đúng các file `--file` (không thấy repo).
 - Lưu `outputs/<id>/qc/neon/<viec>_<giờ>.{prompt.txt,raw.json,err.txt,json,meta.json}` (`meta.json`: số giây, token, mã thoát).
-- Thoát `0` có JSON · `3` Neon trả lời nhưng không tách được JSON · `4` **lỗi đăng nhập / hạn mức / Keychain → DỪNG, báo Sếp nguyên văn, không lách** · `5` lỗi khác của agy.
+- Thoát `0` có JSON · `3` Neon trả lời nhưng không tách được JSON · `4` lỗi đăng nhập, hạn mức hoặc Keychain. Trong luồng: **hết hạn mức → chuyển model dự phòng; chưa đăng nhập → DỪNG, báo Sếp nguyên văn, không lách** · `5` lỗi khác của agy.
 - **Chỉ chạy trong phiên Orca trên M4** (agy cần Keychain của phiên macOS) — không qua SSH, không đưa vào `launchd`.
 - **Chấm mù:** không đưa kết quả/điểm của bên kia, không nói ai viết; đặt tên bản trung tính (X/Y/Z) và **xáo lại mỗi vòng**, giữ bảng tên thật ở ngoài thư mục Neon.
 
@@ -70,7 +73,7 @@ Ngay trước khi đăng chạy `make_episode.py --id <id> --kiem-truoc-dang`; s
 |---|---|---|
 | 1 Chủ đề + nguồn | đọc nguồn chính thức, viết `BRIEF.md` (luật: dẫn **văn bản gốc**, điều/khoản; trang thứ cấp chỉ để tìm) | tìm chủ đề nóng / nguồn tiếng Việt; **đối chiếu số trong BRIEF với nguồn** (đưa kèm PDF gốc) |
 | 2 Lời thuyết minh | viết 1 thân bài + 3 bản mở đầu, sửa; một lượt Opus riêng đối chiếu số liệu ở nguồn gốc | **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`) |
-| 3 `episode.json` / ảnh / giọng | viết `episode.json`, chạy dựng | (ảnh: gpt-image-2.6 vẽ, gpt-6.2-sol kiểm — như cũ) |
+| 3 `episode.json` / ảnh / giọng | viết `episode.json`, chạy dựng | kiểm ảnh (quá 85 % hạn mức thì Opus nhìn thay); ảnh AI do gpt-image-2.6-sunburst vẽ |
 | 4 `--stills` | xuất ảnh tĩnh + MP3 | xem lưới ảnh tĩnh, ghi lỗi bố cục cho người làm |
 | 5 Full HD | dựng + 6 cổng + `run_qa.py` | **người chấm thứ hai** cả MP4 (hình, bố cục, số liệu, tiếng vấp) theo `docs/RUBRIC_CHECKER.md`; **soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (Neon "nghe theo kịch bản", yếu ở mức từ); Claude checker chỉ để **phân xử** khi cần |
 | 6 Đăng | `PUBLISH.md` | góp ý tiêu đề bìa / hook; sau 48 h đọc số, chẩn đoán |
@@ -152,7 +155,7 @@ Ngoài 6 cổng, chỉ còn 2 điểm dừng **trước khi dựng** (không ph�
 | G13 Âm đuôi | `run_qa.py` (`qa_v38.py`) | Mức âm cảnh cuối (sau chữ cuối 0,3 s) so với các khoảng lặng giữa bài chỉ có nhạc (trung vị cửa sổ 100 ms, bỏ chỗ SFX còn kêu) | ≤ +2 dB | Trộn: loudnorm **2 lượt, tuyến tính** (1 mức tăng cố định) |
 | G2d Dải follow | `run_qa.py` (`qa_v38.py`) | Dải "+ FOLLOW" 1 dòng ở 1080×1920 (cao ≤ 100 px); compose đo chữ bằng phông thật, quá dài thì bỏ khẩu hiệu | 100 % | — |
 | W chữ lẻ | `run_qa.py` (`qa_v38.py`) | Phụ đề có dòng cuối chỉ 1 chữ ngắn (< 22 % dòng dài nhất). Mẫu dựng dùng `textWrap: balance` cho mọi khối chữ | — | Sửa câu nếu Checker thấy xấu |
-| G10 Hình khớp câu | `run_qa.py` (`qa_extra.py`) | Mỗi câu lấy 2 khung (40 % và 80 % câu) + câu đang đọc → AI thị giác riêng (`cx/gpt-6.2-sol`): hình có nói đúng ý câu không | mọi câu khớp; trượt in câu + giây; chi tiết `qc/g10_visual.json`, khung `qc/g10/` | Sửa thẻ/ảnh của câu đó |
+| G10 Hình khớp câu | `run_qa.py` (`qa_extra.py`) | Mỗi câu lấy 2 khung (40 % và 80 % câu) + câu đang đọc → AI thị giác riêng (bước 8 trong `config/model_buoc.json`): hình có nói đúng ý câu không | mọi câu khớp; trượt in câu + giây; chi tiết `qc/g10_visual.json`, khung `qc/g10/` | Sửa thẻ/ảnh của câu đó |
 | W luật hình (bước ghép) | `run_qa.py` đọc `scene.json` `_warnings` | Các luật C1b/C2 bị vi phạm lúc ghép cảnh | — | Sửa `episode.json` nếu Checker thấy lỗi |
 
 Ngưỡng nằm ở `config/voice_profile.json` (độ dài, WER, số bản, lặng), `remotion-app/src/design_tokens.json` (cỡ chữ, vùng, giữ cảnh cuối) và đầu `scripts/run_qa.py` (`CORE_GATES`, phủ vùng, LUFS).

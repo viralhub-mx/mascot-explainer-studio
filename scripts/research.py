@@ -29,6 +29,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kiem_nguon as KN  # noqa: E402
+import doi_model as DM  # noqa: E402
 import neon  # noqa: E402
 from bang_so import BS  # noqa: E402
 
@@ -114,13 +115,15 @@ def kiem_the(card: dict, ep_id: str, topic: str) -> tuple[int, dict, list[dict]]
             files[-1].write_text(trang[:200_000], encoding="utf-8")
         ds = "\n".join(f"- {f.get('ma')}: {f.get('su_that')} | trích cũ: «{f.get('trich_nguyen_van')}» | link cũ: {f.get('link')} | văn bản: {f.get('van_ban')} "
                        f"{f.get('dieu_khoan')} | lỗi: {KN.TEN[f['kiem_nguon']['kq']]}, {f['kiem_nguon']['ly_do']}" for f in hong)
-        from proc_slot import slot
-        with slot("neon"):
-            code, r = neon.run(ep_id, "research_tra_lai", TRA_LAI.format(today=date.today().strftime("%d/%m/%Y"), topic=topic, hong=ds), files, timeout=1200,
-                               model=neon.model_for("research"))
-        print(f"[RESEARCH] tra lại {len(hong)} sự thật: Neon thoát {code}, {r['seconds']:.0f} s")
-        if code == 4:
-            return code, card, []
+        try:
+            r = neon.hoi_buoc("research", ep_id, "research_tra_lai", TRA_LAI.format(today=date.today().strftime("%d/%m/%Y"), topic=topic, hong=ds), files, timeout=1200, so=DM.so_tap(ep_id))
+            code = 0
+        except DM.DungModel as e:
+            print(f"[RESEARCH] {e}", file=sys.stderr)
+            if e.loai in (DM.HET, DM.DANG_NHAP):
+                return 4, card, []
+            code, r = 5, {"parsed": None, "seconds": 0, "stem": ""}
+        print(f"[RESEARCH] tra lại {len(hong)} sự thật: thoát {code}, {r['seconds']:.0f} s")
         tra = {"thoat": code, "seconds": r["seconds"], "neon": r["stem"] + ".json"}
         moi = {f.get("ma"): f for f in ((r["parsed"] or {}).get("facts") or [] if isinstance(r["parsed"], dict) else []) if isinstance(f, dict)}
         moi = {f["ma"]: {**f, **moi[f["ma"]], "da_co": ""} for f in hong if f.get("ma") in moi}
@@ -234,18 +237,16 @@ def research(topic: str, series: str, ep_id: str, force: bool = False) -> tuple[
     ctx = ("Kiến thức đã có của series (đọc trước): " + ", ".join(p.name for p in flat)) if flat else "Chưa có kiến thức series."
     prompt = build_prompt(topic, series, ctx)
     t0 = time.time()
-    from proc_slot import slot
-    with slot("neon"):  # ≤ VH_NEON_MAX (2) agy calls on the machine at once (make_batch.py)
-        code, r = neon.run(ep_id, "research", prompt, flat, timeout=1500, model=neon.model_for("research"))
-    print(f"[RESEARCH] Neon exit {code}, {time.time() - t0:.0f} s -> {r['stem']}.json")
-    if code != 0:
-        if code == 4:
-            print("[RESEARCH] LỖI ĐĂNG NHẬP/HẠN MỨC agy — nguyên văn:\n" + r["meta"].get("error_verbatim", ""), file=sys.stderr)
-        return code, {}
+    try:
+        r = neon.hoi_buoc("research", ep_id, "research", prompt, flat, timeout=1500, so=DM.so_tap(ep_id))
+    except DM.DungModel as e:
+        print(f"[RESEARCH] DỪNG: {e}", file=sys.stderr)
+        return 4 if e.loai in (DM.HET, DM.DANG_NHAP) else 5, {}
+    print(f"[RESEARCH] {r['meta'].get('model')} xong, {time.time() - t0:.0f} s -> {r['stem']}.json")
     code, card, loai = kiem_the(r["parsed"], ep_id, topic)
     if code:
         (ep_dir / "research_loai.json").write_text(json.dumps(loai, ensure_ascii=False, indent=2), encoding="utf-8")
-        print("[RESEARCH] không còn sự thật nào có nguồn thật: xem research_loai.json" if code == 6 else "[RESEARCH] LỖI ĐĂNG NHẬP/HẠN MỨC agy ở lượt tra lại", file=sys.stderr)
+        print("[RESEARCH] không còn sự thật nào có nguồn thật: xem research_loai.json" if code == 6 else "[RESEARCH] LỖI ĐĂNG NHẬP/HẠN MỨC ở lượt tra lại", file=sys.stderr)
         return code, {}
     card["_meta"] = {"topic": topic, "series": series, "neon": r["stem"] + ".json", "seconds": r["seconds"], "model": r["meta"].get("model"),
                      "usage": r["meta"].get("usage"), "series_files": [str(f.relative_to(ROOT)) for f in files]}

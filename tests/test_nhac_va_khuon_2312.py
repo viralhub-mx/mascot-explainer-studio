@@ -261,7 +261,7 @@ class MayNhinLoi(unittest.TestCase):
 
     def test_vision_loi_mang_dung_dau_hieu(self):
         from PIL import Image
-        with mock.patch.object(PM.urllib.request, "urlopen", side_effect=OSError("429")), mock.patch.object(PM, "_nr_key", return_value="x"), mock.patch.object(PM.time, "sleep"):
+        with mock.patch.object(PM.DM, "nhin", side_effect=PM.DM.DungModel("kiem_anh", [("Gemini Neon", "hết hạn mức")])):
             ok, vi = PM.vision_ok(Image.new("RGB", (8, 8)), dict(subject=f"vat {math.pi}", meaning="m"))
         self.assertFalse(ok)
         self.assertIn(PM.CHUA_CHAM, vi)

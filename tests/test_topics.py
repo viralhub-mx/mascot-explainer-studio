@@ -236,7 +236,7 @@ class CaLuot(unittest.TestCase):
 
         def neon_gia(ep, ten, prompt, files, timeout, model):
             cd = raw if ten.endswith("san") and not neon_ma else []
-            return neon_ma, {"stem": f"/x/{ten}", "seconds": 1.0, "parsed": {"chu_de": cd} if not neon_ma else None, "meta": {"error_verbatim": "quota"}}
+            return neon_ma, {"stem": f"/x/{ten}", "seconds": 1.0, "parsed": {"chu_de": cd} if not neon_ma else None, "meta": {"error_verbatim": "Not logged in", "loai_loi": "dang_nhap"}}
 
         def opus_gia(self_, prompt, ten, can):
             if ten == "opus_cua":

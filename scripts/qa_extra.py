@@ -19,26 +19,23 @@ Key: env NR_KEY (never printed).
 Usage: python scripts/qa_extra.py <candidate.mp4> --episode episodes/<id>/episode.json [--only g9|g10|phone|sheet]
 """
 import argparse
-import base64
 import io
 import json
 import os
 import re
 import subprocess
 import sys
-import urllib.request
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
 TOK = json.loads((APP / "src" / "design_tokens.json").read_text(encoding="utf-8"))
 FFMPEG = "ffmpeg"
-CHAT_URL = "http://127.0.0.1:20128/v1/chat/completions"
-VISION_MODEL = os.environ.get("VISION_MODEL", "cx/gpt-6.2-sol")
 NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
 # fields that are never drawn as text
 NOT_DRAWN = {"key", "type", "at", "src", "aspect", "fit", "fitResolved", "meaning", "forbid", "draw", "tone", "pillTone",
@@ -204,31 +201,11 @@ Trả lời CHỈ bằng JSON:
 {{"khop": true/false, "thay_gi": "1 câu: trên hình đang nói gì", "ly_do": "nếu không khớp: chỗ nào lệch"}}"""
 
 
-def b64(img: Image.Image, max_side=900) -> str:
-    im = img.copy()
-    im.thumbnail((max_side, max_side))
-    buf = io.BytesIO()
-    im.save(buf, "JPEG", quality=85)
-    return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
-
-
-def ask(content: list) -> dict:
-    key = os.environ.get("NR_KEY")
-    if not key:
-        return {"error": "NR_KEY is not set"}
-    body = {"model": VISION_MODEL, "temperature": 0, "messages": [{"role": "user", "content": content}]}
-    req = urllib.request.Request(CHAT_URL, data=json.dumps(body).encode(), method="POST",
-                                 headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
+def ask(cau_hoi: str, anh: list, ten: str) -> dict:
     try:
-        with urllib.request.urlopen(req, timeout=180) as r:
-            txt = json.load(r)["choices"][0]["message"]["content"]
-    except Exception as e:  # network / model error -> the gate fails, never passes silently
-        return {"error": f"vision call failed: {type(e).__name__}"}
-    m = re.search(r"\{.*\}", txt, re.S)
-    try:
-        return json.loads(m.group(0)) if m else {"error": f"no JSON: {txt[:160]}"}
-    except json.JSONDecodeError:
-        return {"error": f"bad JSON: {m.group(0)[:160]}"}
+        return DM.nhin(cau_hoi, anh, canh=(900,), ten=ten)
+    except DM.DungModel as e:  # không ai nhìn được -> the gate fails, never passes silently
+        return {"error": str(e)}
 
 
 def g10_visual(mp4: Path, scene: dict, qc: Path) -> dict:
@@ -258,15 +235,14 @@ def g10_visual(mp4: Path, scene: dict, qc: Path) -> dict:
         # two seconds) — NOT pixels: h264 frames are not bit-identical between renders of the same scene
         srcs = sorted({x["src"] for c in b["cards"] for x in [c.get("image")] + [(c.get(sd) or {}).get("image") for sd in
                        ("left", "mid", "right", "before", "after")] if x})
-        k = vh_cache.key("g10-v2", VISION_MODEL, G10_Q, cap["text"], prev_t, ts, b["cards"], rsig, b["start"],
+        k = lambda model: vh_cache.key("g10-v2", model, G10_Q, cap["text"], prev_t, ts, b["cards"], rsig, b["start"],
                          *[ROOT / "remotion-app" / "public" / sp for sp in srcs])
-        v = vh_cache.get("g10", k)
+        v = next((x for m in DM.ma_nhin() if (x := vh_cache.get("g10", k(m))) is not None), None)  # noqa: E731
         cached = v is not None
         if not cached:
-            v = ask([{"type": "text", "text": G10_Q.format(sentence=cap["text"], prev=prev_t or "(không có)")},
-                     *[{"type": "image_url", "image_url": {"url": b64(im)}} for im in imgs]])
+            v = ask(G10_Q.format(sentence=cap["text"], prev=prev_t or "(không có)"), imgs, b["id"])
             if v.get("khop") is True:
-                vh_cache.put("g10", k, v)
+                vh_cache.put("g10", k(v["_model"]), v)
         ok = v.get("khop") is True
         return {"beat": b["id"], "sentence": cap["text"], "seconds": ts, "pass": ok, "cached": cached, **v}
 
@@ -276,7 +252,7 @@ def g10_visual(mp4: Path, scene: dict, qc: Path) -> dict:
         print(f"  [G10 {'PASS' if r['pass'] else 'FAIL'}]{'(cache)' if r['cached'] else ''} {r['seconds'][0]:5.1f}s "
               f"{r['sentence'][:60]}" + ("" if r["pass"] else f" -> {r.get('ly_do') or r.get('error')}"))
     failed = [{"second": r["seconds"][0], "sentence": r["sentence"], "why": r.get("ly_do") or r.get("error")} for r in rows if not r["pass"]]
-    return {"pass": not failed, "model": VISION_MODEL, "sentences": len(rows), "cached": sum(r["cached"] for r in rows),
+    return {"pass": not failed, "model": sorted({r.get("_model") or "?" for r in rows}), "sentences": len(rows), "cached": sum(r["cached"] for r in rows),
             "failed": failed, "rows": rows}
 
 

@@ -238,8 +238,6 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     # nguồn thật có giấy phép
     thieu = {k: v for k, v in anh.items() if k not in cu and not (PUB / k).exists()}
     if thieu:
-        import build_episode as BE
-        BE.ensure_nr_key()
         for lan in (1, 2):  # lỗi mạng thoáng qua: thử lại một lần (ảnh đã chấm được nhớ, không hỏi lại)
             loi_nhin = PM.resolve(_ep_anh(ep_path, ep, {k: v for k, v in thieu.items() if not (PUB / k).exists()}))["loi_nhin"]
             if not loi_nhin:
@@ -273,7 +271,8 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
                             shutil.move(f, od / "anh_loai" / f"{dau_}_{f.name}")
                     print(f"[ASSET] {k}: ảnh AI bị loại, {vi}")
                     continue
-                _ghi_credit(ep_path, dict(src=k, provider="9router", id=k, kind="ai", license="ảnh AI tự tạo"))
+                may = re.search(r"model=(\S+)", (PUB / k).with_suffix(".prompt.txt").read_text(encoding="utf-8")) if (PUB / k).with_suffix(".prompt.txt").exists() else None
+                _ghi_credit(ep_path, dict(src=k, provider="9router" if not may or may[1].startswith("cx/") else may[1].split(":")[0], id=k, kind="ai", license="ảnh AI tự tạo", **({"model": may[1]} if may else {})))
         if chua:
             f_as.write_text(json.dumps({**(_doc(f_as) if f_as.exists() else {}), "chi_phi_usd": round(chi, 2)}, ensure_ascii=False, indent=1), encoding="utf-8")  # tiền đã chi vẫn phải tính vào trần
             print(f"[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa chấm được ảnh AI vừa vẽ {chua}; đã cất ở {cho}, chạy lại lệnh này là chấm tiếp, không vẽ lại.")
@@ -283,7 +282,11 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     ve = {n: v for n, v in C.get("dang_moi", {}).items() if n not in kho_dang}
     if ve:
         import ve_dang
-        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi) or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
+        rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi)
+        if rc == ve_dang.HET_MAY_VE:
+            print(f"[ASSET] hết máy vẽ dáng cú {sorted(ve)}: dùng lại dáng có sẵn (bỏ các dáng này khỏi \"dang_moi\", chọn dáng khác trong `python scripts/khuon6.py bang`)")
+            return 3
+        rc = rc or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
         if rc:
             print("[ASSET] vẽ dáng cú chưa xong, chạy lại lệnh này để làm tiếp (dáng đã vẽ không tốn thêm)")
             return 1

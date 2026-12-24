@@ -38,12 +38,12 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> --approve-narra
 5. **Trình tối đa 5**, ít hơn thì trình ít hơn → `outputs/_topics/<ts>/CHU_DE.md` + `topics.txt` (dòng `<id> | <chủ đề>` cho make_batch) +
    `topics.json`. Caption có máy kiểm theo Luật Caption (`docs/DNA.md` luật 11). **Dừng chờ Sếp chọn.**
 
-Không có trần tiền (Sếp bỏ 24/12/2026); đặt `--max-usd` hoặc `VH_CAP_USD` thì có hiệu lực. Đã có số sau đăng của tập trước (`scripts/so_lieu.py`) thì máy đưa bản tóm tắt vào lời dặn xét cửa và chấm. Mã thoát: 4 = agy hết hạn mức/chưa đăng nhập (báo Sếp) · 7 = Opus lỗi · 8 = sắp vượt trần.
+Không có trần tiền (Sếp bỏ 24/12/2026); đặt `--max-usd` hoặc `VH_CAP_USD` thì có hiệu lực. Đã có số sau đăng của tập trước (`scripts/so_lieu.py`) thì máy đưa bản tóm tắt vào lời dặn xét cửa và chấm. Mã thoát: 4 = hết model gom chủ đề hoặc chưa đăng nhập (báo Sếp) · 7 = hết model chọn chủ đề hoặc lỗi · 8 = sắp vượt trần.
 Khán giả và từ khoá gom nằm ở `config/chu_de.json`. Chủ đề đã làm và đã bỏ **không vào git**: máy đọc dấu vân tay chung, thư mục tập trên máy, và
 `$VH_HOME/data/kien-thuc-ecom/_chu-de.json` (bản thử: `data/_sandbox/kien-thuc-ecom/`), dạng `{"da_lam": [{"id": "…", "chu_de": "…"}], "da_bo": ["…"]}`.
 **Làm xong hoặc Sếp bỏ một chủ đề thì thêm 1 dòng vào file đó.**
 
-**Mức model từng bước** (mỗi bước 1 biến, mặc định trong `scripts/neon.py` `STEP_MODELS`; tên model kiểm bằng `agy models`):
+**Model chính từng bước** (lấy từ `config/model_buoc.json`; dự phòng và luật chuyển: `docs/MODEL_DU_PHONG.md`; biến chỉ để thử, tên model kiểm bằng `agy models`):
 
 | Bước | Model | Biến |
 |---|---|---|
@@ -52,6 +52,7 @@ Khán giả và từ khoá gom nằm ở `config/chu_de.json`. Chủ đề đã 
 | Soát C0 (tối đa 3 vòng) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_C0` |
 | Đối chiếu độc lập số liệu trong lời (có web, không xem kết luận Neon) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
 | Chấm video K5 (ngưỡng 85, mở đầu ≥ 7/10, tối đa 3 lần) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_QC` |
+| Kiểm ảnh (quá 85 % hạn mức Gemini thì Opus) | Neon `gemini-4-neon-medium` | không có |
 | Chọn chủ đề, viết + sửa kịch bản (cả sửa sau C0) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
 | Sửa sau kiểm trước render / cổng máy / QC | **Opus 5.6** `--effort medium` (Sếp chốt 20/12/2026: KHÔNG Sonnet ở bất kỳ khâu nào) | `VH_CLAUDE_EFFORT` |
 
@@ -98,7 +99,7 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 - `--unlock` — bỏ khoá lời khi Sếp duyệt đổi lời. `--qc-on-gate-fail` — vẫn chấm Neon khi cổng trượt (không khuyên dùng).
 
 **Mã thoát:** 0 QC đạt · 1 xong nhưng chưa đạt sau 3 lần · 2 cần người viết · 3 C0 trượt 3 vòng · 4 kiểm trước render trượt ·
-5 vượt giới hạn · 6 lỗi Neon hoặc Opus đối chiếu · 7 lỗi dựng · 8 cần đổi lời đã khoá (chờ Sếp) · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời
+5 vượt giới hạn · 6 hết model nghiên cứu, người soát, người chấm hoặc Opus đối chiếu · 7 lỗi dựng (cả khi hết máy nhìn ảnh, giọng hay Whisper lỗi 2 lần) · 8 cần đổi lời đã khoá (chờ Sếp) · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời
 đã khoá / C0 nhẹ trượt. 13 kiểm trước khi đăng thấy có thay đổi. Mã 12 (chờ duyệt tờ asset) đã bỏ 23/12/2026; asset trượt máy tự kiểm là mã 7.
 
 Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus không sửa code trong luồng: lỗi nằm trong code cảnh mẫu
@@ -172,7 +173,7 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narrat
 - **Lô:** `make_batch.py --approved --build-par 2` (hoặc `VH_BUILD_PAR`, trần = `VH_SLOTS`, mặc định 3) chạy pha C 2 tập
   song song; `--build-par 1` = dây chuyền cũ (làn giọng thu trước tập k+1). Khi song song, `VH_VISION_PAR` chia đều cho các tập.
 - **Cổng QA song song:** `run_qa.py` chạy G4 (chép lời), G10 (AI nhìn) và tờ soát ở luồng phụ; `VH_QA_PAR=0` = nối tiếp như cũ.
-- **Nhìn ảnh lỗi = không nhận ảnh:** khi 9router nhìn ảnh lỗi (429/503), ảnh **bị loại** thay vì nhận "chưa chấm",
+- **Nhìn ảnh lỗi = không nhận ảnh:** hết Gemini thì Opus nhìn thay; hết cả hai thì dừng. Ảnh chưa ai nhìn **bị loại** thay vì nhận "chưa chấm",
   và nhóm từ khoá không bị ghi "đã trượt" (lần sau tìm lại).
 
 ## Lời thuyết minh trước kịch bản (item 37, Sếp chốt 20/12/2026)

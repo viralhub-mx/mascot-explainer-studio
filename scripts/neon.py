@@ -13,6 +13,7 @@ neon.py — gọi Neon (gemini-4-neon-*, mức theo từng bước — STEP_MODE
 - In ra stdout đường dẫn .json + số giây. Thoát:
     0 = có JSON; 3 = Neon trả lời nhưng không tách được JSON (xem .raw.json);
     4 = lỗi đăng nhập / hạn mức / Keychain (in NGUYÊN VĂN, không lách — báo Sếp); 5 = lỗi khác của agy.
+- Trong luồng video, bước nào cũng gọi qua hoi_buoc(): hết hạn mức thì tự sang model dự phòng (docs/MODEL_DU_PHONG.md).
 - Chỉ chạy trong phiên Orca trên M4 (agy cần Keychain của phiên macOS).
 """
 from __future__ import annotations
@@ -27,25 +28,20 @@ import sys
 import time
 from datetime import datetime
 from pathlib import Path
+import doi_model as DM  # noqa: E402  bảng model từng bước + phân loại lỗi
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
-MODEL = "gemini-4-neon-medium"  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
-# Đợt 3 (Sếp chốt 20/12/2026): mỗi bước 1 biến cấu hình riêng. Tên model kiểm bằng `agy models`.
-STEP_MODELS = {
-    "topics": ("VH_NEON_MODEL_TOPICS", "gemini-4-neon-medium"),      # tìm chủ đề (topics.py)
-    "research": ("VH_NEON_MODEL_RESEARCH", "gemini-4-neon-medium"),  # nghiên cứu chủ đề (research.py)
-    "c0": ("VH_NEON_MODEL_C0", "gemini-4-neon-medium"),              # soát kịch bản C0 (make_episode.py)
-    "qc": ("VH_NEON_MODEL_QC", "gemini-4-neon-medium"),              # chấm video K5 (make_episode.py)
-}
+MODEL = DM.model("neon")["id"]  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
+# Tên model lấy ở config/model_buoc.json; mỗi bước vẫn có 1 biến môi trường để đổi tạm khi chạy thử.
+STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL)}
+BUOC = {"topics": "gom_chu_de", "research": "nghien_cuu", "c0": "soat_loi", "qc": "cham_video"}  # tên bước trong config/model_buoc.json
 
 
 def model_for(step: str) -> str:
     env, default = STEP_MODELS[step]
     return os.environ.get(env) or default
-AUTH_PAT = re.compile(r"login|log in|sign in|signin|unauthori|unauthenti|keychain|quota|rate.?limit|resource.?exhausted|"
-                      r"429|credential|not logged|đăng nhập|hạn mức", re.I)
 
 JSON_TAIL = ("\n\nCHỈ trả về MỘT khối JSON hợp lệ (không markdown, không lời dẫn). "
              "Tất cả các file cần thiết nằm trong thư mục làm việc hiện tại.")
@@ -72,6 +68,7 @@ def extract_json(text: str):
 
 def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 1500,
         schema: str | None = None, add_json_tail: bool = True, model: str | None = None) -> tuple[int, dict]:
+    DM._cam_goi()
     model = model or MODEL
     ep_id = Path(ep_id).name  # accept episodes/<id> too
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -113,14 +110,45 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
         Path(f"{stem}.json").write_text(json.dumps(parsed, ensure_ascii=False, indent=2), encoding="utf-8")
         code = 0
     elif rc != 0 or status not in (None, "SUCCESS"):
-        blob = f"{se}\n{so}"
-        code = 4 if AUTH_PAT.search(blob) else 5
-        meta["error_verbatim"] = (se or so or "").strip()[-4000:]
+        # chỉ xét phần báo lỗi, không xét câu trả lời (lời video cũng hay có chữ "đăng nhập", "hạn mức")
+        chu = f"{se or ''}\n{(raw.get('error') or '') if isinstance(raw, dict) else so or ''}".strip()
+        meta["error_verbatim"] = chu[-4000:]
+        meta["loai_loi"] = DM.QUA_GIO if rc == 124 else DM.loi_agy(DM.model("neon"), chu).loai
+        code = 4 if meta["loai_loi"] in (DM.HET, DM.DANG_NHAP) else 5
     else:
         code = 3
     meta["exit"] = code
     Path(f"{stem}.meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    return code, {"stem": str(stem), "seconds": secs, "parsed": parsed, "meta": meta}
+    return code, {"stem": str(stem), "seconds": secs, "parsed": parsed, "meta": meta, "text": resp_text}
+
+
+def hoi_buoc(step: str, ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 1500, so=None, rieng=None, khi_xong=None) -> dict:
+    """1 lượt của bước (khoá STEP_MODELS), tự chuyển model theo bảng (doi_model.py). Trả như run()[1], thêm "model" = khoá model thật đã trả lời.
+    Ném DungModel khi phải dừng. rieng(m) -> (prompt, files) riêng cho model đó; khi_xong(m, kq) gọi sau mỗi lượt xong (ghi tiền)."""
+    from proc_slot import slot
+
+    def lam(m):
+        p, fs = rieng(m) if rieng else (prompt, files)
+        if m.khoa == "neon":
+            with slot("neon"):  # ≤ VH_NEON_MAX lượt agy cùng lúc trên máy
+                code, r = run(ep_id, name, p, fs, timeout=timeout, model=model_for(step))
+            if code in (4, 5):
+                raise DM.LoiModel(r["meta"].get("loai_loi") or DM.LA, r["meta"].get("error_verbatim") or f"agy thoát {code}")
+            r["id_that"] = r["meta"].get("model")
+        else:
+            kq = DM.hoi(m, p + JSON_TAIL, name, ep_id, fs, web=step in ("topics", "research"), timeout=timeout)
+            stem = vh_paths.out_root() / Path(ep_id).name / "qc" / "neon" / f"{name}_{m.khoa}_{datetime.now():%Y%m%d-%H%M%S}"
+            stem.parent.mkdir(parents=True, exist_ok=True)
+            Path(f"{stem}.raw.json").write_text(kq.get("raw") or kq["text"], encoding="utf-8")
+            if kq["parsed"] is not None:
+                Path(f"{stem}.json").write_text(json.dumps(kq["parsed"], ensure_ascii=False, indent=2), encoding="utf-8")
+            r = {**kq, "stem": str(stem), "seconds": kq["sec"], "meta": {"model": kq["id_that"] or m["id"], "usage": kq["usage"], "workdir": kq["workdir"]}}
+        if khi_xong:
+            khi_xong(m, r)
+        if r["parsed"] is None:
+            raise DM.LoiModel(DM.LA, f"trả lời không có JSON, xem {r['stem']}.raw.json")
+        return {**r, "model": m.khoa}
+    return DM.chay_buoc(BUOC[step], lam, so=so, ten=name)
 
 
 def main():

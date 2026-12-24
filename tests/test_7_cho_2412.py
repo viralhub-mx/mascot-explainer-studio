@@ -219,7 +219,7 @@ class DoiChieu(Nen):
         self.assertIn(THAN[0], p)
 
     def test_lenh_goi_chi_co_web(self):
-        with mock.patch.object(DC.shutil, "which", return_value="/x/claude"), mock.patch.object(DC.subprocess, "run", return_value=types.SimpleNamespace(
+        with mock.patch.dict(os.environ, {"VH_CAM_GOI_MODEL": ""}), mock.patch.object(DC.DM.shutil, "which", return_value="/x/claude"), mock.patch.object(DC.DM.subprocess, "run", return_value=types.SimpleNamespace(
                 stdout=json.dumps({"result": '{"cau": []}', "total_cost_usd": 0.2}), stderr="")) as g:
             d, info = DC.goi_opus("x", self.tmp, "t")
         cmd = g.call_args[0][0]

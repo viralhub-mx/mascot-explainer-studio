@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 import ai_style  # noqa: E402
+import doi_model as DM  # noqa: E402
 import neon  # noqa: E402
 import so_lieu  # noqa: E402
 import topic_sources as nguon  # noqa: E402
@@ -387,27 +388,40 @@ class Vi:
         if con < can:
             raise HetTien(f"đã tiêu {self.da:.2f}/{self.tran:.2f} USD, bước «{ten}» cần khoảng {can:.2f} USD")
         (self.out_dir / f"{ten}.prompt.md").write_text(prompt, encoding="utf-8")
+
+        def lam(m):
+            if m.cong_cu != "claude":
+                return DM.hoi(m, prompt, ten, "_topics", timeout=OPUS_TIMEOUT)
+            try:
+                p = subprocess.run(["claude", "-p", "--model", m["id"], "--effort", "medium", "--output-format", "json", "--tools", "",
+                                    "--no-session-persistence", *(["--max-budget-usd", f"{con:.2f}"] if math.isfinite(con) else [])],
+                                   input=prompt, cwd=self.out_dir, capture_output=True, text=True, timeout=OPUS_TIMEOUT)
+            except subprocess.TimeoutExpired:
+                raise DM.LoiModel(DM.QUA_GIO, f"quá {OPUS_TIMEOUT} s") from None
+            except OSError as e:
+                raise DM.LoiModel(DM.LA, f"không chạy được claude: {e}") from None
+            (self.out_dir / f"{ten}.out.json").write_text(p.stdout or "", encoding="utf-8")
+            res = DM.tach_json(p.stdout)
+            res = res if isinstance(res, dict) else {}
+            if str(res.get("subtype", "")).startswith("error_max_budget"):  # trần do người chạy đặt, không phải hết hạn mức: không đổi model
+                self.da += res.get("total_cost_usd") or 0.0
+                raise HetTien(f"bước «{ten}» chạm trần {self.tran:.2f} USD")
+            e = DM.loi_claude(p)
+            if e:
+                raise e
+            return {"text": res.get("result") or "", "usd": res.get("total_cost_usd"), "id_that": DM.id_that(res)}
         t0 = time.time()
         try:
-            p = subprocess.run(["claude", "-p", "--model", "opus", "--effort", "medium", "--output-format", "json", "--tools", "",
-                                "--no-session-persistence", *(["--max-budget-usd", f"{con:.2f}"] if math.isfinite(con) else [])],
-                               input=prompt, cwd=self.out_dir, capture_output=True, text=True, timeout=OPUS_TIMEOUT)
-        except subprocess.TimeoutExpired:
-            raise OpusLoi(f"{ten}: quá {OPUS_TIMEOUT} s") from None
-        (self.out_dir / f"{ten}.out.json").write_text(p.stdout or "", encoding="utf-8")
-        try:
-            res = json.loads(p.stdout)
-        except Exception:  # noqa: BLE001
-            raise OpusLoi(f"{ten}: " + ((p.stdout or "")[-400:] + (p.stderr or "")[-400:]).strip()) from None
-        usd = res.get("total_cost_usd") or 0.0
+            kq = DM.chay_buoc("caption" if ten == "opus_caption" else "chon_chu_de", lam, so=DM.So(self.out_dir / "model_dung.jsonl"), ten=ten)
+        except DM.DungModel as e:
+            raise OpusLoi(f"{ten}: {e}") from None
+        usd = kq["usd"] or 0.0
         self.da += usd
-        self.luot.append({"buoc": ten, "sec": round(time.time() - t0), "usd": round(usd, 3)})
-        print(f"[TOPICS] Opus {ten}: {self.luot[-1]['sec']} s, {usd:.2f} USD (tổng {self.da:.2f}{f'/{self.tran:.2f}' if math.isfinite(self.tran) else ''})", flush=True)
-        if str(res.get("subtype", "")).startswith("error_max_budget"):
-            raise HetTien(f"bước «{ten}» chạm trần {self.tran:.2f} USD")
-        d = neon.extract_json(res.get("result") or "")
-        if res.get("is_error") or not isinstance(d, dict):
-            raise OpusLoi(f"{ten}: không trả JSON ({str(res.get('result'))[:200]})")
+        self.luot.append({"buoc": ten, "sec": round(time.time() - t0), "usd": round(usd, 3), "model": kq["id_that"]})
+        print(f"[TOPICS] {ten} ({kq['id_that'] or 'opus'}): {self.luot[-1]['sec']} s, {usd:.2f} USD (tổng {self.da:.2f}{f'/{self.tran:.2f}' if math.isfinite(self.tran) else ''})", flush=True)
+        d = neon.extract_json(kq["text"])
+        if not isinstance(d, dict):
+            raise OpusLoi(f"{ten}: không trả JSON ({kq['text'][:200]})")
         return d
 
 
@@ -425,19 +439,20 @@ def doc_ghi_chu(p: Path | None) -> list[str]:
     return out
 
 
-def gom_neon(files: list[Path], today: str, moi_nhom: int, model: str) -> tuple[list[dict], list[dict]]:
-    from proc_slot import slot
-
+def gom_neon(files: list[Path], today: str, moi_nhom: int, so=None) -> tuple[list[dict], list[dict]]:
     def mot(n):
         prompt = NEON_PROMPT.format(today=today, audience=CFG["khan_gia"], la_du_lieu=LA_DU_LIEU, nhom=n["ten"], goi_y=n["goi_y"], moi_nhom=moi_nhom)
-        with slot("neon"):
-            code, r = neon.run("_topics", f"topics_{n['ma']}", prompt, files, timeout=1200, model=model)
+        code = 0
+        try:
+            r = neon.hoi_buoc("topics", "_topics", f"topics_{n['ma']}", prompt, files, timeout=1200, so=so)
+        except DM.DungModel as e:
+            code, r = 4 if e.loai in (DM.HET, DM.DANG_NHAP) else 5, {"parsed": None, "seconds": 0, "stem": "", "meta": {"error_verbatim": str(e)}}
         cd = (r["parsed"] or {}).get("chu_de") if isinstance(r["parsed"], dict) else None
         cd = cd if isinstance(cd, list) else []
-        print(f"[TOPICS] Neon «{n['ten']}»: thoát {code}, {r['seconds']:.0f} s, {len(cd)} chuyện", flush=True)
+        print(f"[TOPICS] {r['meta'].get('model') or 'Neon'} «{n['ten']}»: thoát {code}, {r['seconds']:.0f} s, {len(cd)} chuyện", flush=True)
         if code in (4, 5):
-            print("[TOPICS] agy lỗi, nguyên văn:\n" + r["meta"].get("error_verbatim", "")[-800:], file=sys.stderr)
-        return cd, {"nhom": n["ten"], "thoat": code if cd or code else 3, "sec": r["seconds"], "so": len(cd), "file": r["stem"] + ".json",
+            print("[TOPICS] gom chủ đề lỗi, nguyên văn:\n" + r["meta"].get("error_verbatim", "")[-800:], file=sys.stderr)
+        return cd, {"nhom": n["ten"], "thoat": code if cd or code else 3, "sec": r["seconds"], "so": len(cd), "file": r["stem"] + ".json", "model": r["meta"].get("model"),
                     "usage": r["meta"].get("usage")}
     with ThreadPoolExecutor(3) as ex:
         kq = list(ex.map(mot, CFG["nhom_tim"]))
@@ -593,7 +608,7 @@ def main():
             files.append(out_dir / "GHI_CHU.md")
             files[2].write_text("\n".join(f"{i}. {x}" for i, x in enumerate(ghi_chu, 1)) + "\n", encoding="utf-8")
         print(f"[TOPICS] YouTube: {len(video)} video gợi ý · ghi chú: {len(ghi_chu)} dòng · Neon {model} tìm 3 nhóm…", flush=True)
-        raw, d["neon"] = gom_neon(files, today, a.moi_nhom, model)
+        raw, d["neon"] = gom_neon(files, today, a.moi_nhom, DM.So(out_dir / "model_dung.jsonl"))
         (out_dir / "gom.json").write_text(json.dumps({"raw": raw, "neon": d["neon"]}, ensure_ascii=False, indent=1), encoding="utf-8")
     loi += [f"Neon nhóm «{m['nhom']}» (mã {m['thoat']})" for m in d["neon"] if m["thoat"]]
     d["raw"] = raw = gop_trung(raw)
