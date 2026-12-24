@@ -24,7 +24,7 @@ im = contextlib.redirect_stdout
 # (bước, đúng thứ tự model Sếp chốt): viết lại ở đây để ai sửa cấu hình là test báo
 BANG = {
     "gom_chu_de": ["neon", "opus", "grok"], "chon_chu_de": ["opus", "opus55", "grok"], "nghien_cuu": ["neon", "opus", "grok"], "viet_loi": ["opus", "opus55"],
-    "soat_loi": ["neon", "opus", "sol", "grok"], "doi_chieu": ["opus"], "viet_kich_ban": ["opus", "opus55", "grok"], "kiem_anh": ["neon", "opus"],
+    "soat_loi": ["neon", "opus", "sol", "grok"], "doi_chieu": ["opus"], "nguoi_xem": ["neon", "opus"], "viet_kich_ban": ["opus", "opus55", "grok"], "kiem_anh": ["neon", "opus"],
     "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "opus", "grok"],
     "caption": ["opus", "opus55", "neon"],
 }
@@ -192,13 +192,13 @@ class TuSoat(Nen):
 
     def test_ngoai_le_chi_co_khi_khai_trong_cau_hinh(self):
         d = json.loads(D.CFG.read_text(encoding="utf-8"))
-        self.assertEqual({b for b, v in d["buoc"].items() if v.get("cho_tu_soat")}, {"soat_loi", "doi_chieu", "kiem_anh", "cham_video"})
-        for b in ("soat_loi", "kiem_anh", "cham_video", "doi_chieu"):
+        self.assertEqual({b for b, v in d["buoc"].items() if v.get("cho_tu_soat")}, {"soat_loi", "doi_chieu", "nguoi_xem", "kiem_anh", "cham_video"})
+        for b in ("soat_loi", "nguoi_xem", "kiem_anh", "cham_video", "doi_chieu"):
             self.so = D.So()
             self.assertIn("opus", self.chay(b, ["neon"], viet={"opus"})[1])
             d["buoc"][b].pop("cho_tu_soat")
         with mock.patch.object(D, "cfg", return_value=d):
-            for b in ("soat_loi", "kiem_anh", "cham_video", "doi_chieu"):
+            for b in ("soat_loi", "nguoi_xem", "kiem_anh", "cham_video", "doi_chieu"):
                 self.so = D.So()
                 self.assertNotIn("opus", self.chay(b, ["neon"], viet={"opus"})[1], b)
 

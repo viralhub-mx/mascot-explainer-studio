@@ -252,6 +252,8 @@ class BaBan(Nen):
         self.va(ME, "write_report")
         self.va(ME, "narration_style", side_effect=lambda r, nar: nar)
         self.va(DC, "tra", side_effect=lambda nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
+        vai = {"diem": 9.0, "dung": True, "xem_het": True}
+        self.va(ME, "goi_nguoi_xem", side_effect=lambda r, ban, nar: {k: {"vai": {"A": vai, "B": vai}} for k in ban})   # cổng thật thử ở test_nguoi_xem.py
         self.opus = self.va(ME, "call_opus", side_effect=lambda *a, **k: (True, json.dumps(ME._de_sua(loi3()), ensure_ascii=False)))
         self.c0 = self.va(ME, "neon_call", side_effect=lambda r, name, p, f, **k: {"parsed": tra_c0(nr.load(r.ep_dir)), "stem": str(self.tmp / name), "seconds": 1})
 

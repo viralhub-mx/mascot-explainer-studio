@@ -77,6 +77,12 @@ def fake_tra(nar, can, topic, mk, ten):
     return {m["khoa"]: [{"khang_dinh": "", "ket_qua": "khong_can", "thuc_te": "", "trich": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}
 
 
+def nguoi_xem_qua(r, ban, nar):
+    """cổng người xem: cả hai vai 9 điểm (cổng thật thử ở test_nguoi_xem.py)"""
+    vai = {"diem": 9.0, "dung": True, "xem_het": True}
+    return {k: {"vai": {"A": vai, "B": vai}} for k in ban}
+
+
 def episode_from(lines: list[str]) -> dict:
     return {"schema": 2, "id": "zz_loi", "segments": [{"phrases": [{"text": t} for t in lines[:2]]},
                                                       {"phrases": [{"text": t} for t in lines[2:]]}]}
@@ -93,6 +99,7 @@ class NarrationBase(unittest.TestCase):
                         mock.patch.object(me, "narration_c0", side_effect=fake_c0()),
                         mock.patch.object(me, "narration_lint", return_value=[]),
                         mock.patch.object(doi_chieu, "tra", side_effect=fake_tra),
+                        mock.patch.object(me, "goi_nguoi_xem", side_effect=nguoi_xem_qua),
                         mock.patch("research.dam_bao_da_kiem", return_value=0),
                         mock.patch.object(me, "write_report"),
                         mock.patch("script_review.ROOT", self.tmp)]  # check() prints paths relative to the repo root
