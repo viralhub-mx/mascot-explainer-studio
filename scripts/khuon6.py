@@ -169,7 +169,8 @@ def bang_kieu() -> str:
     dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("an")}
     o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
     o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in dang.items() if not k.startswith(("bua_", "dat_de")))]
-    o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"])]
+    o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"]), "", "| Bài nhạc (\"nhac\": {\"bai\", \"doan\"}, bỏ trống thì máy chọn) | Không khí | Đoạn |", "|---|---|---|"]
+    o += [f"| {b['file']} ({b['ten']}) | {b['khong_khi']} | " + "; ".join(f"{i}: {d['den'] - d['tu']:.0f} s, {d['mo_ta']}" for i, d in enumerate(b["doan"], 1)) + " |" for b in doc_kho("nhac")["bai"]]
     return "\n".join(o)
 
 
@@ -670,7 +671,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         k6["dai"] = list(kh.dai)
     mix = dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
     if B.get("dau"):
-        k6["tom"], mix["nhac_vao"] = cau_tom(ep), BD["cau_1"]  # nhạc vào cùng câu 1, từ nốt đầu của bài
+        k6["tom"] = cau_tom(ep)
     return k6, mix
 
 

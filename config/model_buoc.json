@@ -27,7 +27,7 @@
   "viet_kich_ban": {"so": "7", "ten": "Viết kịch bản", "thu_tu": ["opus", "opus55", "grok"]},
   "kiem_anh": {"so": "8", "ten": "Kiểm ảnh", "thu_tu": ["neon", "opus"], "soat_bai_cua": ["viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: nhìn ảnh khi Gemini hết hoặc cần để dành, phiên mới, chấm mù, báo cáo ghi rõ."}, "ghi_chu": "Hết cả hai thì dừng, báo Sếp. Không dùng Grok và Sol ở bước này (thử thật: Grok sai 1/3, Sol để lọt cả 2 ảnh sai)."},
   "ve_anh": {"so": "9", "ten": "Vẽ ảnh", "thu_tu": ["sunburst", "ve_agy", "anh_that"]},
-  "ve_dang": {"so": "10", "ten": "Vẽ dáng cú", "thu_tu": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "du_phong_tu_dong": false, "khi_tat": "dang_san", "ghi_chu": "Công tắc TẮT tới khi Sếp duyệt ảnh thử. Lúc tắt thì rơi thẳng về dùng lại dáng có sẵn."},
+  "ve_dang": {"so": "10", "ten": "Vẽ dáng cú", "thu_tu": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "du_phong_tu_dong": true, "khi_tat": "dang_san", "ghi_chu": "Sếp xem ảnh thử và duyệt bật 24/12/2026. Dáng của máy nào cũng qua cùng các bước kiểm (scripts/ve_dang.py kiem_dang); trượt thì sang máy kế, cuối cùng dùng lại dáng có sẵn."},
   "giong": {"so": "11", "ten": "Giọng", "thu_tu": ["vieneu"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần, không đổi giọng; vẫn lỗi thì dừng, báo Sếp."},
   "nghe_lai": {"so": "12", "ten": "Nghe lại giọng", "thu_tu": ["whisper"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần; vẫn lỗi thì dừng, báo Sếp."},
   "sua_dung": {"so": "13", "ten": "Sửa lỗi dựng", "thu_tu": ["opus", "opus55", "grok"]},

@@ -255,7 +255,7 @@ def validate_v6(ep_path: Path) -> list[str]:
             errs += [f"số trên màn hình chưa khai ở validNumbers: {x}" for x in khuon6.so_la(ep, k6)]
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
-            errs += asset_tap.loi_khai_anh(C) + khuon6.dang_an(C)
+            errs += asset_tap.loi_khai_anh(C) + khuon6.dang_an(C) + asset_tap.loi_chi_dinh_nhac(ep, C)
             dung = {a for c in asset_tap.lap(ep, C)["cau"] for a in c["anh"]}
             errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
         except khuon6.LoiCanh as e:
@@ -298,18 +298,19 @@ def validate(ep_path: Path) -> list[str]:
         try:
             from anti_repeat import check as ar_check, fingerprint_from
             ar = ar_check(fingerprint_from(json.loads(json.dumps(ep)), scene))
-            n_bgm = len(list((ROOT / "remotion-app" / "public" / "bgm").glob("*.mp3")))
             for f in ar.get("fails", []):
                 d = {k: v for k, v in ar["rules"][f].items() if k not in ("pass", "sequence")}
-                # R2 with a single music track in the repo and R5 with the "sections" layout (every beat slide_left by
-                # the frozen template) cannot be fixed in episode.json -> warning, reported to the tech side
-                soft = (f == "R2_bgm" and n_bgm <= 1) or (f == "R5_transition_runs" and ep.get("layout") == "sections")
+                # R5 with the "sections" layout (every beat slide_left by the frozen template) cannot be fixed in episode.json -> warning, reported to the tech side
+                soft = f == "R5_transition_runs" and ep.get("layout") == "sections"
                 errs.append(f"{'cảnh báo: ' if soft else ''}chống lặp {f}: {json.dumps(d, ensure_ascii=False)[:400]}")
         except ImportError:
             pass
         except Exception as e:  # noqa: BLE001
             errs.append(f"cảnh báo: anti_repeat lỗi {type(e).__name__}: {e}")
     lines = [ph["text"] for seg in ep.get("segments", []) for ph in seg.get("phrases", [])]
+    import nhac
+    if ep.get("khongKhi") not in nhac.khuon6.doc_kho("nhac")["khong_khi"]:
+        errs.append(f"thiếu hoặc sai \"khongKhi\" (không khí nhạc), phải là một trong: {', '.join(nhac.khuon6.doc_kho('nhac')['khong_khi'])}")
     lk = nr.load_lock(ep_path.parent)  # luồng lời: phrases[].text phải là lời đã khoá, đúng từng chữ
     if lk:
         mm = nr.mismatch(lk.get("cau") or [], lines)
@@ -491,8 +492,9 @@ mọi loại thẻ và trường đã có ở BẢNG THẺ CẢNH bên dưới. 
 
 Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - Giữ nguyên các trường kênh như mẫu `examples/mau_khuon_cu/episode.json` (ví dụ mẫu khuôn cũ; chỉ đọc PHẦN ĐẦU file mẫu để lấy các
-  trường kênh): schema 2, layout "sections", channelName, channelTagline, voice "Hải Đăng", bgmFile,
+  trường kênh): schema 2, layout "sections", channelName, channelTagline, voice "Hải Đăng",
   signTextLines, tailHoldSec 1.5. Đặt "voiceTakes": 1, "voiceRetakes": 2, "validNumbers": [mọi chuỗi số hiện trên màn hình].
+- Nhạc: khai "khongKhi" đúng nội dung tập, một trong <<khong_khi>>. KHÔNG ghi bgmFile: máy chọn bài và đoạn trong kho.
 - Thời lượng <<dai>> s: <<cau>> câu, MỖI CÂU <<tu>> TỪ (câu CTA cuối ≤ <<cuoi>>), 1 ý chính/câu, 4,46 tiếng/giây; KHÔNG ghi voiceTempo,
   pauseAfter, pause (máy tự chỉnh nhịp). Số đọc bằng chữ ("mười phần trăm").
 - Mỗi phần (segment) mở bằng thẻ "header" num "01".."04", tiêu đề trung tính KHÔNG lộ đáp án; trong 1 phần chỉ dựng dần.
@@ -1337,8 +1339,9 @@ def het_may_ve(r: Run) -> list[str]:
     ra = []
     if r.so.cach_khac("ve_anh"):
         ra.append("MÁY VẼ ẢNH AI ĐANG HẾT HẠN MỨC: ảnh nào còn thiếu thì đổi \"vat\" và \"tu_khoa\" sang vật cụ thể dễ có ảnh thật trên kho ảnh; không khai \"loai\": \"ai\"")
-    if r.so.cach_khac("ve_dang"):
-        ra.append("KHÔNG VẼ ĐƯỢC DÁNG CÚ MỚI: bỏ hết \"dang_moi\", thay bằng dáng có sẵn trong `python scripts/khuon6.py bang`")
+    dang = r.so.het_cach("ve_dang")
+    if dang:
+        ra.append(f"KHÔNG MÁY NÀO VẼ ĐƯỢC DÁNG CÚ {', '.join(dang)}: bỏ các dáng này khỏi \"dang_moi\", thay bằng dáng có sẵn trong `python scripts/khuon6.py bang`")
     return ra
 
 

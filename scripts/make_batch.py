@@ -10,7 +10,7 @@ topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đ
   viết (outputs/_topics/<ts>/topics.txt, tối đa 5 chủ đề); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
 
 Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
-  kế hoạch series (nhạc nền, bộ cảnh chính — xoay vòng, nhạc khác 2 tập liền trước; kiểu mở đầu do người viết chọn,
+  kế hoạch series (nhạc nền, bộ cảnh chính — xoay vòng, nhạc khác 3 tập gần nhất; kiểu mở đầu do người viết chọn,
   được trùng tập trước — theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
   lọc văn phong + C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
   Dừng (thoát 10) chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng, ngoài luồng này). Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
@@ -45,6 +45,7 @@ PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python
 sys.path.insert(0, str(ROOT / "scripts"))
 from bang_so import BS  # noqa: E402
 
+NHAC_KHAC = int(BS["nhac"]["khac_tap_truoc"])  # bài nhạc khác bấy nhiêu tập gần nhất
 # body scene sets rotated across a batch (R3: ≤ 50 % body scenes shared with the 5 previous episodes)
 SCENE_SETS = [
     ["flow", "invoice", "steps", "bigstat"],
@@ -92,35 +93,35 @@ def read_topics(path: Path) -> list[tuple[str, str]]:
 
 
 # ---------------------------------------------------------------- series plan
-# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ nhạc đã duyệt (assets/kho/nhac.json, bản đọc: remotion-app/public/bgm/README_MOODS.md),
-# 20 % giọng như luật cũ. Thêm / bớt bài = sửa nhac.json + README_MOODS.md.
-BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.json").read_text(encoding="utf-8"))["bai"]]  # kho nhạc chung (7 bài, giấy phép rõ)
+# item 47 (Sếp chốt 21/12/2026): nhạc nền CHỈ lấy trong tủ nhạc đã duyệt (assets/kho/nhac.json),
+# 20 % giọng như luật cũ. File mp3 và đoạn nhạc: scripts/nhac.py.
+BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.json").read_text(encoding="utf-8"))["bai"]]  # kho nhạc chung
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
-    """bgm / body scene set per episode, rotating: a music track differs from the 2 previous episodes (incl. the last finished
+    """bgm / body scene set per episode, rotating: a music track differs from the 3 previous episodes (incl. the last finished
     ones) and the scene sets differ episode to episode. No hook type: the writer picks it, repeats are allowed"""
     try:
         from anti_repeat import all_fingerprints
         prev = [f for f in all_fingerprints() if f.get("id") not in ids]
     except Exception:  # noqa: BLE001
         prev = []
-    recent_bgm = [f.get("bgm") for f in prev[-2:] if f.get("bgm")]
+    recent_bgm = [f.get("bgm") for f in prev[-NHAC_KHAC:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
-    bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ nhạc giấy phép rõ
+    bgms = BGM_APPROVED  # item 47: chỉ tủ nhạc giấy phép rõ
     plan, bgm_seq = {}, list(recent_bgm)
     set_i = 0
     if recent_sets:  # start from the scene set least like the last episode
         set_i = min(range(len(SCENE_SETS)), key=lambda i: len(set(SCENE_SETS[i]) & recent_sets[-1]))
     for ep_id in ids:
-        # bài ít dùng nhất trong các bài khác 2 tập liền trước (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
-        bgm = min([b for b in bgms if b not in bgm_seq[-2:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
+        # bài ít dùng nhất trong các bài khác 3 tập gần nhất (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
+        bgm = min([b for b in bgms if b not in bgm_seq[-NHAC_KHAC:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
         bgm_seq.append(bgm)
         scenes = SCENE_SETS[set_i % len(SCENE_SETS)]
         set_i += 1
         plan[ep_id] = {"bgmFile": bgm, "the_chinh_than_bai": scenes,
                        "ghi_chu": "thân bài ưu tiên các loại thẻ này (không bắt buộc đủ cả 4); giữ \"bgmFile\" đúng kế hoạch"
-                                  + ("" if len(bgms) >= 3 else f" — kho chỉ có {len(bgms)} bài nhạc, R2 chỉ cảnh báo")}
+                                  + "; khai \"khongKhi\" đúng nội dung tập, bài trong kế hoạch sai không khí thì máy tự đổi"}
     return plan
 
 
@@ -246,6 +247,12 @@ def voice_warm(b: Batch, e: dict):
     scratch = vh_paths.out_root() / e["id"] / "_make" / "voice_warm"
     log = b.dir / f"{e['id']}.log"
     b.log(f"{e['id']}: làn giọng — thu trước")
+    try:  # khuôn v6 chưa tới bước asset nên chưa có nhạc: chọn trước để nghe thử giọng trên đúng nền nhạc
+        import asset_tap
+        if json.loads(ep_json.read_text(encoding="utf-8-sig")).get("khuon") == "v6":
+            asset_tap.gan_nhac(ep_json)
+    except (OSError, ValueError, RuntimeError) as x:
+        b.log(f"{e['id']}: chưa chọn được nhạc ({x})")
     rc, sec = run_logged([PY, "-u", ROOT / "scripts" / "build_audio.py", ep_json, "--flow", "--out-dir", scratch,
                           "--work-dir", vh_paths.out_root() / e["id"] / "_work"], log)
     e["voice_warm"] = {"rc": rc, "sec": round(sec)}

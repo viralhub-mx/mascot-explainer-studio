@@ -22,6 +22,8 @@ import dung_v6 as DV  # noqa: E402
 import khuon6 as K  # noqa: E402
 import make_episode as ME  # noqa: E402
 import narration as nr  # noqa: E402
+import nhac  # noqa: E402
+import qa_nhac as QN  # noqa: E402
 import qa_v6  # noqa: E402
 import run_qa as RQ  # noqa: E402
 import vi_text as VT  # noqa: E402
@@ -240,34 +242,50 @@ class LuuDoanNghe(Nen):
 
 # ---------------------------------------------------------------- 4. lúc nhạc vào
 class NhacVao(Nen):
-    def thu(self, kho_sai=False, dat_o=0.9):
-        voice = self.tmp / "voice.mp3"
-        voice.write_bytes(b"giong")
+    """âm thanh thật (mức 20 %, cổng nhạc) nằm ở test_nhac.LuiNhacVao"""
+    EP = {"bgmFile": "a.mp3", "bgmBatDau": 20.0}
+    MIX = dict(dur=30.0, music_cut=[[0.0, 1.26]], hit=0.6)
+
+    def thu(self, kho_sai=False, dat_o=0.9, truot=(), dang=0):
+        self.voice = self.tmp / "voice.mp3"
+        self.voice.write_bytes(b"giong")
         self.muc = []
 
         def tron(ff, raw, out, ep, v, mix, chi_tieng=False):
-            self.muc.append((mix["nhac_vao"], chi_tieng))
-            return Path(f"{mix['nhac_vao']}.wav")
+            self.muc.append((round(mix["music_cut"][0][1] - 1.26, 3), chi_tieng))
+            return Path(f"{self.muc[-1][0]}.wav")
 
         def nghe(f, timings, chi=None):
-            sai = kho_sai if Path(f) == voice else float(Path(f).stem) != dat_o
+            sai = kho_sai if Path(f) == self.voice else float(Path(f).stem) != dat_o
             return [{"n": 3, "text": "câu bốn", "both_wrong": ["ví"] if sai else []}]
+
+        def cong(f, ep, giong, dur, cut, khong_khi=None):
+            self.assertEqual((cut[0][1], khong_khi), (round(1.26 + self.muc[-1][0], 3), "tò mò"))  # cổng đo theo đúng chỗ lặng của bản vừa trộn
+            return {"loi": ["nhạc to"] if self.muc[-1][0] in truot else []}
         self.va(DV, "tron", side_effect=tron)
         self.va(RQ, "wer_gate", side_effect=nghe)
-        self.voice = voice
+        self.va(QN, "cong", side_effect=cong)
         with im():
-            return DV.thu_nhac_vao("ffmpeg", self.tmp / "r.mp4", self.tmp / "c.mp4", {"bgmFile": "a.mp3"}, voice, {"nhac_vao": 0.0}, {}, [3], self.tmp)
+            return DV.thu_nhac_vao("ffmpeg", self.tmp / "r.mp4", self.EP, self.voice, self.MIX, {}, [3], self.tmp, "tò mò", dang)
+
+    def nho(self, ep=None, mix=None):
+        return DV.nhac_lui_da_chon({**self.EP, **(ep or {})}, self.voice, {**self.MIX, **(mix or {})}, self.tmp)
 
     def test_giong_kho_dat_thi_tu_thu_va_nho_lai(self):
         self.assertEqual(self.thu(), 0.9)
         self.assertTrue(all(t for _, t in self.muc))  # chỉ trộn tiếng, không dựng lại hình
-        self.assertEqual(DV.nhac_vao_da_chon({"bgmFile": "a.mp3"}, self.voice, self.tmp), 0.9)
-        self.assertIsNone(DV.nhac_vao_da_chon({"bgmFile": "b.mp3"}, self.voice, self.tmp))  # đổi nhạc: không dùng mức cũ
+        self.assertEqual(self.nho(), 0.9)
+
+    def test_doi_bai_doi_doan_doi_giong_doi_cho_lang_thi_quen_muc_cu(self):
+        self.thu()
+        self.assertEqual([self.nho({"bgmFile": "b.mp3"}), self.nho({"bgmBatDau": 35.5}), self.nho(mix={"music_cut": [[0.0, 1.3]]})], [0, 0, 0])
+        self.voice.write_bytes(b"giong khac")
+        self.assertEqual(self.nho(), 0)
 
     def test_chua_tung_thu_thi_giu_mac_dinh(self):
-        voice = self.tmp / "voice.mp3"
-        voice.write_bytes(b"giong")
-        self.assertIsNone(DV.nhac_vao_da_chon({"bgmFile": "a.mp3"}, voice, self.tmp))
+        self.voice = self.tmp / "voice.mp3"
+        self.voice.write_bytes(b"giong")
+        self.assertEqual(self.nho(), 0)
 
     def test_giong_kho_cung_sai_thi_khong_thu(self):
         self.assertIsNone(self.thu(kho_sai=True))
@@ -275,25 +293,31 @@ class NhacVao(Nen):
 
     def test_thu_het_van_sai_thi_tra_ve_nhu_cu(self):
         self.assertIsNone(self.thu(dat_o=99))
-        self.assertEqual([m for m, _ in self.muc], BS["video"]["nhac_vao_thu"])
+        self.assertEqual([m for m, _ in self.muc], BS["video"]["nhac_lui_thu"])
 
-    def test_nhac_that_su_vao_dung_giay(self):
-        """trộn thật bằng ffmpeg: trước giây nhạc vào không có nhạc"""
-        t = self.tmp
-        sh = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True, stdin=subprocess.DEVNULL)  # noqa: E731
-        sh("-f", "lavfi", "-i", "color=c=white:s=64x64:d=4:r=30", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest", str(t / "raw.mp4"))
-        sh("-f", "lavfi", "-i", "sine=300:duration=6", str(t / "nhac.wav"))
-        self.va(BE, "bgm_volume", return_value=(t / "nhac.wav", 0.5))
-        self.va(BE, "bgm_level_curve", return_value="anull")
-        mix = dict(dur=4.0, music_cut=[[0, 0.9]], nhac_vao=2.0, cues=[dict(n="GÕ BÚA", hinh=0.5, t=0.5, sfx="sfx/v6/bua.wav", off=0, vol=1.0)], hit=0.5)
-        with im():
-            try:
-                w = DV.tron("ffmpeg", t / "raw.mp4", t / "o.mp4", {"bgmFile": "x"}, t / "nhac.wav", mix, chi_tieng=True)
-            except (TypeError, KeyError) as e:
-                self.fail(f"trộn chưa nhận nhac_vao: {e}")
-        a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(w), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32)
-        to = lambda x, y: float(np.sqrt((a[int(x * 16000):int(y * 16000)] ** 2).mean()))  # noqa: E731
-        self.assertLess(to(1.5, 1.95), to(2.1, 2.7) * 0.05)
+    def test_muc_truot_cong_nhac_thi_bo_du_nghe_dung(self):
+        self.assertIsNone(self.thu(dat_o=0.9, truot=(0.9,)))
+
+    def test_muc_dang_dung_vua_nghe_sai_thi_khong_thu_lai(self):
+        self.thu(dat_o=99, dang=0.6)
+        self.assertEqual([m for m, _ in self.muc], [x for x in BS["video"]["nhac_lui_thu"] if x != 0.6])
+
+    def test_khong_bao_gio_vao_truoc_khi_bua_go_xong(self):
+        ep, C = mau(MAU[1])
+        k6, mix = K.ghep(ep, C, K._caps_gia(ep, C))
+        goc = nhac.lang(mix["music_cut"])[0]
+        self.assertGreater(goc, k6["bua"]["ra"])
+        self.assertLess(goc, k6["caps"][0]["start"])
+        for lui in [-1, 0, *BS["video"]["nhac_lui_thu"]]:
+            self.assertAlmostEqual(nhac.lang(DV.lui_nhac_vao(mix, lui)["music_cut"])[0], goc + max(0, lui))
+
+    def test_tap_cu_bua_cuoi_van_lang_dung_nhat_bua(self):
+        ep, C = ve_bua_cuoi(*mau(MAU[1]))
+        k6, mix = K.ghep(ep, C, K._caps_gia(ep, C))
+        self.assertEqual(nhac.lang(mix["music_cut"])[0], 0)
+        m = DV.lui_nhac_vao(mix, 0.6)
+        self.assertEqual(m["music_cut"], [[0.0, 0.6]] + mix["music_cut"])
+        self.assertTrue(any(a < k6["bua"]["go"] < b for a, b in m["music_cut"]))
 
 
 # ---------------------------------------------------------------- 5. búa mở màn
@@ -349,7 +373,7 @@ class BuaMoMan(unittest.TestCase):
             self.assertGreater(k6["bua"]["go"], k6["caps"][n - 1]["end"])
             self.assertLess(k6["bua"]["go"], k6["caps"][n]["start"])
             self.assertLess(k6["caps"][0]["start"], 0.5)          # vào lời ngay như lúc dựng
-            self.assertFalse(mix.get("nhac_vao"))
+            self.assertEqual(nhac.lang(mix["music_cut"])[0], 0)       # nhạc vẫn vào từ khung đầu
             self.assertEqual(self.loi(k6, mix), [], ten)
 
     def test_phan_cuoi_chi_co_cau_goi_va_loi_moi(self):

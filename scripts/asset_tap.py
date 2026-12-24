@@ -9,7 +9,8 @@ không có chỗ chờ người duyệt (Sếp bỏ cổng duyệt tờ asset 23
 Mã thoát của lam: 0 đạt, đã khoá · 1 vẽ dáng chưa xong · 2 thiếu khai ảnh · 3 máy tự kiểm trượt · 5 vượt trần tiền (chỉ khi đặt --tran-usd hoặc VH_CAP_USD; mặc định không trần, Sếp bỏ 24/12/2026).
 
 canh.json khai thêm cho bước này:
-  "khong_khi": một trong 5 không khí của assets/kho/nhac.json (bỏ trống: máy chọn bài ít dùng nhất)
+  "khong_khi": bắt buộc, một trong 5 không khí của assets/kho/nhac.json
+  "nhac":      không bắt buộc: "<file trong kho>" hoặc {"bai": "<file>", "doan": 2} để chỉ định bài, đoạn (bỏ trống: máy tự chọn)
   "chu_de":    vài chữ, ghi vào kho để lần sau tìm
   "anh":  {"episodes/<id>/<ten>.jpg": {"cau": 3, "vat": "1 vật chính, tiếng Anh", "tu_khoa": ["…","…"], "ti_le": "4:3", "cam": ["…"], "y": "ảnh nói ý gì", "loai": "photo|ai"}}
   "dang_moi": {"<dáng>": {"ve": "mô tả tiếng Anh", "mo_ta": "tiếng Việt", "tip": [ngang, cao]}}        # vẽ bằng ve_dang.py
@@ -33,6 +34,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import anti_repeat as AR  # noqa: E402
 import khuon6  # noqa: E402
+import nhac  # noqa: E402
 import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,14 +129,55 @@ def lap(ep: dict, C: dict) -> dict:
 
 
 def chon_nhac(ep: dict, C: dict) -> dict:
-    kho = khuon6.doc_kho("nhac")["bai"]
-    prev = AR.previous({"id": ep["id"]})
-    gan = [f.get("bgm") for f in prev[:3]]
-    dem = [f.get("bgm") for f in prev]
-    kk = C.get("khong_khi")
-    dung = [b for b in kho if b["file"] not in gan] or kho
-    hop = [b for b in dung if b["khong_khi"] == kk] or dung
-    return min(hop, key=lambda b: (dem.count(b["file"]), kho.index(b)))
+    return nhac.chon_bai(C.get("khong_khi"), nhac.da_dung(ep["id"]))
+
+
+def _caps(ep: dict, C: dict) -> tuple[list, bool]:
+    """(mốc chữ, có phải giọng thật của đúng lời này không). Giọng cũ chưa chừa chỗ cho búa mở màn thì coi như chưa có giọng"""
+    tim = active.src_dir(ep["id"]) / "timings.json"
+    if tim.exists():
+        caps = [c for s in _doc(tim)["segments"] for c in s["captions"]]
+        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or caps[0]["start"] >= khuon6.BD["ra"]):
+            return caps, True
+    return khuon6._caps_gia(ep, C), False
+
+
+def dai_video(ep: dict, C: dict) -> float:
+    """độ dài video để chọn đoạn nhạc: theo giọng thật nếu đã có, chưa có thì ước lượng có dư"""
+    caps, that = _caps(ep, C)
+    try:
+        return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep)
+    except khuon6.LoiCanh:
+        return nhac.uoc_dai(ep)
+
+
+def loi_chi_dinh_nhac(ep: dict, C: dict) -> list[str]:
+    """canh.json thiếu không khí, hoặc chỉ định bài / đoạn không có trong kho, sai không khí, vừa dùng, ngắn hơn video"""
+    try:
+        cd = nhac.chi_dinh(C, dai_video(ep, C))
+        chon_nhac(ep, C)
+    except nhac.LoiNhac as e:
+        return [f"nhạc: {e}"]
+    return [f"nhạc: {x}" for x in nhac.loi_bai({**ep, "bgmFile": cd[0]["file"]}, C.get("khong_khi"))] if cd else []
+
+
+def loi_nhac(ep: dict, C: dict) -> list[str]:
+    """bài, đoạn, file và sha256; tập phải đang dùng đúng bài, đoạn người viết cảnh chỉ định"""
+    e = [f"nhạc: {x}" for x in nhac.loi(ep) or nhac.loi_bai(ep, C.get("khong_khi"))] or loi_chi_dinh_nhac(ep, C)
+    if not e and C.get("nhac"):
+        b, d = nhac.chi_dinh(C, dai_video(ep, C))
+        if (b["file"], d["tu"]) != (ep["bgmFile"], ep["bgmBatDau"]):
+            e = [f"nhạc: tập đang dùng {ep['bgmFile']} từ giây {ep['bgmBatDau']}, khác chỉ định ở canh.json ({b['file']} từ giây {d['tu']})"]
+    return e
+
+
+def gan_nhac(ep_path: Path) -> dict:
+    """chọn bài (hoặc theo canh.json "nhac") và đoạn đủ dài, ghi vào episode.json"""
+    ep, C = _doc(ep_path), _canh(ep_path)
+    dai = dai_video(ep, C)
+    b, d = nhac.chi_dinh(C, dai) or (lambda x: (x, nhac.chon_doan(x, dai)))(chon_nhac(ep, C))
+    nhac.gan(ep_path, ep, b, d)
+    return b
 
 
 # ---------------------------------------------------------------- 2. lấy / tạo asset
@@ -284,18 +327,22 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
         import ve_dang
         rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi)
         if rc == ve_dang.HET_MAY_VE:
-            print(f"[ASSET] hết máy vẽ dáng cú {sorted(ve)}: dùng lại dáng có sẵn (bỏ các dáng này khỏi \"dang_moi\", chọn dáng khác trong `python scripts/khuon6.py bang`)")
+            print(f"[ASSET] không máy nào vẽ được dáng cú đạt kiểm trong {sorted(ve)}: dùng lại dáng có sẵn (bỏ các dáng này khỏi \"dang_moi\", chọn dáng khác trong `python scripts/khuon6.py bang`)")
             return 3
+        if rc == ve_dang.MAY_NHIN_LOI:
+            print("[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa kiểm được dáng cú vừa vẽ. Đợi máy nhìn chạy lại rồi chạy lại lệnh này, không vẽ lại.")
+            return MAY_NHIN_LOI
         rc = rc or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
         if rc:
             print("[ASSET] vẽ dáng cú chưa xong, chạy lại lệnh này để làm tiếp (dáng đã vẽ không tốn thêm)")
             return 1
-        chi += 2 * len(ve) * GIA_ANH_AI
+        chi += sum(ve_dang.so_anh_tra_tien(n, v, od / "dang_tho") for n, v in ve.items()) * GIA_ANH_AI
     # nhạc
-    b = chon_nhac(ep, C) if not C.get("nhac") else next(x for x in khuon6.doc_kho("nhac")["bai"] if x["file"] == C["nhac"])
-    if ep.get("bgmFile") != b["file"]:
-        ep["bgmFile"] = b["file"]
-        ep_path.write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
+    try:
+        b = gan_nhac(ep_path)
+    except nhac.LoiNhac as e:
+        print("[ASSET] LỖI nhạc:", e)
+        return 3
     B, loi = ghi_to(ep_path, chi)
     for x in loi:
         print("[ASSET] LỖI", x)
@@ -313,7 +360,7 @@ def ghi_to(ep_path: Path, chi: float) -> tuple[dict, list[str]]:
     ep, C = _doc(ep_path), _canh(ep_path)
     B, cr = lap(ep, C), _credits(ep_path)
     b = next((x for x in khuon6.doc_kho("nhac")["bai"] if x["file"] == ep.get("bgmFile")), None) or dict(ten="CHƯA CÓ", khong_khi="?", giay_phep="?")
-    B.update(nhac=b, chi_phi_usd=round(chi, 2), nguon_anh={a: _nguon(cr.get(a)) for a in sorted({a for c in B["cau"] for a in c["anh"]})},
+    B.update(nhac={**{k: b[k] for k in ("ten", "khong_khi", "giay_phep")}, "file": ep.get("bgmFile"), "tu": ep.get("bgmBatDau")}, chi_phi_usd=round(chi, 2), nguon_anh={a: _nguon(cr.get(a)) for a in sorted({a for c in B["cau"] for a in c["anh"]})},
              dang_moi=sorted(C.get("dang_moi", {})), lam_luc=time.strftime("%Y-%m-%d %H:%M"))
     (ep_path.parent / "asset.json").write_text(json.dumps(B, ensure_ascii=False, indent=1), encoding="utf-8")
     loi = kiem(ep_path)
@@ -359,10 +406,7 @@ def kiem(ep_path: Path) -> list[str]:
     loi: list[str] = []
     tim = active.src_dir(ep["id"]) / "timings.json"
     try:
-        caps = [c for s in _doc(tim)["segments"] for c in s["captions"]] if tim.exists() else khuon6._caps_gia(ep, C)
-        if [c["text"] for c in caps] != [p["text"] for s in ep["segments"] for p in s["phrases"]] or (not khuon6.bua_cuoi(ep, C) and caps[0]["start"] < khuon6.BD["ra"]):  # giọng cũ của lời khác, hoặc chưa chừa chỗ búa mở màn
-            caps = khuon6._caps_gia(ep, C)
-        k6, mix = khuon6.ghep(ep, C, caps)
+        k6, mix = khuon6.ghep(ep, C, _caps(ep, C)[0])
     except khuon6.LoiCanh as e:
         return [str(e)]
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]
@@ -393,9 +437,7 @@ def kiem(ep_path: Path) -> list[str]:
         e = _cu_nguyen_con(d)
         if e:
             loi.append(f"dáng {n}: {e}")
-    nh = next((b for b in khuon6.doc_kho("nhac")["bai"] if b["file"] == ep.get("bgmFile")), None)
-    if not nh:
-        loi.append(f"nhạc {ep.get('bgmFile')} không có trong kho nhạc")
+    loi += loi_nhac(ep, C)
     r = AR.check(van_tay(ep, k6, mix))
     loi += [f"lặp tập trước: {AR.mo_ta(k, r['rules'][k])}" for k in r["fails"]]
     return loi
@@ -419,7 +461,7 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
     d = ImageDraw.Draw(im)
     ink, dat, mo = "#1F1F1F", "#CC6B49", "#6B6255"
     d.text((LE, 36), f"TỜ ASSET: {B.get('chu_de') or ep['id']}", font=ft(50, "Black"), fill=ink)
-    d.text((LE, 108), f"{ep['id']} · {len(cau_anh)} ảnh · {len(B['tro'])} trò + gõ búa · nhạc: {B['nhac']['ten']} ({B['nhac']['khong_khi']}, {B['nhac']['giay_phep']}) · chi ước {B['chi_phi_usd']:.2f} USD", font=ft(26), fill=mo)
+    d.text((LE, 108), f"{ep['id']} · {len(cau_anh)} ảnh · {len(B['tro'])} trò + gõ búa · nhạc: {B['nhac']['ten']} từ giây {B['nhac'].get('tu')} ({B['nhac']['khong_khi']}, {B['nhac']['giay_phep']}) · chi ước {B['chi_phi_usd']:.2f} USD", font=ft(26), fill=mo)
     y = 180
 
     def muc(t):
@@ -481,7 +523,7 @@ def dau(ep_path: Path) -> str:
     ep, C = _doc(ep_path), _canh(ep_path)
     B = lap(ep, C)
     h = hashlib.sha1()
-    h.update(json.dumps([[c["anh"], c["logo"], c["the"]] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile")], ensure_ascii=False).encode())
+    h.update(json.dumps([[c["anh"], c["logo"], c["the"]] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")], ensure_ascii=False).encode())
     kho_dang = khuon6.doc_kho("dang")["dang"]
     for f in [PUB / a for c in B["cau"] for a in c["anh"]] + [PUB / f"{kho_dang[d['ten']]['src']}_closed.png" for d in B["dang"] if d["ten"] in kho_dang]:
         h.update(f.read_bytes() if f.exists() else b"-")
@@ -497,6 +539,8 @@ def da_khoa(ep_path: Path) -> tuple[bool, str]:
         return False, "asset chưa qua máy tự kiểm"
     if _doc(k)["dau"] != dau(ep_path):
         return False, "ảnh, trò, dáng hoặc nhạc đã đổi sau khi khoá: máy phải tự kiểm lại"
+    if nhac.loi(_doc(ep_path), file=False):
+        return False, f"nhạc: {nhac.loi(_doc(ep_path), file=False)[0]}"
     return True, f"asset đã khoá ({_doc(k)['by']})"
 
 

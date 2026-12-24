@@ -66,6 +66,15 @@ def extract_json(text: str):
     return None
 
 
+def vo_agy(so: str) -> dict:
+    """lớp vỏ JSON mà `agy --output-format json` in ra. Đọc thẳng trước: extract_json đi tìm khung ```json, mà khung đó nằm TRONG câu trả lời nên hỏng cả lớp vỏ"""
+    try:
+        d = json.loads(so)
+    except (ValueError, TypeError):
+        d = extract_json(so)
+    return d if isinstance(d, dict) else {}
+
+
 def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 1500,
         schema: str | None = None, add_json_tail: bool = True, model: str | None = None) -> tuple[int, dict]:
     DM._cam_goi()
@@ -98,7 +107,7 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
     Path(f"{stem}.raw.json").write_text(so or "", encoding="utf-8")
     Path(f"{stem}.err.txt").write_text(se or "", encoding="utf-8")
 
-    raw = extract_json(so) if so else None
+    raw = vo_agy(so)
     resp_text = raw.get("response", "") if isinstance(raw, dict) else ""
     status = raw.get("status") if isinstance(raw, dict) else None
     meta = {"id": ep_id, "name": name, "model": model, "seconds": secs, "returncode": rc, "status": status,

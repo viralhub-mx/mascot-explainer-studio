@@ -25,7 +25,7 @@ im = contextlib.redirect_stdout
 BANG = {
     "gom_chu_de": ["neon", "opus", "grok"], "chon_chu_de": ["opus", "opus55", "grok"], "nghien_cuu": ["neon", "opus", "grok"], "viet_loi": ["opus", "opus55"],
     "soat_loi": ["neon", "opus", "sol", "grok"], "doi_chieu": ["opus"], "viet_kich_ban": ["opus", "opus55", "grok"], "kiem_anh": ["neon", "opus"],
-    "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "opus", "grok"], "doi_chieu_cham": ["opus", "neon"],
+    "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "opus", "grok"], "doi_chieu_cham": ["opus", "neon"],
     "caption": ["opus", "opus55", "neon"],
 }
 
@@ -164,7 +164,10 @@ class ChuyenModel(Nen):
         self.assertIsNone(self.so.cach_khac("ve_anh"))
 
     def test_cong_tac_ve_dang_tat_thi_ve_dang_co_san(self):
-        e, goi = self.chay("ve_dang", ["sunburst"])
+        d = json.loads(D.CFG.read_text(encoding="utf-8"))
+        d["buoc"]["ve_dang"]["du_phong_tu_dong"] = False
+        with mock.patch.object(D, "cfg", return_value=d):
+            e, goi = self.chay("ve_dang", ["sunburst"])
         self.assertEqual((goi, e.cach_khac), (["sunburst"], "dang_san"))
 
     def test_giong_va_nghe_lai_chay_lai_dung_mot_lan(self):
@@ -237,6 +240,23 @@ class PhanLoai(unittest.TestCase):
         self.assertIn("WebFetch", lenh[0])
         self.assertNotIn("--always-approve", lenh[0])
         self.assertNotIn("--allow", lenh[1])
+
+    def test_agy_tra_json_trong_khung_van_doc_duoc(self):
+        """dạng trả lời thật của agy: câu trả lời nằm trong vỏ JSON và tự nó có khung ```json"""
+        vo = {"conversation_id": "c", "status": "SUCCESS", "response": '```json\n{"dat": true}\n```\n', "usage": {"input_tokens": 1}}
+        goi = lambda **k: mock.patch.object(D.subprocess, "run", return_value=types.SimpleNamespace(**{"returncode": 0, "stdout": json.dumps(vo), "stderr": "", **k}))  # noqa: E731
+        with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {"VH_CAM_GOI_MODEL": ""}), mock.patch("proc_slot.slot", lambda *a: contextlib.nullcontext()), \
+                mock.patch.object(D, "thu_muc_tam", return_value=Path(t)):
+            for k in ("neon", "opus55"):
+                with goi():
+                    self.assertEqual(D.hoi_anh(D.model(k), "q", [b"x"])["parsed"], {"dat": True})
+                    self.assertEqual(D.hoi(D.model(k), "q", "t", "_le")["parsed"], {"dat": True})
+            with goi(), mock.patch.object(neon, "VH_HOME", Path(t)), mock.patch("vh_paths.out_root", return_value=Path(t)):
+                ma, kq = neon.run("_le", "thu", "q", [])
+                self.assertEqual((ma, kq["parsed"]), (0, {"dat": True}))
+            with goi(stdout="", stderr="Individual quota reached"), self.assertRaises(D.LoiModel) as c:
+                D.goi_agy(D.model("neon"), "q", Path(t))
+            self.assertEqual(c.exception.loai, D.HET)
 
     def test_9router_het_han_muc_khong_cho_thu_lai(self):
         import gen_image as G
@@ -427,7 +447,7 @@ class TrongLuong(Nen):
         Image.new("RGB", (4, 4)).save(b, "PNG")
         with mock.patch.object(G, "goi_9router", return_value=b.getvalue()) as g:
             self.assertEqual(G.generate("p", "1024x1024").info["model"], D.chinh("ve_anh")["id"])
-            V._goi("p", [b.getvalue()])
+            V._goi(D.chinh("ve_dang"), "p", [b.getvalue()])
         self.assertEqual([c[0][1]["quality"] for c in g.call_args_list], ["medium", "medium"])
 
     def test_het_may_ve_bao_nguoi_viet_doi_cach(self):
@@ -437,6 +457,152 @@ class TrongLuong(Nen):
             hong = G.draw_many([("câu", {"src": "episodes/zz/a.jpg", "aspect": "4:3"})])
         self.assertTrue(hong[0][1].startswith("DungModel"))
         self.assertIn("ảnh thật", ME.het_may_ve(self.r)[0])
+
+
+class VeDang(Nen):
+    """bước 10: công tắc BẬT, đủ chuỗi Sunburst -> Antigravity -> Grok -> dáng có sẵn; máy nào cũng qua cùng các bước kiểm"""
+
+    def setUp(self):
+        super().setUp()
+        import ve_dang as V
+        from PIL import Image
+        self.V, self.ve, self.kiem = V, [], []
+        self.het, self.loi_ve, self.truot = set(), {}, {}
+
+        def ve(m, prompt, imgs):
+            self.ve.append(m.khoa)
+            if m.khoa in self.loi_ve:
+                raise D.LoiModel(self.loi_ve[m.khoa], "x")
+            if m.khoa in self.het:
+                het(m)
+            return Image.new("RGBA", (8, 8), "white")
+
+        def kiem(n, d):
+            may = next(k for k in D.buoc_cfg("ve_dang")["thu_tu"] if d.name.startswith(k + "_"))
+            self.kiem.append(may)
+            return self.truot.get((may, n)) or self.truot.get(may) or ""
+        for p in (mock.patch.object(V, "_goi", ve), mock.patch.object(V, "kiem_dang", kiem), mock.patch.object(D, "so_tap", return_value=self.so)):
+            p.start()
+            self.addCleanup(p.stop)
+        self.yc, self.tho = {"om": {"ve": "hugging a box", "mo_ta": "ôm hộp"}}, self.tmp / "tho"
+
+    def lam(self, yc=None):
+        self.ve.clear()
+        self.kiem.clear()
+        return self.V.ve(yc or self.yc, self.tho)
+
+    def test_du_chuoi_khi_het_han_muc(self):
+        ds = ["sunburst", "ve_agy", "ve_grok"]
+        for k in range(4):
+            with self.subTest(hong=k):
+                self.tho, self.het = self.tmp / f"tho{k}", set(ds[:k])
+                self.so.p = self.tmp / f"so{k}.jsonl"
+                rc = self.lam()
+                self.assertEqual(rc, 0 if k < 3 else self.V.HET_MAY_VE)
+                self.assertEqual(self.ve, ds[:k] + ([ds[k]] * 2 if k < 3 else []))
+                self.assertEqual(self.kiem, ds[k:k + 1])                       # hình của máy nào cũng bị kiểm
+                self.assertEqual(self.V.may_ve("om", self.tho).get("may"), ds[k] if k < 3 else None)
+        self.assertEqual(self.so.het_cach("ve_dang"), ["om"])
+
+    def test_truot_kiem_thi_sang_may_ke_het_thi_dang_san(self):
+        ds = ["sunburst", "ve_agy", "ve_grok"]
+        for k in range(1, 4):
+            with self.subTest(truot=k):
+                self.tho, self.truot = self.tmp / f"t{k}", {m: "không đúng cú gốc" for m in ds[:k]}
+                self.so.p = self.tmp / f"ss{k}.jsonl"
+                self.assertEqual(self.lam(), 0 if k < 3 else self.V.HET_MAY_VE)
+                self.assertEqual(self.kiem, ds[:k + 1])
+                self.assertEqual((self.tho / "om_open.png").exists(), k < 3)   # bản trượt không lọt ra chỗ nạp kho
+        self.assertEqual(self.lam(), self.V.HET_MAY_VE)
+        self.assertEqual(self.ve, [])                                          # chạy lại: không trả tiền vẽ lại hình đã trượt
+        self.lam({"om": {"ve": "another pose", "mo_ta": "x"}})
+        self.assertEqual(self.ve[:2], ["sunburst"] * 2)                        # đổi lời tả thì được vẽ lại
+
+    def test_truot_mot_dang_khong_keo_dang_sau(self):
+        self.truot = {("sunburst", "om"): "nền chưa sạch"}
+        self.assertEqual(self.lam(), 0)
+        self.assertEqual(self.V.may_ve("om", self.tho)["may"], "ve_agy")
+        self.assertIsNone(self.so.dang_dung("ve_dang"))
+        self.lam({"hai": {"ve": "b", "mo_ta": "b"}})
+        self.assertEqual(self.ve, ["sunburst"] * 2)
+        self.het = {"sunburst"}                                                # hết hạn mức thật thì dáng sau đi thẳng máy dự phòng
+        self.lam({"ba": {"ve": "c", "mo_ta": "c"}})
+        self.lam({"bon": {"ve": "d", "mo_ta": "d"}})
+        self.assertEqual(self.ve, ["ve_agy"] * 2)
+
+    def test_grok_khong_co_thi_bo_qua(self):
+        self.het = {"sunburst", "ve_agy"}
+        for loai in (D.LA, D.DANG_NHAP, D.QUA_GIO, D.HET):
+            self.so.p, self.loi_ve = self.tmp / f"g{loai}.jsonl", {"ve_grok": loai}
+            self.assertEqual(self.lam(), self.V.HET_MAY_VE)
+
+    def test_may_chinh_loi_la_thi_dung_khong_coi_la_het_may(self):
+        self.loi_ve = {"sunburst": D.DANG_NHAP}
+        self.assertEqual(self.lam(), 1)
+        self.assertEqual((self.ve, self.so.het_cach("ve_dang")), (["sunburst"], []))
+
+    def test_khong_ai_nhin_thi_dung_va_giu_hinh(self):
+        with mock.patch.object(self.V, "kiem_dang", side_effect=D.DungModel("kiem_anh", [("Gemini Neon", "hết")])):
+            self.assertEqual(self.lam(), self.V.MAY_NHIN_LOI)
+            self.assertEqual(self.ve, ["sunburst"] * 2)
+        self.assertEqual(self.lam(), 0)
+        self.assertEqual((self.ve, self.kiem), ([], ["sunburst"]))
+
+    def test_bao_nguoi_viet_dung_dang_khong_ve_duoc(self):
+        self.truot = {m: "x" for m in ("sunburst", "ve_agy", "ve_grok")}
+        self.lam()
+        self.truot = {}
+        self.lam({"hai": {"ve": "b", "mo_ta": "b"}})
+        r = types.SimpleNamespace(so=self.so)
+        self.assertEqual(len(ME.het_may_ve(r)), 1)
+        self.assertIn("DÁNG CÚ om:", ME.het_may_ve(r)[0])
+
+
+class KiemDang(Nen):
+    """các bước kiểm thật, trên cú gốc có sẵn trong repo"""
+
+    def setUp(self):
+        super().setUp()
+        import ve_dang as V
+        self.V = V
+        for s in ("closed", "open"):
+            self.anh(s).save(self.tmp / f"n_{s}.png")
+
+    def anh(self, s):
+        return self.V._nen_trang(self.V.PUB / "mascot" / f"mascot_11_sad_{s}.png", 3)
+
+    def kiem(self, **kq):
+        tra = {"dung_cu_goc": True, "nen_sach": True, "nguyen_con": True, "ly_do": "", **kq}
+        with mock.patch.object(D, "nhin", return_value=tra) as g:
+            return self.V.kiem_dang("n", self.tmp), g.call_count
+
+    def test_cu_goc_dat_va_phai_qua_may_nhin(self):
+        self.assertEqual(self.kiem(), ("", 1))
+        for k, chu in self.V.MUC_CU.items():
+            self.assertIn(chu, self.kiem(**{k: False})[0])
+
+    def test_hinh_hong_bi_loai_truoc_khi_hoi_may_nhin(self):
+        from PIL import Image, ImageDraw
+        def bia(ham):
+            for s in ("closed", "open"):
+                i = self.anh(s)
+                ham(i)
+                i.save(self.tmp / f"n_{s}.png")
+            return self.kiem()
+        def nen(i):
+            i.paste(Image.composite(i, Image.new("RGB", i.size, "#CFE0C0"), i.convert("L").point(lambda v: 255 * (v < 250))))
+        self.assertEqual(bia(nen)[1], 0)
+        self.assertIn("nền", bia(nen)[0])
+        e, goi = bia(lambda i: ImageDraw.Draw(i).ellipse((20, 20, 220, 220), fill="#8A5A30"))
+        self.assertEqual((goi, "nhiều mảnh" in e), (0, True))
+        for s in ("closed", "open"):
+            self.anh("closed").save(self.tmp / f"n_{s}.png")
+        self.assertEqual(self.kiem()[1], 0)                                    # mỏ mở giống hệt mỏ đóng
+
+    def test_may_nhin_tra_loi_hong_thi_khong_cho_qua(self):
+        with mock.patch.object(D, "nhin", return_value={"error": "x"}) as g, self.assertRaises(D.DungModel):
+            self.V.kiem_dang("n", self.tmp)
+        self.assertEqual(g.call_count, 2)
 
 
 if __name__ == "__main__":

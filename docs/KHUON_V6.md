@@ -16,7 +16,7 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 | **Gõ búa mở màn là signature** (Sếp chốt 24/12/2026): giây 0 đã có bàn gỗ và cú cầm búa → giơ cao → gõ đúng 1 phát to nhất video → bàn rút → đọc câu 1. Từ giây 0 tới câu 1 **tối đa 1,5 s**, chưa đọc thì chưa có phụ đề | |
 | Thứ tự lời cuối bài: câu tóm ý (có một trò khác của cú, không phải búa) → câu gợi trường hợp riêng → lời mời nhóm | |
 
-Nhịp búa mở màn nằm ở `config/bang_so.json`, mục `cu.bua_dau`; nhạc vào cùng câu 1. "Cú phá thẻ trong 3 s đầu" tính từ lúc bắt đầu đọc câu 1.
+Nhịp búa mở màn nằm ở `config/bang_so.json`, mục `cu.bua_dau`; nhạc vào ngay khi hết chỗ lặng của nhát búa, sát trước câu 1. "Cú phá thẻ trong 3 s đầu" tính từ lúc bắt đầu đọc câu 1.
 **Tập cũ ghi búa ở cuối** (`"goBua": true` trong `episode.json`, `bua` có `cau` trong `canh.json`) mở lại vẫn dựng đúng kiểu cũ; đoạn dưới về phụ đề câu gõ búa chỉ áp cho các tập đó.
 
 **18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
@@ -48,7 +48,9 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - `bua`: **không khai**, máy tự đặt búa mở màn. Tập viết mới lỡ khai búa cuối thì máy gỡ. (Tập cũ: `{"cau": <câu tóm ý>, "dat": …, "lay": …, "nang": …, "gio": …}`, giữ nguyên.)
 - `anh`: từng ảnh `{"cau", "vat": <1 vật chính, tiếng Anh>, "tu_khoa": […], "y": …, "ti_le", "cam": […]}`.
 - `dang_moi`: chỉ khi kho thiếu dáng. Mỗi dáng `{"ve": <tả tiếng Anh>, "mo_ta": …, "tip": [ngang, cao]}`.
-- `khong_khi`, `chu_de`: để chọn nhạc và ghi kho.
+- `khong_khi` (bắt buộc, một trong 5 không khí của kho nhạc) và `chu_de`: để chọn nhạc và ghi kho.
+- `nhac` (không bắt buộc): `{"bai": "news-603976.mp3", "doan": 2}` để chỉ định bài và đoạn trong bảng tra. Bỏ trống thì máy chọn. Máy chặn khi bài
+  không có trong kho, đoạn không có, đoạn ngắn hơn video, bài sai không khí hoặc trùng 3 tập gần nhất.
 - `cong_don` (cột tiền cộng dồn): **không khai chiều cao**. Máy vẽ theo đúng tỉ lệ con số (100 và 20 là 5:1). Cột không có số ("+ thêm") tự vẽ nét đứt.
   Cột trộn số % với số thường thì phải khai thêm `"gt"` cùng đơn vị, không thì báo lỗi.
 - **Số chốt của câu mở đầu đứng yên ít nhất 1,2 s** trước khi thẻ sau trượt vào. Máy tự cho số hiện sớm hơn chữ đọc nếu cần; vẫn thiếu thì chặn.
@@ -73,7 +75,7 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
    - lập bảng asset theo câu: ảnh, logo, trò, dáng, tiếng, 1 bài nhạc;
    - tìm trong kho chung trước (ảnh chưa dùng ở 3 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
      ảnh của 10 tập trước; vẫn thiếu mới vẽ AI và ghi rõ là ảnh AI; quá nửa phải là ảnh thật;
-   - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng;
+   - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng; vẽ xong máy so với cú gốc, trượt thì sang máy vẽ kế (`docs/MODEL_DU_PHONG.md`);
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
    - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` để xem lại.
 2. Đạt hết thì máy tự khoá (`asset.lock.json`), cất ảnh vào kho chung và **chạy tiếp sang dựng**. Sếp chốt 23/12/2026: không cần duyệt tờ asset.
@@ -104,12 +106,24 @@ nhưng cũng không ra FINAL.
 |---|---|---|
 | Dáng cú | `assets/kho/dang.json` + `remotion-app/public/mascot*` | dáng gốc, 11 dáng khuôn v6, 5 dáng búa, 5 dáng mới |
 | Trò | `assets/kho/tro.json` | 18 trò: cú làm gì, hợp thẻ nào, tiếng gì |
-| Nhạc | `assets/kho/nhac.json` | 7 bài, 5 không khí, có nguồn và giấy phép |
+| Nhạc | `assets/kho/nhac.json` | 10 bài Pixabay, 5 không khí, link, sha256 và các đoạn hợp dùng; file mp3 ở ngoài git |
 | Tiếng động | `remotion-app/public/sfx/v6/` | gõ, bật, trượt, đồng xu, ổ khoá, giấy… |
 | Logo | `remotion-app/public/logos/` + `credits.json` | sàn và ví hay dùng |
 | Ảnh đã dùng | `_kho-asset/` cạnh kho dấu vân tay (ngoài git) | ảnh kèm nguồn, chủ đề, tập đã dùng |
 
-Thêm nhạc: thêm 1 dòng ở `nhac.json`, bắt buộc có giấy phép rõ (CC0 hoặc Pixabay Content License) và nguồn.
+### Nhạc: file ngoài git, mỗi tập một đoạn
+
+Luật chung cho mọi khuôn: `docs/PRODUCTION_RULES.md` mục 7. Khuôn khác v6 khai `"khongKhi"` trong `episode.json`, máy chọn bài và đoạn.
+
+- **File mp3 không vào git** (giấy phép Pixabay cấm phát lại nguyên file). Chỗ để: `$VH_HOME/data/kien-thuc-ecom/_nhac/`, đổi bằng `VH_NHAC_DIR`;
+  cạnh đó có ảnh chụp trang từng bài (`trang/`) và ngày tải (`NGUON.json`).
+- Máy mới: `VH_MODE=run python scripts/nhac.py tai` rồi `python scripts/nhac.py kiem`. Thiếu file hay sai sha256 thì dừng và báo, không dùng bài khác thay.
+- `episode.json` lưu bài (`bgmFile`) và giây bắt đầu (`bgmBatDau`, đầu một đoạn trong `nhac.json`). Máy lấy đoạn đầu tiên trong danh sách đủ dài cho video;
+  bài không có đoạn nào đủ dài thì mới lặp, có in cảnh báo. Đổi bài hay đổi đoạn thì khoá asset hết hiệu lực.
+- Đo mức, san mức, trộn, nghe thử giọng trên nền nhạc và dò nhịp đều lấy nhạc từ `nhac.cat()`: cùng một đoạn.
+- Nhạc lặng theo đúng lúc gõ búa, búa ở đâu cũng được. Búa ở đầu video thì nhạc chỉ bắt đầu sau nhát búa, vào ở đầu đoạn.
+- Thêm bài: mở trang bài bằng trình duyệt, chỉ nhận khi JSON-LD không có `Content ID Registered: true`, trang không có nhãn "AI generated", bài không có lời hát, và ghi Pixabay
+  Content License (trang không trả JSON-LD là bị chặn, không tính là đạt). Rồi `python scripts/nhac.py do <file.mp3>` lấy các đoạn, thêm 1 mục vào `nhac.json`.
 
 ## 5. Chống lặp (G20, chặn cứng)
 
@@ -129,7 +143,8 @@ có danh sách, số mục phải bằng số mốc.
 **Hai lớp chữ đè nhau (S7):** máy đọc chữ không chắc ở 2 mẫu liền nhau thì chặn. Chỉ tha khi đọc ra trọn đúng nguyên văn phụ đề đang hiện, và cắt riêng
 dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`qa_safe.chu_de`).
 
-**Mức nhạc:** đo trên đúng đoạn nhạc dùng trong video (kể cả đoạn lặp lại) và trên cả bài giọng; nhạc luôn dưới giọng 14 dB, áp cho mọi tập.
+**Nhạc và mức giọng** (`scripts/qa_nhac.py`, cổng `G23_nhac_va_giong`, áp cho mọi khuôn): đo trên chính video cuối. Riêng giọng −14,5 ± 1 LUFS; nhạc dưới giọng
+14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/PRODUCTION_RULES.md` mục 7.
 
 `scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video). Tập có búa mở màn thêm `V6_bua_mo_man`: đo trên bài giọng thật, từ giây 0 tới tiếng nói
@@ -138,8 +153,9 @@ dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`
 **Nghe lệch chỉ ở cặp r/d/gi hoặc tr/ch** (cả hai mô hình): giọng miền Bắc đọc giống nhau nên máy chỉ cảnh báo, cắt đoạn đó ra `outputs/<id>/qc/nghe_lai/cau_NN.mp3` để Sếp nghe.
 Lệch thêm bất cứ chỗ nào khác (dấu, vần, chữ khác, thiếu chữ) thì vẫn chặn.
 
-**Giọng khô đúng mà trộn nhạc xong máy nghe sai:** máy tự thử lùi lúc nhạc vào (`config/bang_so.json`, `video.nhac_vao_thu`), trộn lại phần tiếng rồi nghe lại, chưa tính là một
-lượt sửa. Giọng khô cũng sai thì không thử, xử lý như cũ.
+**Giọng khô đúng mà trộn nhạc xong máy nghe sai:** máy tự thử lùi lúc nhạc vào (`config/bang_so.json`, `video.nhac_lui_thu`), trộn lại phần tiếng rồi nghe lại, chưa tính là một
+lượt sửa. Lùi là kéo dài chỗ lặng ở đầu bài (`music_cut`), nên nhạc không vào trước khi búa gõ xong, vẫn vào từ đầu đoạn đã chọn và vẫn bằng 20 % giọng; mức nào trượt cổng nhạc thì bỏ.
+Đổi giọng, bài hay đoạn nhạc thì mức đã nhớ hết hiệu lực. Giọng khô cũng sai thì không thử, xử lý như cũ.
 
 Cổng S6 "thẻ có nội dung thật" của khuôn v6: mảng một màu phẳng (rèm, cột, nền thẻ) **không tính là nội dung**. Chỗ trống liền lớn nhất đứng yên suốt 3 s
 không được quá 16 % vùng thẻ (bản đạt đo được 10,6 %; bản bị chê thẻ trống 18–21 %). Trần nằm ở `config/bang_so.json`.

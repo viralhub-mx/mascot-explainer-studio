@@ -2,7 +2,7 @@
 """qa_v6.py — cổng QA của khuôn v6 (dung_v6.py gọi sau khi trộn). Dùng lại máy đo có sẵn của run_qa / qa_safe / anti_repeat;
 bỏ các cổng chỉ đo được thẻ khuôn cũ. Báo cáo: outputs/<id>/qc/qa_report.json (cùng dạng với run_qa).
 
-Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa to nhất · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
+Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa to nhất · nhạc và mức giọng (qa_nhac.py) · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
       luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát mở màn, câu 1 trong 1,5 s; tập cũ: búa trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
 """
 from __future__ import annotations
@@ -18,6 +18,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
+import nhac  # noqa: E402
+import qa_nhac  # noqa: E402
 import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -85,6 +87,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
         f_safe = ex.submit(safe, mp4, scene, ep, None, voice, PUB, qc / "qa_safe")
         f_lufs, f_bua = ex.submit(RQ.loudness, mp4), ex.submit(bua_to_nhat, mp4, mix["hit"])
         f_mo = ex.submit(cap_mo, k6)
+        f_nhac = ex.submit(qa_nhac.cong, mp4, ep, pub / "voice.mp3", mix["dur"], mix["music_cut"], json.loads(khuon6.tim_canh(ep_path).read_text(encoding="utf-8")).get("khong_khi"))
         info = RQ.probe(mp4)
         v = next(s for s in info["streams"] if s["codec_type"] == "video")
         a = next((s for s in info["streams"] if s["codec_type"] == "audio"), {})
@@ -104,6 +107,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
         if k6["bua"].get("dau"):  # Sếp chốt 24/12/2026: từ giây 0 tới câu 1 tối đa 1,5 s
             t1 = tu_dau_toi_loi(pub / "voice.mp3")
             G["V6_bua_mo_man"] = {"pass": mix["hit"] < t1 <= BS["cu"]["bua_dau"]["cau_1_toi_da"], "go_luc": round(mix["hit"], 2), "cau_1_luc": t1, "toi_da": BS["cu"]["bua_dau"]["cau_1_toi_da"]}
+        G["G23_nhac_va_giong"] = f_nhac.result()
         G["G5_beak_pairs"] = f_mo.result()
         for k, g in f_safe.result()["cong"].items():
             if k != "S9":  # chống lặp đã có G20
@@ -113,7 +117,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
             sai = [{"text": x["text"], "both_wrong": x["both_wrong"], "mlx": x["heard"], "fw": x["heard_fw"]} for x in rows if x["both_wrong"]]
             nghi = RQ.pause_gate(timings, 0.15, voice=pub / "voice.mp3")
             G["G4_voice"] = {"pass": not sai and nghi["pass"], "ca_hai_nghe_sai": sai, "nghi_ngan": nghi["too_short"], "cung_am_chi_canh_bao": RQ.luu_doan_nghe(mp4, rows, qc),
-                             "cau_sai": [x["n"] for x in rows if x["both_wrong"]], "nhac_vao": mix.get("nhac_vao", 0)}
+                             "cau_sai": [x["n"] for x in rows if x["both_wrong"]], "nhac_vao": nhac.lang(mix["music_cut"])[0]}
         else:
             G["G4_voice"] = {"pass": True, "blocking": False, "bo_qua": True}
     from qa_extra import contact_1s

@@ -13,7 +13,7 @@ Mỗi tập ghi episodes/<id>/fingerprint.json:
 
 Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
   R1 có ghi kiểu mở đầu (hookType) để biết tập đã dùng kiểu gì; trùng tập trước thì được (Sếp bỏ luật khác 3 tập gần nhất, 24/12/2026)
-  R2 bài nhạc không trùng 2 tập liền trước (chỉ cảnh báo khi remotion-app/public/bgm có < 3 bài)
+  R2 bài nhạc không trùng 3 tập gần nhất, mọi khuôn (bang_so.json nhac.khac_tap_truoc; cổng qa_nhac.py chặn)
   R3 độ trùng cảnh thân bài = số cảnh thân bài của tập mới có mã cảnh mẫu:biến thể xuất hiện ở tập cũ / số cảnh thân
      bài tập mới; <= 50 % với TỪNG tập trong 5 tập gần nhất (<= 65 % khi thư viện cảnh mẫu còn < 12 cảnh × 2 biến thể)
   R4 ảnh / video minh hoạ không dùng lại trong 10 tập gần nhất (logo, ảnh văn bản luật, ảnh giao diện được dùng lại)
@@ -67,11 +67,9 @@ HOOK_TYPES = tuple(BS["mo_dau"]["kieu"])  # tập cũ chỉ có 4 kiểu đầu,
 FP_REL = Path("kien-thuc-ecom") / "_dau-van-tay"
 REUSABLE_KINDS = {"logo", "law_doc", "ui"}
 SECTION_ENTER = "slide_left"               # compose_scene: fixed part-change entrance of the "sections" layout
-BGM_DIR = PUBLIC / "bgm"
-BGM_MIN_FOR_RULE = 3                       # R2 only blocks once >= 3 approved tracks exist (else it can never pass)
 NOT_SCENES = {"header", "pills"}           # chrome of a scene, not a scene template
 MEDIA_KEYS = ("src", "video", "videoSrc")  # "logo" is collected as kind=logo
-LIMITS = {"bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
+LIMITS = {"bgm_prev": int(BS["nhac"]["khac_tap_truoc"]), "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
           "small_lib_templates": 12 * 2, "media_window": 10, "transition_run_max": 2}
 
 
@@ -345,11 +343,7 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
     rules["R1_hook"] = {"pass": co, "hook_type": fp.get("hook_type"), **({} if co else {"detail": f"thiếu hookType trong episode.json (một trong {HOOK_TYPES})"})}
     # R2 bgm
     lastb = [p.get("bgm") for p in prev[:L["bgm_prev"]]]
-    n_bgm = len([p for p in BGM_DIR.glob("*") if p.suffix.lower() in (".mp3", ".m4a", ".wav", ".ogg")]) if BGM_DIR.exists() else 0
-    same = fp.get("bgm") in lastb
-    rules["R2_bgm"] = {"pass": not same or n_bgm < BGM_MIN_FOR_RULE, "bgm": fp.get("bgm"), "previous_2": lastb, "tracks_in_library": n_bgm,
-                       **({"warning": f"trùng bài nhạc nhưng kho chỉ có {n_bgm} bài (< {BGM_MIN_FOR_RULE}): chỉ cảnh báo tới khi Sếp duyệt thêm bài"}
-                          if same and n_bgm < BGM_MIN_FOR_RULE else {})}
+    rules["R2_bgm"] = {"pass": fp.get("bgm") not in lastb, "bgm": fp.get("bgm"), "previous": lastb}
     # R3 body-scene overlap
     n_lib = template_count()
     cap = L["overlap_max_small_lib"] if n_lib < L["small_lib_templates"] else L["overlap_max"]
@@ -428,8 +422,7 @@ def luat_v6(fp: dict, prev: list[dict]) -> dict:
     gan = prev[:int(L["so_tap_truoc"])]
     ket = [f"v6:{p['ket']}" if p.get("ket") and not str(p.get("end_frame")).startswith("v6:") else p.get("end_frame") for p in gan]
     chua = lambda k: {"chua_so_duoc": x} if (x := [p["id"] for p in gan if not p.get(k) and _la_v6(p)]) else {}  # noqa: E731
-    out = {"R2_bgm": {"pass": fp.get("bgm") not in [p.get("bgm") for p in gan], "bgm": fp.get("bgm"), "previous": [p.get("bgm") for p in gan]},
-           "R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")}}
+    out = {"R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")}}
     rows = []
     for p in gan:
         cu = set(p.get("tro") or [])

@@ -73,7 +73,7 @@ Lỗi hay gặp:
 
 ## C. Âm thanh (SFX) theo nghĩa
 Nguyên tắc (tổng hợp từ các hướng dẫn sound design cho explainer):
-- Giọng là lớp chính; nhạc và SFX luôn dưới giọng. Nhạc giữ đều −14 dB dưới giọng (`config/bang_so.json`); lấn chữ thì giảm cả bài, không nhấp nhô.
+- Giọng là lớp chính; nhạc và SFX luôn dưới giọng. Nhạc lấy trong `assets/kho/nhac.json`, đúng −14 dB dưới giọng (`config/bang_so.json`), đều cả bài, không nhấp nhô theo giọng.
 - SFX đặt đúng khung hình của sự kiện hình (lệch tối đa 1–2 khung), ngắn (whoosh 0,3–0,5 s; pop/click < 0,15 s).
 - Không phải chuyển động nào cũng có tiếng. Chỉ chuyển động mang nghĩa mới có tiếng; chuyển động phụ (parallax, Ken Burns, thẻ phụ trượt) im lặng. Mật độ: khoảng 1 tiếng mỗi câu + tiếng đổi phần; không quá 1 tiếng trong 0,8 s.
 - **Cùng một nghĩa = cùng một họ âm thanh trong cả video** (người xem học được "tiếng ting = đúng"). Chỉ xoay giữa các biến thể gần giống của cùng họ, không xoay sang họ khác.
@@ -113,5 +113,4 @@ Pill và phụ đề của tiêu đề số chỉ nêu **chủ đề hoặc câu
 - Họ âm: `SFX_FAMILY`, `SFX_LIST`, `CARD_SFX`, `SFX_PRIORITY` trong `scripts/compose_scene.py`; tiếng mới tạo bằng
   `scripts/make_sfx.py` (`marker_swipe_*`, `marker_strike_*`, `question_blip_*`, `list_pop_*`, `check_*`, CC0 tự tổng hợp).
 - Thẻ phụ dựng dần dưới tiêu đề (thẻ mới thứ 2 trở đi trong một câu) im lặng.
-- Nhạc nền hạ ~5 dB khi có giọng (`DUCK` sidechain theo giọng sạch trong `scripts/build_episode.py`, nhả 250 ms để
-  khoảng nghỉ và đuôi cùng mức — G13). Tắt bằng `"musicDuck": false`.
+- Nhạc nền không hạ theo giọng: một mức suốt bài, chỉ lặng quanh nhát búa (`build_episode.loc_nhac`; cổng `scripts/qa_nhac.py`; luật ở `docs/PRODUCTION_RULES.md` mục 7).

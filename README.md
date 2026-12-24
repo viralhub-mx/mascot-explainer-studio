@@ -16,10 +16,10 @@ ngoài git.
 | Thư mục | Nội dung |
 |---|---|
 | `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` (VieNeu + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `doi_model.py` (chọn và chuyển model từng bước, bảng `config/model_buoc.json`), `ai_style.py` (lọc văn phong AI), … |
-| `remotion-app/` | Khung dựng: `src/MascotExplainer.tsx`, `design_tokens.json`, `public/mascot/` (cú, 24 ảnh mỏ), `public/fonts/` (Be Vietnam Pro, OFL), `public/logos/` (logo thật + `credits.json`), `public/bgm/` (tủ nhạc đã duyệt), `public/sfx/` |
+| `remotion-app/` | Khung dựng: `src/MascotExplainer.tsx`, `design_tokens.json`, `public/mascot/` (cú, 24 ảnh mỏ), `public/fonts/` (Be Vietnam Pro, OFL), `public/logos/` (logo thật + `credits.json`), `public/sfx/` |
 | `config/` | `pronunciation_vi.json`, `tts_lexicon.json`, `vieneu_hard_words.json`, `voice_profile.json`, `ai_style_patterns.json` |
 | `docs/` | Luật, quy trình, rubric Neon (`RUBRIC_CHECKER.md`), bảng thẻ cảnh (`BANG_THE_CANH.md`), quy tắc hiệu ứng |
-| `assets/` | Sheet gốc của linh vật, `LIBRARY.json` (danh mục logo dùng chung), `kho/` (dáng cú, trò, nhạc) |
+| `assets/` | Sheet gốc của linh vật, `LIBRARY.json` (danh mục logo dùng chung), `kho/` (dáng cú, trò, `nhac.json`: danh mục 10 bài nhạc; file mp3 không ở trong git, máy mới chạy `VH_MODE=run python scripts/nhac.py tai`) |
 | `tests/` | Test không cần mạng: `.venv/bin/python -m unittest discover -s tests -v` |
 | `examples/` | 3 ví dụ mẫu trung tính, nội dung bịa, chỉ để học cách khai và để test |
 
