@@ -7,7 +7,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
   3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-60 s (compose_scene.py)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
-  6. mix BGM at 20 % (-14 dB under voice), loudnorm -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
+  6. mix BGM at 20 % (-14 dB under voice), voice alone at -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
   7. QA gates (run_qa.py): G2-G10 block, G1 coverage warns. All blocking pass -> outputs/<id>/<id>-FINAL.mp4, else BLOCKED.
 
   0. GATE: episodes/<id>/script_review.json says QUA for this exact script (script_review.py; internal samples warn)
@@ -16,7 +16,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
 Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-60 s · 4 image check failed · 1 QA gate failed
             · 6 script not reviewed (no QUA for this script)
   v3.8: --stills (soát ảnh tĩnh: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
-        no gates) · --audio-only (re-mix music on the raw render, gates) · mix = two-pass linear loudnorm
+        no gates) · --audio-only (re-mix music on the raw render, gates) · mix = one constant gain, voice as the reference
 Usage:
   python scripts/build_episode.py episodes/<id>/episode.json [--skip-tts] [--fresh-tts] [--redraw 2] [--qa-only]
          [--stills | --preview | --audio-only] [--no-cache]
@@ -32,6 +32,7 @@ import subprocess
 import sys
 from pathlib import Path
 from bang_so import BS  # noqa: E402
+import nhac  # noqa: E402  kho nhạc nền, đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -69,14 +70,12 @@ def measure_mean_db(ffmpeg: str, audio_path: Path, dur: float | None = None, af:
 
 
 BGM_CHAIN = "lowpass=f=2800,equalizer=f=1800:t=q:w=1.2:g=-3.5"  # Sếp: lowpass 2800 Hz, -3.5 dB @ 1800 Hz
-# peaks capped at -4 dBFS BEFORE loudnorm, so the constant (linear) gain to -14.5 LUFS never needs to exceed -2 dBTP
-# (without it loudnorm silently fell back to its dynamic mode)
-LIMIT = "alimiter=limit=0.63:level=false:attack=2:release=60"
+LIMIT = "aresample=192000,alimiter=limit=0.75:level=false:attack=2:release=60:latency=1,aresample=48000"  # chặn đỉnh ở −2,5 dB (đo ở 192 kHz để bắt đỉnh thật), chừa chỗ cho AAC
 
 
 def bgm_level_curve(ffmpeg: str, bgm_mp3: Path, dur: float) -> str:
-    """'Nhạc đều 20 %' over the WHOLE video: the approved piano track swells by itself (~-17 dB at 0-20 s, ~-12 dB at
-    46-48 s), which made the end scene ~2.5 dB louder than the quiet gaps mid-video. A slow gain curve (3 s RMS
+    """'Nhạc đều 20 %' over the WHOLE video: a track may swell by itself by several dB,
+    which made the end scene ~2.5 dB louder than the quiet gaps mid-video. A slow gain curve (3 s RMS
     windows, smoothed over ~6 s, capped +-6 dB) flattens only that drift; phrasing inside a few seconds stays.
     Not ducking: the curve depends on the music alone, never on the voice. Returns an ffmpeg volume expression."""
     import numpy as np
@@ -97,59 +96,62 @@ def bgm_level_curve(ffmpeg: str, bgm_mp3: Path, dur: float) -> str:
 
 
 def bgm_volume(ffmpeg: str, ep: dict, voice_mp3: Path, dur: float | None = None) -> tuple[Path, float]:
-    """steady BGM at 20 % = -14 dB under the voice RMS, no ducking.
+    """steady BGM at 20 % = video.nhac_db_duoi_giong (bang_so.json) under the voice RMS, no ducking.
     Đo nhạc trên đúng dur giây dùng trong video (bỏ trống: dài bằng giọng), kể cả đoạn lặp lại, sau cùng bộ lọc và đường san mức lúc trộn; đo giọng
     trên cả bài. Trước 23/12/2026 chỉ đo 48 giây đầu file gốc: bài mở đầu nhỏ rồi to dần bị trộn to hơn luật tới 4,4 dB."""
-    bgm_mp3 = ROOT / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
     if dur is None:
         from build_audio import get_duration
         dur = get_duration(ffmpeg, voice_mp3)
+    bgm_mp3 = nhac.cat(ffmpeg, ep, dur)  # đúng đoạn nhạc của tập, bắt đầu từ giây 0: mọi chỗ sau đó dùng file trả về này
     voice_db = measure_mean_db(ffmpeg, voice_mp3)
     bgm_db = measure_mean_db(ffmpeg, bgm_mp3, dur, f"{BGM_CHAIN},{bgm_level_curve(ffmpeg, bgm_mp3, dur)}")
-    gain_db = (voice_db - 14.0) - bgm_db
+    gain_db = voice_db + BS["video"]["nhac_db_duoi_giong"] - bgm_db
     vol = round(10 ** (gain_db / 20.0), 4)
     print(f"[AUDIO] voice={voice_db:.1f}dB bgm={bgm_db:.1f}dB -> BGM gain {gain_db:.1f}dB (vol={vol})")
     return bgm_mp3, vol
 
 
-def loudnorm_linear(ffmpeg: str, inputs: list[str], pre: str, dich: float = BS["video"]["do_to_lufs"]) -> str:
-    """Two-pass loudnorm -> ONE constant gain to -14.5 LUFS (v3.8). The old single pass ran in dynamic mode: it
-    rode the gain like a compressor and lifted the music in the end scene (~2.5 dB over the mid-video gaps)."""
-    p = subprocess.run([ffmpeg, "-hide_banner", *inputs, "-filter_complex",
-                        f"{pre},{LIMIT},loudnorm=I={dich}:TP=-2.0:LRA=20:print_format=json", "-f", "null", "-"],
-                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, check=True)
-    m = json.loads(p.stderr[p.stderr.rindex("{"):p.stderr.rindex("}") + 1])
-    return (f"{LIMIT},loudnorm=I={dich}:TP=-2.0:LRA=20:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
-            f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+def lufs(ffmpeg: str, audio: Path, af: str = "") -> float:
+    p = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(audio), "-vn", "-af", ",".join([*([af] if af else []), "ebur128"]), "-f", "null", "-"],
+                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    m = re.findall(r"I:\s*(-?[\d.]+)\s*LUFS", p.stderr)
+    if p.returncode or not m:
+        raise RuntimeError(f"không đo được LUFS của {audio}: {p.stderr.strip()[-300:]}")
+    return float(m[-1])
 
 
-# v4 (Sếp 18/12/2026): the music ducks under the voice (~5 dB while a word sounds, back up in pauses), so a word is
-# never covered by the piano (G4 "thuế" heard as "thế"). Sidechain = the clean voice track; fast release (250 ms) so
-# the quiet gaps and the end hold carry the same music level (G13).
-DUCK = "sidechaincompress=threshold=0.06:ratio=1.8:attack=20:release=250:knee=3:detection=rms"
+def muc_giong(ffmpeg: str, voice_mp3: Path, dich: float = BS["video"]["do_to_lufs"]) -> str:
+    """Giọng là mốc (Sếp chốt 24/12/2026): MỘT hệ số cố định cho cả bản trộn, tính để RIÊNG GIỌNG đạt `dich` LUFS sau khi chặn đỉnh. Trước đây
+    chuẩn độ to trên cả bản trộn nên nhạc và tiếng động kéo giọng nhỏ xuống. Hệ số cố định nên không bơm nhạc to lên ở cảnh cuối."""
+    g = dich - lufs(ffmpeg, voice_mp3)
+    for _ in range(3):  # bù dần phần bộ chặn đỉnh lấy mất
+        thieu = dich - lufs(ffmpeg, voice_mp3, f"volume={g:.2f}dB,{LIMIT}")
+        if abs(thieu) <= 0.1:
+            break
+        g += thieu
+    return f"volume={g:.2f}dB,{LIMIT}"
 
 
-def bgm_graph(bgm_in: str, sc_in: str, mix_in: str, curve: str, vol: float, duck: bool) -> str:
-    # v4: the music fades out over the last 1.2 s (no hard stop at the end of the CTA)
-    dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
-    curve = f"{curve},afade=t=out:st={max(0.0, dur - 1.2):.2f}:d=1.2"
-    if not duck:
-        return f"{bgm_in}{BGM_CHAIN},{curve},volume={vol}[bgm];{mix_in}[bgm]amix=inputs=2:duration=first:normalize=0"
-    return (f"{bgm_in}{BGM_CHAIN},{curve},volume={vol},aresample=48000,aformat=channel_layouts=stereo[bgm0];"
-            # apad: the voice track ends before the video; without it the compressor (and the music) stopped there
-            # and the end hold went silent (Neon K5 v4: "nhạc tụt về -90 dB 1,1 s cuối")
-            f"{sc_in}aresample=48000,aformat=channel_layouts=stereo,apad[sc];[bgm0][sc]{DUCK}[bgm];"
-            f"{mix_in}aresample=48000,aformat=channel_layouts=stereo[mx];[mx][bgm]amix=inputs=2:duration=first:normalize=0")
+def loc_nhac(ffmpeg: str, ep: dict, voice_mp3: Path, dur: float, cut: list = ()) -> tuple[Path, str]:
+    """(file đoạn nhạc của tập, toàn bộ bộ lọc nhạc) — MỌI đường trộn và cổng qa_nhac dùng chung hàm này. Nhạc đều 20 % giọng suốt bài, KHÔNG tự hạ
+    khi có giọng. cut: các chỗ lặng [đầu, cuối] theo giây của video (nhát búa)"""
+    dau, lang = nhac.lang(cut)
+    dai = round(dur - dau, 3)
+    bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3, dai)
+    nho = float(BS["nhac"]["nho_dan_giay"])
+    return bgm_mp3, ",".join([f"atrim=0:{dai}", "aresample=48000,aformat=channel_layouts=stereo", BGM_CHAIN, bgm_level_curve(ffmpeg, bgm_mp3, dai), f"volume={vol}",
+                              *([lang] if lang else []), f"afade=t=out:st={max(0.0, dur - nho):.2f}:d={nho}"])
+
+
+def bgm_graph(bgm_in: str, mix_in: str, chain: str) -> str:
+    return f"{bgm_in}{chain}[bgm];{mix_in}aresample=48000,aformat=channel_layouts=stereo[mx];[mx][bgm]amix=inputs=2:duration=first:normalize=0"
 
 
 def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
     dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
-    bgm_mp3, vol = bgm_volume(ffmpeg, ep, voice_mp3, dur)
-    duck = bool(ep.get("musicDuck", True))
-    inputs = ["-i", str(raw_mp4), "-stream_loop", "-1", "-i", str(bgm_mp3)] + (["-i", str(voice_mp3)] if duck else [])
-    curve = bgm_level_curve(ffmpeg, bgm_mp3, dur)
-    pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
-    ln = loudnorm_linear(ffmpeg, inputs, pre)
+    bgm_mp3, chain = loc_nhac(ffmpeg, ep, voice_mp3, dur)
+    inputs = ["-i", str(raw_mp4), "-i", str(bgm_mp3)]
+    pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, voice_mp3)
     vcodec = (["-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "26", "-preset", "veryfast"] if preview else [
         # Remotion tags its raw render sRGB; setparams makes the MP4 colr atom say bt709 too
         "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
@@ -204,13 +206,9 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     t1 = _t.time()
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     dur = float(scene["durationSec"])
-    bgm_mp3, vol = bgm_volume(ffmpeg, ep, active_pub / "voice.mp3", dur)
-    inputs = ["-i", str(active_pub / "voice.mp3"), "-stream_loop", "-1", "-i", str(bgm_mp3)]
-    curve = bgm_level_curve(ffmpeg, bgm_mp3, dur)
-    duck = bool(ep.get("musicDuck", True))
-    inputs += ["-i", str(active_pub / "voice.mp3")] if duck else []
-    pre = bgm_graph("[1:a]", "[2:a]", "[0:a]", curve, vol, duck)
-    ln = loudnorm_linear(ffmpeg, inputs, pre)
+    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur)
+    inputs = ["-i", str(active_pub / "voice.mp3"), "-i", str(bgm_mp3)]
+    pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, active_pub / "voice.mp3")
     subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[a]", "-map", "[a]", "-ar", "48000", "-b:a", "192k",
                     str(rev / "voice_mix.mp3")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
     T.add("B2 MP3 giọng + nhạc", _t.time() - t1)
@@ -315,6 +313,11 @@ def main():
     if ep.get("khuon") == "v6":  # khuôn v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
         import dung_v6
         sys.exit(dung_v6.dung(ep_path, a))
+    try:
+        nhac.tep(nhac.bai(nhac.chuan_bi(ep_path, ep)["bgmFile"]))  # chưa có giây bắt đầu thì máy chọn đoạn, ghi vào episode.json
+    except nhac.LoiNhac as e:
+        print(f"[NHẠC] DỪNG: {e}")
+        sys.exit(2)
     if ep.get("schema") != 2:
         sys.exit("[STOP] episode.json is not schema 2 — see docs/QUY_TRINH_CHUAN.md")
     # thư mục RIÊNG của tập (scripts/active.py): outputs/<id>/_active + public/active/<id>/ — chạy 2–3 tập cùng lúc

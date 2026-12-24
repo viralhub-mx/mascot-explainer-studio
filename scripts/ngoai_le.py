@@ -176,7 +176,8 @@ def dien(txt: str) -> str:
     """điền số của config/bang_so.json và khán giả, lời mời của config/chu_de.json vào lời nhắc: <<dai>>, <<cau>>, <<tu>>…"""
     gia = {"dai": doan(CU.dai), "dai_min": CU.dai[0], "cau": doan(CU.cau), "tu": doan(CU.tieng), "cuoi": CU.cuoi, "tb": doan(tuple(LOI["tu_trung_binh"])), "dai_max": CU.dai[1],
            "tran": DAI["tran_that"], "uoc": DAI["tran_uoc"], "c90": DAI["cau_90_giay"], "c120": DAI["cau_120_giay"], "giu": doan(tuple(DAI["giu_nguoi_xem_giay"])),
-           "moi": LOI["loi_moi_toi_da_cau"], "khan_gia": KENH["khan_gia"], "vi_du": KENH["vi_du_theo_khan_gia"], "loi_moi": KENH["loi_moi"]}
+           "moi": LOI["loi_moi_toi_da_cau"], "khan_gia": KENH["khan_gia"], "vi_du": KENH["vi_du_theo_khan_gia"], "loi_moi": KENH["loi_moi"],
+           "khong_khi": ", ".join(json.loads((Path(__file__).resolve().parent.parent / "assets/kho/nhac.json").read_text(encoding="utf-8"))["khong_khi"])}
     return re.sub(r"<<(\w+)>>", lambda m: str(gia[m.group(1)]), txt)
 
 

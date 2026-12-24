@@ -754,7 +754,6 @@ export const SixFxDemoWave2: React.FC = () => {
   return (
     <AbsoluteFill>
       <link rel="stylesheet" href={staticFile('fonts/be-vietnam-pro.css')} />
-      <Audio src={staticFile('bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3')} volume={0.28} />
 
       {/* Synced crisp SFX */}
       <Sequence from={6} durationInFrames={35}><Audio src={staticFile('sfx/move-zoom-in.wav')} volume={0.6} /></Sequence>

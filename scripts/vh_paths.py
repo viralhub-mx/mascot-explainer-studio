@@ -9,7 +9,7 @@ in ra), không ghi vào repo. Trước đây mọi script ghi `outputs/<id>/` tr
                     deliver()    -> $VH_JOB_DIR/v<N>/  (FINAL.mp4 + BAO_CAO + kịch bản)  và  $VH_JOB_DIR/qc/  (báo cáo kiểm)
   VH_JOB_DIR không có -> outputs/ trong repo như cũ (lệnh lẻ, test, máy khác chưa có init-job).
 
-Biến thêm (chỉ để test / máy khác): VH_OUT_ROOT (ghi đè out_root), VH_CACHE_DIR (ghi đè cache_dir).
+Biến thêm (chỉ để test / máy khác): VH_OUT_ROOT (ghi đè out_root), VH_CACHE_DIR (ghi đè cache_dir), VH_NHAC_DIR (kho mp3 nhạc nền).
 VH_MODE=edit: init-job đã cấp VH_JOB_DIR trong data/_sandbox/ — script không cần biết thêm gì.
 """
 from __future__ import annotations
@@ -43,6 +43,13 @@ def cache_dir() -> Path:
         return Path(os.environ["VH_CACHE_DIR"]).expanduser().resolve()
     j = job_dir()
     return j.parent / "_cache" if j else ROOT / "outputs" / "_cache"
+
+
+def nhac_dir() -> Path:
+    """kho mp3 nhạc nền dùng chung, ngoài git (scripts/nhac.py)"""
+    if os.environ.get("VH_NHAC_DIR"):
+        return Path(os.environ["VH_NHAC_DIR"]).expanduser().resolve()
+    return Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data" / "kien-thuc-ecom" / "_nhac"
 
 
 def version_tag() -> str:

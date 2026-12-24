@@ -23,6 +23,9 @@
   },
   "video": { "dai_min": 45, "dai_max": 60, "hieu_ung_lon": [2, 3], "nhac_db_duoi_giong": -14, "do_to_lufs": -14.5, "do_to_sai_so": 1.0, "hinh_dung_toi_da_giay": 12,
     "_doc": "hinh_dung_toi_da_giay: nhịp HÌNH, quá số giây này không đổi cảnh thì cổng G21 cảnh báo, không chặn. Không liên quan loi.dai.giu_nguoi_xem_giay (câu giữ người xem trong LỜI)." },
+  "nhac": {
+    "_doc": "LUẬT NHẠC CHUNG, mọi tập mọi khuôn (Sếp chốt 24/12/2026; docs/PRODUCTION_RULES.md mục 7). Giọng là mốc: riêng giọng đạt video.do_to_lufs, nhạc = 20 % giọng = video.nhac_db_duoi_giong. Bài chỉ lấy trong assets/kho/nhac.json, khác khac_tap_truoc tập gần nhất. sai_so_db: nhạc lệch mức tối đa. deu_db: từng cua_so_giay giây nhạc không to hay nhỏ hơn mức chung quá số này. dinh_dbtp: đỉnh thật tối đa của bản cuối. nho_dan_giay: nhỏ dần cuối bài. noi_len_giay: nổi lên sau chỗ lặng của nhát búa. Cổng máy: scripts/qa_nhac.py.",
+    "khac_tap_truoc": 3, "sai_so_db": 0.5, "deu_db": 2.0, "cua_so_giay": 5, "dinh_dbtp": -2.0, "nho_dan_giay": 1.2, "noi_len_giay": 0.2 },
   "loi": {
     "_doc": "Độ dài lời (Sếp chốt 23/12/2026). Mặc định đi cùng video.dai_min–dai_max. dai = ngoại lệ dài: người viết khai lý do trong narration.json (mục ngoaiLe, scripts/ngoai_le.py), Sếp duyệt lời là duyệt luôn độ dài; tran_that = video thật, tran_uoc = lời ước trước khi đọc. Mốc: tập 3 đã duyệt có 20 câu, 200 tiếng, 55 giây.",
     "so_cau": [15, 20], "tu_moi_cau": [7, 12], "tu_cau_cuoi": 14, "tu_trung_binh": [10, 12], "loi_moi_toi_da_cau": 2,

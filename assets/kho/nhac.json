@@ -1,5 +1,5 @@
 {
- "_doc": "Kho nhạc nền (7 bài, 5 không khí). Chỉ dùng bài trong bảng này: make_batch.py và asset_tap.py cùng đọc. Thêm bài = thêm 1 dòng, bắt buộc có giấy phép rõ và nguồn. Hai bài Freesound 707899 và 608392 giấy phép không chắc: không dùng.",
+ "_doc": "Kho nhạc nền: 10 bài Pixabay, 5 không khí, mỗi không khí 2 bài (Sếp chọn 24/12/2026). File mp3 KHÔNG nằm trong git: scripts/nhac.py tải và kiểm theo sha256. 'doan': các đoạn hợp dùng (giây trong file gốc), máy đo bằng 'nhac.py do', đoạn đứng trước được ưu tiên; mô tả là theo số đo mức và nhịp. 'kiem': ngày mở trang bài, thấy Pixabay Content License, không có nhãn Content ID Registered hay AI generated. Thêm bài: docs/KHUON_V6.md mục 4.",
  "khong_khi": [
   "nhẹ/giải thích",
   "cảnh báo/căng",
@@ -9,60 +9,254 @@
  ],
  "bai": [
   {
-   "file": "bgm/bgm_pixabay_chill_piano.mp3",
+   "file": "calm-background-228740.mp3",
    "khong_khi": "nhẹ/giải thích",
-   "ten": "Chill piano",
-   "tac_gia": "Pixabay",
+   "ten": "Calm Background",
+   "tac_gia": "Pumpupthemind",
    "giay_phep": "Pixabay Content License",
-   "nguon": "TODO(Sếp): repo gốc không ghi link bài, cần bổ sung"
+   "trang": "https://pixabay.com/music/corporate-calm-background-228740/",
+   "tai": "https://cdn.pixabay.com/download/audio/2024/07/31/audio_13a2d254d0.mp3",
+   "sha256": "832ede0b6c1f9e8abf95cf897a237280eb0d61e37c09c1c8193bb277c63e8b6c",
+   "dai": 84.1,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 9.66,
+     "den": 74.47,
+     "mo_ta": "bỏ phần mở đầu, nhịp dày, to dần nhẹ từ giây 14 của đoạn"
+    },
+    {
+     "tu": 4.88,
+     "den": 74.47,
+     "mo_ta": "vào sớm hơn, 5 giây đầu nhỏ; dùng khi video dài 65–69 giây"
+    }
+   ]
   },
   {
-   "file": "bgm/bgm_o2_calm_mellow_81bpm_cc0.mp3",
+   "file": "acoustic-guitar-636462.mp3",
    "khong_khi": "nhẹ/giải thích",
-   "ten": "mellow_chill_song23",
-   "tac_gia": "bainmack",
-   "giay_phep": "CC0",
-   "nguon": "freesound.org/people/bainmack/sounds/632681"
+   "ten": "Acoustic Guitar",
+   "tac_gia": "tape-echo",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/ambient-acoustic-guitar-636462/",
+   "tai": "https://cdn.pixabay.com/download/audio/2026/11/13/audio_bdb28bf336.mp3",
+   "sha256": "1294d8a678cc8b6e72155d42701677b9d9699d876ece0419bf70847e55c785b4",
+   "dai": 145.0,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 1.4,
+     "den": 71.54,
+     "mo_ta": "vào gần đầu bài, thưa và êm, to hơn chút từ giây 30 của đoạn"
+    },
+    {
+     "tu": 74.21,
+     "den": 138.81,
+     "mo_ta": "nửa sau, mở nhỏ rồi to dần, nốt thưa; hợp tập đi từ chậm tới cao trào"
+    }
+   ]
   },
   {
-   "file": "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3",
-   "khong_khi": "nhẹ/giải thích",
-   "ten": "Lo-fi Type Beat",
-   "tac_gia": "freelncr",
-   "giay_phep": "CC0",
-   "nguon": "freesound.org/people/freelncr/sounds/561282"
-  },
-  {
-   "file": "bgm/bgm_cang_asking_questions_cc0.mp3",
+   "file": "silent-chase-114424.mp3",
    "khong_khi": "cảnh báo/căng",
-   "ten": "Asking Questions",
-   "tac_gia": "Rafael Krux",
-   "giay_phep": "CC0",
-   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+   "ten": "Silent Chase",
+   "tac_gia": "rvlsiva",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/suspense-silent-chase-114424/",
+   "tai": "https://cdn.pixabay.com/download/audio/2022/07/05/audio_397d005fdb.mp3",
+   "sha256": "a2d822b2af9b33d7b26fc7336ce39931b0dba2698d780b374afbb970b7dc6437",
+   "dai": 70.5,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 1.02,
+     "den": 64.02,
+     "mo_ta": "gần trọn bài, rất đều, nốt thưa; đoạn duy nhất dùng được"
+    }
+   ]
   },
   {
-   "file": "bgm/bgm_tich_cuc_from_page_to_practice_cc0.mp3",
+   "file": "solving-mysteries-193981.mp3",
+   "khong_khi": "cảnh báo/căng",
+   "ten": "Solving Mysteries",
+   "tac_gia": "NaturesEye",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/upbeat-solving-mysteries-193981/",
+   "tai": "https://cdn.pixabay.com/download/audio/2024/03/01/audio_aed9dd1d88.mp3",
+   "sha256": "7f50cc15338c6457ef432c692938928315f738cc4d3faf74c816f5d3f542dc59",
+   "dai": 148.3,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 11.22,
+     "den": 76.61,
+     "mo_ta": "bỏ phần mở đầu, rất đều, nhịp dày"
+    },
+    {
+     "tu": 6.32,
+     "den": 76.61,
+     "mo_ta": "vào sớm hơn, 5 giây đầu nhỏ; dùng khi video dài 66–70 giây"
+    }
+   ]
+  },
+  {
+   "file": "positive-631940.mp3",
    "khong_khi": "tích cực/kiếm tiền",
-   "ten": "From Page to Practice",
-   "tac_gia": "Bryan Teoh",
-   "giay_phep": "CC0",
-   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+   "ten": "Positive",
+   "tac_gia": "AtlasAudio",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/upbeat-positive-631940/",
+   "tai": "https://cdn.pixabay.com/download/audio/2026/11/04/audio_1aeb7f6938.mp3",
+   "sha256": "a86d2098f5206068857bde4d84230fc07df7531ba136e2a4868964311ab4d4ec",
+   "dai": 105.7,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 23.13,
+     "den": 101.73,
+     "mo_ta": "đang đều; có đoạn nghỉ nhỏ khoảng giây 28–37 của đoạn rồi vào lại đủ nhạc"
+    },
+    {
+     "tu": 12.52,
+     "den": 101.73,
+     "mo_ta": "đang đều; có đoạn nghỉ nhỏ khoảng giây 38–48 của đoạn"
+    },
+    {
+     "tu": 1.88,
+     "den": 101.73,
+     "mo_ta": "từ gần đầu bài, 7 giây đầu nhỏ; dùng khi video dài trên 89 giây"
+    }
+   ]
   },
   {
-   "file": "bgm/bgm_nhanh_stereotype_news_cc0.mp3",
+   "file": "motivational-music-576966.mp3",
+   "khong_khi": "tích cực/kiếm tiền",
+   "ten": "Motivational Music",
+   "tac_gia": "Monume",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/alternative-motivational-music-576966/",
+   "tai": "https://cdn.pixabay.com/download/audio/2026/07/30/audio_ba835baba7.mp3",
+   "sha256": "583c74f3a0031335c51dddd1ca35c3b30ecfb8426dc34da3ec7563a01664d2ba",
+   "dai": 131.2,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 45.17,
+     "den": 118.08,
+     "mo_ta": "đủ nhạc, đều nhất kho"
+    },
+    {
+     "tu": 34.69,
+     "den": 118.08,
+     "mo_ta": "đủ nhạc, đều; dùng khi video dài 73–83 giây"
+    },
+    {
+     "tu": 13.82,
+     "den": 118.08,
+     "mo_ta": "20 giây đầu nhỏ hơn rồi lên đủ nhạc; hợp tập mở chậm hoặc dài tới 104 giây"
+    }
+   ]
+  },
+  {
+   "file": "news-background-437928.mp3",
    "khong_khi": "nhanh/tin mới",
-   "ten": "Stereotype News 2",
-   "tac_gia": "Rafael Krux",
-   "giay_phep": "CC0",
-   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+   "ten": "News Background",
+   "tac_gia": "MiroMaxMusic",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/electronic-news-background-437928/",
+   "tai": "https://cdn.pixabay.com/download/audio/2025/11/16/audio_d9759bbfc0.mp3",
+   "sha256": "ebc5489f2eb4f1fe60833284dc7703be019e16c8c08c1dd0e0ed27cc0afc967e",
+   "dai": 196.9,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 12.7,
+     "den": 190.08,
+     "mo_ta": "bỏ phần mở đầu, nhịp dày, rất đều"
+    },
+    {
+     "tu": 23.13,
+     "den": 190.08,
+     "mo_ta": "như đoạn 1, vào muộn hơn 10 giây"
+    },
+    {
+     "tu": 4.35,
+     "den": 190.08,
+     "mo_ta": "từ gần đầu bài, 8 giây đầu nhỏ"
+    }
+   ]
   },
   {
-   "file": "bgm/bgm_to_mo_managing_mischief_cc0.mp3",
+   "file": "news-603976.mp3",
+   "khong_khi": "nhanh/tin mới",
+   "ten": "News",
+   "tac_gia": "Monume",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/beats-news-603976/",
+   "tai": "https://cdn.pixabay.com/download/audio/2026/09/15/audio_9345babe94.mp3",
+   "sha256": "5019b9554658a51ca90c175014738016b5ff1497ae26879c4c9d0f913d23535d",
+   "dai": 112.0,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 45.42,
+     "den": 109.42,
+     "mo_ta": "18 giây đầu nhẹ hơn rồi lên đủ nhạc"
+    },
+    {
+     "tu": 29.42,
+     "den": 109.42,
+     "mo_ta": "đủ nhạc ngay từ đầu, nhẹ xuống ở giây 19–34 của đoạn rồi lên lại"
+    },
+    {
+     "tu": 0.68,
+     "den": 109.42,
+     "mo_ta": "từ đầu bài, 15 giây đầu nhỏ; dùng khi video dài trên 80 giây"
+    }
+   ]
+  },
+  {
+   "file": "pizzicato-flow-558613.mp3",
    "khong_khi": "tò mò",
-   "ten": "Managing Mischief",
-   "tac_gia": "Bryan Teoh",
-   "giay_phep": "CC0",
-   "nguon": "freepd.com (Rafael Krux / Bryan Teoh…), trang giấy phép 2023 lưu ở web.archive.org: “This music is all licensed CC0 1.0 Universal Public Domain Dedication”; file tải từ archive.org/details/freepd"
+   "ten": "Pizzicato Flow",
+   "tac_gia": "VitMatNotes",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/cartoons-pizzicato-flow-558613/",
+   "tai": "https://cdn.pixabay.com/download/audio/2026/06/28/audio_cf3868161d.mp3",
+   "sha256": "efbbc590932a1745206aff9fa0286d5d4f360fca1ae8a84b9b950ca5a8fe897b",
+   "dai": 88.2,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 12.03,
+     "den": 84.04,
+     "mo_ta": "nốt nảy thưa, đều"
+    },
+    {
+     "tu": 2.44,
+     "den": 84.04,
+     "mo_ta": "từ gần đầu bài, nốt nảy thưa; dùng khi video dài 72–81 giây"
+    }
+   ]
+  },
+  {
+   "file": "comedy-detective-127185.mp3",
+   "khong_khi": "tò mò",
+   "ten": "Comedy Detective",
+   "tac_gia": "_Music_for_Creators_",
+   "giay_phep": "Pixabay Content License",
+   "trang": "https://pixabay.com/music/bloopers-comedy-detective-127185/",
+   "tai": "https://cdn.pixabay.com/download/audio/2022/11/26/audio_0052d925c3.mp3",
+   "sha256": "6fe13a49bf37c0e532fbbff4e3d354c9eabc62fb8e2a105cb1cb8459ad763208",
+   "dai": 122.1,
+   "kiem": "2026-12-24",
+   "doan": [
+    {
+     "tu": 3.44,
+     "den": 67.62,
+     "mo_ta": "vào gần đầu bài, nhịp vừa, đều"
+    }
+   ]
   }
  ]
 }

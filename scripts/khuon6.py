@@ -163,7 +163,8 @@ def bang_kieu() -> str:
     dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("an")}
     o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
     o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in dang.items() if not k.startswith(("bua_", "dat_de")))]
-    o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"])]
+    o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"]), "", "| Bài nhạc (\"nhac\": {\"bai\", \"doan\"}, bỏ trống thì máy chọn) | Không khí | Đoạn |", "|---|---|---|"]
+    o += [f"| {b['file']} ({b['ten']}) | {b['khong_khi']} | " + "; ".join(f"{i}: {d['den'] - d['tu']:.0f} s, {d['mo_ta']}" for i, d in enumerate(b["doan"], 1)) + " |" for b in doc_kho("nhac")["bai"]]
     return "\n".join(o)
 
 

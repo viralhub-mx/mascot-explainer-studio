@@ -18,6 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import khuon6  # noqa: E402
+import nhac  # noqa: E402
 from bang_so import BS  # noqa: E402
 import vh_paths  # noqa: E402
 
@@ -28,25 +29,22 @@ ASSET_TRUOT = 3
 
 
 def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) -> None:
-    """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; độ to theo bang_so.json (−14,5 LUFS).
+    """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; riêng giọng đạt độ to ở bang_so.json (−14,5 LUFS).
     Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video."""
     import build_episode as BE
-    bgm, vol = BE.bgm_volume(ffmpeg, ep, voice, mix["dur"])
-    curve = BE.bgm_level_curve(ffmpeg, bgm, mix["dur"])
-    lang = ",".join(f"volume=0:enable='between(t,{a},{b})'" for a, b in mix["music_cut"])
+    bgm, chain = BE.loc_nhac(ffmpeg, ep, voice, mix["dur"], mix["music_cut"])
     pub = APP / "public"
     cues = [c for c in mix["cues"] if c["n"] != "GÕ BÚA"]
     bua = next(c for c in mix["cues"] if c["n"] == "GÕ BÚA")
-    inp = ["-i", str(raw), "-stream_loop", "-1", "-i", str(bgm)]
-    fc = [f"[1:a]atrim=0:{mix['dur']},aresample=48000,aformat=channel_layouts=stereo,{BE.BGM_CHAIN},{curve},volume={vol},{lang},"
-          f"afade=t=out:st={max(0, mix['dur'] - 1.2):.2f}:d=1.2[bgm]"]
+    inp = ["-i", str(raw), "-i", str(bgm)]
+    fc = [f"[1:a]{chain}[bgm]"]
     for i, c in enumerate(cues):
         inp += ["-i", str(pub / c["sfx"])]
         ms = int(c["t"] * 1000)
         fc.append(f"[{i + 2}:a]aresample=48000,aformat=channel_layouts=stereo,volume={c['vol']},adelay={ms}|{ms}[s{i}]")
     fc.append("[0:a]aresample=48000,aformat=channel_layouts=stereo[v]")
     pre = ";".join(fc) + f";[v][bgm]{''.join(f'[s{i}]' for i in range(len(cues)))}amix=inputs={len(cues) + 2}:duration=first:normalize=0"
-    ln = BE.loudnorm_linear(ffmpeg, inp, pre, LUFS)
+    ln = BE.muc_giong(ffmpeg, voice, LUFS)
     nb, ms = 2 + len(cues), int(bua["t"] * 1000)
     inp += ["-i", str(pub / bua["sfx"])]
     import qa_v6
@@ -54,7 +52,7 @@ def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) ->
     for lan in range(4):  # búa phải to hơn chỗ to nhất còn lại ít nhất 0,8 dB, ở mọi tập (giọng mỗi tập đỉnh khác nhau)
         subprocess.run([ffmpeg, "-loglevel", "error", "-y", *inp, "-filter_complex",
                         f"{pre},{ln},aresample=48000[ma];[{nb}:a]aresample=48000,aformat=channel_layouts=stereo,volume={k:.4f},alimiter=limit=0.94:level=0,adelay={ms}|{ms}[bu];"
-                        f"[ma][bu]amix=inputs=2:duration=first:normalize=0[aout]", "-map", "[aout]", "-c:a", "pcm_s16le", str(wav)], check=True, stdin=subprocess.DEVNULL)
+                        f"[ma][bu]amix=inputs=2:duration=first:normalize=0,{BE.LIMIT}[aout]", "-map", "[aout]", "-c:a", "pcm_s16le", str(wav)], check=True, stdin=subprocess.DEVNULL)
         d = qa_v6.bua_to_nhat(wav, mix["hit"])
         thieu = d["con_lai_db"] + 0.9 - d["bua_db"]
         if thieu <= 0.1:
@@ -124,6 +122,10 @@ def dung(ep_path: Path, a) -> int:
             print(f"[ASSET] DỪNG: asset chưa đạt máy tự kiểm. Sửa rồi chạy: python scripts/asset_tap.py lam {ep_path}")
             return ASSET_TRUOT
         print("[ASSET] --thu: dựng để xem, KHÔNG ra FINAL")
+    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    if not a.qa_only and nhac.loi(ep):  # không có nhạc đúng thì không trộn được, kể cả --thu
+        print(f"[NHẠC] DỪNG: {nhac.loi(ep)[0]}")
+        return ASSET_TRUOT
     ok_c0, msg = BE.script_review_check(ep_path)
     print(("[SCRIPT-REVIEW] " if ok_c0 else "[STOP] script review: ") + msg)
     if not ok_c0 and not getattr(a, "thu", False):
@@ -144,6 +146,18 @@ def dung(ep_path: Path, a) -> int:
         print("[KHUON6]", x)
     if loi:
         return 4
+    if not a.qa_only and nhac.can_doi(ep, mix["dur"]):  # giọng thật dài hơn ước lượng: đổi sang đoạn đủ dài, khỏi phải lặp
+        try:
+            asset_tap.gan_nhac(ep_path)
+        except nhac.LoiNhac as e:
+            print(f"[NHẠC] DỪNG: {e}")
+            return ASSET_TRUOT
+        ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+        if ok:  # đổi đoạn thì khoá cũ hết hiệu lực: máy tự kiểm và khoá lại
+            ok, vi = asset_tap.tu_khoa(ep_path)
+            if not ok:
+                print("[ASSET] LỖI", *vi, sep="\n  ")
+                return ASSET_TRUOT
     props = src / "k6_props.json"
     if a.stills:
         with T("ảnh tĩnh"):

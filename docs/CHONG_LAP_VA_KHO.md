@@ -1,4 +1,4 @@
-# Chống lặp, kho ảnh/logo, nhạc nền ứng viên (đề xuất KTE mục A–C, Sếp duyệt 18/12/2026)
+# Chống lặp, kho ảnh/logo, nhạc nền (đề xuất KTE mục A–C, Sếp duyệt 18/12/2026)
 
 ## 1. Dấu vân tay từng tập + cổng chống lặp — `scripts/anti_repeat.py`
 
@@ -9,7 +9,7 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 | Luật | Ngưỡng |
 |---|---|
 | R1 kiểu mở đầu | khác 3 tập gần nhất (`config/bang_so.json` `chong_lap.mo_dau_khac`; thiếu `hookType` = trượt) |
-| R2 bài nhạc | khác 2 tập liền trước; **chỉ cảnh báo** khi `remotion-app/public/bgm` có < 3 bài (hiện 7 bài: luật chặn) |
+| R2 bài nhạc | khác 3 tập gần nhất, mọi khuôn, chặn FINAL (`config/bang_so.json` `nhac.khac_tap_truoc`) |
 | R3 trùng cảnh thân bài | ≤ 50 % với từng tập trong 5 tập gần nhất; ≤ 65 % khi thư viện cảnh mẫu < 12 × 2 |
 | R4 ảnh/video minh hoạ | không dùng lại trong 10 tập gần nhất (logo, văn bản luật, giao diện được dùng lại) |
 | R5 chuyển cảnh | không quá 2 lần liền cùng kiểu; layout `sections`: `slide_left` cố định khi đổi phần **không tính** |
@@ -50,22 +50,6 @@ phần cắt vào ô (test Che Chữ) rồi vẫn qua kiểm ảnh trong ô (G8)
 rồi `asset_library.py build`. Bộ đệm + song song + trần thời gian: đầu file `scripts/pixabay_media.py`.
 Luật nguồn đầy đủ: `sources_policy` trong `assets/LIBRARY.json`.
 
-## 3. Nhạc nền piano nhẹ — ỨNG VIÊN (chưa đưa vào kho, chờ Sếp duyệt)
+## 3. Nhạc nền
 
-Yêu cầu: dùng thương mại được trên **cả YouTube và TikTok**. Thư viện âm thanh YouTube chỉ an toàn cho YouTube → loại.
-Trước khi đưa vào kho: nghe thử, mở trang từng bài kiểm lại giấy phép, lưu bản chụp/chứng nhận giấy phép vào kho.
-
-| # | Bài | Nguồn | Giấy phép | Ghi chú |
-|---|---|---|---|---|
-| 1 | Maarten Schellekens — "Contemplation" | [FMA](https://freemusicarchive.org/music/maarten-schellekens/free-soft-piano-music/contemplation) | CC BY 4.0 | piano solo nhẹ; ghi công trong mô tả |
-| 2 | Maarten Schellekens — "Echoes of Embrace" | [FMA](https://freemusicarchive.org/music/maarten-schellekens/free-soft-piano-music/echoes-of-embrace) | CC BY (album "Free Soft Piano Music"; kiểm trang bài) | piano ấm |
-| 3 | Maarten Schellekens — "Autumn Leaves" | [FMA](https://freemusicarchive.org/music/maarten-schellekens/free-soft-piano-music/autumn-leaves) | CC BY (trang bài ghi CC-BY, ghi tên bài + tác giả) | piano chậm; kiểm nhịp có hợp video 50 s |
-| 4 | Maarten Schellekens — "Sax and Piano (free track)" | [FMA](https://freemusicarchive.org/music/maarten-schellekens/public-domain-1/sax-and-piano-free-track) | **CC0** (không cần ghi công) | có sax, không thuần piano |
-| 5 | Kevin MacLeod — "Clean Soul" | [incompetech / filmmusic.io #3514](https://incompetech.filmmusic.io/song/3514-clean-soul) | CC BY 4.0, ghi "Kevin MacLeod (incompetech.com)" | chưa xác nhận nhạc cụ là piano — nghe thử trước |
-
-Lưu ý:
-- **CC BY** bắt buộc ghi công (tên bài, tác giả, link, giấy phép) ở mô tả YouTube **và** TikTok mỗi tập.
-- Album "Free Classical Music" của cùng tác giả ghi **CC BY-NC** → **không** dùng (cấm thương mại). Kiểm từng bài.
-- **Pixabay Music**: giấy phép cho dùng thương mại nhưng **không chặn Content ID**; tránh bài có biểu tượng khiên
-  (đã đăng ký Content ID), lưu chứng nhận giấy phép từng bài. `TODO(Sếp)`: kiểm lại bài đang dùng
-  `bgm/bgm_pixabay_chill_piano.mp3` (chưa có id/chứng nhận trong repo).
+Luật: `docs/PRODUCTION_RULES.md` mục 7. Kho `assets/kho/nhac.json`, cách chọn đoạn, tải file và thêm bài: `docs/KHUON_V6.md` mục 4.

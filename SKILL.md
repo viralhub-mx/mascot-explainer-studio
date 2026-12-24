@@ -1,6 +1,6 @@
 ---
 name: mascot-explainer-studio
-description: Produce broadcast-ready 9:16 Vietnamese mascot explainer videos (TikTok / Facebook Reels / YouTube Shorts) with hand-drawn mascot lip-sync from the voice loudness (librosa RMS), staggered 3-tier cards, 20% steady warm BGM, and automated 9-frame + 1:1 close-up QA.
+description: Produce broadcast-ready 9:16 Vietnamese mascot explainer videos (TikTok / Facebook Reels / YouTube Shorts) with hand-drawn mascot lip-sync from the voice loudness (librosa RMS), staggered 3-tier cards, steady BGM at 20% of the voice (approved library only, voice at -14.5 LUFS), and automated 9-frame + 1:1 close-up QA.
 ---
 
 # Mascot Explainer Studio Skill

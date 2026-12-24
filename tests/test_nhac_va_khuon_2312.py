@@ -13,14 +13,17 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+import numpy as np
+
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
 import build_audio  # noqa: E402
 import build_episode as BE  # noqa: E402
 import khuon6 as K  # noqa: E402
+import kho_nhac_gia as G  # noqa: E402
 import ngoai_le as NL  # noqa: E402
 import pixabay_media as PM  # noqa: E402
 
@@ -44,39 +47,44 @@ class MucNhac(unittest.TestCase):
         cls.d = tempfile.TemporaryDirectory()
         cls.addClassCleanup(cls.d.cleanup)
         d = Path(cls.d.name)
-        cls.giong, cls.to_dan, cls.ngan = d / "giong.wav", d / "to_dan.wav", d / "ngan.wav"
+        cls.giong = d / "giong.wav"
+        subprocess.run([cls.ff, "-v", "error", "-y", "-f", "lavfi", "-i", "sine=300:d=70,volume=0.8", "-ar", "48000", str(cls.giong)], check=True)
         # nhạc nhỏ 48 giây đầu rồi to thêm 14 dB; bài ngắn 20 giây phải lặp lại
-        for f, src in ((cls.giong, "sine=300:d=70,volume=0.8"), (cls.to_dan, "sine=500:d=70,volume='if(lt(t,48),0.2,1)':eval=frame"), (cls.ngan, "sine=500:d=20,volume='if(lt(t,10),0.2,1)':eval=frame")):
-            subprocess.run([cls.ff, "-v", "error", "-y", "-f", "lavfi", "-i", src, "-ar", "48000", str(f)], check=True)
+        t = lambda giay, doi: G.bai_nhac(giay, muc=lambda x: np.where(x < doi, 0.2, 1.0))  # noqa: E731
+        for p in (G.kho(d, ("to_dan", "tò mò", t(72, 48), [(0.0, 71.0)]), ("ngan", "tò mò", t(20, 10), [(0.0, 19.9)])),
+                  mock.patch.dict(os.environ, {"VH_NHAC_DIR": str(d), "VH_CACHE_DIR": str(d / "cache")})):
+            p.start()
+            cls.addClassCleanup(p.stop)
+        cls.to_dan, cls.ngan = ({"bgmFile": f"{x}.mp3", "bgmBatDau": 0.0} for x in ("to_dan", "ngan"))
 
-    def that(self, nhac, dur):
+    def that(self, ep, dur):
         """mức nhạc thật trong bản trộn so với giọng"""
-        (_, vol), _ = im(BE.bgm_volume, self.ff, {"bgmFile": str(nhac)}, self.giong, dur)
+        (nhac, vol), _ = im(BE.bgm_volume, self.ff, ep, self.giong, dur)
         af = f"{BE.BGM_CHAIN},{BE.bgm_level_curve(self.ff, nhac, dur)},volume={vol}"
         return BE.measure_mean_db(self.ff, nhac, dur, af) - BE.measure_mean_db(self.ff, self.giong)
 
     def test_to_dan_ve_cuoi_va_bai_phai_lap(self):
-        for nhac, dur in ((self.to_dan, 70.0), (self.to_dan, 40.0), (self.ngan, 70.0)):
-            self.assertAlmostEqual(self.that(nhac, dur), -14.0, delta=0.15, msg=f"{nhac.name} {dur}")
+        for ep, dur in ((self.to_dan, 70.0), (self.to_dan, 40.0), (self.ngan, 70.0)):
+            self.assertAlmostEqual(self.that(ep, dur), -14.0, delta=0.15, msg=f"{ep} {dur}")
 
     def test_khong_truyen_do_dai_thi_lay_theo_giong(self):
-        a = im(BE.bgm_volume, self.ff, {"bgmFile": str(self.to_dan)}, self.giong)[0]
-        self.assertEqual(a, im(BE.bgm_volume, self.ff, {"bgmFile": str(self.to_dan)}, self.giong, 70.0)[0])
+        a = im(BE.bgm_volume, self.ff, self.to_dan, self.giong)[0]
+        self.assertEqual(a, im(BE.bgm_volume, self.ff, self.to_dan, self.giong, 70.0)[0])
 
     def test_moi_cho_tron_deu_truyen_do_dai_video(self):
-        for f in ("build_episode.py", "dung_v6.py"):
-            goi = re.findall(r"(?<!def )bgm_volume\((.*)\)", (ROOT / "scripts" / f).read_text(encoding="utf-8"))
-            self.assertTrue([x for x in goi if not x.startswith("ffmpeg: ")])
-            for x in goi:
-                self.assertEqual(x.count(","), 3, f"{f}: {x}")
+        ma = "".join((ROOT / "scripts" / f).read_text(encoding="utf-8") for f in ("build_episode.py", "dung_v6.py", "qa_nhac.py"))
+        goi = re.findall(r"(?<!def )(bgm_volume|loc_nhac)\((.*?)\)", ma)
+        self.assertEqual(len(goi), 5)
+        for ten, x in goi:
+            self.assertGreaterEqual(x.count(","), 3, x)
 
     def test_do_khong_duoc_thi_bao_loi(self):
         with self.assertRaises(RuntimeError):
             BE.measure_mean_db(self.ff, Path(self.d.name) / "khong_co.wav")
 
     def test_tap_con_khai_do_nhac_van_chay(self):
-        ep = {"khuon": "v6", "bgmFile": str(self.to_dan), "ngoaiLe": {"doNhac": "ca_doan"}}
-        self.assertEqual(im(BE.bgm_volume, self.ff, ep, self.giong, 70.0)[0], im(BE.bgm_volume, self.ff, {"bgmFile": str(self.to_dan)}, self.giong, 70.0)[0])
+        ep = {"khuon": "v6", **self.to_dan, "ngoaiLe": {"doNhac": "ca_doan"}}
+        self.assertEqual(im(BE.bgm_volume, self.ff, ep, self.giong, 70.0)[0], im(BE.bgm_volume, self.ff, self.to_dan, self.giong, 70.0)[0])
         self.assertEqual(len(NL.nhac(ep)), 1)
         self.assertIn("không còn cần", NL.nhac(ep)[0])
 

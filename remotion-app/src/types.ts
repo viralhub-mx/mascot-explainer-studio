@@ -293,6 +293,7 @@ export interface EpisodeConfig {
   voice?: string;
   voiceTempo?: number;
   bgmFile?: string;
+  bgmBatDau?: number;
   signTextLines?: [string, string];
   /** every number allowed on screen (G9). Numbers in cards/captions not in this list fail the build. */
   validNumbers?: Array<string | number>;
