@@ -210,6 +210,49 @@ def nam_trong_anh(im: np.ndarray, L: dict) -> bool:
     return float(ring.std()) > 26
 
 
+DO_TIN_ROI = 0.35  # máy đọc chữ chỉ cho 0,3 / 0,5 / 1: tới mức này là "không chắc"
+
+
+def doc_tron(ds: list[dict], cau: list[str], v6: bool = False) -> bool:
+    """mọi dòng ở chỗ phụ đề ghép lại đúng NGUYÊN VĂN một phụ đề (đủ dấu, đủ câu, không thừa chữ nào)"""
+    ds = sorted((L for L in ds if (940 if v6 else 985) < L["y0"] < 1300), key=lambda L: L["y0"] + L["y1"])
+    hang: list[list[dict]] = []
+    for L in ds:  # các mảnh cùng dòng xếp trái sang phải
+        if hang and (L["y0"] + L["y1"] - hang[-1][0]["y0"] - hang[-1][0]["y1"]) / 2 < 0.4 * (L["y1"] - L["y0"]):
+            hang[-1].append(L)
+        else:
+            hang.append([L])
+    lien = lambda x: re.sub(r"\s", "", unicodedata.normalize("NFC", x))  # noqa: E731
+    return bool(ds) and lien("".join(L["text"] for h in hang for L in sorted(h, key=lambda L: L["x0"]))) in {lien(x) for x in cau}
+
+
+def chu_de(fs: list[Path], chu_tho: list[list[dict]], caps: list[dict], v6: bool, soi: Path) -> list[tuple[float, list[str]]]:
+    """S7: hai lớp chữ đè lên nhau = chỗ phụ đề đọc ra chữ rối (độ tin thấp) ở 2 mẫu liền nhau.
+    Độ tin thấp một mình chưa đủ kết luận: có câu sạch mà máy vẫn chấm 0,3. Chỉ tha khi ĐỦ CẢ HAI: đọc ra trọn đúng nguyên văn phụ đề
+    đang hiện, và cắt riêng dòng đó phóng to 2 lần đọc lại vẫn đúng chữ với độ tin cao hơn. Chữ đè thật trượt ít nhất một điều."""
+    def sach(i: int, t: float, L: dict) -> bool:
+        k = max((j for j, c in enumerate(caps) if c["start"] - 0.3 <= t), default=0)
+        cau = [x for c in caps[max(0, k - 1):k + 1] for x in (c["text"], (c.get("tach") or {}).get("chu")) if x]  # quanh lúc đổi câu: câu trước hoặc câu này
+        if not doc_tron(chu_tho[i], cau, v6):
+            return False
+        soi.mkdir(parents=True, exist_ok=True)
+        im, f = Image.open(fs[i]), soi / f"dong_{i:04d}_{int(L['y0'])}.png"
+        o = im.crop((0, int(L["y0"]) - 14, im.width, int(L["y1"]) + 14))
+        o.resize((o.width * 2, o.height * 2), Image.LANCZOS).save(f)
+        lai, goc = doc_chu([f])[0], re.sub(r"\s", "", L["text"])
+        return any(x["conf"] > DO_TIN_ROI and re.sub(r"\s", "", x["text"]) == goc for x in lai)
+
+    de, truoc = [], None
+    for i, ds in enumerate(chu_tho):
+        t = round((i + 0.5) / FPS_OCR, 2)
+        roi = [L for L in ds if L["conf"] <= DO_TIN_ROI and len(re.findall(r"[^\W\d_]", L["text"])) >= 12 and (940 if v6 else 985) < L["y0"] < 1300 and L["y1"] - L["y0"] < 110]
+        roi = [L for L in roi if not sach(i, t, L)]
+        if roi and truoc is not None and i - truoc == 1 and not any(abs(t - x[0]) < 1.1 for x in de):
+            de.append((t, ["chữ đè chữ:", roi[0]["text"][:28]]))
+        truoc = i if roi else None
+    return de
+
+
 # ------------------------------------------------------------------ các cổng
 def khung_dai(ep: dict | None) -> tuple:
     """khoảng độ dài của cổng S8: theo ngoại lệ hợp lệ của tập, không thì config/bang_so.json"""
@@ -410,15 +453,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         if n / 10 > BS["cu"]["che_chu_toi_da_giay"]:
             lien.append((t, thieu))
     lien.sort()
-    # hai lớp chữ đè lên nhau quanh lúc đổi câu: đúng chỗ phụ đề mà máy đọc ra chữ rối (độ tin <= 0,3) ở 2 mẫu liền nhau
-    de, truoc = [], None
-    for i, ds in enumerate(chu_tho if caps else []):
-        t = t_oc(i)
-        roi = [L for L in ds if L["conf"] <= 0.35 and len(re.findall(r"[^\W\d_]", L["text"])) >= 12 and (940 if v6 else 985) < L["y0"] < 1300 and L["y1"] - L["y0"] < 110]
-        if roi and truoc is not None and i - truoc == 1 and not any(abs(t - x[0]) < 1.1 for x in de):
-            de.append((t, ["chữ đè chữ:", roi[0]["text"][:28]]))
-        truoc = i if roi else None
-    lien += de
+    # hai lớp chữ đè lên nhau quanh lúc đổi câu
+    lien += chu_de(fs, chu_tho, caps, bool(v6), out / "soi") if caps else []
     dat("S7", "không che phụ đề", (not lien) if caps else None, f"{len(lien)} chỗ phụ đề mất chữ > {BS['cu']['che_chu_toi_da_giay']} s {[(t, w[:4]) for t, w in lien[:4]]}" if caps else "không có lời để đối chiếu",
         cho=[t for t, _ in lien])
     if lien:
