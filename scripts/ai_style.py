@@ -209,7 +209,7 @@ def _err_key(e: str) -> str:
     return re.sub(r"«[^»]*»", "«…»", e)
 
 
-def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False, tag: str = "") -> dict:
+def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False, tag: str = "", ghi_chu: str = "") -> dict:
     """filter the spoken words of episode.json in place. validate_fn() -> set of hard validate errors of the file on disk
     (make_episode passes its validate); an edit that adds an error is undone. Returns the report dict."""
     t0 = time.time()
@@ -224,7 +224,7 @@ def run(ep_path: Path, out_dir: Path, validate_fn=None, scan_only: bool = False,
     rep = {"at": datetime.now().isoformat(timespec="seconds"), "episode": ep.get("id"), "hits_before": hits,
            "applied": [], "rejected": [], "opus": None}
     if not scan_only:
-        data, info = call_opus(NL.theo(build_prompt(lines, tts, hits, cfg, anchors(phs)), kh), out_dir, tag)
+        data, info = call_opus(NL.theo(build_prompt(lines, tts, hits, cfg, anchors(phs)), kh) + ghi_chu, out_dir, tag)
         rep["opus"] = info
         if data is None:
             rep["error"] = info.get("error") or "Opus không trả JSON"

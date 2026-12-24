@@ -3,7 +3,7 @@
 topics.py — BƯỚC CHỦ ĐỀ (luật Sếp chốt 23/12/2026): gom rộng → 7 cửa → chấm 100 → trình tối đa 5. Chạy TRƯỚC bước viết,
 lệnh riêng; dừng chờ Sếp chọn.
 
-  VH_MODE=run .venv/bin/python scripts/topics.py [--series bh] [--ghi-chu bai_fb.md] [--max-usd 2]
+  VH_MODE=run .venv/bin/python scripts/topics.py [--series bh] [--ghi-chu bai_fb.md] [--max-usd N]
 
 1. GOM ~30 chuyện: YouTube trong tháng (yt-dlp, kèm lượt xem) + ghi chú bài Facebook / X do Sếp đưa (--ghi-chu, tuỳ chọn) làm
    gợi ý → Neon Med (neon.model_for("topics")) tìm web 3 nhóm song song, tin 30 ngày, ưu tiên 7 ngày.
@@ -21,6 +21,7 @@ Thoát: 0 xong · 3/4/5 CẢ 3 nhóm Neon đều lỗi (4 = đăng nhập/hạn 
 """
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -34,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 import ai_style  # noqa: E402
 import neon  # noqa: E402
+import so_lieu  # noqa: E402
 import topic_sources as nguon  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -374,7 +376,7 @@ def caption_issues(cap: str, du_lieu: str | None = None) -> list[str]:
 
 # ---------------------------------------------------------------- Opus
 class Vi:
-    """tiền Claude của lượt này, có trần"""
+    """tiền Claude của lượt này; tran = inf là không trần"""
 
     def __init__(self, tran: float, out_dir: Path):
         self.tran, self.da, self.out_dir, self.luot = tran, 0.0, out_dir, []
@@ -388,7 +390,7 @@ class Vi:
         t0 = time.time()
         try:
             p = subprocess.run(["claude", "-p", "--model", "opus", "--effort", "medium", "--output-format", "json", "--tools", "",
-                                "--no-session-persistence", "--max-budget-usd", f"{con:.2f}"],
+                                "--no-session-persistence", *(["--max-budget-usd", f"{con:.2f}"] if math.isfinite(con) else [])],
                                input=prompt, cwd=self.out_dir, capture_output=True, text=True, timeout=OPUS_TIMEOUT)
         except subprocess.TimeoutExpired:
             raise OpusLoi(f"{ten}: quá {OPUS_TIMEOUT} s") from None
@@ -400,7 +402,7 @@ class Vi:
         usd = res.get("total_cost_usd") or 0.0
         self.da += usd
         self.luot.append({"buoc": ten, "sec": round(time.time() - t0), "usd": round(usd, 3)})
-        print(f"[TOPICS] Opus {ten}: {self.luot[-1]['sec']} s, {usd:.2f} USD (tổng {self.da:.2f}/{self.tran:.2f})", flush=True)
+        print(f"[TOPICS] Opus {ten}: {self.luot[-1]['sec']} s, {usd:.2f} USD (tổng {self.da:.2f}{f'/{self.tran:.2f}' if math.isfinite(self.tran) else ''})", flush=True)
         if str(res.get("subtype", "")).startswith("error_max_budget"):
             raise HetTien(f"bước «{ten}» chạm trần {self.tran:.2f} USD")
         d = neon.extract_json(res.get("result") or "")
@@ -539,7 +541,7 @@ def write_md(path: Path, d: dict):
     L += [f"| {t['stt']} | {o(t['ten'])} | " + " | ".join("Đ" if t["cua"][k]["dat"] else "**T**" for k in CUA) + " | "
           + (o("; ".join(f"cửa {k}: {c['ly_do']}" for k, c in t["cua"].items() if not c["dat"])) or "qua đủ") + " |" for t in d["raw"]]
     L += ["", "Lý do từng cửa, kể cả cửa đạt, nằm trong `topics.json` cạnh file này.", "", "## Lượt chạy", "",
-          f"- Tổng {d['total_sec'] / 60:.1f} phút · Claude {d['usd']:.2f} USD (trần {d['tran_usd']:.2f}) · Neon `{d['neon_model']}` "
+          f"- Tổng {d['total_sec'] / 60:.1f} phút · Claude {d['usd']:.2f} USD{f" (trần {d['tran_usd']:.2f})" if d.get('tran_usd') else ''} · Neon `{d['neon_model']}` "
           + ", ".join(f"{m['nhom']} {m['sec']:.0f} s / {m['so']} chuyện" for m in d["neon"]) + " (agy không báo tiền)",
           f"- Sếp chọn xong: xoá dòng không chọn trong `topics.txt` rồi chạy `VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> "
           f"--series {d['series']} --khuon v6 --topics {d['topics_txt']}`"]
@@ -551,7 +553,7 @@ def main():
     ap.add_argument("--series", default="tnt", help="tiền tố id tập đề xuất (mặc định tnt)")
     ap.add_argument("--moi-nhom", type=int, default=11, help="số chuyện mỗi nhóm tìm (3 nhóm, mặc định 11, tức khoảng 30)")
     ap.add_argument("--ghi-chu", type=Path, help="file ghi chú bài Facebook / X do Sếp đưa, mỗi dòng 1 bài (tuỳ chọn; bỏ tên người trước)")
-    ap.add_argument("--max-usd", type=float, default=2.0, help="trần tiền Claude cho cả lượt (mặc định 2)")
+    ap.add_argument("--max-usd", type=float, default=float(os.environ.get("VH_CAP_USD") or "inf"), help="trần tiền Claude cho cả lượt; không đặt = không trần")
     ap.add_argument("--gom-json", type=Path, help="dùng lại gom.json của lượt trước (bỏ qua bước Neon)")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
@@ -563,11 +565,14 @@ def main():
     out_dir = vh_paths.out_root() / "_topics" / datetime.now().strftime("%Y%m%d-%H%M%S")
     out_dir.mkdir(parents=True, exist_ok=True)
     vi, done, model, loi = Vi(a.max_usd, out_dir), done_episodes(), neon.model_for("topics"), []
-    d = {"ngay": today, "series": a.series, "neon_model": model, "tran_usd": a.max_usd, "raw": [], "picked": []}
+    d = {"ngay": today, "series": a.series, "neon_model": model, "tran_usd": a.max_usd if math.isfinite(a.max_usd) else None, "raw": [], "picked": []}
 
     def luu():
         d.update(usd=round(vi.da, 3), opus=vi.luot, total_sec=round(time.time() - t_all, 1), nguon_loi=loi)
         (out_dir / "topics.json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    so = so_lieu.tom_tat()  # số sau đăng của các tập trước; chưa có thì rỗng
+    la_du_lieu = LA_DU_LIEU + (f"\n\n{so}\n" if so else "")
 
     # 1 gom
     ghi_chu = doc_ghi_chu(a.ghi_chu)
@@ -617,7 +622,7 @@ def main():
                 t["trends"] = nguon.trends(rong)
     try:
         with ThreadPoolExecutor(3) as ex:
-            f_cua = ex.submit(vi.opus, CUA_PROMPT.format(audience=CFG["khan_gia"], la_du_lieu=LA_DU_LIEU, n=len(raw), items="\n\n".join(mo_ta(t) for t in raw),
+            f_cua = ex.submit(vi.opus, CUA_PROMPT.format(audience=CFG["khan_gia"], la_du_lieu=la_du_lieu, n=len(raw), items="\n\n".join(mo_ta(t) for t in raw),
                                                           done="; ".join(f"{x['chu_de'][:120]}" for x in done if x["chu_de"])), "opus_cua", 0.4) if raw else None
             list(ex.map(do, du))
             xet = {x.get("stt"): x for x in (f_cua.result().get("xet") or []) if isinstance(x, dict)} if f_cua else {}
@@ -648,7 +653,7 @@ def main():
             list(ex.map(hoi, cham))
         kq = []
         if cham:
-            kq = vi.opus(CHAM_PROMPT.format(audience=CFG["khan_gia"], la_du_lieu=LA_DU_LIEU, n=len(cham), chua_co=CHUA_CO, luat_caption=LUAT_CAPTION,
+            kq = vi.opus(CHAM_PROMPT.format(audience=CFG["khan_gia"], la_du_lieu=la_du_lieu, n=len(cham), chua_co=CHUA_CO, luat_caption=LUAT_CAPTION,
                                              items="\n\n".join(mo_ta(t, True) for t in cham)), "opus_cham", 0.4).get("cham") or []
         theo = {t["stt"]: t for t in cham}
         for p in kq:

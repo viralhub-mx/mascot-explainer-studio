@@ -3,7 +3,7 @@
 anti_repeat.py — "dấu vân tay" từng tập + cổng CHỐNG LẶP (đề xuất KTE mục A, Sếp duyệt 18/12/2026).
 
 Mỗi tập ghi episodes/<id>/fingerprint.json:
-  hook_type    kiểu mở đầu: cau_hoi | hieu_lam | con_so | tinh_huong  (episode.json "hookType")
+  hook_type    kiểu mở đầu, 1 trong các kiểu ở config/bang_so.json mục mo_dau.kieu (episode.json "hookType")
   bgm          bài nhạc nền (episode.json "bgmFile")
   body_scenes  cảnh thân bài (bỏ phần mở đầu và phần kết): mỗi thẻ chính (khác header/pills) = 1 cảnh,
                mã "cảnh mẫu:biến thể" = "<type>:<variant>" (card "variant" | "template", mặc định "a")
@@ -63,7 +63,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EPISODES = ROOT / "episodes"
 PUBLIC = ROOT / "remotion-app" / "public"
 LOG_MAU, LOG_CUC_BO = ROOT / "anti_repetition_log.json", ROOT / "anti_repetition_log.local.json"
-HOOK_TYPES = ("cau_hoi", "hieu_lam", "con_so", "tinh_huong")
+HOOK_TYPES = tuple(BS["mo_dau"]["kieu"])  # tập cũ chỉ có 4 kiểu đầu, vẫn đọc được
 FP_REL = Path("kien-thuc-ecom") / "_dau-van-tay"
 REUSABLE_KINDS = {"logo", "law_doc", "ui"}
 SECTION_ENTER = "slide_left"               # compose_scene: fixed part-change entrance of the "sections" layout
@@ -314,6 +314,19 @@ def previous(fp: dict, fps: list[dict] | None = None) -> list[dict]:
     fps = all_fingerprints() if fps is None else fps
     prev = [f for f in fps if f.get("id") != fp.get("id") and f.get("made_at", "") <= fp.get("made_at", "9999")]
     return sorted(prev, key=lambda f: (f.get("made_at", ""), f.get("id", "")), reverse=True)
+
+
+def kieu_gan_day(ep_id: str, tap: Path | None = None) -> list[str]:
+    """kiểu mở đầu của các tập gần nhất (mới trước), tính cả tập đã khoá lời mà chưa dựng xong nên chưa có dấu vân tay. tap = thư mục episodes"""
+    moc = {f["id"]: (str(f.get("made_at", "")), f.get("hook_type")) for f in all_fingerprints()}
+    for lk in (EPISODES if tap is None else Path(tap)).glob("*/narration.lock.json"):
+        try:
+            nar = json.loads(lk.with_name("narration.json").read_text(encoding="utf-8"))
+            moc.setdefault(lk.parent.name, (str(json.loads(lk.read_text(encoding="utf-8")).get("approved_at", "")), nar.get("hookType")))
+        except (OSError, ValueError, AttributeError):
+            pass
+    moc.pop(ep_id, None)
+    return [k for _, k in sorted(moc.values(), key=lambda x: x[0], reverse=True)[:LIMITS["hook_prev"]]]
 
 
 def template_count() -> int:

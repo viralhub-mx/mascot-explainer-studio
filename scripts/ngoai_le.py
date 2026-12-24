@@ -18,7 +18,7 @@ và episode.json (máy chép sang). Có 2 cách:
 
 Thiếu lý do / người, ngày, nguyên văn, hoặc khoảng viết sai: coi như KHÔNG khai (loi_khai() nói rõ vì sao). Bỏ trống khoảng nào thì khoảng đó giữ số
 mặc định. Có narration.json thì mục ở episode.json luôn theo narration.json: người viết cảnh không tự khai được. Không có ngoại lệ cho từ giọng đọc
-sai, tốc độ đọc, đáy sạch, chống lặp, điểm chấm hay trần tiền.
+sai, tốc độ đọc, đáy sạch, chống lặp, điểm chấm hay giới hạn số vòng.
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ KHOA = "ngoaiLe"
 KHOANG = ("thoiLuong", "tiengMoiCau", "soCau")
 
 
-LOI, DAI = BS["loi"], BS["loi"]["dai"]
+LOI, DAI, MO = BS["loi"], BS["loi"]["dai"], BS["mo_dau"]
 KENH = json.loads((Path(__file__).resolve().parent.parent / "config" / "chu_de.json").read_text(encoding="utf-8"))  # khán giả, lời mời: dùng chung với topics.py, research.py
 
 
@@ -176,7 +176,8 @@ def dien(txt: str) -> str:
     """điền số của config/bang_so.json và khán giả, lời mời của config/chu_de.json vào lời nhắc: <<dai>>, <<cau>>, <<tu>>…"""
     gia = {"dai": doan(CU.dai), "dai_min": CU.dai[0], "cau": doan(CU.cau), "tu": doan(CU.tieng), "cuoi": CU.cuoi, "tb": doan(tuple(LOI["tu_trung_binh"])), "dai_max": CU.dai[1],
            "tran": DAI["tran_that"], "uoc": DAI["tran_uoc"], "c90": DAI["cau_90_giay"], "c120": DAI["cau_120_giay"], "giu": doan(tuple(DAI["giu_nguoi_xem_giay"])),
-           "moi": LOI["loi_moi_toi_da_cau"], "khan_gia": KENH["khan_gia"], "vi_du": KENH["vi_du_theo_khan_gia"], "loi_moi": KENH["loi_moi"]}
+           "moi": LOI["loi_moi_toi_da_cau"], "khan_gia": KENH["khan_gia"], "vi_du": KENH["vi_du_theo_khan_gia"], "loi_moi": KENH["loi_moi"],
+           "kieu": " | ".join(MO["kieu"]), "kieu_mo_ta": "\n".join(f"   - `{k}`: {v}" for k, v in MO["kieu"].items()), "so_ban": MO["so_ban"], "cau_mo": MO["so_cau"]}
     return re.sub(r"<<(\w+)>>", lambda m: str(gia[m.group(1)]), txt)
 
 

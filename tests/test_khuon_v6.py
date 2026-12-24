@@ -541,7 +541,7 @@ class MoDau3Tap(unittest.TestCase):
         import make_episode as ME
         self.assertEqual(AR.LIMITS["hook_prev"], 3)
         r = mock.Mock(v6=True, id="x")
-        with mock.patch.object(AR, "previous", return_value=self.GAN):
+        with mock.patch.object(AR, "previous", return_value=self.GAN), mock.patch.object(ME.nr, "lock_valid", return_value={"sha": "x"}):
             for k in ("cau_hoi", "con_so", "tinh_huong"):
                 self.assertTrue(ME.trung_mo_dau(r, {"hookType": k}), k)
             self.assertFalse(ME.trung_mo_dau(r, {"hookType": "noi_nguoc"}))  # tập thứ 4 thì được
@@ -592,7 +592,7 @@ class MotSo(unittest.TestCase):
         import re
         t = (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
         vi_du = re.findall(r'- \*"(.+?)"\*', t[t.index("## PHẦN 1"):t.index("## PHẦN 2")])
-        self.assertEqual(len(vi_du), 15)
+        self.assertEqual(len(vi_du), 16)  # 8 kiểu, mỗi kiểu 2 ví dụ
         for cau in (c for v in vi_du for c in re.split(r"(?<=[.?!])\s+", v)):
             self.assertTrue(7 <= len(cau.split()) <= 12, f"{len(cau.split())} từ: {cau}")
 

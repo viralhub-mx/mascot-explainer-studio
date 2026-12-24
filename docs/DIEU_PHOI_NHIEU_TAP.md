@@ -40,7 +40,7 @@ K0 Kho chủ đề ─► [CỔNG A] ─► K1 Nghiên cứu + nguồn ─► K2
 |---|---|---|---|
 | K0 | 15–20 chủ đề/tuần từ tin sàn, câu hỏi thật của khách, tập chạy tốt; gắn Xanh/Vàng/Đỏ | Danh sách chủ đề | Cổng A: Sếp duyệt 1 lần/tuần |
 | K1 | Tách khẳng định, tìm nguồn cấp 1, ghi link + ngày | nguồn trong `episodes/<id>/BRIEF.md` | Mọi con số có nguồn |
-| K2 | Viết 1 lời thuyết minh (3 bản hook chỉ khác 3 giây đầu), lint, C0; đọc nháp VieNeu đo độ dài thật (45–60 s; `config/bang_so.json`) | `episodes/<id>/episode.json` (schema 2) + bản đọc nháp | Lint đạt, độ dài thật trong khung. Cổng B: Sếp duyệt lời cả lô |
+| K2 | Viết 1 thân bài + 3 bản mở đầu khác kiểu, lint, C0, đối chiếu nguồn gốc; đọc nháp VieNeu đo độ dài thật (45–60 s; `config/bang_so.json`) | `episodes/<id>/episode.json` (schema 2) + bản đọc nháp | Lint đạt, độ dài thật trong khung. Cổng B: Sếp duyệt lời cả lô |
 | K3 | Giọng: từ điển, 3 bản/câu, Whisper chọn. Ảnh: 1 hình/câu, kiểm trong khung | `voice.mp3`, `timings.json`, `outputs/<id>/_work/voice_report.json`, ảnh (`scripts/gen_image.py`, kiểm bằng `scripts/image_check.py`) | Whisper khớp ≥ ngưỡng; ảnh khớp ý câu |
 | K4 | `scripts/build_episode.py` với phiên bản bộ máy đã khoá của lô | `outputs/<id>/<id>-FINAL.mp4` (chỉ khi qua cổng G1–G8), `outputs/<id>/qc/` | bt709, ~-14,5 LUFS, mỏ 6/6 |
 | K5 | Checker chấm: sự thật, tuân thủ, hình, tiếng, chữ, thẻ trống, số có đơn vị | `outputs/<id>/qc/qc_report.md` (rubric `docs/RUBRIC_CHECKER.md`) | Tối đa 3 lần; trượt lần 3 → Cần Sếp xử lý |

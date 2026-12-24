@@ -2,13 +2,14 @@
 
 ## 1. Dấu vân tay từng tập + cổng chống lặp — `scripts/anti_repeat.py`
 
-`episodes/<id>/fingerprint.json`: kiểu mở đầu (`hook_type`: `cau_hoi` · `hieu_lam` · `con_so` · `tinh_huong`, lấy từ
+`episodes/<id>/fingerprint.json`: kiểu mở đầu (`hook_type`: `cau_hoi` · `hieu_lam` · `con_so` · `tinh_huong` · `so_sanh` · `ke_chuyen` · `sai_lam` · `ket_qua_truoc`,
+danh sách gốc ở `config/bang_so.json` mục `mo_dau.kieu`; dấu vân tay cũ chỉ có 4 kiểu đầu vẫn đọc được; lấy từ
 `episode.json` → `"hookType"`), bài nhạc, mã cảnh thân bài (`<type>:<variant>`, bỏ phần mở đầu và phần kết), kiểu
 chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id hoặc sha1, 2 bản cắt của 1 ảnh gốc là 1 ảnh).
 
 | Luật | Ngưỡng |
 |---|---|
-| R1 kiểu mở đầu | khác 3 tập gần nhất (`config/bang_so.json` `chong_lap.mo_dau_khac`; thiếu `hookType` = trượt) |
+| R1 kiểu mở đầu | khác 3 tập gần nhất, lúc duyệt lời tính cả tập vừa khoá lời mà chưa dựng (`config/bang_so.json` `chong_lap.mo_dau_khac`; thiếu `hookType` = trượt) |
 | R2 bài nhạc | khác 2 tập liền trước; **chỉ cảnh báo** khi `remotion-app/public/bgm` có < 3 bài (hiện 7 bài: luật chặn) |
 | R3 trùng cảnh thân bài | ≤ 50 % với từng tập trong 5 tập gần nhất; ≤ 65 % khi thư viện cảnh mẫu < 12 × 2 |
 | R4 ảnh/video minh hoạ | không dùng lại trong 10 tập gần nhất (logo, văn bản luật, giao diện được dùng lại) |
@@ -26,6 +27,7 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 | `episodes/<id>/fingerprint.json` (gitignore) | máy, bản trong workspace | như trên, nếu kho chung không có bản đó |
 | `anti_repetition_log.local.json` ở gốc repo (gitignore) | người, 1 dòng khi đăng (bước 6), dạng như `anti_repetition_log.json` | mất ghi chú tay về kiểu mở đầu và CTA; cổng máy G20 không dùng file này |
 | `_kho-asset/` nằm cạnh `_dau-van-tay/` (cùng cách chọn thư mục) | máy, khi asset qua máy tự kiểm và được khoá | ảnh đã có không dùng lại được, phải tìm hoặc vẽ lại; mất sổ nguồn ảnh |
+| `_so-lieu/<id>.json` nằm cạnh `_dau-van-tay/` | người, qua `scripts/so_lieu.py ghi` sau 48 giờ | mất số liệu sau đăng; người viết lời và `topics.py` không còn bản tóm tắt |
 
 `anti_repetition_log.json` trong git là file mẫu, luôn rỗng.
 

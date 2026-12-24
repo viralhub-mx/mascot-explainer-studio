@@ -315,7 +315,7 @@ class NghienCuu(unittest.TestCase):
         p = research.build_prompt("Chủ đề. Khán giả: người Việt, chuyện trong nước.", "tnt", "")
         for cu in ("noi_tiep_tap_truoc", "goi_y_tap_sau", "không lấy ví dụ Shopee", "LLC Mỹ"):
             self.assertNotIn(cu, p)
-        for giu in ("NGUYÊN VĂN", "nguồn gốc", "tiền đồng", "ĐỘC LẬP", "khan_gia"):
+        for giu in ("Y NGUYÊN từng chữ", "nguồn gốc", "tiền đồng", "ĐỘC LẬP", "khan_gia"):
             self.assertIn(giu, p)
 
     def test_brief(self):

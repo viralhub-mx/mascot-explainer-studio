@@ -11,6 +11,7 @@ import argparse
 import base64
 import io
 import json
+import math
 import os
 import sys
 import urllib.request
@@ -67,14 +68,14 @@ def _goi(prompt: str, imgs: list) -> Image.Image:
     return Image.open(io.BytesIO(raw)).convert("RGBA")
 
 
-def ve(yc: dict, tho: Path, tran: float) -> int:
+def ve(yc: dict, tho: Path, tran: float = math.inf) -> int:
     """vẽ bản mỏ đóng rồi mỏ mở; dáng đã có file nháp thì bỏ qua (không trả tiền 2 lần)"""
     import build_episode as BE
     tho.mkdir(parents=True, exist_ok=True)
     can = [n for n in yc if not (tho / f"{n}_open.png").exists()]
     n_anh = sum((not (tho / f"{n}_{s}.png").exists()) for n in can for s in ("closed", "open"))
     uoc = n_anh * GIA_ANH
-    print(f"[DANG] {len(can)} dáng, {n_anh} ảnh, ước {uoc:.2f} USD (trần {tran:.2f})")
+    print(f"[DANG] {len(can)} dáng, {n_anh} ảnh, ước {uoc:.2f} USD" + (f" (trần {tran:.2f})" if math.isfinite(tran) else ""))
     if uoc > tran:
         print("[DANG] vượt trần chi: DỪNG, hỏi Sếp")
         return 4
@@ -252,7 +253,7 @@ def main():
     ap.add_argument("viec", choices=["ve", "nap"])
     ap.add_argument("yeu_cau")
     ap.add_argument("--tho", required=True)
-    ap.add_argument("--tran", type=float, default=2.0, help="trần chi USD cho lần vẽ này")
+    ap.add_argument("--tran", type=float, default=math.inf, help="trần chi USD cho lần vẽ này; không đặt = không trần")
     ap.add_argument("--nguon", default="vẽ AI theo dáng gốc (9router codex)")
     a = ap.parse_args()
     yc = json.loads(Path(a.yeu_cau).read_text(encoding="utf-8"))

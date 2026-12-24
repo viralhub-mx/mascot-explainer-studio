@@ -71,23 +71,28 @@ export VH_MODE=run
 ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 # (tuỳ) tìm chủ đề: gom ~30 chuyện, qua 7 cửa, chấm 100, trình tối đa 5 -> Sếp chọn
 .venv/bin/python scripts/topics.py
-# 1. nghiên cứu -> LỜI THUYẾT MINH (Opus) -> lọc văn phong AI -> C0 trên lời (Neon) -> episodes/<id>/narration.md
+# 1. nghiên cứu, máy mở từng link kiểm trích dẫn -> 1 thân bài + 3 câu mở đầu (Opus) -> lọc văn phong AI -> C0 (Neon) cùng lúc Opus tự tra
+#    lại số liệu ở nguồn gốc -> episodes/<id>/narration.md
 #    rồi DỪNG (mã 9) chờ Sếp duyệt lời
 .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id $ID --khuon v6
-.venv/bin/python scripts/make_episode.py --id $ID --approve-narration --by '<tên người duyệt>'
+.venv/bin/python scripts/make_episode.py --id $ID --approve-narration --hook 2 --by '<tên người duyệt>'   # bản mở đầu 1|2|3; bỏ --hook = bản khuyên dùng
 # 2. kịch bản cảnh từ lời đã khoá (máy so khớp chữ 100 %) -> TẠO ASSET, máy tự kiểm (tờ asset để xem lại: outputs/<id>/asset/to-asset.jpg)
 #    -> giọng -> dựng -> cổng máy -> Neon chấm -> FINAL. Không dừng chờ duyệt; cổng máy trượt thì mới dừng
 .venv/bin/python scripts/make_episode.py --id $ID --resume
-# 3. Sếp xem FINAL và duyệt trước khi đăng
-# dừng giữa chừng (Opus/Neon lỗi, vượt trần) -> sửa theo hướng dẫn in ra rồi chạy lại lệnh --resume
+# 3. Sếp xem FINAL và duyệt trước khi đăng; ngay trước khi đăng kiểm lại nguồn (ĐẠT / CÓ THAY ĐỔI, không sửa lời)
+.venv/bin/python scripts/make_episode.py --id $ID --kiem-truoc-dang
+# 4. sau 48 giờ, người đăng gõ số (số không có thì bỏ trống)
+.venv/bin/python scripts/so_lieu.py ghi $ID --xem-qua-3s 41.5 --luot-xem 5200 --vao-nhom 9
+# dừng giữa chừng (Opus/Neon lỗi, hết số vòng) -> sửa theo hướng dẫn in ra rồi chạy lại lệnh --resume
 ```
 
 - Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026). Áp cho mọi tập, kể cả tập Đỏ.
-- **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có lời đọc liền, từng câu, nguồn của
-  từng số liệu, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
-  (lời qua lọc văn phong + C0 lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
+- **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có 3 câu mở đầu để chọn, lời đọc liền, từng câu, nguồn của
+  từng số liệu, kết quả đối chiếu kèm link, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
+  (lời qua lọc văn phong + C0 + đối chiếu lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
 - Kịch bản lệch lời khoá dù 1 chữ là luồng dừng (mã 11), không ai tự sửa lời. Đổi ảnh, trò, dáng, nhạc sau khi asset đã khoá thì máy tự kiểm và khoá lại.
 - Tuỳ chọn dừng thêm: `--until narration` (tới khi lời khoá), `--until c0` (sau kịch bản), `--until stills` (ảnh tĩnh + MP3).
+- Không có trần tiền (Sếp bỏ 24/12/2026), báo cáo ghi đủ chi phí từng bước. Muốn có trần thì đặt `VH_CAP_USD`.
 - Không gọi AI trả phí để viết: `VH_WRITER=manual`. Luồng in việc cần viết ra `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, người viết xong thì `--resume`.
 - Kết quả: `outputs/<id>/<id>-FINAL.mp4`, tờ soát `outputs/<id>/qc/qc_contact_30.jpg`, báo cáo `outputs/<id>/_make/BAO_CAO.md`.
 - Cách khai file cảnh: xem `examples/mau_v6_*/` và `docs/KHUON_V6.md`.
@@ -99,7 +104,7 @@ ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 |---|---|
 | Thời gian luồng | **34 phút** (dùng lại nghiên cứu + lời đã duyệt). Tập làm từ đầu: cộng thêm nghiên cứu và viết, khoảng 10–15 phút |
 | Bước lời (tới cổng duyệt lời) | **7,7 phút**, Opus ~2,1 USD (8 lượt), Neon 3 lượt C0 |
-| Claude (Opus Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** (trần 7 USD) |
+| Claude (Opus Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** |
 | Neon | 4 lượt (C0 2 vòng, QC 2 lần) |
 | Giọng | ~3 phút lần đầu, các lần sau dùng bộ đệm |
 | Ảnh AI | 8 ảnh: ~1 phút với 6 luồng song song (~4 phút nếu vẽ lần lượt) |
