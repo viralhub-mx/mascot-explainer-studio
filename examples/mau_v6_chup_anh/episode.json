@@ -7,7 +7,8 @@
  "channelHandle": "",
  "channelTagline": "Bán hàng thực chiến",
  "voice": "Hải Đăng",
- "bgmFile": "bgm/bgm_tich_cuc_from_page_to_practice_cc0.mp3",
+ "bgmFile": "motivational-music-576966.mp3",
+ "bgmBatDau": 45.17,
  "signTextLines": [
   "Đến lượt",
   "bạn!"

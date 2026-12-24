@@ -44,7 +44,9 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - `bua`: `{"cau": <câu tóm ý>, "dat": …, "lay": …, "nang": …, "gio": …}`. Nhát gõ máy tự đặt sau lời.
 - `anh`: từng ảnh `{"cau", "vat": <1 vật chính, tiếng Anh>, "tu_khoa": […], "y": …, "ti_le", "cam": […]}`.
 - `dang_moi`: chỉ khi kho thiếu dáng. Mỗi dáng `{"ve": <tả tiếng Anh>, "mo_ta": …, "tip": [ngang, cao]}`.
-- `khong_khi`, `chu_de`: để chọn nhạc và ghi kho.
+- `khong_khi` (bắt buộc, một trong 5 không khí của kho nhạc) và `chu_de`: để chọn nhạc và ghi kho.
+- `nhac` (không bắt buộc): `{"bai": "news-603976.mp3", "doan": 2}` để chỉ định bài và đoạn trong bảng tra. Bỏ trống thì máy chọn. Máy chặn khi bài
+  không có trong kho, đoạn không có, đoạn ngắn hơn video, bài sai không khí hoặc trùng 3 tập gần nhất.
 - `cong_don` (cột tiền cộng dồn): **không khai chiều cao**. Máy vẽ theo đúng tỉ lệ con số (100 và 20 là 5:1). Cột không có số ("+ thêm") tự vẽ nét đứt.
   Cột trộn số % với số thường thì phải khai thêm `"gt"` cùng đơn vị, không thì báo lỗi.
 - **Số chốt của câu mở đầu đứng yên ít nhất 1,2 s** trước khi thẻ sau trượt vào. Máy tự cho số hiện sớm hơn chữ đọc nếu cần; vẫn thiếu thì chặn.
@@ -100,12 +102,24 @@ nhưng cũng không ra FINAL.
 |---|---|---|
 | Dáng cú | `assets/kho/dang.json` + `remotion-app/public/mascot*` | dáng gốc, 11 dáng khuôn v6, 5 dáng búa, 5 dáng mới |
 | Trò | `assets/kho/tro.json` | 18 trò: cú làm gì, hợp thẻ nào, tiếng gì |
-| Nhạc | `assets/kho/nhac.json` | 7 bài, 5 không khí, có nguồn và giấy phép |
+| Nhạc | `assets/kho/nhac.json` | 10 bài Pixabay, 5 không khí, link, sha256 và các đoạn hợp dùng; file mp3 ở ngoài git |
 | Tiếng động | `remotion-app/public/sfx/v6/` | gõ, bật, trượt, đồng xu, ổ khoá, giấy… |
 | Logo | `remotion-app/public/logos/` + `credits.json` | sàn và ví hay dùng |
 | Ảnh đã dùng | `_kho-asset/` cạnh kho dấu vân tay (ngoài git) | ảnh kèm nguồn, chủ đề, tập đã dùng |
 
-Thêm nhạc: thêm 1 dòng ở `nhac.json`, bắt buộc có giấy phép rõ (CC0 hoặc Pixabay Content License) và nguồn.
+### Nhạc: file ngoài git, mỗi tập một đoạn
+
+Luật chung cho mọi khuôn: `docs/PRODUCTION_RULES.md` mục 7. Khuôn khác v6 khai `"khongKhi"` trong `episode.json`, máy chọn bài và đoạn.
+
+- **File mp3 không vào git** (giấy phép Pixabay cấm phát lại nguyên file). Chỗ để: `$VH_HOME/data/kien-thuc-ecom/_nhac/`, đổi bằng `VH_NHAC_DIR`;
+  cạnh đó có ảnh chụp trang từng bài (`trang/`) và ngày tải (`NGUON.json`).
+- Máy mới: `VH_MODE=run python scripts/nhac.py tai` rồi `python scripts/nhac.py kiem`. Thiếu file hay sai sha256 thì dừng và báo, không dùng bài khác thay.
+- `episode.json` lưu bài (`bgmFile`) và giây bắt đầu (`bgmBatDau`, đầu một đoạn trong `nhac.json`). Máy lấy đoạn đầu tiên trong danh sách đủ dài cho video;
+  bài không có đoạn nào đủ dài thì mới lặp, có in cảnh báo. Đổi bài hay đổi đoạn thì khoá asset hết hiệu lực.
+- Đo mức, san mức, trộn, nghe thử giọng trên nền nhạc và dò nhịp đều lấy nhạc từ `nhac.cat()`: cùng một đoạn.
+- Nhạc lặng theo đúng lúc gõ búa, búa ở đâu cũng được. Búa ở đầu video thì nhạc chỉ bắt đầu sau nhát búa, vào ở đầu đoạn.
+- Thêm bài: mở trang bài bằng trình duyệt, chỉ nhận khi JSON-LD không có `Content ID Registered: true`, trang không có nhãn "AI generated", bài không có lời hát, và ghi Pixabay
+  Content License (trang không trả JSON-LD là bị chặn, không tính là đạt). Rồi `python scripts/nhac.py do <file.mp3>` lấy các đoạn, thêm 1 mục vào `nhac.json`.
 
 ## 5. Chống lặp (G20, chặn cứng)
 
@@ -125,7 +139,8 @@ có danh sách, số mục phải bằng số mốc.
 **Hai lớp chữ đè nhau (S7):** máy đọc chữ không chắc ở 2 mẫu liền nhau thì chặn. Chỉ tha khi đọc ra trọn đúng nguyên văn phụ đề đang hiện, và cắt riêng
 dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`qa_safe.chu_de`).
 
-**Mức nhạc:** đo trên đúng đoạn nhạc dùng trong video (kể cả đoạn lặp lại) và trên cả bài giọng; nhạc luôn dưới giọng 14 dB, áp cho mọi tập.
+**Nhạc và mức giọng** (`scripts/qa_nhac.py`, cổng `G23_nhac_va_giong`, áp cho mọi khuôn): đo trên chính video cuối. Riêng giọng −14,5 ± 1 LUFS; nhạc dưới giọng
+14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/PRODUCTION_RULES.md` mục 7.
 
 `scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video).

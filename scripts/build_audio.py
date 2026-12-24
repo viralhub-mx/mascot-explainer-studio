@@ -35,6 +35,7 @@ from pathlib import Path
 import librosa
 import numpy as np
 from bang_so import BS, nhip_moi, so_tieng  # noqa: E402
+import nhac  # noqa: E402  đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -143,7 +144,7 @@ _BGM: dict = {"pcm": None}
 
 
 def set_music_bed(ffmpeg: str, bgm_path: Path) -> None:
-    _BGM["pcm"] = pcm16k(ffmpeg, bgm_path) if bgm_path.exists() else None
+    _BGM["pcm"] = pcm16k(ffmpeg, bgm_path)
 
 
 def music_both_wrong(ffmpeg: str, wav: Path, text: str, pron: dict) -> list:
@@ -707,7 +708,8 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
         prof["_tran_tho"] = float(BS["giong"]["tran_tieng_giay"]) / float(BS["giong"]["atempo_khoang"][0])
     audio_parts = work_dir / "audio_parts"
     audio_parts.mkdir(parents=True, exist_ok=True)
-    set_music_bed(ffmpeg, Path(__file__).resolve().parent.parent / "remotion-app" / "public" / ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3"))
+    nhac.chuan_bi(episode_json, ep)
+    set_music_bed(ffmpeg, nhac.cat(ffmpeg, ep, nhac.uoc_dai(ep)))  # chưa có giọng nên cắt theo độ dài ước lượng; cùng bài, cùng giây bắt đầu với bản trộn
     active_src_dir.mkdir(parents=True, exist_ok=True)
     active_pub_dir.mkdir(parents=True, exist_ok=True)
     vx = Voice(ep.get("voice", "Hải Đăng"), tempo, audio_parts / "takes", fresh, prof["whisper_model"], str(ep.get("voiceSession", "")))
@@ -904,15 +906,14 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                                       indent=1), encoding="utf-8")
     print(f"[LIPSYNC] Done: {flaps} transitions / {speech_sec:.1f}s speech = {flaps/max(speech_sec,1):.2f} flaps/sec (max hold <= 0.20s)")
 
-    bgm_rel = ep.get("bgmFile", "bgm/bgm_pixabay_chill_piano.mp3")
-    bgm_path = ROOT / "remotion-app" / "public" / bgm_rel
-    proc = subprocess.run([ffmpeg, "-v", "error", "-i", str(bgm_path), "-t", str(int(total_dur) + 8), "-ac", "1",
+    bgm_rel = ep["bgmFile"]
+    proc = subprocess.run([ffmpeg, "-v", "error", "-i", str(nhac.cat(ffmpeg, ep, total_dur)), "-t", str(int(total_dur) + 8), "-ac", "1",
                            "-ar", "22050", "-f", "f32le", "pipe:1"], stdout=subprocess.PIPE, check=True)
     y = np.frombuffer(proc.stdout, dtype=np.float32)
     tempo_bpm, beat_frames = librosa.beat.beat_track(y=y, sr=22050, units="frames")
     bpm = float(tempo_bpm[0]) if hasattr(tempo_bpm, "__len__") else float(tempo_bpm)
     if bpm < 60.0:
-        print(f"[WARN_BGM_NO_BEAT] BGM '{bgm_rel}' BPM={bpm:.1f} < 60 (no clear rhythm! Pick a Pixabay/Openverse track with 75-120 BPM).")
+        print(f"[WARN_BGM_NO_BEAT] BGM '{bgm_rel}' BPM={bpm:.1f} < 60 (no clear rhythm).")
     beat_times = librosa.frames_to_time(beat_frames, sr=22050)
     downbeats_frame = [int(round(t * 30)) for i, t in enumerate(beat_times) if i % 4 == 0]
     (active_src_dir / "beats.json").write_text(json.dumps({"bpm": round(bpm, 1), "downbeats_frame": downbeats_frame}, indent=2),

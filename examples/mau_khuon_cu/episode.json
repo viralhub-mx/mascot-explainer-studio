@@ -7,7 +7,9 @@
  "channelHandle": "",
  "channelTagline": "Bán hàng thực chiến",
  "voice": "Hải Đăng",
- "bgmFile": "bgm/bgm_o5_modern_lofi_89bpm_cc0.mp3",
+ "khongKhi": "nhẹ/giải thích",
+ "bgmFile": "calm-background-228740.mp3",
+ "bgmBatDau": 9.66,
  "signTextLines": [
   "Đến lượt",
   "bạn!"

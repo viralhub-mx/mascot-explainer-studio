@@ -116,8 +116,9 @@ class ChongLap(unittest.TestCase):
         fp = self.fp(1)
         cu = {**fp, "id": "cu"}
         khac = {**fp, "id": "k", "mo_dau": "xe_giay", "end_frame": "v6:nhom", "bgm": "x.mp3", "tro": ["a", "b"]}
+        self.assertFalse(AR.check(fp, [khac, khac, cu])["rules"]["R2_bgm"]["pass"])
         r = AR.luat_v6(fp, [khac, khac, cu])
-        self.assertEqual({k for k, v in r.items() if not v["pass"]} >= {"R2_bgm", "R8_end_frame", "R11_tro"}, True)
+        self.assertEqual({k for k, v in r.items() if not v["pass"]} >= {"R8_end_frame", "R11_tro"}, True)
         self.assertNotIn("R10_mo_dau", r)  # Sếp bỏ luật kiểu mở đầu 24/12/2026
         r = AR.luat_v6(fp, [khac, khac, khac, cu])  # tập thứ 4 thì được
         self.assertEqual([k for k, v in r.items() if not v["pass"]], [])
@@ -142,9 +143,7 @@ class Kho(unittest.TestCase):
 
     def test_nhac_giay_phep(self):
         for b in K.doc_kho("nhac")["bai"]:
-            self.assertTrue((PUB / b["file"]).exists(), b["file"])
-            self.assertIn(b["giay_phep"], ("CC0", "Pixabay Content License"))
-            self.assertFalse(any(x in b["file"] for x in ("_o3", "_o4")), "nhạc giấy phép chưa rõ")
+            self.assertEqual(b["giay_phep"], "Pixabay Content License")
         self.assertEqual({b["khong_khi"] for b in K.doc_kho("nhac")["bai"]}, set(K.doc_kho("nhac")["khong_khi"]))
 
     def test_moi_kieu_the_deu_co_trong_ma_ve(self):

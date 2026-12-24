@@ -27,7 +27,7 @@ Gates
   warnings      W_orphan_words (caption last line a lone short word), W_duplicate_images (same file in 2+ scenes).
   G16-G19       (qa_v4.py, chặn) nền tối phủ > 10 % vùng thẻ > 0,5 s · khung chỉ có chữ > 0,5 s · nội dung thẻ lệch
                 tâm > 40 px > 0,5 s · ô chờ trống (dòng tiền nét đứt, '? ? ?', vế so sánh) > 0,3 s.
-  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: bài nhạc khác 2 tập liền trước, trùng
+  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: bài nhạc khác 3 tập gần nhất, trùng
                 cảnh thân bài <= 50 % (65 % khi thư viện nhỏ) với 5 tập gần, ảnh không dùng lại trong 10 tập, chuyển cảnh
                 không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
   G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 12 s (nhịp hình, bang_so.json video.hinh_dung_toi_da_giay).
@@ -100,6 +100,8 @@ CORE_GATES = {
 }
 # item 47 (lớp MÁY gộp 1 lượt, Sếp duyệt 21/12/2026): PySceneDetect — 2 lần chuyển cảnh liền nhau không cùng hướng (qa_cuts.py)
 CORE_GATES["10 chuyển cảnh không cùng hướng 2 lần liền (PySceneDetect + scene.json)"] = ("G22_transition_direction",)
+# Sếp chốt 24/12/2026: luật nhạc chung mọi khuôn, đo riêng giọng và riêng nhạc trên video cuối (qa_nhac.py)
+CORE_GATES["11 nhạc và mức giọng (riêng giọng −14,5 LUFS, nhạc −14 dB dưới giọng, đều, đúng kho)"] = ("G23_nhac_va_giong", "R2_nhac_khac_tap_truoc")
 ANTI_REPEAT_BLOCKING = False  # G20 chống lặp: cảnh báo tới khi Sếp bật (xem scripts/anti_repeat.py)
 if ANTI_REPEAT_BLOCKING:
     CORE_GATES["9 chống lặp (nhạc, cảnh thân bài, ảnh, chuyển cảnh)"] = ("G20_anti_repeat",)
@@ -551,7 +553,12 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     # ở run_qa (sau render); luồng make_episode gọi anti_repeat.check() TRƯỚC render. Bật chặn: ANTI_REPEAT_BLOCKING = True
     from anti_repeat import gate_for_run_qa
     gates["G20_anti_repeat"] = gate_for_run_qa(ep_id, scene)
+    r2 = gates["G20_anti_repeat"].get("rules", {}).get("R2_bgm", {"pass": True})
+    gates["R2_nhac_khac_tap_truoc"] = dict(r2)  # bài nhạc lặp thì chặn ở mọi khuôn, các luật lặp khác của khuôn cũ vẫn chỉ cảnh báo
     lap("G20 chống lặp (dấu vân tay)")
+    import qa_nhac
+    gates["G23_nhac_va_giong"] = qa_nhac.cong(mp4, ep, act_pub / "voice.mp3", float(scene["durationSec"])) if ep else {"pass": True, "detail": "không có episode.json"}
+    lap("G23 nhạc và mức giọng")
     # item 47: nhịp cắt (G21, cảnh báo) + hướng chuyển cảnh (G22, chặn) — PySceneDetect trên video thật, cùng báo cáo
     from qa_cuts import run as cuts_run
     gates.update(cuts_run(mp4, scene))
