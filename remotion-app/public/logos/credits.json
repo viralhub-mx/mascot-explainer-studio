@@ -130,5 +130,17 @@
   "url": "https://commons.wikimedia.org/wiki/File:Wise_Logo_512x124.svg",
   "license": "public domain (PD-textlogo)",
   "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "youtube": {
+  "file": "logos/youtube.svg",
+  "source": "svgl:youtube.svg",
+  "url": "https://svgl.app/library/youtube.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use), unaltered"
+ },
+ "youtube_dem": {
+  "file": "logos/youtube_dem.svg",
+  "source": "svgl:youtube.svg",
+  "url": "https://svgl.app/library/youtube.svg",
+  "note": "trademark of its owner; used only to name the company (nominative use); same drawing as youtube.svg, only the viewBox is wider (empty margin for photo slots)"
  }
 }

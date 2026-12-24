@@ -132,7 +132,7 @@ class ChuVuaKhung(unittest.TestCase):
         self.assertEqual((set(co), loi), ({"nhan"}, []))
         c = dict(id="m", kieu="dan_mo", tem="Ở VIỆT NAM", de="Chấm bài", so="TRẢ ĐÔ", donVi="có thật?", sau=["Có tin chào mời làm việc này", "15 USD"])
         co, _, loi = K.khop_chu(c)
-        self.assertEqual((set(co), loi), ({"donVi", "sau0"}, []))
+        self.assertEqual((set(co), loi), ({"donVi", "sau0", "lenDong"}, []))  # lenDong: "TRẢ ĐÔ" có dấu cao, dòng nhãn dời lên
         self.assertLessEqual(K.rong_chu(c["sau"][0], co["sau0"]), 672)
 
     def test_qua_dai_thi_bao_loi_khi_soat(self):

@@ -151,6 +151,8 @@ LUU_Y = {
     "bang_lat": "thẻ đã in sẵn chữ VÍ DỤ, đừng viết lại trong nhanSo",
     "hoa_don": "tối đa 5 dòng; mỗi dòng một mốc",
     "chong_anh": "ảnh sau đè mép ảnh trước: nhãn mọi ảnh trừ ảnh cuối phải ngắn (2 ảnh: tối đa khoảng 22 chữ cái, 3 ảnh: khoảng 14)",
+    "the_lat": "truoc.chu và sau.chu: tối đa 2 dòng, xuống dòng bằng \\n, mỗi dòng khoảng 10 chữ cái",
+    "dien_thoai": "câu hỏi hiện đúng mốc gui, kể cả khi gui sớm hơn link; đặt gui vào câu nêu câu hỏi",
     "binh_luan": "trước mốc link chỉ có ảnh (đầy thẻ) và câu hỏi; khung nhóm, nút và dòng link hiện từ mốc link nên nut không sớm hơn link; ảnh mờ đi khi bình luận hiện lên",
     "thiep_moi": "thẻ không có chỗ cho ảnh, đừng khai anh",
 }
@@ -215,6 +217,11 @@ def rong_chu(text: str, co: float, gian: float = 0) -> float:
     return _phong().getlength(t) / 200 * co + gian * len(t)
 
 
+def dinh_chu(text: str) -> float:
+    """chữ cao bao nhiêu trên đường chân, tính theo cỡ chữ: số ~0,75; chữ hoa không dấu 0,74; chữ hoa hai dấu (Ế, Ỗ, Ẳ) tới 1,18"""
+    return -_phong().getbbox(text.replace("*", ""), anchor="ls")[1] / 200
+
+
 def be_ngang(t: str) -> float:
     """= ngang() trong khuon/kit.tsx: thẻ dùng số ước lượng này để chọn cỡ chữ ban đầu"""
     return sum(.28 if c == " " else .36 if c in "ijlI.,!:;'|" else .92 if c in "MWmw%≈@" else .745 if c != c.lower() else .62 for c in t)
@@ -238,11 +245,43 @@ def _khe_chu(c: dict) -> list[tuple]:
         if c.get("tag"):
             o.append(("tag", [(c["tag"], 48, 0)], 852, CO_SAN))
     elif k in ("dan_mo", "lat_mo", "keo_rem"):
-        so = vua_co(196 if k == "keo_rem" or re.search(r"\d", c["so"]) else 150, c["so"], 620, 90)
+        so = _co_so(c)
         o = [("de", [(c["de"], vua_co(52, c["de"], 540 if k == "keo_rem" else 600, 36), 0)], 834 - rong_chu(c["tem"], 40), CO_SAN),
              ("donVi", [(c["donVi"], 100, 0)], 888 - rong_chu(c["so"], so, -7), 56)]
         if k == "dan_mo":
             o += [("sau0", [(c["sau"][0], vua_co(96, c["sau"][0], 640, 54), 0)], 672, 44), ("sau1", [(c["sau"][1], vua_co(138, c["sau"][1], 640, 70), 0)], 672, 50)]
+    elif k == "the_lat":  # rộng 510 px bên phải ô biểu tượng, chừa 24 px
+        tr, sa = c["truoc"]["chu"].split("\n"), c["sau"]["chu"].split("\n")
+        dai = lambda ds: max(ds, key=lambda x: rong_chu(x, 1))  # noqa: E731
+        o = [("truocDe", [(c["truoc"]["de"], 50, 0)], 486, CO_SAN), ("truoc", [(dai(tr), min(vua_co(98 if len(tr) == 1 else 74, x, 470, 54) for x in tr), -4)], 486, 44),
+             ("sau", [(dai(sa), min(vua_co(88, x, 470, 50) for x in sa), -2)], 486, 44)]
+    return o
+
+
+def _co_so(c: dict) -> float:
+    """cỡ chữ của "so" ở mặt trước thẻ mở đầu"""
+    return vua_co(196 if c["kieu"] == "keo_rem" or re.search(r"\d", c["so"]) else 150, c["so"], 620, 90)
+
+
+def cho_dau(c: dict, don_vi: float) -> dict:
+    """mở đầu có dấu cao (chữ hoa Ế, Ỗ…) thì dấu đâm lên dòng trên. Số và chữ hoa không dấu không bị, nên không đổi gì.
+    lenDong: dời dòng nhãn + "de" ở mặt trước lên bấy nhiêu px · xuongSo: hạ dòng "so" trong ô nhắc lại · tren, duoi: cỡ hai dòng "sau" (rèm, thẻ lật)"""
+    so, o = _co_so(c), {}
+    chan = max(0.8475 * so, don_vi)  # đường chân của hàng "so" + "donVi", tính từ mép trên hàng (AnhSoLon, mo_ket.tsx)
+    x = math.ceil(8 - chan + max(dinh_chu(c["so"]) * so, dinh_chu(c["donVi"]) * don_vi))
+    if x > 0:
+        o["lenDong"] = x
+    if c["kieu"] == "dan_mo":
+        return o
+    w = 850 if c["kieu"] == "keo_rem" else 984
+    hai = f"{c['so']} {c['donVi']}"
+    x = round((dinh_chu(hai) - 0.9175) * vua_co(96, hai, w - 400, 54))
+    if x > 8:
+        o["xuongSo"] = x
+    for khoa, t, goc, tren in (("tren", c["sau"][0], vua_co(150, c["sau"][0], w - 90, 70), 103), ("duoi", c["sau"][1], vua_co(196, c["sau"][1], w - 140, 80), 110)):
+        cao = dinh_chu(t) - 0.3675  # phần chữ nằm trên tâm dòng
+        if cao * goc > tren:
+            o[khoa] = int(tren / cao)
     return o
 
 
@@ -313,7 +352,7 @@ def khop_chu(c: dict, so_cham: int = 0) -> tuple[dict, float | None, list[str]]:
         he = (w - gian) / (r - gian)
         moi = [int(s * he) for _, s, _ in manh]
         if min(moi) < san:
-            loi.append(f"cảnh {c['id']} ({c['kieu']}): chữ {ten} tràn khung, «{' | '.join(t for t, _, _ in manh)}» quá dài: rút ngắn còn khoảng {int(sum(len(t) for t, _, _ in manh) * min(moi) / san)} chữ cái")
+            loi.append(f"cảnh {c['id']} ({c['kieu']}): chữ {ten} tràn khung, «{' | '.join(t for t, _, _ in manh)}» quá dài: rút ngắn còn khoảng {int(sum(len(t) for t, _, _ in manh) * min(moi) / san)} chữ cái" + (", hoặc xuống dòng bằng \\n (tối đa 2 dòng)" if c["kieu"] == "the_lat" and ten in ("truoc", "sau") else ""))
             moi = [max(san, x) for x in moi]
         return moi if len(moi) > 1 else moi[0]
 
@@ -321,6 +360,12 @@ def khop_chu(c: dict, so_cham: int = 0) -> tuple[dict, float | None, list[str]]:
         x = thu(khoa, manh, w, san)
         if x is not None:
             co[khoa] = x
+    if c["kieu"] in ("dan_mo", "lat_mo", "keo_rem"):
+        co.update(cho_dau(c, co["donVi"][0] if isinstance(co.get("donVi"), list) else co.get("donVi", 100)))
+    if c["kieu"] == "the_lat":
+        for ten in ("truoc", "sau"):
+            if len(c[ten]["chu"].split("\n")) > 2:
+                loi.append(f"cảnh {c['id']} (the_lat): chữ {ten} xuống hơn 2 dòng, thẻ chỉ đủ chỗ cho 2 dòng")
     if c["kieu"] == "chong_anh":
         nhan, mat = nhan_chong_anh(c)
         co.update(nhan)
@@ -493,6 +538,10 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             e.update(x=215, H=min(e["H"], 380))
         if e["ten"] == "khen" and e["the"]["kieu"] == "phieu" and "x" not in e0:  # cột số nằm bên phải phiếu: cú thò vào ở góc dưới, không che giá
             e.update(x=880, y=905, H=min(e["H"], 230))
+        if e["ten"] == "khen" and e["the"]["kieu"] == "so_hai" and "x" not in e0:  # đứng ở góc trên bên phải ô thứ hai, cạnh biểu tượng, trên dòng tên
+            e.update(x=940, y=547, H=min(e["H"], 230))
+        if e["ten"] == "keo_rem" and "x" not in e0:  # cú đu ở phía ngoài sợi dây: chữ trên rèm nằm trọn bên trái dây
+            e.update(flip=True, H=min(e["H"], 255))
         sau = min((c["t"] for c in out if e["luc"] + e["toi"] < c["t"]), default=1e9)
         if e["luc"] + e["giu"] > sau >= e["luc"] + 0.5:  # giọng thật đọc nhanh hơn dự tính: cú rời đi sớm hơn một chút để không vắt qua lúc đổi thẻ
             e["giu"] = round(sau - e["luc"], 3)
