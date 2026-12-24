@@ -19,7 +19,7 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 7. Viết kịch bản | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 8. Kiểm ảnh | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
-| 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | **đang TẮT:** Antigravity | **đang TẮT:** Grok | dùng dáng có sẵn |
+| 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
 | 11. Giọng | VieNeu | chạy lại 1 lần, không đổi giọng | không | dừng |
 | 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
@@ -28,7 +28,13 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 
 *Grok* là phần thêm (`tuy_chon` trong cấu hình): lúc có lúc không, luôn đứng cuối. Không có lệnh, chưa đăng nhập hay hết hạn mức thì máy bỏ qua và ghi một dòng.
 
-**Bật dự phòng bước 10:** Sếp duyệt ảnh thử xong thì đổi `du_phong_tu_dong` của `ve_dang` thành `true`.
+**Bước 10** đã bật dự phòng: Sếp xem ảnh thử và duyệt 24/12/2026. Dáng của máy nào cũng qua cùng các bước kiểm (`kiem_dang` trong `scripts/ve_dang.py`):
+1. nền trắng sạch tới mép, cú là một khối, không mảnh rời;
+2. bản mỏ mở chỉ khác bản mỏ đóng ở mỏ, cú không bị cắt mép;
+3. máy nhìn (bước 8) so với cú gốc: đúng nhân vật, nền sạch, nguyên con.
+
+Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu từ máy đang dùng. Không máy nào vẽ đạt thì người viết đổi sang dáng có sẵn. Không có ai nhìn ảnh thì dừng, giữ hình đã vẽ,
+`--resume` kiểm tiếp chứ không vẽ lại. Hình trượt nằm trong `asset/dang_tho/<máy>_…/` kèm `truot.txt`. Muốn tắt: đổi `du_phong_tu_dong` của `ve_dang` thành `false`.
 
 ## 2. Luật chuyển
 
@@ -38,6 +44,7 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
 | Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách |
 | Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
+| Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
