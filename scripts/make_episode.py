@@ -1209,8 +1209,9 @@ def het_may_ve(r: Run) -> list[str]:
     ra = []
     if r.so.cach_khac("ve_anh"):
         ra.append("MÁY VẼ ẢNH AI ĐANG HẾT HẠN MỨC: ảnh nào còn thiếu thì đổi \"vat\" và \"tu_khoa\" sang vật cụ thể dễ có ảnh thật trên kho ảnh; không khai \"loai\": \"ai\"")
-    if r.so.cach_khac("ve_dang"):
-        ra.append("KHÔNG VẼ ĐƯỢC DÁNG CÚ MỚI: bỏ hết \"dang_moi\", thay bằng dáng có sẵn trong `python scripts/khuon6.py bang`")
+    dang = r.so.het_cach("ve_dang")
+    if dang:
+        ra.append(f"KHÔNG MÁY NÀO VẼ ĐƯỢC DÁNG CÚ {', '.join(dang)}: bỏ các dáng này khỏi \"dang_moi\", thay bằng dáng có sẵn trong `python scripts/khuon6.py bang`")
     return ra
 
 
