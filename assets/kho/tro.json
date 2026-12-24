@@ -1,5 +1,5 @@
 {
- "_doc": "Kho trò cú lên thẻ. 'luc' (giây chạm) và x, y, dx, dy khai theo tập trong canh.json; truoc/toi/giu/ve tính từ luc; dong = cách cử động trong khuon6/cu.tsx; loi/ra = lối lên/xuống; the = kiểu thẻ hợp; tieng = [file sfx/v6, lệch, chỗ to nhất trong file, âm lượng]. Thêm trò mới = thêm 1 mục (đổi dáng, lối, cử động), không cần viết code.",
+ "_doc": "Kho trò cú lên thẻ. 'luc' (giây chạm) và x, y, dx, dy khai theo tập trong canh.json; truoc/toi/giu/ve tính từ luc; dong = cách cử động trong khuon6/cu.tsx; loi/ra = lối lên/xuống; the = kiểu thẻ hợp; tieng = [file sfx/v6, lệch, chỗ to nhất trong file, âm lượng]. Thêm trò mới = thêm 1 mục (đổi dáng, lối, cử động), không cần viết code. va = hướng lực khi chạm [tiến theo mặt cú, xuống], không có = không chạm vào thẻ; da = giây muốn lên sớm thêm để kịp lấy đà (máy tự bớt nếu vướng thẻ trước hoặc trò trước); dap = đáp chân xuống thì nhún.",
  "tro": {
   "xe_giay": {
    "mo_ta": "nắm mép giấy, kéo căng rồi xé toạc tấm mở đầu",
@@ -29,6 +29,10 @@
      0,
      0.43
     ]
+   ],
+   "va": [
+    0,
+    1
    ]
   },
   "go_bang": {
@@ -53,7 +57,12 @@
      0.001,
      0.5
     ]
-   ]
+   ],
+   "va": [
+    1,
+    0
+   ],
+   "da": 0.24
   },
   "lay_xu": {
    "mo_ta": "trèo lên, thò tay lấy xu rồi giật mình rụt lại vì ổ khoá sập",
@@ -73,7 +82,12 @@
    "the": [
     "giu_lai"
    ],
-   "tieng": []
+   "tieng": [],
+   "va": [
+    0,
+    1
+   ],
+   "da": 0.1
   },
   "bung_xu": {
    "mo_ta": "thò vào từ cạnh phải, búng đồng xu bắn đi",
@@ -98,7 +112,12 @@
      0,
      1.2
     ]
-   ]
+   ],
+   "va": [
+    1,
+    0
+   ],
+   "da": 0.18
   },
   "choc_nut": {
    "mo_ta": "thò vào từ cạnh trái, cười trộm chọc nút",
@@ -122,7 +141,12 @@
      0,
      0.9
     ]
-   ]
+   ],
+   "va": [
+    0,
+    1
+   ],
+   "da": 0.2
   },
   "hat_the": {
    "mo_ta": "bay vòng lên, hất cho thẻ lật mặt",
@@ -144,11 +168,16 @@
    "tieng": [
     [
      "appear-flip-slow",
-     0.34,
+     0.16,
      0.4,
      1.9
     ]
-   ]
+   ],
+   "va": [
+    0,
+    -1
+   ],
+   "da": 0.1
   },
   "dua_so": {
    "mo_ta": "trượt từ trên xuống, dựa lưng vào con số",
@@ -168,7 +197,12 @@
    "the": [
     "lech"
    ],
-   "tieng": []
+   "tieng": [],
+   "va": [
+    1,
+    0
+   ],
+   "dap": true
   },
   "keo_rem": {
    "mo_ta": "đu dây kéo sập tấm rèm, lộ con số phía sau",
@@ -194,6 +228,10 @@
      0,
      0.55
     ]
+   ],
+   "va": [
+    0,
+    1
    ]
   },
   "soi_kinh": {
@@ -235,11 +273,16 @@
    "tieng": [
     [
      "props-tape",
-     -0.05,
+     0,
      0.05,
      0.7
     ]
-   ]
+   ],
+   "va": [
+    0,
+    1
+   ],
+   "da": 0.08
   },
   "gat_can": {
    "mo_ta": "với tay gạt công tắc sang bên phải nộp",
@@ -260,12 +303,17 @@
    "tieng": [
     [
      "mechanical-switch-heavy",
-     0.02,
+     0,
      0,
      1.0
     ]
    ],
-   "dx": 640
+   "dx": 640,
+   "va": [
+    1,
+    0
+   ],
+   "da": 0.24
   },
   "day_xu": {
    "mo_ta": "đẩy một chồng tiền tách hẳn ra riêng",
@@ -286,13 +334,19 @@
    "tieng": [
     [
      "foley-wood-slide",
-     -0.28,
+     0,
      0,
      0.9
     ]
    ],
    "tren": true,
-   "ra": "edgeR"
+   "ra": "edgeR",
+   "va": [
+    1,
+    0
+   ],
+   "da": 0.24,
+   "dap": true
   },
   "ngoi_len": {
    "mo_ta": "rơi xuống ngồi phịch lên cột tiền, chân đung đưa",
@@ -318,7 +372,12 @@
      0,
      0.8
     ]
-   ]
+   ],
+   "va": [
+    0,
+    1
+   ],
+   "dap": true
   },
   "lac_dong_ho": {
    "mo_ta": "thò vào lắc đồng hồ quả quýt giục nộp",
@@ -399,7 +458,8 @@
      0,
      0.25
     ]
-   ]
+   ],
+   "da": 0.2
   },
   "nhin_xa": {
    "mo_ta": "ló đầu lên che tay nhìn kỹ dòng chữ nhỏ",
@@ -446,7 +506,12 @@
      0,
      1.0
     ]
-   ]
+   ],
+   "va": [
+    1,
+    0
+   ],
+   "da": 0.2
   }
  }
 }
