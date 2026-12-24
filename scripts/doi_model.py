@@ -45,8 +45,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "model_buoc.json"
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
 ROUTER = "http://127.0.0.1:20128/v1/chat/completions"
-HET, MANG, DANG_NHAP, QUA_GIO, LA = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la"
-TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ"}
+HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat"
+TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
 CACH_KHAC = "cach_khac"  # không phải model: bước tự xoay cách khác (tìm ảnh thật, dùng dáng có sẵn)
 
 
@@ -248,7 +248,7 @@ class So:
         """model bước này đang dùng trong tập; None = model chính. Đã dừng vì hết cách thì lần chạy lại thử từ đầu"""
         k = None
         for x in self.doc():
-            if x["buoc"] == buoc and x["viec"] in ("chuyen", "dung"):
+            if x["buoc"] == buoc and x["viec"] in ("chuyen", "dung") and not x.get("mot_luot"):
                 k = x["sang"] if x["viec"] == "chuyen" and model(x["sang"]).cong_cu != CACH_KHAC else None  # hết máy vẽ: lần sau vẫn thử lại từ đầu
         return k
 
@@ -256,6 +256,11 @@ class So:
         """lượt chuyển gần nhất của bước là sang cách khác (không phải model) thì trả cách đó"""
         ds = [x for x in self.doc() if x["buoc"] == buoc and x["viec"] in ("chuyen", "goi") and (x["viec"] == "chuyen" or x["ket"] == "ok")]
         return ds[-1]["sang"] if ds and ds[-1]["viec"] == "chuyen" and model(ds[-1]["sang"]).cong_cu == CACH_KHAC else None
+
+    def het_cach(self, buoc: str) -> list[str]:
+        """tên từng món (vd từng dáng cú) mà lượt gần nhất phải chuyển sang cách khác"""
+        cuoi = {x["ten"]: x for x in self.doc() if x["buoc"] == buoc and (x["viec"] == "chuyen" or x["viec"] == "goi" and x["ket"] == "ok")}
+        return sorted(t for t, x in cuoi.items() if x["viec"] == "chuyen" and model(x["sang"]).cong_cu == CACH_KHAC)
 
     def da_viet(self, *buoc: str) -> set[str]:
         """model đã làm ra bài ở các bước này"""
@@ -322,10 +327,11 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
         viet = set(viet or ()) | so.da_viet(*b["soat_bai_cua"]) or {"opus"}
     dau = so.dang_dung(buoc)
     vt = ds.index(dau) if dau in ds else 0
+    truot = False  # có máy vẽ trượt kiểm: chỉ món này sang máy khác, món sau vẫn bắt đầu từ máy đang dùng
     for i in range(vt, len(ds)):
         m = model(ds[i])
         if i > vt:
-            so.ghi(viec="chuyen", buoc=buoc, tu=ds[i - 1], sang=ds[i], vi_sao=" · ".join(f"{t}: {x[:160]}" for t, x in loi), ten=ten)
+            so.ghi(viec="chuyen", buoc=buoc, tu=ds[i - 1], sang=ds[i], vi_sao=" · ".join(f"{t}: {x[:160]}" for t, x in loi), ten=ten, **({"mot_luot": True} if truot else {}))
             print(f"[MODEL] {ten_buoc(buoc)}: chuyển sang {m['ten']} ({loi[-1][0]}: {loi[-1][1][:200]})", flush=True)
         if m.cong_cu == CACH_KHAC:
             raise DungModel(buoc, loi, cach_khac=ds[i])
@@ -348,7 +354,8 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
                     _cho()
                     continue
                 loi.append((m["ten"], str(e)))
-                if e.loai in (HET, MANG) or m.tuy_chon:
+                truot = truot or e.loai == KHONG_DAT
+                if e.loai in (HET, MANG, KHONG_DAT) or m.tuy_chon:
                     break
                 dung = DungModel(buoc, loi, e.loai)
                 so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung), ten=ten)
@@ -497,8 +504,8 @@ def goi_agy(m: Model, prompt: str, cwd: Path, timeout: int = 1500) -> dict:
             raise LoiModel(QUA_GIO, f"agy quá {timeout} s") from None
         except OSError as e:
             raise LoiModel(LA, f"không chạy được agy: {e}") from None
-    raw = tach_json(p.stdout) if p.stdout else None
-    raw = raw if isinstance(raw, dict) else {}
+    from neon import vo_agy
+    raw = vo_agy(p.stdout)
     if p.returncode or raw.get("status") not in (None, "SUCCESS") or not raw.get("response"):
         raise loi_agy(m, f"{p.stderr or ''}\n{raw.get('error') or ''}".strip()[-3000:] or f"agy thoát {p.returncode}, không trả lời")
     return {"text": raw["response"], "sec": round(time.time() - t0, 1), "usd": None, "usage": raw.get("usage"), "id_that": m["id"], "hoi_thoai": raw.get("conversation_id"), "raw": p.stdout}

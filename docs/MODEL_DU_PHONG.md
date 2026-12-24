@@ -16,10 +16,11 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 5. Viết lời, lọc văn AI | Opus 5.6 | Opus 5.5 | không | dừng |
 | 6. Soát lời | Gemini Neon | Opus 5.6 | GPT-6.2 Sol, rồi *Grok* | dừng |
 | 6b. Đối chiếu nguồn | Opus 5.6 | không | không | dừng, báo Sếp |
+| 6c. Đóng vai người xem | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 7. Viết kịch bản | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 8. Kiểm ảnh | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
-| 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | **đang TẮT:** Antigravity | **đang TẮT:** Grok | dùng dáng có sẵn |
+| 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
 | 11. Giọng | VieNeu | chạy lại 1 lần, không đổi giọng | không | dừng |
 | 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
@@ -28,7 +29,13 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 
 *Grok* là phần thêm (`tuy_chon` trong cấu hình): lúc có lúc không, luôn đứng cuối. Không có lệnh, chưa đăng nhập hay hết hạn mức thì máy bỏ qua và ghi một dòng.
 
-**Bật dự phòng bước 10:** Sếp duyệt ảnh thử xong thì đổi `du_phong_tu_dong` của `ve_dang` thành `true`.
+**Bước 10** đã bật dự phòng: Sếp xem ảnh thử và duyệt 24/12/2026. Dáng của máy nào cũng qua cùng các bước kiểm (`kiem_dang` trong `scripts/ve_dang.py`):
+1. nền trắng sạch tới mép, cú là một khối, không mảnh rời;
+2. bản mỏ mở chỉ khác bản mỏ đóng ở mỏ, cú không bị cắt mép;
+3. máy nhìn (bước 8) so với cú gốc: đúng nhân vật, nền sạch, nguyên con.
+
+Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu từ máy đang dùng. Không máy nào vẽ đạt thì người viết đổi sang dáng có sẵn. Không có ai nhìn ảnh thì dừng, giữ hình đã vẽ,
+`--resume` kiểm tiếp chứ không vẽ lại. Hình trượt nằm trong `asset/dang_tho/<máy>_…/` kèm `truot.txt`. Muốn tắt: đổi `du_phong_tu_dong` của `ve_dang` thành `false`.
 
 ## 2. Luật chuyển
 
@@ -38,11 +45,12 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
 | Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách |
 | Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
+| Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
 - Đã sang dự phòng thì bước đó dùng luôn model ấy tới hết tập. **Tập sau tự quay về model chính.** Riêng bước vẽ: đã hết máy vẽ thì lần chạy sau thử lại từ đầu.
-- **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14: phiên mới, không thấy kết luận của
+- **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 6c, 8, 14: phiên mới, không thấy kết luận của
   bên khác, báo cáo ghi rõ. Bước không khai mà model đó đã viết bài thì máy bỏ qua, sang model kế.
 - **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus. Các bước khác vẫn dùng Gemini.
 - **Không tự tốn thêm tiền:** tài khoản Grok có thể bật trả thêm theo lượng dùng, nên máy đọc mức trước mỗi lượt. Đã 100 % hoặc không đọc được thì không gọi Grok.
@@ -95,7 +103,7 @@ Chỉ ghi được `episode.json`, `canh.json`, `CAN_DOI_LOI.md`, `LOI_KY_THUAT.
 | Lệnh | Mã | Nghĩa |
 |---|---:|---|
 | `make_episode.py` | 2 | hết model viết, hoặc lọc văn chưa chạy được |
-| | 6 | hết model nghiên cứu, người soát, người chấm, hoặc hết Opus đối chiếu |
+| | 6 | hết model nghiên cứu, người soát, người chấm, người xem thử, hoặc hết Opus đối chiếu |
 | | 7 | bước dựng dừng: hết máy nhìn ảnh, giọng hay Whisper lỗi cả 2 lần |
 | `build_episode.py` | 4 | hết máy nhìn ảnh |
 | | 9 | giọng hoặc Whisper lỗi cả 2 lần |
@@ -111,6 +119,6 @@ và `docs/QUY_TRINH_CHUAN.md`, sau đó `--resume` tập đang dở.
 
 | Biến | Việc |
 |---|---|
-| `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
+| `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC`, `_NGUOI_XEM` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
 | `VH_CAM_GOI_MODEL=1` | chặn các lượt gọi model đi qua `doi_model.py` và `neon.py`, dùng khi chạy test |
 | `VH_THU_LAI_CHO` | số giây chờ trước khi thử lại lỗi mạng (mặc định 8) |

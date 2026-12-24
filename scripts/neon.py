@@ -35,8 +35,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
 MODEL = DM.model("neon")["id"]  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
 # Tên model lấy ở config/model_buoc.json; mỗi bước vẫn có 1 biến môi trường để đổi tạm khi chạy thử.
-STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL)}
-BUOC = {"topics": "gom_chu_de", "research": "nghien_cuu", "c0": "soat_loi", "qc": "cham_video"}  # tên bước trong config/model_buoc.json
+STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL), "nguoi_xem": ("VH_NEON_MODEL_NGUOI_XEM", MODEL)}
+BUOC = {"topics": "gom_chu_de", "research": "nghien_cuu", "c0": "soat_loi", "qc": "cham_video", "nguoi_xem": "nguoi_xem"}  # tên bước trong config/model_buoc.json
 
 
 def model_for(step: str) -> str:
@@ -64,6 +64,15 @@ def extract_json(text: str):
             except Exception:
                 continue
     return None
+
+
+def vo_agy(so: str) -> dict:
+    """lớp vỏ JSON mà `agy --output-format json` in ra. Đọc thẳng trước: extract_json đi tìm khung ```json, mà khung đó nằm TRONG câu trả lời nên hỏng cả lớp vỏ"""
+    try:
+        d = json.loads(so)
+    except (ValueError, TypeError):
+        d = extract_json(so)
+    return d if isinstance(d, dict) else {}
 
 
 def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 1500,
@@ -98,7 +107,7 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
     Path(f"{stem}.raw.json").write_text(so or "", encoding="utf-8")
     Path(f"{stem}.err.txt").write_text(se or "", encoding="utf-8")
 
-    raw = extract_json(so) if so else None
+    raw = vo_agy(so)
     resp_text = raw.get("response", "") if isinstance(raw, dict) else ""
     status = raw.get("status") if isinstance(raw, dict) else None
     meta = {"id": ep_id, "name": name, "model": model, "seconds": secs, "returncode": rc, "status": status,

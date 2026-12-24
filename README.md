@@ -73,7 +73,7 @@ ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 # (tuỳ) tìm chủ đề: gom ~30 chuyện, qua 7 cửa, chấm 100, trình tối đa 5 -> Sếp chọn
 .venv/bin/python scripts/topics.py
 # 1. nghiên cứu, máy mở từng link kiểm trích dẫn -> 1 thân bài + 3 câu mở đầu (Opus) -> lọc văn phong AI -> C0 (Neon) cùng lúc Opus tự tra
-#    lại số liệu ở nguồn gốc -> episodes/<id>/narration.md
+#    lại số liệu ở nguồn gốc -> cổng người xem (máy đóng vai khán giả của tập, từ 7/10; vai lướt giải trí chỉ góp ý) -> episodes/<id>/narration.md
 #    rồi DỪNG (mã 9) chờ Sếp duyệt lời
 .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id $ID --khuon v6
 .venv/bin/python scripts/make_episode.py --id $ID --approve-narration --hook 2 --by '<tên người duyệt>'   # bản mở đầu 1|2|3; bỏ --hook = bản khuyên dùng
