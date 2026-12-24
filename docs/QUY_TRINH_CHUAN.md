@@ -356,7 +356,7 @@ Khi chạy trong hệ Viral Hub (`VH_MODE`, `init-job`): kết quả bàn giao t
 | Bỏ Rhubarb; nhép mỏ sóng âm librosa RMS | `build_audio.py` `rms_lipsync` (thuật toán repo gốc, giữ ≤ 0,20 s); thử thật: 306 nhịp / 37,5 s tiếng nói, mở dài nhất 0,20 s | ✔ |
 | 24 ảnh mỏ cú 12/12 vẽ tay của repo gốc | lấy nguyên bộ repo gốc (thay bộ 6 dáng mình vẽ lại); 12/12 cặp đạt cổng 3 | ✔ (cảnh báo: ảnh cao 328–351 px, phóng ~1,6×) |
 | Be Vietnam Pro offline `public/fonts/` | khuôn của mình nạp 5 file `.ttf` bằng `delayRender` (G2c); bộ `.woff2` + `be-vietnam-pro.css` của repo gốc đã kéo về nhưng khuôn không dùng | ✔ |
-| Thu 1 phiên, câu ngắn 7–12 từ, nghỉ 0,22 s, từng câu 4,46 tiếng/giây | `voiceSession`, `voice_mode: "sentence"`, nghỉ theo `bang_so.json`: giữa câu 0,22 s (0,18–0,3), sang mục 0,52 s (0,45–0,7), sau câu gõ búa v6 1,25 s; `whole` bị chặn | ✔ (câu ngắn 7–12 từ là việc của người viết — `script_lint.py` chưa kiểm cận dưới) |
+| Thu 1 phiên, câu ngắn 7–12 từ, nghỉ 0,22 s, từng câu 4,46 tiếng/giây | `voiceSession`, `voice_mode: "sentence"`, nghỉ theo `bang_so.json`: giữa câu 0,22 s (0,18–0,3), sang mục 0,52 s (0,45–0,7), tập v6 cũ ghi búa cuối: sau câu gõ búa 1,25 s; `whole` bị chặn | ✔ (câu ngắn 7–12 từ là việc của người viết — `script_lint.py` chưa kiểm cận dưới) |
 | Mỗi câu 3 bản, Whisper M4 (mlx turbo + faster-whisper) chọn bản đúng 100 % | đúng (mục 3b) | ✔ |
 | Trừu tượng → `bar_threshold`, `calcCard`, `split_compare`; không ảnh stock | thẻ `bar_threshold`, `calc`, `split` + `icon` trong khuôn schema 2 | ✔ (chưa dựng thử — việc này không render) |
 | Ảnh chụp chỉ cho đồ vật, test Che Chữ, mỗi ảnh tối đa 1 lần | luật bước 3; trùng ảnh = cổng 5 | ✔ |

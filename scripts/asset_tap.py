@@ -123,7 +123,7 @@ def lap(ep: dict, C: dict) -> dict:
         tro.append(dict(ten=t["ten"], mo_ta=k.get("mo_ta", "?"), dang=[d for d in (t.get("dang") or k.get("dang"), k.get("dang2")) if d], tieng=[x[0] for x in k.get("tieng", [])]))
     dung = {d["p"] for d in C["dang"]} | {d for t in tro for d in t["dang"]}
     return dict(id=ep["id"], chu_de=C.get("chu_de", ""), cau=cau, tro=tro, dang=[dict(ten=d, trang_thai="có trong kho" if d in kho_dang else "cần vẽ") for d in sorted(dung)],
-                bua="gõ búa SIGNATURE (giữ y mọi tập)", nhac=None, chi_phi_usd=0.0)
+                bua=f"gõ búa SIGNATURE (giữ y mọi tập), {'ở câu tóm ý' if khuon6.bua_cuoi(ep, C) else 'mở màn ở đầu video'}", nhac=None, chi_phi_usd=0.0)
 
 
 def chon_nhac(ep: dict, C: dict) -> dict:
@@ -359,9 +359,9 @@ def kiem(ep_path: Path) -> list[str]:
     loi: list[str] = []
     tim = active.src_dir(ep["id"]) / "timings.json"
     try:
-        caps = [c for s in _doc(tim)["segments"] for c in s["captions"]] if tim.exists() else khuon6._caps_gia(ep)
-        if [c["text"] for c in caps] != [p["text"] for s in ep["segments"] for p in s["phrases"]]:
-            caps = khuon6._caps_gia(ep)
+        caps = [c for s in _doc(tim)["segments"] for c in s["captions"]] if tim.exists() else khuon6._caps_gia(ep, C)
+        if [c["text"] for c in caps] != [p["text"] for s in ep["segments"] for p in s["phrases"]] or (not khuon6.bua_cuoi(ep, C) and caps[0]["start"] < khuon6.BD["ra"]):  # giọng cũ của lời khác, hoặc chưa chừa chỗ búa mở màn
+            caps = khuon6._caps_gia(ep, C)
         k6, mix = khuon6.ghep(ep, C, caps)
     except khuon6.LoiCanh as e:
         return [str(e)]

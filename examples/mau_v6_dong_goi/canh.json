@@ -311,15 +311,12 @@
    "ten": "ngoi_len",
    "luc": "11:lần",
    "giu": 1.2
+  },
+  {
+   "ten": "chan_lai",
+   "luc": "15:dán"
   }
  ],
- "bua": {
-  "cau": 15,
-  "dat": "15:lót",
-  "lay": "15:bọc",
-  "nang": "15:lắc",
-  "gio": "15:dán"
- },
  "dang": [
   {
    "p": "nguoc_nhin",

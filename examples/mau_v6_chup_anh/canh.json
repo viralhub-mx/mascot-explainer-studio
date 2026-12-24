@@ -298,15 +298,12 @@
   {
    "ten": "bam_may",
    "luc": "12:ghi"
+  },
+  {
+   "ten": "khen",
+   "luc": "14:lại"
   }
  ],
- "bua": {
-  "cau": 14,
-  "dat": "14:cửa",
-  "lay": "14:giấy",
-  "nang": "14:xem",
-  "gio": "14:mới"
- },
  "dang": [
   {
    "p": "nguoc_nhin",
@@ -374,7 +371,7 @@
   },
   {
    "cau": 14,
-   "p": "thumbsup",
+   "p": "dem_ba_vui",
    "x": 430
   },
   {

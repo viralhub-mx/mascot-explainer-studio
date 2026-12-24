@@ -20,10 +20,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import ngoai_le  # noqa: E402
+from bang_so import BS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
 KHO = ROOT / "assets" / "kho"
+BD = BS["cu"]["bua_dau"]
 SFX = "sfx/v6/"
 LEAD = 0.26
 FPS = 30
@@ -429,9 +431,19 @@ def tim_canh(ep_json: Path) -> Path:
 
 
 # ---------------------------------------------------------------- soát canh.json không cần giọng
-def _caps_gia(ep: dict) -> list:
+def bua_cuoi(ep: dict, C: dict | None = None) -> bool:
+    """tập cũ: dữ liệu ghi búa ở cuối (một câu có "goBua", hoặc canh.json có "bua" kèm "cau"). Không ghi gì = búa mở màn, mặc định từ 24/12/2026"""
+    return bool(((C or {}).get("bua") or {}).get("cau")) or any(p.get("goBua") for sg in ep.get("segments", []) for p in sg.get("phrases", []))
+
+
+def cau_tom(ep: dict) -> int:
+    """số thứ tự câu tóm ý: câu cuối của phần đứng ngay trước phần mời (phần cuối = câu gợi + lời mời). 0 = bài chỉ có một phần"""
+    return sum(len(sg["phrases"]) for sg in ep["segments"][:-1])
+
+
+def _caps_gia(ep: dict, C: dict | None = None) -> list:
     """chưa có giọng: trải chữ đều 4,46 tiếng/s để soát mốc và thứ tự"""
-    t, out = 0.18, []
+    t, out = 0.18 if bua_cuoi(ep, C) else BD["cau_1"], []
     for sg in ep["segments"]:
         for p in sg["phrases"]:
             ws, a = [], t
@@ -444,8 +456,57 @@ def _caps_gia(ep: dict) -> list:
     return out
 
 
+CHO_BA_THE = {"khen": dict(x=930, y=960, H=210), "chan_lai": dict(x=880, y=900, H=230)}
 HINH_MUC = ("store", "wallet", "swap", "check", "cal", "chat", "doc", "user", "pct", "warn", "card", "globe")  # = POLY trong khuon6/Khuon6.tsx
 MAU_MUC = ("A", "B", "G", "Y")
+
+
+def _bua_cuoi(C: dict, caps: list, M: "Moc", n: int) -> dict:
+    """tập cũ: bàn trượt lên ở câu tóm ý, đặt đế, lấy búa, giơ cao, gõ sau lời"""
+    b0 = C["bua"]
+    s = b0["cau"]
+    if s >= n:
+        raise LoiCanh("câu gõ búa phải đứng trước câu mời nhóm")
+    B = dict(cau=s, s=M(f"S{s}"), ban=b0.get("ban", "lien"), ra=M(f"S{s + 1}") - 0.3)
+    for x in ("dat", "lay", "nang", "gio"):
+        B[x] = M(b0[x])
+    B["dat"] = max(B["dat"], round(B["s"] + 0.35, 3))  # bàn trượt lên xong mới đặt đế; đặt sớm hơn thì đế trôi theo bàn qua vùng đáy
+    tach = tach_cau_bua(caps[s - 1])
+    if tach:  # phụ đề 2 dòng: vế đầu đọc xong thì nhường chỗ, búa chỉ giơ lên khi phụ đề còn 1 dòng
+        B["tach"] = tach
+        B["gio"] = max(B["gio"], round(tach["t"] + 0.12, 3))
+    B["phu"] = phu_de_bua(caps[s - 1], C.get("dinh", []), tach)
+    B["go"] = M(b0["go"]) if b0.get("go") else max(B["gio"] + 0.42, caps[s - 1]["end"] + 0.3)
+    B["go"] = round(B["go"] * FPS) / FPS
+    if not (B["dat"] < B["lay"] < B["nang"] < B["gio"] < B["go"] < B["ra"] - 0.25):
+        raise LoiCanh(f"cảnh búa: các nhịp phải đi theo thứ tự đặt < lấy < nâng < giơ < gõ < rời bàn: { {k: round(v, 2) for k, v in B.items() if k not in ('ban', 'tach', 'phu')} }")
+    return B
+
+
+def _bua_dau(C: dict, caps: list) -> dict:
+    """búa mở màn: giây 0 đã có bàn, đế, cú cầm búa; nhấc, giơ cao, gõ, bàn rút rồi mới đọc câu 1. Nhịp ở config/bang_so.json, cu.bua_dau"""
+    B = dict(dau=True, cau=0, s=-3.0, dat=-2.0, lay=-1.4, nang=BD["nang"], gio=BD["gio"], go=round(BD["go"] * FPS) / FPS, ra=BD["ra"], ban=(C.get("bua") or {}).get("ban", "lien"))
+    if caps[0]["start"] < B["ra"]:
+        raise LoiCanh(f"giọng bắt đầu lúc {caps[0]['start']:.2f} s, chưa chừa chỗ cho búa mở màn (bàn rút lúc {B['ra']} s): chạy lại bước giọng")
+    return B
+
+
+def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
+    """luật Sếp chốt 24/12/2026: đúng 1 phát ở đầu, gõ xong mới đọc, từ giây 0 tới câu 1 không quá 1,5 giây, câu tóm ý có trò cú khác"""
+    B, dau, loi = k6["bua"], k6["caps"][0]["start"], []
+    if dau > BD["cau_1_toi_da"]:
+        loi.append(f"búa mở màn: câu 1 bắt đầu lúc {dau:.2f} s, tối đa {BD['cau_1_toi_da']} s kể từ giây 0")
+    if not 0 < B["nang"] < B["gio"] < B["go"] < B["ra"] < dau:
+        loi.append("búa mở màn: phải nhấc, giơ, gõ, bàn rút rồi mới đọc câu 1")
+    go = [c["hinh"] for c in mix["cues"] if c["sfx"] == f"{SFX}bua.wav"]
+    if len(go) != 1:
+        loi.append(f"tiếng búa vang {len(go)} lần, chỉ được đúng 1")
+    if k6["tro"] and k6["tro"][0]["luc"] + k6["tro"][0]["truoc"] < B["ra"] + 0.1:
+        loi.append(f"trò {k6['tro'][0]['ten']} bắt đầu khi cú chưa gõ búa xong")
+    tom, caps = k6.get("tom"), k6["caps"]
+    if tom and not any(max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= e["luc"]), default=1) == tom for e in k6["tro"]):
+        loi.append(f"câu tóm ý (câu {tom}) chưa có trò của cú: búa đã lên đầu video, đặt một trò khác vào câu này")
+    return loi
 
 
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
@@ -539,6 +600,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             e.update(x=880, y=905, H=min(e["H"], 230))
         if e["ten"] == "khen" and e["the"]["kieu"] == "so_hai" and "x" not in e0:  # đứng ở góc trên bên phải ô thứ hai, cạnh biểu tượng, trên dòng tên
             e.update(x=940, y=547, H=min(e["H"], 230))
+        if e["the"]["kieu"] == "ba_the_lat" and e["ten"] in CHO_BA_THE and "x" not in e0:  # đứng ở góc dưới thẻ thứ ba, dưới dòng chữ
+            e.update(CHO_BA_THE[e["ten"]])
         if e["ten"] == "keo_rem" and "x" not in e0:  # cú đu ở phía ngoài sợi dây: chữ trên rèm nằm trọn bên trái dây
             e.update(flip=True, H=min(e["H"], 255))
         sau = min((c["t"] for c in out if e["luc"] + e["toi"] < c["t"]), default=1e9)
@@ -553,25 +616,15 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         e.pop("mo_ta", None)
         tro.append(e)
     tro.sort(key=lambda e: e["luc"])
-    # ---- búa SIGNATURE
-    b0 = C["bua"]
-    s = b0["cau"]
-    if s >= n:
-        raise LoiCanh("câu gõ búa phải đứng trước câu mời nhóm")
-    B = dict(cau=s, s=M(f"S{s}"), ban=b0.get("ban", "lien"), ra=M(f"S{s + 1}") - 0.3)
-    for x in ("dat", "lay", "nang", "gio"):
-        B[x] = M(b0[x])
-    B["dat"] = max(B["dat"], round(B["s"] + 0.35, 3))  # bàn trượt lên xong mới đặt đế; đặt sớm hơn thì đế trôi theo bàn qua vùng đáy
-    tach = tach_cau_bua(caps[s - 1])
-    if tach:  # phụ đề 2 dòng: vế đầu đọc xong thì nhường chỗ, búa chỉ giơ lên khi phụ đề còn 1 dòng
-        B["tach"] = tach
-        B["gio"] = max(B["gio"], round(tach["t"] + 0.12, 3))
-    B["phu"] = phu_de_bua(caps[s - 1], C.get("dinh", []), tach)
-    B["go"] = M(b0["go"]) if b0.get("go") else max(B["gio"] + 0.42, caps[s - 1]["end"] + 0.3)
-    B["go"] = round(B["go"] * FPS) / FPS
-    if not (B["dat"] < B["lay"] < B["nang"] < B["gio"] < B["go"] < B["ra"] - 0.25):
-        raise LoiCanh(f"cảnh búa: các nhịp phải đi theo thứ tự đặt < lấy < nâng < giơ < gõ < rời bàn: { {k: round(v, 2) for k, v in B.items() if k not in ('ban', 'tach', 'phu')} }")
-    tieng += [dict(n="đặt đế gỗ xuống bàn", hinh=B["dat"], sfx="foley-wood-touch", off=0, vol=1.7, chuoi=""), dict(n="GÕ BÚA", hinh=B["go"], sfx="bua", off=.001, vol=1.0, chuoi="")]
+    # ---- búa SIGNATURE: mở màn (mặc định), hoặc ở cuối với tập cũ đã ghi như vậy
+    if bua_cuoi(ep, C):
+        if not (C.get("bua") or {}).get("cau"):
+            raise LoiCanh("episode.json có câu \"goBua\" nhưng canh.json không ghi nhịp búa. Tập mới: bỏ \"goBua\", máy tự đặt búa mở màn ở đầu video")
+        B = _bua_cuoi(C, caps, M, n)
+        tieng += [dict(n="đặt đế gỗ xuống bàn", hinh=B["dat"], sfx="foley-wood-touch", off=0, vol=1.7, chuoi="")]
+    else:
+        B = _bua_dau(C, caps)
+    tieng += [dict(n="GÕ BÚA", hinh=B["go"], sfx="bua", off=.001, vol=1.0, chuoi="")]
     # ---- dáng đứng ở dưới
     dang = [dict(t=-9.0, p=C["dang"][0]["p"], x=C["dang"][0].get("x", 640), flip=C["dang"][0].get("flip"))]
     dau_muc = {c["cau"][0] for c in out if c["mucMoi"] and c["muc"].get("so")}
@@ -610,12 +663,15 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         t["sfx"] = f"{SFX}{t['sfx']}.wav"
         if not (PUB / t["sfx"]).exists():
             raise LoiCanh(f"không có tiếng {t['sfx']}")
-    lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[round(B["gio"] - .02, 3), round(B["ra"] + .22, 3)]]
+    lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[0.0 if B.get("dau") else round(B["gio"] - .02, 3), round(B["ra"] + .22, 3)]]
     k6 = dict(caps=[{k: c[k] for k in ("text", "hl", "start", "end")} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
               dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)})
     if kh.khai:
         k6["dai"] = list(kh.dai)
-    return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
+    mix = dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
+    if B.get("dau"):
+        k6["tom"], mix["nhac_vao"] = cau_tom(ep), BD["cau_1"]  # nhạc vào cùng câu 1, từ nốt đầu của bài
+    return k6, mix
 
 
 def tach_cau_bua(cap: dict, mot_dong: int = 42) -> dict | None:
@@ -676,7 +732,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     """luật Sếp chốt 22/12/2026 cho cú và nhịp: mỗi dòng = 1 lỗi"""
     loi, tro, caps = [], k6["tro"], k6["caps"]
     cau = lambda t: max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= t), default=1)
-    ds = [(e["ten"], cau(e["luc"])) for e in tro] + [("gõ búa", k6["bua"]["cau"])]
+    ds = [("gõ búa", -1)] * bool(k6["bua"].get("dau")) + [(e["ten"], cau(e["luc"])) for e in tro] + [("gõ búa", k6["bua"]["cau"])] * (not k6["bua"].get("dau"))
     if not 6 <= len(ds) <= 8:
         loi.append(f"cú lên thẻ {len(ds)} lần (kể cả gõ búa), phải 6–8")
     lap = {t for t, _ in ds if sum(x == t for x, _ in ds) > 1}
@@ -695,11 +751,13 @@ def soat(k6: dict, mix: dict) -> list[str]:
         y = chot_mo_dau(that[0], that[1]["t"])
         if y < CHOT_YEN - 0.01:
             loi.append(f"số chốt của câu mở đầu chỉ đứng yên {y:.2f} s, phải ít nhất {CHOT_YEN} s: cho hiện sớm hơn, hoặc cho cảnh sau vào muộn hơn (\"vao\")")
-    d1, d2 = k6["bua"]["phu"]["dong"]
+    loi += loi_bua_dau(k6, mix) if k6["bua"].get("dau") else []
+    d1, d2 = k6["bua"].get("phu", {}).get("dong", (0, 0))
     if d1 > DONG_BUA_TOI_DA or d2 > 2:
         loi.append(f"phụ đề câu gõ búa dài {d1} dòng, lúc búa giơ còn {d2} dòng (tối đa {DONG_BUA_TOI_DA} và 2): rút ngắn câu {k6['bua']['cau']}")
-    if tro and tro[0]["luc"] > 3.0:
-        loi.append(f"cú phá thẻ lúc {tro[0]['luc']:.1f} s, phải trong 3 s đầu")
+    vao = max(0.0, caps[0]["start"] - 0.18) if k6["bua"].get("dau") else 0.0  # búa mở màn: 3 giây tính từ lúc bắt đầu đọc
+    if tro and tro[0]["luc"] - vao > 3.0:
+        loi.append(f"cú phá thẻ lúc {tro[0]['luc'] - vao:.1f} s, phải trong 3 s đầu")
     for e in tro:
         hop = e.get("the_hop") or doc_kho("tro")["tro"][e["ten"]]["the"]
         if e["the"]["kieu"] not in hop:
@@ -765,7 +823,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     that = [x for x in k6["canh"] if x["kieu"] != "lap"]
     return dict(id=ep["id"], khuon="v6", durationSec=k6["dur"], beats=beats, sfx=[dict(file=c["sfx"], t=c["t"]) for c in mix["cues"]],
                 v6=dict(mo_dau=that[0]["kieu"], ket=that[-1]["kieu"], tro=[e["ten"] for e in k6["tro"]], than=[x["kieu"] for x in that[1:-1]],
-                        bua=[k6["bua"]["s"], k6["bua"]["go"], k6["bua"]["ra"]], ban=k6["bua"]["ban"], loi=soat(k6, mix)))
+                        bua=[k6["bua"]["s"], k6["bua"]["go"], k6["bua"]["ra"]], ban=k6["bua"]["ban"], loi=soat(k6, mix), **({"bua_dau": k6["caps"][0]["start"]} if k6["bua"].get("dau") else {})))
 
 
 def so_la(ep: dict, k6: dict) -> list[str]:
@@ -804,8 +862,8 @@ def main():
     p = Path(a.episode_json).resolve()
     try:
         if a.viec == "kiem":
-            ep = json.loads(p.read_text(encoding="utf-8-sig"))
-            k6, mix = ghep(ep, json.loads(tim_canh(p).read_text(encoding="utf-8")), _caps_gia(ep))
+            ep, C = json.loads(p.read_text(encoding="utf-8-sig")), json.loads(tim_canh(p).read_text(encoding="utf-8"))
+            k6, mix = ghep(ep, C, _caps_gia(ep, C))
         else:
             k6, mix = ghi(p)
     except LoiCanh as e:

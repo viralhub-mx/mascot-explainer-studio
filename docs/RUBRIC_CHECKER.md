@@ -64,6 +64,11 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 | 3–4 | Hết giây 3 vẫn chưa rõ chuyện gì; hoặc khung đầu gần trống, chỉ có tiêu đề |
 | 0–2 | Chào hỏi, giới thiệu kênh, hoặc mở không liên quan tới nội dung |
 
+**Búa mở màn** (khuôn v6, mặc định từ 24/12/2026; người chấm được báo khi tập có búa này): khoảng 1,4 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
+- mốc giây 0–1 vẫn phải ghi: thẻ mở đầu phía trên bàn đã có vật thật hoặc con số đúng chuyện chưa (điều a), hình lúc gõ có rõ không;
+- "3 giây", "hình chính vào sau giây 1,5" và mốc giây 2–3 tính **từ lúc bắt đầu đọc câu 1**;
+- quá 1,5 giây mới đọc câu 1, gõ quá 1 phát, hoặc phụ đề hiện khi chưa đọc: ghi vào lỗi cần sửa.
+
 **Phần 10: nhịp giữa bài (0–5).** Ghi giây của câu giữ người xem.
 
 | Điểm | Khi nào |
@@ -85,6 +90,13 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 **ĐẠT** = ≥ 85 điểm **và** 0 lỗi chặn **và** mở đầu (phần 9) ≥ 7/10. Thiếu một trong ba = **TRƯỢT** (maker sửa, tối đa 3 lần; lần 3 trượt → "Cần Sếp xử lý"). Tổng điểm do máy cộng từ 11 phần (`config/bang_so.json`, mục `cham`).
 
 Mở đầu trượt thì **sửa hình trước** (hình vào sớm hơn, vật và số to hơn, có chuyển động). Đã sửa hình mà vẫn trượt, và chỉ còn cách đổi hai câu đầu, thì dừng báo Sếp vì lời đã khoá.
+
+### B2. Nhận xét về hình phải đúng với khung hình (Sếp duyệt 24/12/2026)
+
+Mọi nhận xét về hình, khen cũng như chê, phải kèm **giây** và chỉ tả thứ thật sự thấy ở giây đó. Máy cắt 3 khung quanh giây ấy, nhờ một model khác (bước 14b, `docs/MODEL_DU_PHONG.md`) nhìn và đối chiếu:
+- tả đúng, hoặc nhìn khung chưa kết luận được: giữ;
+- **tả sai** (vật, chữ, số không có trên khung): đánh dấu, không dùng để sửa video;
+- tả sai từ 3 nhận xét trở lên **và** quá 15 % số nhận xét đã kết luận (`config/bang_so.json`, `cham.ta_sai`): bỏ phiếu, chấm lại đúng video đó. Lần chấm lại **vẫn tính** vào tối đa 3 lần; hết lượt thì giữ phiếu và báo cáo ghi rõ "đọc dè dặt".
 
 ## C. Mẫu báo cáo `outputs/<id>/qc/qc_report.md`
 

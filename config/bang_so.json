@@ -21,7 +21,9 @@
     "nghi_trong_cau_max": 0.22,
     "nghi_cho_khac_max": 0.09
   },
-  "video": { "dai_min": 45, "dai_max": 60, "hieu_ung_lon": [2, 3], "nhac_db_duoi_giong": -14, "do_to_lufs": -14.5, "do_to_sai_so": 1.0, "hinh_dung_toi_da_giay": 12,
+  "video": { "dai_min": 45, "dai_max": 60, "hieu_ung_lon": [2, 3], "nhac_db_duoi_giong": -14,
+    "nhac_vao_thu": [0.3, 0.6, 0.9, 1.4, 2.0],
+    "_nhac_vao": "nhac_vao_thu: các giây nhạc vào máy tự thử khi trộn xong mới nghe sai chữ mà giọng khô vẫn đúng (scripts/dung_v6.py, 24/12/2026).", "do_to_lufs": -14.5, "do_to_sai_so": 1.0, "hinh_dung_toi_da_giay": 12,
     "_doc": "hinh_dung_toi_da_giay: nhịp HÌNH, quá số giây này không đổi cảnh thì cổng G21 cảnh báo, không chặn. Không liên quan loi.dai.giu_nguoi_xem_giay (câu giữ người xem trong LỜI)." },
   "loi": {
     "_doc": "Độ dài lời (Sếp chốt 23/12/2026). Mặc định đi cùng video.dai_min–dai_max. dai = ngoại lệ dài: người viết khai lý do trong narration.json (mục ngoaiLe, scripts/ngoai_le.py), Sếp duyệt lời là duyệt luôn độ dài; tran_that = video thật, tran_uoc = lời ước trước khi đọc. Mốc: tập 3 đã duyệt có 20 câu, 200 tiếng, 55 giây.",
@@ -45,6 +47,7 @@
   "cham": {
     "_doc": "Thang chấm video K5 (Sếp duyệt 24/12/2026), tổng 100. ĐẠT = tổng >= dat, 0 lỗi chặn, VÀ phần mo_dau >= mo_dau_toi_thieu. Máy cộng điểm từng phần. can_bang_chung: phần phải có bằng chứng kèm giây.",
     "dat": 85, "mo_dau": "9", "mo_dau_toi_thieu": 7, "can_bang_chung": ["9", "10", "11"],
+    "ta_sai": { "_doc": "Nhận xét về hình của người chấm được đối chiếu với khung hình thật (scripts/doi_chieu_hinh.py, 24/12/2026). Tả sai từ it_nhat chỗ VÀ quá ti_le số nhận xét kết luận được thì bỏ phiếu, chấm lại; lần chấm lại vẫn tính vào gioi_han.qc_lan.", "it_nhat": 3, "ti_le": 0.15 },
     "phan": { "1": 10, "2": 10, "3": 15, "4": 15, "5": 10, "6": 10, "7": 5, "8": 5, "9": 10, "10": 5, "11": 5 }
   },
   "gioi_han": {
@@ -55,11 +58,12 @@
   "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5 },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0, "_doc_trong": "khuôn v6: khoảng trống (mảng phẳng, không chữ, không hình) đứng yên trong_dung_yen_giay giây không được quá trong_dung_yen_toi_da diện tích vùng thẻ. Mốc đo 22/12/2026: bản đạt cao nhất 11 %, bản bị chê thẻ trống 18–21 %.", "trong_dung_yen_giay": 3.0, "trong_dung_yen_toi_da": 0.16 },
   "cu": {
-    "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây. Dáng gavel KHÔNG nằm trong nhóm nào: búa chỉ gõ 1 phát ở khung cuối go_bua, ngay trước câu mời nhóm.",
+    "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây. Dáng gavel KHÔNG nằm trong nhóm nào: khuôn v5: búa chỉ gõ 1 phát ở khung cuối go_bua, ngay trước câu mời nhóm; khuôn v6: xem bua_dau.",
     "che_chu_toi_da_giay": 0.3,
     "tuong_tac_toi_da": 4,
     "moi_viec_mot_lan": true,
-    "bua": { "_doc": "Nhát búa trước lời mời. go_vao: mat = gõ lên mặt khung chữ, canh = hất vào cạnh dưới thẻ. bo_dang: cu = dáng gavel có sẵn, moi = bộ dáng vung búa ở public/mascot_new (chờ Sếp duyệt mới đặt làm mặc định). tu_chon: máy xoay vòng có được tự chọn go_bua không; Sếp chốt 22/12/2026: false.", "go_vao": "canh", "bo_dang": "cu", "tu_chon": false },
+    "bua": { "_doc": "CHỈ khuôn v5: nhát búa trước lời mời. go_vao: mat = gõ lên mặt khung chữ, canh = hất vào cạnh dưới thẻ. bo_dang: cu = dáng gavel có sẵn, moi = bộ dáng vung búa ở public/mascot_new (chờ Sếp duyệt mới đặt làm mặc định). tu_chon: máy xoay vòng có được tự chọn go_bua không; Sếp chốt 22/12/2026: false.", "go_vao": "canh", "bo_dang": "cu", "tu_chon": false },
+    "bua_dau": { "_doc": "Khuôn v6, mặc định từ 24/12/2026 (Sếp chốt): búa mở màn ở ĐẦU video. Giây tính từ khung đầu: bàn, đế, cú cầm búa có sẵn ở giây 0; nang = nhấc búa, gio = giơ cao, go = gõ, ra = bàn bắt đầu rút, cau_1 = câu 1 bắt đầu đọc, cau_1_toi_da = trần cổng máy (quá là chặn). Tập cũ ghi búa cuối trong dữ liệu của nó thì không dùng mục này.", "nang": 0.1, "gio": 0.23, "go": 0.6, "ra": 1.04, "cau_1": 1.38, "cau_1_toi_da": 1.5 },
     "nhom_dang": { "noi": ["pointing", "book", "magnifier", "eureka"], "tot": ["thumbsup", "celebrate", "eureka"], "xau": ["warning", "sad", "shocked"], "hoi": ["curious"] }
   },
   "mau": {
