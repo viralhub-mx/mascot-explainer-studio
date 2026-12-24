@@ -103,8 +103,10 @@ def thu_nhac_vao(ffmpeg: str, raw: Path, cand: Path, ep: dict, voice: Path, mix:
 
 def nhac_vao_da_chon(ep: dict, voice: Path, work: Path) -> float | None:
     f = work / "nhac_vao.json"
-    x = json.loads(f.read_text(encoding="utf-8")) if f.exists() and voice.exists() else {}
-    return x["giay"] if x.get("dau") == (_dau_nhac(ep, voice) if x else None) else None
+    if not (f.exists() and voice.exists()):
+        return None
+    x = json.loads(f.read_text(encoding="utf-8"))
+    return x["giay"] if x["dau"] == _dau_nhac(ep, voice) else None
 
 
 def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = None) -> None:

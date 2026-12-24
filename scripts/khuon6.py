@@ -456,7 +456,7 @@ def _caps_gia(ep: dict, C: dict | None = None) -> list:
     return out
 
 
-CHO_BA_THE = {"khen": dict(x=930, y=960, H=210), "chan_lai": dict(x=880, y=900, H=230)}
+CHO_BA_THE = {"khen": dict(x=940, y=962, H=185), "chan_lai": dict(x=945, y=962, H=185)}
 HINH_MUC = ("store", "wallet", "swap", "check", "cal", "chat", "doc", "user", "pct", "warn", "card", "globe")  # = POLY trong khuon6/Khuon6.tsx
 MAU_MUC = ("A", "B", "G", "Y")
 

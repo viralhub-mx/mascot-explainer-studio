@@ -28,7 +28,7 @@ không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều 
 
 | File | Ai viết | Có gì |
 |---|---|---|
-| `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`); phần cuối của `segments` chỉ gồm câu gợi + lời mời, câu ngay trước nó là câu tóm ý |
+| `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`); phần cuối của `segments` chỉ gồm câu gợi + lời mời, câu ngay trước nó là câu tóm ý (trò của cú ở câu này neo cách cuối câu ít nhất 2 chữ, sát quá thì đụng lúc đổi thẻ) |
 | `canh.json` | máy viết | cảnh, trò, dáng, danh sách ảnh và dáng mới cần có |
 | `asset.json` | `asset_tap.py` | bảng asset đã chốt |
 | `asset.lock.json` | `asset_tap.py`, khi máy tự kiểm đạt | ai khoá (thường là máy), lúc nào, dấu vân tay ảnh + trò + dáng + nhạc |

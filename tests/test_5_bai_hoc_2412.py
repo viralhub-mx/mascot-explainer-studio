@@ -258,6 +258,11 @@ class NhacVao(Nen):
         self.assertEqual(DV.nhac_vao_da_chon({"bgmFile": "a.mp3"}, self.voice, self.tmp), 0.9)
         self.assertIsNone(DV.nhac_vao_da_chon({"bgmFile": "b.mp3"}, self.voice, self.tmp))  # đổi nhạc: không dùng mức cũ
 
+    def test_chua_tung_thu_thi_giu_mac_dinh(self):
+        voice = self.tmp / "voice.mp3"
+        voice.write_bytes(b"giong")
+        self.assertIsNone(DV.nhac_vao_da_chon({"bgmFile": "a.mp3"}, voice, self.tmp))
+
     def test_giong_kho_cung_sai_thi_khong_thu(self):
         self.assertIsNone(self.thu(kho_sai=True))
         self.assertEqual(self.muc, [])

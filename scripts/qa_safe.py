@@ -525,7 +525,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         loi = khuon.loi_bua(bs) if not v6 else [x for x in v6["loi"] if "búa" in x and not x.startswith("(nhắc)")]
         dau = (v6 or {}).get("bua_dau")
         if dau:  # búa mở màn: chưa đọc thì chưa có phụ đề, đọc trên khung hình thật
-            som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.2 and L["y0"] > 953 and L["y1"] < 1120]
+            som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.05 and L["y0"] > 953 and L["y1"] < 1120]
             loi += [f"phụ đề hiện trước khi đọc: {som[0]}"] if som else []
         dat("S14", "búa gõ 1 phát mở màn, câu 1 bắt đầu trong 1,5 s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 
