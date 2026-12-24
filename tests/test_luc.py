@@ -334,7 +334,7 @@ class ChoDau(unittest.TestCase):
         """con dấu nghiêng 5 độ vẫn nằm trong thẻ, trên 18 % đáy sạch và không chạm phụ đề"""
         import math
         for k, (x, y, w, dong, _) in K.CHO_DAU.items():
-            h = dong * K.DAU_CO[0] * 1.12 + 48
+            h = K.cao_dau(dong, K.DAU_CO[0])
             r = math.radians(5)
             nua_x, nua_y = (w * math.cos(r) + h * math.sin(r)) / 2, (h * math.cos(r) + w * math.sin(r)) / 2
             self.assertGreaterEqual(x - nua_x, 48 - 8, k)

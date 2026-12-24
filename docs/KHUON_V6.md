@@ -46,7 +46,7 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - `tro`: `{"ten": <trò trong kho>, "luc": <mốc>}`; chỉnh thêm được `x`, `y`, `H`, `giu`.
   `luc` là khung va: neo đúng từ khoá, máy tự cho cú lấy đà sớm hơn, không đẩy cú va muộn đi.
 - `chot` (không bắt buộc, khai trong cảnh): **ý chốt, tối đa 2 cảnh mỗi video**, không tính cú gõ búa. Hai cách:
-  `"chot": {"luc": "8:phí", "chu": "PHÍ 15%", "mau": "A"}` đóng con dấu xuống đúng từ khoá (chỉ thẻ có mảng ảnh trống: `anh_so`, `anh_the`,
+  `"chot": {"luc": "8:phí", "chu": "PHÍ 15%", "mau": "A"}` đóng con dấu xuống đúng từ khoá (chỉ thẻ có mảng ảnh trống: `anh_so`,
   `hoa_don`, `soi_hoa_don`, `bang_lat`; `chu` ngắn 1–3 từ); `"chot": true` nâng cú va có sẵn của thẻ lên đủ mức (`nhan_dan`, `dan_mo`, `bang_lat`, `giu_lai`, `keo_rem`).
   Quanh ý chốt không cho cú diễn trò khác. Số trên dấu cũng phải có trong lời như mọi số trên thẻ.
 - `nghiem` (không bắt buộc, khai trong cảnh): `"nghiem": true` cho chuyện buồn, cảnh báo nghiêm túc. Máy bỏ nảy, nhún, lún, cho hình đi chậm rồi dừng hẳn. Không khai cùng `chot`.

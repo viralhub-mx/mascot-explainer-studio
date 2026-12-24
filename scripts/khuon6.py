@@ -165,7 +165,7 @@ LUU_Y = {
 VA_THE = {"nhan_dan": "dan", "dan_mo": "dan", "bang_lat": "go", "giu_lai": "sap", "keo_rem": "keo"}  # thẻ có sẵn cú va: "chot": true nâng cú va đó lên đủ mức
 VA_RIENG = {"bang_lat": "go", "giu_lai": "sap", "phieu": "bam", "lech": "dua", "dong_tien": "bung", "the_lat": "lat", "lat_mo": "lat", "chia_xu": "tach"}  # thẻ tự vẽ phản ứng cho phần bị chạm; còn lại cả tấm thẻ lún
 # chỗ đóng dấu theo thẻ: [tâm x, tâm y, bề ngang tối đa, số dòng tối đa, mốc phải qua trước], toạ độ gốc 1080x1920. Chỉ nhận thẻ có mảng ảnh trống, dấu không bao giờ đè số hay chữ
-CHO_DAU = {"anh_so": (700, 690, 560, 1, "so"), "anh_the": (290, 672, 430, 1, "logo"), "hoa_don": (236, 745, 350, 2, "mo"), "soi_hoa_don": (248, 745, 360, 2, "dong"), "bang_lat": (224, 745, 326, 2, "mo")}
+CHO_DAU = {"anh_so": (700, 690, 560, 1, "so"), "hoa_don": (236, 745, 350, 2, "mo"), "soi_hoa_don": (248, 745, 360, 2, "dong"), "bang_lat": (224, 745, 326, 2, "mo")}
 DAU_CO = (84, 42)  # cỡ chữ trên dấu: to nhất, sàn
 DAU_LE = 70  # viền và lề hai bên chữ trong dấu
 DAU_TRUOC = (LUC["da_khung"] + LUC["lao_khung"]) / FPS + 0.3  # thẻ phải vào trước khung va ít nhất bấy nhiêu
@@ -174,6 +174,11 @@ YEN = LUC["yen_khung"] / FPS
 
 def _tron_khung(t: float) -> float:
     return round(round(t * FPS) / FPS, 6)
+
+
+def cao_dau(dong: int, co: float) -> int:
+    """dòng cách nhau 1.34 cỡ chữ (dau.tsx): dấu nặng dòng trên không dính dấu mũ dòng dưới"""
+    return round((1.12 + (dong - 1) * 1.34) * co) + (48 if dong == 1 else 72)
 
 
 def dat_dau(c: dict, luc: float) -> dict:
@@ -192,12 +197,12 @@ def dat_dau(c: dict, luc: float) -> dict:
     if len(ds) > dong or co < DAU_CO[1]:
         raise LoiCanh(f"cảnh {c['id']}: chữ trên dấu «{d['chu']}» không vừa chỗ trống của thẻ {k}: tối đa {dong} dòng, mỗi dòng khoảng {int(max(len(z) for z in ds) * co / DAU_CO[1])} chữ cái")
     moc = c["m"][sau]
-    moc = (moc[0] if isinstance(moc, list) else moc) + 0.4  # thẻ chỉ có mảng ảnh trống sau mốc này
+    moc = (moc[0] if isinstance(moc, list) else moc) + (0.55 if k == "bang_lat" else 0.4)  # ảnh thu xong về mảng trống sau mốc này
     if luc < max(c["t"] + DAU_TRUOC, moc) - 0.001:
         raise LoiCanh(f"cảnh {c['id']}: đóng dấu lúc {luc:.2f} s quá sớm, sớm nhất {max(c['t'] + DAU_TRUOC, moc):.2f} s (thẻ và mốc \"{sau}\" phải hiện xong): neo \"luc\" vào từ đọc sau đó")
     if luc + YEN > c["het"] + 0.001:
         raise LoiCanh(f"cảnh {c['id']}: đóng dấu lúc {luc:.2f} s quá sát lúc đổi thẻ ({c['het']:.2f} s), phải còn ít nhất {YEN:.1f} s để hình đứng yên")
-    return dict(chu=d["chu"], mau=d.get("mau", "A"), luc=luc, x=x, y=y, co=co, w=round(dai * co) + DAU_LE, h=round(len(ds) * co * 1.12) + 48)
+    return dict(chu=d["chu"], mau=d.get("mau", "A"), luc=luc, x=x, y=y, co=co, w=round(dai * co) + DAU_LE, h=cao_dau(len(ds), co))
 
 
 def cu_va(canh: list, tro: list, M: "Moc") -> list[dict]:

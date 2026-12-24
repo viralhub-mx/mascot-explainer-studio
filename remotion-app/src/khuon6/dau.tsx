@@ -11,7 +11,7 @@ export const VetMuc: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
   const t = T[(d.mau || 'A') as Tone];
   return (
     <div style={{ ...abs(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h), transform: `rotate(${XOAY}deg)`, background: 'rgba(255,250,240,0.95)', border: `9px solid ${t.c}`, borderRadius: 24, boxSizing: 'border-box', zIndex: 20 }}>
-      <div style={{ position: 'absolute', inset: 7, border: `3px solid ${t.c}`, borderRadius: 12, ...mid, textAlign: 'center', whiteSpace: 'pre', fontSize: d.co, fontWeight: 900, lineHeight: 1.12, color: d.mau === 'Y' ? INK : t.dk }}>{d.chu}</div>
+      <div style={{ position: 'absolute', inset: 7, border: `3px solid ${t.c}`, borderRadius: 12, ...mid, textAlign: 'center', whiteSpace: 'pre', fontSize: d.co, fontWeight: 900, lineHeight: 1.34, paddingTop: d.co * 0.2, boxSizing: 'border-box', color: d.mau === 'Y' ? INK : t.dk }}>{d.chu}</div>
     </div>
   );
 };
