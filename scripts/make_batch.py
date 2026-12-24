@@ -10,8 +10,8 @@ topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đ
   viết (outputs/_topics/<ts>/topics.txt, tối đa 5 chủ đề); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
 
 Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
-  kế hoạch series (kiểu mở đầu hookType, nhạc nền, bộ cảnh chính — xoay vòng, kiểu mở đầu khác 3 tập gần nhất, nhạc khác 2 tập liền
-  trước, theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
+  kế hoạch series (nhạc nền, bộ cảnh chính — xoay vòng, nhạc khác 2 tập liền trước; kiểu mở đầu do người viết chọn,
+  được trùng tập trước — theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
   lọc văn phong + C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
   Dừng (thoát 10) chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng, ngoài luồng này). Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
   chạy lại pha A (lời qua lọc + C0 lại). Duyệt: `--approve-narration` (khoá sha từng tập, `make_episode.py --approve-narration`).
@@ -45,9 +45,6 @@ PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python
 sys.path.insert(0, str(ROOT / "scripts"))
 from bang_so import BS  # noqa: E402
 
-HOOK_KHAC = int(BS["chong_lap"]["mo_dau_khac"])  # kiểu mở đầu khác bấy nhiêu tập gần nhất
-HOOK_HINT = BS["mo_dau"]["kieu"]  # kiểu -> mô tả
-HOOKS = list(HOOK_HINT)
 # body scene sets rotated across a batch (R3: ≤ 50 % body scenes shared with the 5 previous episodes)
 SCENE_SETS = [
     ["flow", "invoice", "steps", "bigstat"],
@@ -101,33 +98,27 @@ BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.j
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
-    """hookType / bgm / body scene set per episode, rotating: a hook type differs from the 3 previous episodes (incl. the last
-    finished ones), a music track from the 2 previous, and the scene sets differ episode to episode"""
+    """bgm / body scene set per episode, rotating: a music track differs from the 2 previous episodes (incl. the last finished
+    ones) and the scene sets differ episode to episode. No hook type: the writer picks it, repeats are allowed"""
     try:
         from anti_repeat import all_fingerprints
         prev = [f for f in all_fingerprints() if f.get("id") not in ids]
     except Exception:  # noqa: BLE001
         prev = []
-    recent_hooks = [f.get("hook_type") for f in prev[-HOOK_KHAC:]]
     recent_bgm = [f.get("bgm") for f in prev[-2:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
     bgms = [b for b in BGM_APPROVED if (ROOT / "remotion-app" / "public" / b).exists()]  # item 47: chỉ tủ nhạc giấy phép rõ
-    lau = [f.get("hook_type") for f in prev]
-    plan, hooks_seq, bgm_seq = {}, list(recent_hooks), list(recent_bgm)
+    plan, bgm_seq = {}, list(recent_bgm)
     set_i = 0
     if recent_sets:  # start from the scene set least like the last episode
         set_i = min(range(len(SCENE_SETS)), key=lambda i: len(set(SCENE_SETS[i]) & recent_sets[-1]))
     for ep_id in ids:
-        # kiểu lâu chưa dùng nhất (chưa dùng lần nào đứng trước), tránh cả ba tập gần nhất; người viết vẫn viết đủ 3 bản mở đầu khác kiểu
-        hook = min([h for h in HOOKS if h not in hooks_seq[-HOOK_KHAC:]], key=lambda h: (max((i for i, x in enumerate(lau) if x == h), default=-1), HOOKS.index(h)))
-        hooks_seq.append(hook)
-        lau.append(hook)
         # bài ít dùng nhất trong các bài khác 2 tập liền trước (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
         bgm = min([b for b in bgms if b not in bgm_seq[-2:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
         bgm_seq.append(bgm)
         scenes = SCENE_SETS[set_i % len(SCENE_SETS)]
         set_i += 1
-        plan[ep_id] = {"hookType": hook, "hook_hint": HOOK_HINT[hook], "bgmFile": bgm, "the_chinh_than_bai": scenes,
+        plan[ep_id] = {"bgmFile": bgm, "the_chinh_than_bai": scenes,
                        "ghi_chu": "thân bài ưu tiên các loại thẻ này (không bắt buộc đủ cả 4); giữ \"bgmFile\" đúng kế hoạch"
                                   + ("" if len(bgms) >= 3 else f" — kho chỉ có {len(bgms)} bài nhạc, R2 chỉ cảnh báo")}
     return plan
@@ -153,7 +144,7 @@ def phase_ab(b: Batch, par: int):
     def one(e: dict):
         log = b.dir / f"{e['id']}.log"
         cmd = [PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--topic", e["topic"], "--series", b.s["series"],
-               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume", *(["--khuon", b.s["khuon"]] if b.s.get("khuon") else [])]
+               "--until", "narration", "--plan", json.dumps({k: v for k, v in e["plan"].items() if k not in ("hookType", "hook_hint")}, ensure_ascii=False), "--resume", *(["--khuon", b.s["khuon"]] if b.s.get("khuon") else [])]
         b.log(f"{e['id']}: pha A bắt đầu")
         rc, sec = run_logged(cmd, log)
         e["ab_rc"], e["ab_sec"] = rc, round(sec)
@@ -201,7 +192,7 @@ def gate_loi_page(b: Batch) -> Path:
         src = "".join(f"<li>câu {html.escape(str(x.get('cau')))}: {html.escape(str(x.get('so')))} — {html.escape(str(x.get('ma')))}</li>"
                       for x in nar.get("nguon", []))
         rows.append(f"<section><h2>{html.escape(e['id'])} — {state}</h2>"
-                    f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br><b>Kế hoạch:</b> mở đầu {e['plan']['hookType']}<br>"
+                    f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br>"
                     f"<b>Ước tính:</b> {est} s, {len(lines)} câu · sha {nr.narration_sha(nar)} · bước lời ~${acc.get('usd', 0):.2f}, "
                     f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút</p>{doc}<details><summary>Từng câu + nguồn</summary>"
                     f"<ol>{li}</ol><ul>{src}</ul></details>"
@@ -398,7 +389,7 @@ def main():
         for i, t in new:
             b.s["episodes"].append({"id": i, "topic": t, "plan": plan[i], "phase": ""})
         b.save()
-        b.log(f"kế hoạch series: " + "; ".join(f"{e['id']}={e['plan']['hookType']}/{','.join(e['plan']['the_chinh_than_bai'])}"
+        b.log(f"kế hoạch series: " + "; ".join(f"{e['id']}={','.join(e['plan']['the_chinh_than_bai'])}"
                                                 for e in b.s["episodes"]))
     if not b.s["episodes"]:
         ap.error("lô trống: đưa --topics")

@@ -4,7 +4,7 @@ Nguồn: rediumvex/viral-hooks-skill @ e26b339, `hooks-database.md` (MIT, © 202
 Giữ 4 nhóm hợp kênh: 06 câu hỏi (`cau_hoi`) · 08 đập hiểu lầm (`hieu_lam`) · 09 con số cụ thể (`con_so`) · 01 khoảng trống tò mò (dùng cho kiểu nào cũng được).
 Đã bỏ các mẫu giật gân kiểu "không ai nói cho bạn", "họ không muốn bạn biết", "tôi không được phép kể", "là lời nói dối" (Sếp duyệt 24/12/2026).
 Cách dùng: chọn 1 công thức, ĐIỀN bằng nỗi đau / con số có nguồn của tập, viết lại thành câu tiếng Việt nói miệng, đúng số từ mỗi câu ở luật trên.
-Không dịch nguyên văn, không chép ví dụ tiếng Anh; số trong ví dụ là số của người ta, KHÔNG dùng lại. Câu 1 hứa gì thì thân bài phải trả lời. Không lặp kiểu mở đầu 3 tập gần nhất (mục LỊCH SỬ trong lời dặn).
+Không dịch nguyên văn, không chép ví dụ tiếng Anh; số trong ví dụ là số của người ta, KHÔNG dùng lại. Câu 1 hứa gì thì thân bài phải trả lời.
 
 ## Category 06 — Question Hooks
 | 051 | "Why does [common annoyance] keep happening?" | "Why does my plant keep dying even though I water it?" | All |

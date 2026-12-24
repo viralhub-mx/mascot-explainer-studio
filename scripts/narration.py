@@ -39,7 +39,6 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-import anti_repeat as AR
 import ngoai_le as NL
 from bang_so import BS
 
@@ -202,10 +201,6 @@ def approve(ep_dir: Path, by: str, hook: int | None = None) -> tuple[bool, str]:
             return False, f"bản mở đầu {k} không chọn được ({ban[k - 1]['truot'] if 1 <= k <= len(ban) else 'không có bản này'}); chọn được: {', '.join(map(str, chon_duoc(nar)))}"
         nar = ghep(nar, k)
         nar["mo_dau"]["sep_chon"] = k
-        gan = AR.kieu_gan_day(ep_dir.name, ep_dir.parent)
-        if nar["hookType"] in gan:
-            khac = [str(i) for i in chon_duoc(nar) if ban[i - 1].get("hookType") not in gan]
-            return False, f"bản mở đầu {k} ({nar['hookType']}) trùng kiểu 1 trong {len(gan)} tập gần nhất ({', '.join(map(str, gan))}); chọn bản khác bằng --hook: {' hoặc '.join(khac) or 'không còn bản nào, chạy lại --resume'}"
     elif hook and not ban and hook != 1:
         return False, "lời này chỉ có 1 bản mở đầu, bỏ --hook"
     sha = narration_sha(nar)

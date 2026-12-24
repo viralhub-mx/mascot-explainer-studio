@@ -488,7 +488,7 @@ bằng "Bước một:", "Ví dụ:", "Thực tế,", "Hãy cùng", "Bạn có b
 
 LUẬT VIẾT KỊCH BẢN — DNA của kênh (Sếp duyệt 20/12/2026, sửa 23/12/2026, đủ ở docs/DNA.md; C0 soát các luật này):
 1. Câu 1 nghe riêng là hiểu ngay chuyện gì, viết như câu nói (vd "Bán hàng cả năm chưa tới một tỷ, khỏi nộp thuế?"). Câu 2 trả lời ngay
-   hoặc lật điều người xem tưởng. Kiểu mở ("hookType") khác 3 tập gần nhất, chọn trong:
+   hoặc lật điều người xem tưởng. Kiểu mở ("hookType") chọn trong:
 <<kieu_mo_ta>>
 2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Thực tế,"; cấm định nghĩa kiểu
    sách, liệt kê kiểu thẻ. Được dùng "nhưng" ở chỗ lật ý, kể cả đầu câu; không lặp nhiều.
@@ -543,7 +543,7 @@ Không bịa số liệu: số trên màn hình phải khớp lời và nguồn 
 Đọc 2 ví dụ mẫu trước khi viết: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (episode.json + canh.json).
 Thẻ mở đầu: đọc liền `tem` + `de` + `so` + `donVi` phải ra ĐÚNG ý câu 1 (vd câu 1 nêu hiểu lầm thì mặt trước là hiểu lầm đó, không ghép thành câu nghĩa
 ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ hiện ở mặt sau (`sau`), khi giọng đọc tới. `so` là con số hoặc tối đa 3 chữ.
-Mỗi tập phải KHÁC 3 tập gần nhất: kiểu mở đầu, bộ trò, ảnh, khung kết. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
+Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; màn hình đầy biểu tượng app, logo mạng xã hội.
 Muốn nói "nước ngoài" thì dùng vật khác: hộ chiếu, máy bay, cây cầu hay toà nhà nổi tiếng. Muốn nói "trễ hạn" thì dùng đồng hồ, đồng hồ cát.
 CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy trong ví dụ mẫu mà bảng không có thì KHÔNG dùng.
@@ -552,8 +552,8 @@ Phần luật viết lời bên dưới giữ nguyên; mọi chỉ dẫn về th
 
 WRITER_EPISODE = """# TẬP: `{id}` — thư mục `episodes/{id}/`, "id": "{id}", "voiceSession": "{session}".
 Đọc trước: `episodes/{id}/BRIEF.md`, `episodes/{id}/research.json`; khi cần: `docs/QUY_TAC_HIEU_UNG.md` (luật hiệu ứng theo nghĩa),
-`docs/VIRAL_HOOKS_AND_HUMANIZER.md` (hook + khử văn AI). Lịch sử 5 tập gần nhất (KHÔNG lặp kiểu mở đầu, chuỗi cảnh, dáng cú,
-CTA): {history}
+`docs/VIRAL_HOOKS_AND_HUMANIZER.md` (hook + khử văn AI). Lịch sử 5 tập gần nhất (KHÔNG lặp chuỗi cảnh, dáng cú, CTA;
+kiểu mở đầu được trùng): {history}
 {plan}"""
 
 LOCKED_NOTE = """
@@ -612,9 +612,9 @@ def history_text(ep_id: str | None = None) -> str:
     ls = lich_su_gon(ep_id)
     txt = json.dumps(ls, ensure_ascii=False)[:6000] if ls else "(chưa có tập nào)"
     if (ROOT / "scripts" / "anti_repeat.py").exists():
-        txt += (". Luật chống lặp ở đầu `scripts/anti_repeat.py` (R1 kiểu mở đầu, R2 nhạc, R3 trùng cảnh thân bài ≤ 50 %, "
+        txt += (". Luật chống lặp ở đầu `scripts/anti_repeat.py` (R2 nhạc, R3 trùng cảnh thân bài ≤ 50 %, "
                 "R4 không dùng lại ảnh 10 tập, R5 không quá 2 lần liền cùng chuyển cảnh): đặt \"hookType\" ("
-                + " | ".join(MO["kieu"]) + ") khác 3 tập gần nhất; `--validate` kiểm luôn chống lặp")
+                + " | ".join(MO["kieu"]) + "), được trùng tập trước; `--validate` kiểm luôn chống lặp")
     if (ROOT / "assets" / "LIBRARY.json").exists():
         txt += (". Kho ảnh/logo của kênh: tìm bằng `.venv/bin/python scripts/asset_library.py find <thẻ> [--kind photo]` "
                 "và dùng \"src\" của mục tìm được TRƯỚC Pixabay/ảnh AI (không dùng ảnh đã dùng 10 tập gần)")
@@ -1024,7 +1024,7 @@ Lưu ý: với TỪNG câu, đối chiếu hiệu ứng nhấn trên màn với 
 đúng chi tiết đang nói; dòng tiền đúng chiều; nhãn không lộ đáp án trước lời đọc). Âm thanh: SFX theo nghĩa, nhạc giữ đều dưới giọng.
 Soi kỹ: mọi con số trên màn hình phải đúng và có nguồn trong BRIEF; ảnh có người/tay/chữ tiếng Anh; chữ bị cắt/tràn; khung gần trống
 hoặc ô chờ trống; hình lạc ý câu; nền tối phủ rộng. Ghi GIÂY cho mọi lỗi. Chấm thêm 3 mục phụ (thang 10): nhận ra kênh (khung, màu,
-linh vật nhất quán), không lặp (không rập khuôn tập trước / trong tập), âm thanh & chuyển động.
+linh vật nhất quán), không lặp (không rập khuôn tập trước / trong tập; trùng kiểu mở đầu với tập trước thì KHÔNG trừ điểm), âm thanh & chuyển động.
 
 Phần 9, 10, 11 (mở đầu 3 giây, nhịp giữa bài, lời mời): chấm ĐÚNG theo mốc điểm trong rubric, bắt đầu từ mốc giữa rồi cộng trừ. Mỗi phần phải
 có bằng chứng: giây nào, trên màn hình và trong lời có gì. Điểm tối đa chỉ khi bằng chứng khớp mốc cao nhất; không nêu được bằng chứng thì
@@ -1445,7 +1445,7 @@ NARRATION_TAIL = NL.dien("""
   đầu) thì trả dạng 1 bản: "hookType" ở ngoài cùng, "parts" đủ hook, than, cta, không thêm bản mở đầu nào.
 """)
 NARRATION_WRITE = NL.dien("Viết LỜI THUYẾT MINH MỚI cho chủ đề trên: 1 thân bài và <<so_ban>> bản mở đầu. Các góc mở đầu ở research.json là gợi ý; kiểu mở đầu chỉ lấy "
-                          "trong mục KIỂU ĐƯỢC DÙNG LẦN NÀY. Câu 1 của mỗi bản nghe riêng là hiểu ngay chuyện gì (luật 1, C0 đánh trượt nếu không); câu 2 trả lời ngay "
+                          "trong mục KIỂU ĐƯỢC DÙNG. Câu 1 của mỗi bản nghe riêng là hiểu ngay chuyện gì (luật 1, C0 đánh trượt nếu không); câu 2 trả lời ngay "
                           "hoặc lật ý. Chỉ dùng số có trích nguyên văn trong research.json.")
 NARRATION_C0_NOTE = """
 ## Đây là LỜI THUYẾT MINH (bước 1 — chưa chia cảnh, chưa có thẻ / ảnh)
@@ -1483,18 +1483,18 @@ def narration_system_file(kh: NL.Khoang = NL.CU) -> Path:
 
 
 def narration_context(r: "Run") -> str:
-    """everything the narration writer needs, in the message (no tools: 1 turn): topic, plan, hook history, BRIEF, research"""
+    """everything the narration writer needs, in the message (no tools: 1 turn): topic, plan, CTA history, BRIEF, research"""
     from anti_repeat import lich_su_gon
-    gan = nr.AR.kieu_gan_day(r.id, r.ep_dir.parent)
-    hist = [{k: e[k] for k in ("id", "hook_type", "mo_dau", "cta_type") if k in e} for e in lich_su_gon(r.id)]
+    hist = [{k: e[k] for k in ("id", "cta_type")} for e in lich_su_gon(r.id) if e.get("cta_type")]
     moi = {i: c for i, c in list(_loi_moi_cu(r.id).items())[:5] if c}
     plan = r.s.get("plan")
     out = [f"# TẬP `{r.id}` — chủ đề: {r.s.get('topic') or '(xem BRIEF.md)'}"]
-    if plan:
-        out.append("KẾ HOẠCH SERIES (make_batch.py — kiểu mở đầu này là 1 trong các bản): " + json.dumps(
+    if plan and plan.get("hookType"):
+        out.append("KẾ HOẠCH SERIES (kiểu mở đầu này là 1 trong các bản): " + json.dumps(
             {k: plan.get(k) for k in ("hookType", "hook_hint")}, ensure_ascii=False))
-    out.append("LỊCH SỬ (KHÔNG lặp kiểu mở đầu / lời mời của các tập này): " + json.dumps(hist, ensure_ascii=False)[:3000])
-    out.append("KIỂU ĐƯỢC DÙNG LẦN NÀY (hookType, khác các tập gần nhất): " + ", ".join(k for k in MO["kieu"] if k not in gan))
+    if hist:
+        out.append("LỊCH SỬ (KHÔNG lặp lời mời của các tập này): " + json.dumps(hist, ensure_ascii=False)[:3000])
+    out.append("KIỂU ĐƯỢC DÙNG (hookType, trùng tập trước cũng được): " + ", ".join(MO["kieu"]))
     so = so_lieu.tom_tat()
     if so:
         out.append(so)
@@ -1570,16 +1570,6 @@ def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) 
         d[NL.KHOA] = cu
     d.update({k: current[k] for k in ("edits", "sep_viet", "mo_dau_cu") if (current or {}).get(k)})
     return d
-
-
-def trung_mo_dau(r: "Run", nar: dict) -> list[str]:
-    """kiểu câu mở đầu (hookType) khác 3 tập gần nhất — phải biết TRƯỚC khi khoá lời, vì sửa được chỉ bằng cách đổi lời. Tập khác vừa khoá lời
-    mà chưa có dấu vân tay cũng tính, trừ khi chính lời này đã khoá"""
-    if not nar.get("hookType") or not (getattr(r, "v6", False) or nr.cac_ban(nar)):
-        return []
-    n = nr.AR.LIMITS["hook_prev"]
-    prev = [p.get("hook_type") for p in nr.AR.previous({"id": r.id})[:n]] if nr.lock_valid(r.ep_dir) else nr.AR.kieu_gan_day(r.id, r.ep_dir.parent)
-    return [f"chống lặp: kiểu câu mở đầu {nar['hookType']} trùng 1 trong {n} tập gần nhất {prev}: đổi câu 1–2 và hookType"] if nar["hookType"] in prev else []
 
 
 def loi_mo_dau(nar: dict) -> list[str]:
@@ -1669,7 +1659,7 @@ def _lint_mot_loi(r: "Run", nar: dict) -> list[str]:
     kh = NL.khoang(nar, bool(getattr(r, "v6", False)))
     pseudo = {"segments": [{"phrases": [{"text": t} for t in lines]}], **({"khuon": "v6", NL.KHOA: nar[NL.KHOA]} if kh.khai else {})}
     lint = lint_script("\n".join(lines), kh=kh)
-    errs = NL.nhac(nar, bool(getattr(r, "v6", False))) + lint_words(pseudo, lines, lint) + trung_mo_dau(r, nar)
+    errs = NL.nhac(nar, bool(getattr(r, "v6", False))) + lint_words(pseudo, lines, lint)
     est = lint.get("estimated_duration_sec")
     if est is not None and not (kh.uoc[0] <= float(est) <= kh.uoc[1]):
         errs.append(f"độ dài ước lượng {float(est):.1f} s ngoài {NL.doan(kh.uoc)} s ({len(lines)} câu)")
@@ -2287,7 +2277,7 @@ def main():
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời (kèm --approve-narration)")
     ap.add_argument("--khuon", choices=["v6"], help="tập MỚI dùng khuôn v6 (docs/KHUON_V6.md); không khai = khuôn cũ")
     ap.add_argument("--approve-asset", action="store_true", help="lệnh cũ, không còn cần: luồng tự khoá asset khi máy tự kiểm đạt")
-    ap.add_argument("--plan", help="JSON kế hoạch series cho tập (make_batch.py: hookType, bgm, bộ cảnh)")
+    ap.add_argument("--plan", help="JSON kế hoạch series cho tập (make_batch.py: bgm, bộ cảnh; ghi thêm hookType thì đó là 1 trong các bản mở đầu)")
     ap.add_argument("--dry-warn", action="store_true", help="kiểm trước render chỉ cảnh báo (chỉ dùng kèm --no-fix cho tập cũ)")
     a = ap.parse_args()
     if a.validate:
@@ -2396,7 +2386,7 @@ def main():
                 r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0, "dùng lại episode.json có sẵn")
             else:
                 writer(r, f"Viết MỚI `episodes/{a.id}/episode.json` cho chủ đề: {a.topic or '(xem BRIEF.md)'}.\n"
-                          "Trước khi viết, chọn 1 trong các góc mở đầu ở research.json (khác kiểu mở đầu 3 tập gần nhất). "
+                          "Trước khi viết, chọn 1 trong các góc mở đầu ở research.json. "
                           "Kiểm lại từng đoạn trích số liệu trong research.json: chỉ dùng số có trích nguyên văn.", "write")
                 r.step("2 kịch bản + file cảnh (Opus)", time.time() - t0)
             r.done("write")

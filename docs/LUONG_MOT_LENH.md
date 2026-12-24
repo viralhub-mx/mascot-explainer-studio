@@ -92,9 +92,9 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 - `--writer manual` — không gọi Opus: dừng ở bước cần viết, in việc cần làm.
 - `--no-fix --dry-warn --max-qc 1` — chạy lại một tập cũ bằng cache, không sửa nội dung (kiểm trước render chỉ cảnh báo).
 - `--validate episodes/<id>/episode.json` — lint máy (bước 2). Tập đã có `fingerprint.json` hoặc lời đã qua C0: lỗi về lời / thẻ cấm chỉ cảnh báo (chạy lại bằng cache vẫn dựng).
-- `--approve-narration [--hook 1|2|3] --by '<tên>'` — Sếp chọn câu mở đầu và duyệt lời: khoá sha (từ chối khi lời chưa có C0 QUA, còn câu chưa đối chiếu được, bản mở đầu trượt hoặc trùng kiểu 3 tập gần nhất, hay `narration.md` vừa sửa tay chưa soát lại).
+- `--approve-narration [--hook 1|2|3] --by '<tên>'` — Sếp chọn câu mở đầu và duyệt lời: khoá sha (từ chối khi lời chưa có C0 QUA, còn câu chưa đối chiếu được, bản mở đầu trượt, hay `narration.md` vừa sửa tay chưa soát lại).
 - `--kiem-truoc-dang` — ngay trước khi đăng: mở lại nguồn và cho Opus tra lại lời đã khoá. Thoát 0 ĐẠT, 13 CÓ THAY ĐỔI, 6 chưa kiểm được. Không sửa file nào của tập; kết quả ở `outputs/<id>/_make/KIEM_TRUOC_DANG.md`.
-- `--until narration` · `--plan '<json>'` — dùng bởi `make_batch.py` pha A (dừng ở cổng duyệt lời; kế hoạch series hookType/nhạc/bộ thẻ).
+- `--until narration` · `--plan '<json>'` — dùng bởi `make_batch.py` pha A (dừng ở cổng duyệt lời; kế hoạch series nhạc/bộ thẻ).
 - `--until c0` — dừng sau kịch bản + C0 nhẹ (không còn là cổng Sếp).
 - `--unlock` — bỏ khoá lời khi Sếp duyệt đổi lời. `--qc-on-gate-fail` — vẫn chấm Neon khi cổng trượt (không khuyên dùng).
 
@@ -148,7 +148,7 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --series bh --kh
 VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narration --by '<tên>' --approved   # khoá lời + pha C + D
 ```
 
-- **Pha A** (song song `--par 3` tập, Neon ≤ 2 cùng lúc): kế hoạch series (hookType, nhạc, bộ thẻ thân bài — xoay vòng theo
+- **Pha A** (song song `--par 3` tập, Neon ≤ 2 cùng lúc): kế hoạch series (nhạc, bộ thẻ thân bài — xoay vòng theo
   `anti_repeat`) → `make_episode.py --until narration --plan …` (nghiên cứu + lời thuyết minh + lọc văn phong + C0 trên lời) →
   `outputs/_batch/<lô>/CONG_BOSS_LOI.html` (lời cả lô 1 trang: đọc liền, từng câu, nguồn, ước tính, C0, chi phí). Thoát 10, chờ
   Sếp duyệt lời. Sếp sửa lời → sửa khối lời trong `episodes/<id>/narration.md` rồi chạy lại lệnh pha A.

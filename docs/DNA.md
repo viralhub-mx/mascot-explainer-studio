@@ -30,7 +30,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 
 Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scripts/make_episode.py`) và trong prompt C0 (`C0_FORMAT`).
 
-1. Câu 1 nghe riêng là hiểu ngay chuyện gì, viết như câu nói. Không bắt buộc là câu hỏi. Câu 2 trả lời ngay hoặc lật điều người xem tưởng. Mỗi tập **1 thân bài + 3 bản mở đầu khác kiểu**, Sếp chọn 1; kiểu nào cũng khác **3 tập gần nhất**. 8 kiểu (`cau_hoi` · `hieu_lam` · `con_so` · `tinh_huong` · `so_sanh` · `ke_chuyen` · `sai_lam` · `ket_qua_truoc`), mô tả ở `config/bang_so.json` mục `mo_dau`. Kể chuyện là chuyện minh hoạ, không nói hay ám chỉ là chuyện có thật.
+1. Câu 1 nghe riêng là hiểu ngay chuyện gì, viết như câu nói. Không bắt buộc là câu hỏi. Câu 2 trả lời ngay hoặc lật điều người xem tưởng. Mỗi tập **1 thân bài + 3 bản mở đầu khác kiểu**, Sếp chọn 1; trùng kiểu với tập trước cũng được (Sếp bỏ luật khác 3 tập gần nhất 24/12/2026). 8 kiểu (`cau_hoi` · `hieu_lam` · `con_so` · `tinh_huong` · `so_sanh` · `ke_chuyen` · `sai_lam` · `ket_qua_truoc`), mô tả ở `config/bang_so.json` mục `mo_dau`. Kể chuyện là chuyện minh hoạ, không nói hay ám chỉ là chuyện có thật.
 2. Nói như người thật, xưng "bạn", khẩu ngữ (nhé, luôn, cỡ, tầm). Cấm mở câu "Bước một:", "Ví dụ:", "Thực tế,"; cấm định nghĩa kiểu sách, liệt kê kiểu thẻ. Được dùng "nhưng" ở chỗ lật ý, kể cả đầu câu; không lặp nhiều.
 3. Giải thích thuật ngữ bằng việc người xem phải làm, không định nghĩa.
 4. Mạch theo thứ tự làm thật, nối tự nhiên ("Đầu tiên…", "Xong thì…", "Có đơn thì…", "Nên…").

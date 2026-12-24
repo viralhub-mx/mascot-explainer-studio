@@ -12,7 +12,7 @@ Mỗi tập ghi episodes/<id>/fingerprint.json:
                hoặc sha1 nội dung — cùng 1 ảnh gốc cắt 2 tỉ lệ vẫn là 1 ảnh)
 
 Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
-  R1 kiểu mở đầu không trùng 3 tập gần nhất (Sếp chốt 23/12/2026, mọi khuôn)
+  R1 có ghi kiểu mở đầu (hookType) để biết tập đã dùng kiểu gì; trùng tập trước thì được (Sếp bỏ luật khác 3 tập gần nhất, 24/12/2026)
   R2 bài nhạc không trùng 2 tập liền trước (chỉ cảnh báo khi remotion-app/public/bgm có < 3 bài)
   R3 độ trùng cảnh thân bài = số cảnh thân bài của tập mới có mã cảnh mẫu:biến thể xuất hiện ở tập cũ / số cảnh thân
      bài tập mới; <= 50 % với TỪNG tập trong 5 tập gần nhất (<= 65 % khi thư viện cảnh mẫu còn < 12 cảnh × 2 biến thể)
@@ -22,7 +22,7 @@ Luật (so với các tập TRƯỚC tập này, xếp theo "made_at"):
   R6 (22/12/2026) kiểu chuyển cảnh: so CẢ dãy với 2 tập trước (kể cả layout "sections"), trùng <= bang_so chong_lap
   R7 dáng cú: 1 dáng không chiếm quá 40 % số câu
   R8 khung cuối khác 2 tập trước
-  R10, R11 (khuôn v6) kiểu mở đầu, bộ trò cú, nhạc, khung kết so với 3 tập gần nhất
+  R11 (khuôn v6) bộ trò cú so với 3 tập gần nhất; nhạc (R2) và khung kết (R8) của v6 cũng so 3 tập
   R9 kiểu hiển thị ảnh/logo trùng 2 tập trước <= 50 %; hiệu ứng lớn không lặp lại nguyên bộ của tập liền trước
 
   R0 (23/12/2026) chạy thật mà kho thật rỗng trong khi kho thử có tập: báo trượt, vì so với kho rỗng thì tập nào cũng "đạt"
@@ -71,7 +71,7 @@ BGM_DIR = PUBLIC / "bgm"
 BGM_MIN_FOR_RULE = 3                       # R2 only blocks once >= 3 approved tracks exist (else it can never pass)
 NOT_SCENES = {"header", "pills"}           # chrome of a scene, not a scene template
 MEDIA_KEYS = ("src", "video", "videoSrc")  # "logo" is collected as kind=logo
-LIMITS = {"hook_prev": int(BS["chong_lap"]["mo_dau_khac"]), "bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
+LIMITS = {"bgm_prev": 2, "overlap_window": 5, "overlap_max": 0.50, "overlap_max_small_lib": 0.65,
           "small_lib_templates": 12 * 2, "media_window": 10, "transition_run_max": 2}
 
 
@@ -113,7 +113,7 @@ def canh_bao(ep_id: str | None = None) -> list[str]:
     rong, thieu = thieu_kho(ep_id)
     out = [f"kho dấu vân tay chạy thật thiếu {len(thieu)} tập so với kho thử: {', '.join(thieu)}. Xem trước: anti_repeat.py dong-bo"] if thieu else []
     for f in previous({"id": ep_id})[:int(BS["chong_lap"]["v6"]["so_tap_truoc"])]:
-        t = [k for k in KHOA_V6 if not f.get(k)]
+        t = [k for k in ("ket", "tro") if not f.get(k)]  # mo_dau chỉ ghi lại, không so
         if t and _la_v6(f):
             out.append(f"dấu vân tay {f['id']} thiếu {', '.join(t)} nên chưa so được phần đó. Bổ sung: anti_repeat.py bo-sung {f['id']}")
     return out
@@ -251,7 +251,7 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
         c = cred.get(s)
         media.append({"src": s, "kind": media_kind(s, c), "id": media_id(s, c)})
     cards = {c["key"]: c for b in beats for c in b.get("cards", [])}
-    if scene.get("v6"):  # khuôn v6: mỗi thẻ là 1 "kieu"; mở đầu và khung kết so riêng (R10, R11)
+    if scene.get("v6"):  # khuôn v6: mỗi thẻ là 1 "kieu"; mở đầu và khung kết ghi riêng
         body = [f"v6:{x}" for x in scene["v6"]["than"]]
     kc = next((c for c in cards.values() if c.get("type") == "khungCuoi"), None)
     last = [c["type"] for c in (beats[-1].get("cards", []) if beats else []) if c.get("type") not in NOT_SCENES]
@@ -316,19 +316,6 @@ def previous(fp: dict, fps: list[dict] | None = None) -> list[dict]:
     return sorted(prev, key=lambda f: (f.get("made_at", ""), f.get("id", "")), reverse=True)
 
 
-def kieu_gan_day(ep_id: str, tap: Path | None = None) -> list[str]:
-    """kiểu mở đầu của các tập gần nhất (mới trước), tính cả tập đã khoá lời mà chưa dựng xong nên chưa có dấu vân tay. tap = thư mục episodes"""
-    moc = {f["id"]: (str(f.get("made_at", "")), f.get("hook_type")) for f in all_fingerprints()}
-    for lk in (EPISODES if tap is None else Path(tap)).glob("*/narration.lock.json"):
-        try:
-            nar = json.loads(lk.with_name("narration.json").read_text(encoding="utf-8"))
-            moc.setdefault(lk.parent.name, (str(json.loads(lk.read_text(encoding="utf-8")).get("approved_at", "")), nar.get("hookType")))
-        except (OSError, ValueError, AttributeError):
-            pass
-    moc.pop(ep_id, None)
-    return [k for _, k in sorted(moc.values(), key=lambda x: x[0], reverse=True)[:LIMITS["hook_prev"]]]
-
-
 def template_count() -> int:
     """distinct scene templates × variants known so far (assets/SCENE_LIBRARY.json if Worker A ships one, else what
     the fingerprints have used)"""
@@ -353,13 +340,9 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
     rong, thieu = thieu_kho(fp.get("id")) if fps is None else (False, [])
     if thieu:
         rules["R0_kho"] = {"pass": not rong, "thieu": thieu}
-    # R1 hook
-    last = [p.get("hook_type") for p in prev[:L["hook_prev"]]]
-    if not fp.get("hook_type"):
-        rules["R1_hook"] = {"pass": False, "detail": f"thiếu hookType trong episode.json (một trong {HOOK_TYPES})"}
-    else:
-        ok = fp["hook_type"] not in last
-        rules["R1_hook"] = {"pass": ok, "hook_type": fp["hook_type"], "previous": last}
+    # R1: chỉ cần có ghi kiểu mở đầu, không so với tập trước
+    co = bool(fp.get("hook_type"))
+    rules["R1_hook"] = {"pass": co, "hook_type": fp.get("hook_type"), **({} if co else {"detail": f"thiếu hookType trong episode.json (một trong {HOOK_TYPES})"})}
     # R2 bgm
     lastb = [p.get("bgm") for p in prev[:L["bgm_prev"]]]
     n_bgm = len([p for p in BGM_DIR.glob("*") if p.suffix.lower() in (".mp3", ".m4a", ".wav", ".ogg")]) if BGM_DIR.exists() else 0
@@ -440,14 +423,13 @@ def luat_moi(fp: dict, prev: list[dict]) -> dict:
 
 
 def luat_v6(fp: dict, prev: list[dict]) -> dict:
-    """khuôn v6 (Sếp chốt 22/12/2026): so với 3 tập gần nhất — kiểu mở đầu, bộ trò cú, nhạc, khung kết (ảnh: R4)"""
+    """khuôn v6 (Sếp chốt 22/12/2026): so với 3 tập gần nhất — bộ trò cú, nhạc, khung kết (ảnh: R4)"""
     L = BS["chong_lap"]["v6"]
     gan = prev[:int(L["so_tap_truoc"])]
     ket = [f"v6:{p['ket']}" if p.get("ket") and not str(p.get("end_frame")).startswith("v6:") else p.get("end_frame") for p in gan]
     chua = lambda k: {"chua_so_duoc": x} if (x := [p["id"] for p in gan if not p.get(k) and _la_v6(p)]) else {}  # noqa: E731
     out = {"R2_bgm": {"pass": fp.get("bgm") not in [p.get("bgm") for p in gan], "bgm": fp.get("bgm"), "previous": [p.get("bgm") for p in gan]},
-           "R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")},
-           "R10_mo_dau": {"pass": fp.get("mo_dau") not in [p.get("mo_dau") for p in gan], "mo_dau": fp.get("mo_dau"), "previous": [p.get("mo_dau") for p in gan], **chua("mo_dau")}}
+           "R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")}}
     rows = []
     for p in gan:
         cu = set(p.get("tro") or [])
@@ -470,7 +452,7 @@ def mo_ta(ma: str, r: dict) -> str:
     if ma == "R0_kho":
         return f"kho dấu vân tay chạy thật đang rỗng, chưa so với tập nào, trong khi kho thử có {', '.join(r['thieu'])}. Xem rồi chép sang: anti_repeat.py dong-bo [--ghi]"
     if ma == "R1_hook":
-        return f"kiểu câu mở đầu {r.get('hook_type')} trùng 1 trong {len(r.get('previous') or [])} tập gần nhất {r.get('previous')}" if r.get("hook_type") else "thiếu hookType"
+        return r.get("detail") or "thiếu hookType"
     if ma == "R2_bgm":
         return f"bài nhạc {r['bgm']} đã dùng ở các tập gần nhất"
     if ma == "R3_body_overlap":
@@ -479,8 +461,6 @@ def mo_ta(ma: str, r: dict) -> str:
         return "ảnh dùng lại: " + ", ".join(f"{x['src']} (ở {x['used_in']})" for x in r["reused"][:5])
     if ma == "R8_end_frame":
         return f"khung kết {r['end_frame']} trùng tập trước"
-    if ma == "R10_mo_dau":
-        return f"kiểu mở đầu {r['mo_dau']} trùng tập trước"
     if ma == "R11_tro":
         return "bộ trò cú trùng " + ", ".join(f"{x['overlap']:.0%} với {x['vs']} ({', '.join(x['same'])})" for x in r["vs"] if x["overlap"] > r["max"])
     return f"{ma}: " + json.dumps({k: v for k, v in r.items() if k in ("most_used", "share", "runs", "vs", "same_fx_set")}, ensure_ascii=False)[:160]

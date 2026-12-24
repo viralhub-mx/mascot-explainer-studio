@@ -1,4 +1,4 @@
-// Thêm 2 kiểu mở đầu và 2 kiểu kết cho khuôn v6, để 3 tập liền nhau không mở / kết giống nhau.
+// Thêm 2 kiểu mở đầu và 2 kiểu kết cho khuôn v6, để có nhiều lựa chọn; khung kết phải khác 3 tập gần nhất, kiểu mở thì được trùng.
 // Mở đầu dùng chung chữ với keo_rem (tem, de, so, donVi, anh, sau); kết dùng chung chữ với dien_thoai (anh, ten, nut, link, hoi, tra).
 import React from 'react';
 import { Img, staticFile } from 'remotion';

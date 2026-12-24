@@ -104,11 +104,12 @@ Thêm nhạc: thêm 1 dòng ở `nhac.json`, bắt buộc có giấy phép rõ (
 
 ## 5. Chống lặp (G20, chặn cứng)
 
-So với **3 tập gần nhất**: kiểu mở đầu, khung kết, bài nhạc phải khác; bộ trò trùng không quá một nửa. Ảnh: không dùng lại trong 10 tập.
+So với **3 tập gần nhất**: khung kết, bài nhạc phải khác; bộ trò trùng không quá một nửa. Ảnh: không dùng lại trong 10 tập.
+Kiểu mở đầu (câu và thẻ) được trùng: Sếp bỏ luật này 24/12/2026.
 Kho đa dạng của khuôn v5 (8 kiểu trưng bày, 3 khung kết) vẫn còn cho tập khuôn v5; hướng "cú quay lại gõ búa vào khung chữ" đã
 **tắt mặc định** theo quyết định 22/12/2026, khuôn v6 không dùng.
 
-Tập ghi trước khi có ba mục kiểu mở đầu, khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/CHONG_LAP_VA_KHO.md` mục 1.
+Tập ghi trước khi có hai mục khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/CHONG_LAP_VA_KHO.md` mục 1.
 
 ## 6. Máy tự kiểm
 

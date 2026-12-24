@@ -229,15 +229,15 @@ class KhoChongLap(unittest.TestCase):
     def test_van_tay_cu_bao_chua_so_roi_bo_sung_thi_chan(self):
         self.ghi(self.run_, "cu", end_frame="nhom+cta")
         r = AR.check(self.MOI)["rules"]
-        for k in ("R8_end_frame", "R10_mo_dau", "R11_tro"):
+        for k in ("R8_end_frame", "R11_tro"):
             self.assertTrue(r[k]["pass"])
             self.assertEqual(r[k]["chua_so_duoc"], ["cu"])
-        self.assertTrue(any("thiếu mo_dau, ket, tro" in x for x in AR.canh_bao("moi")))
+        self.assertTrue(any("thiếu ket, tro" in x for x in AR.canh_bao("moi")))
         them = dict(mo_dau="dan_mo", ket="binh_luan", tro=["khen", "chan_lai"])
         self.assertEqual(AR.bo_sung("cu", them)[1], them)
         self.assertNotIn("mo_dau", json.loads((self.run_ / "cu.json").read_text()))  # chưa --ghi thì chưa đụng file
         AR.bo_sung("cu", them, True)
-        self.assertLessEqual({"R8_end_frame", "R10_mo_dau", "R11_tro"}, set(AR.check(self.MOI)["fails"]))
+        self.assertLessEqual({"R8_end_frame", "R11_tro"}, set(AR.check(self.MOI)["fails"]))
         self.assertEqual(AR.canh_bao("moi"), [])
         self.assertEqual(AR.bo_sung("cu", dict(mo_dau="xe_giay"), True)[1], {})  # không đè mục đã có
 

@@ -20,7 +20,7 @@
 
 ## PHẦN 1: 8 KIỂU MỞ ĐẦU (CÂU 1–2 · MỖI CÂU 7–12 TỪ)
 
-Danh sách gốc ở `config/bang_so.json`, mục `mo_dau.kieu` (Sếp duyệt 24/12/2026). Mỗi tập viết **1 thân bài + 3 bản mở đầu khác kiểu nhau**, kiểu nào cũng phải khác 3 tập gần nhất; Sếp chọn 1 bản khi duyệt lời.
+Danh sách gốc ở `config/bang_so.json`, mục `mo_dau.kieu` (Sếp duyệt 24/12/2026). Mỗi tập viết **1 thân bài + 3 bản mở đầu khác kiểu nhau**, trùng kiểu với tập trước cũng được (Sếp bỏ luật khác 3 tập gần nhất 24/12/2026); Sếp chọn 1 bản khi duyệt lời.
 
 Luật chung: câu 1 nghe riêng là hiểu; câu 2 trả lời hoặc lật ý; **số nào cũng phải có nguồn**; hứa gì ở đây thì thân bài phải trả lời. Không dùng lối giật gân ("họ không muốn bạn biết", "không ai nói cho bạn"), không tự đặt tỉ lệ ("phần lớn người mới bỏ cuộc ở bước này").
 

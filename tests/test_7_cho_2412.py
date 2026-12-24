@@ -350,16 +350,26 @@ class BaBan(Nen):
         DC.tra.side_effect = lambda *a: (None, {"error": "mất mạng", "sec": 1})
         self.assertEqual(self.dung(), 6)
 
-    def test_trung_kieu_voi_tap_vua_khoa_loi(self):
-        self.dung()
+    def test_trung_kieu_voi_tap_vua_khoa_loi_van_duyet_duoc(self):
+        """Sếp bỏ luật kiểu mở đầu khác 3 tập gần nhất, 24/12/2026"""
         khac = self.tmp / "episodes" / "zz_khac"
         khac.mkdir()
         (khac / "narration.json").write_text('{"hookType": "sai_lam"}', encoding="utf-8")
         (khac / "narration.lock.json").write_text('{"approved_at": "2099-01-01"}', encoding="utf-8")
+        self.va(AR, "all_fingerprints", return_value=[{"id": f"t{i}", "hook_type": k, "made_at": "2026-01-01"} for i, k in enumerate(("cau_hoi", "sai_lam", "ke_chuyen"))])
+        self.assertEqual(self.dung(), 9)
+        self.assertFalse([e for e in ME.narration_lint(self.r, loi3()) if "tập gần nhất" in e])
         ok, msg = nr.approve(self.r.ep_dir, "Sếp", 2)
-        self.assertFalse(ok)
-        self.assertIn("--hook: 1 hoặc 3", msg)
-        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp", 3)[0])
+        self.assertTrue(ok, msg)
+        self.assertEqual(nr.load(self.r.ep_dir)["hookType"], "sai_lam")  # vẫn ghi kiểu đã dùng
+
+    def test_loi_dan_cho_dung_du_8_kieu(self):
+        self.va(AR, "all_fingerprints", return_value=[{"id": "t1", "hook_type": "sai_lam", "made_at": "2026-01-01"}])
+        t = ME.narration_context(self.r)
+        dong = next(x for x in t.splitlines() if x.startswith("KIỂU ĐƯỢC DÙNG"))
+        for k in BS["mo_dau"]["kieu"]:
+            self.assertIn(k, dong)
+        self.assertNotIn("KHÔNG lặp kiểu mở đầu", t)
 
     def test_lint_cau_truc_ban(self):
         d = loi3()
@@ -400,7 +410,7 @@ class TamKieu(unittest.TestCase):
     def test_mot_danh_sach(self):
         k = tuple(BS["mo_dau"]["kieu"])
         self.assertEqual(k, ("cau_hoi", "hieu_lam", "con_so", "tinh_huong", "so_sanh", "ke_chuyen", "sai_lam", "ket_qua_truoc"))
-        self.assertEqual((AR.HOOK_TYPES, tuple(MB.HOOKS)), (k, k))
+        self.assertEqual(AR.HOOK_TYPES, k)
         for t in (ME.NARRATION_TAIL, ME.WRITING_RULES, research.build_prompt("x", "zz", ""), (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8"),
                   (ROOT / "docs/CHONG_LAP_VA_KHO.md").read_text(encoding="utf-8"), (ROOT / "docs/DNA.md").read_text(encoding="utf-8")):
             for x in k:
@@ -409,13 +419,6 @@ class TamKieu(unittest.TestCase):
     def test_khong_con_mau_giat_gan_va_so_khong_nguon(self):
         t = (ROOT / "config/skills/hooks_excerpt.md").read_text(encoding="utf-8") + (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
         self.assertNotRegex(t, r"\| (?:001|003|006|008|072|074|078|087) \||80% người mới|9 trên 10|70% khách|chết ngay|[Ss]ai lầm chết người|bóc trần")
-
-    def test_ke_hoach_lo_xoay_du_8_kieu(self):
-        with mock.patch.object(AR, "all_fingerprints", return_value=[{"id": "a", "hook_type": "cau_hoi"}, {"id": "b", "hook_type": "sai_lam"}]):
-            ke = [v["hookType"] for v in MB.series_plan([f"m{i}" for i in range(8)]).values()]
-        self.assertEqual(len(set(ke[:6])), 6)
-        self.assertFalse({"cau_hoi", "sai_lam"} & set(ke[:2]))
-        self.assertTrue(all(len(set(ke[i:i + 4])) == 4 for i in range(5)))
 
     def test_duyet_lo_chon_tung_tap(self):
         self.assertEqual(MB.doc_hook("a=2, b=3"), {"a": "2", "b": "3"})
