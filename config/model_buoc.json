@@ -24,7 +24,6 @@
   "viet_loi": {"so": "5", "ten": "Viết lời, lọc văn AI", "thu_tu": ["opus", "opus55"]},
   "soat_loi": {"so": "6", "ten": "Soát lời", "thu_tu": ["neon", "opus", "sol", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: soát khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
   "doi_chieu": {"so": "6b", "ten": "Đối chiếu nguồn", "thu_tu": ["opus"], "soat_bai_cua": ["viet_loi"], "cho_tu_soat": {"opus": "Bước này Sếp duyệt 24/12/2026: Opus tự tra web, phiên mới, không thấy kết luận của bên khác."}, "ghi_chu": "Sếp chốt không có dự phòng: hết hạn mức thì dừng, báo Sếp."},
-  "nguoi_xem": {"so": "6c", "ten": "Đóng vai người xem", "thu_tu": ["neon", "opus"], "soat_bai_cua": ["viet_loi"], "cho_tu_soat": {"opus": "Sếp chốt 24/12/2026: đóng vai người xem khi Gemini hết, phiên mới, chỉ nhận đề bài và lời, báo cáo ghi rõ."}, "ghi_chu": "Hết cả hai thì dừng, báo Sếp."},
   "viet_kich_ban": {"so": "7", "ten": "Viết kịch bản", "thu_tu": ["opus", "opus55", "grok"]},
   "kiem_anh": {"so": "8", "ten": "Kiểm ảnh", "thu_tu": ["neon", "opus"], "soat_bai_cua": ["viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: nhìn ảnh khi Gemini hết hoặc cần để dành, phiên mới, chấm mù, báo cáo ghi rõ."}, "ghi_chu": "Hết cả hai thì dừng, báo Sếp. Không dùng Grok và Sol ở bước này (thử thật: Grok sai 1/3, Sol để lọt cả 2 ảnh sai)."},
   "ve_anh": {"so": "9", "ten": "Vẽ ảnh", "thu_tu": ["sunburst", "ve_agy", "anh_that"]},
