@@ -12,7 +12,7 @@ Skill đang chạy nằm trong thư mục bot của Orca, nên không sửa th�
 1. Sau khi Sếp duyệt lời (`--approve-narration`), chạy `make_episode.py --id <id> --resume`. Máy viết file cảnh, tạo asset (ảnh thật từng câu, logo,
    trò và dáng cú, tiếng động, một bài và một đoạn nhạc đúng không khí trong `assets/kho/nhac.json`), tự kiểm, rồi **chạy tiếp tới FINAL trong cùng một lệnh**.
 2. Không gửi tờ asset xin duyệt. Tờ `outputs/<id>/asset/to-asset.jpg` vẫn được tạo để xem lại khi cần.
-3. Cổng máy vẫn chặn: ảnh lệch câu, thiếu nguồn, logo sai, ảnh bị cấm, lặp ảnh, quá trần tiền. Lệnh dừng thì đọc dòng lỗi, sửa đúng chỗ đó trong
+3. Cổng máy vẫn chặn: ảnh lệch câu, thiếu nguồn, logo sai, ảnh bị cấm, lặp ảnh, quá nửa là ảnh vẽ. Lệnh dừng thì đọc dòng lỗi, sửa đúng chỗ đó trong
    `canh.json` rồi `--resume`. Không lách bằng cách sửa file khoá.
 4. Tập cũ đang dừng ở mã 12: chỉ cần `--resume`.
 5. Có FINAL thì gửi Sếp xem. **Chỉ đăng khi Sếp nói duyệt.**

@@ -38,24 +38,30 @@ def transcribe(pcm16k: np.ndarray, backend: str | None = None, model: str | None
     hit = vh_cache.get("asr", k)
     if hit is not None:
         return hit
-    with _lock:  # one model, one GPU/CPU stream at a time
-        if BACKEND == "mlx":
-            import mlx_whisper
-            o = mlx_whisper.transcribe(pcm16k.astype(np.float32), path_or_hf_repo=MODEL, language="vi", word_timestamps=True,
-                                       condition_on_previous_text=False)
-            segs = o.get("segments", [])
-            texts = [s["text"].strip() for s in segs]
-            words = [[w["word"].strip(), round(float(w["start"]), 3), round(float(w["end"]), 3)] for s in segs for w in s.get("words", [])]
-        else:
-            global _fw
-            if _fw is None or _fw[0] != MODEL:
-                from faster_whisper import WhisperModel
-                _fw = (MODEL, WhisperModel(MODEL, device="cpu", compute_type="int8"))
-            segs, _ = _fw[1].transcribe(pcm16k, language="vi", beam_size=5, word_timestamps=True)
-            texts, words = [], []
-            for s in segs:
-                texts.append(s.text.strip())
-                words += [[w.word.strip(), round(float(w.start), 3), round(float(w.end), 3)] for w in (s.words or [])]
+
+    def nghe():
+        global _fw
+        with _lock:  # one model, one GPU/CPU stream at a time
+            if BACKEND == "mlx":
+                import mlx_whisper
+                o = mlx_whisper.transcribe(pcm16k.astype(np.float32), path_or_hf_repo=MODEL, language="vi", word_timestamps=True,
+                                           condition_on_previous_text=False)
+                segs = o.get("segments", [])
+                texts = [s["text"].strip() for s in segs]
+                words = [[w["word"].strip(), round(float(w["start"]), 3), round(float(w["end"]), 3)] for s in segs for w in s.get("words", [])]
+            else:
+                if _fw is None or _fw[0] != MODEL:
+                    from faster_whisper import WhisperModel
+                    _fw = (MODEL, WhisperModel(MODEL, device="cpu", compute_type="int8"))
+                segs, _ = _fw[1].transcribe(pcm16k, language="vi", beam_size=5, word_timestamps=True)
+                texts, words = [], []
+                for s in segs:
+                    texts.append(s.text.strip())
+                    words += [[w.word.strip(), round(float(w.start), 3), round(float(w.end), 3)] for w in (s.words or [])]
+        return texts, words
+
+    import doi_model
+    texts, words = doi_model.thu_lai("nghe_lai", nghe)  # bước 12: lỗi thì chạy lại đúng 1 lần, vẫn lỗi thì dừng
     res = {"text": " ".join(texts).strip(), "words": words}
     vh_cache.put("asr", k, res)
     return res

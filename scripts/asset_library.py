@@ -196,7 +196,7 @@ def scan() -> list[dict]:
             "identity": ident, "derived_from": derived, "used_in": used.get(rel, []),
         }
         if kind == "ai":
-            e["license"] = "ảnh AI tự tạo (gen_image.py qua 9router)"
+            e["license"] = f"ảnh AI tự tạo (gen_image.py, {model or '9router'})"
             e["note"] = "TODO(Sếp): xác nhận quyền dùng thương mại của mô hình vẽ + cổng 9router (DE_XUAT mục C hàng 7)"
         if prov == "unknown" or not prov:
             e["note"] = "TODO(Sếp): chưa rõ nguồn/giấy phép (file có từ trước khi ghi credits) — chưa dùng cho tập mới khi chưa rõ"

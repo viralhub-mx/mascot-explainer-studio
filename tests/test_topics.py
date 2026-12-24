@@ -236,7 +236,7 @@ class CaLuot(unittest.TestCase):
 
         def neon_gia(ep, ten, prompt, files, timeout, model):
             cd = raw if ten.endswith("san") and not neon_ma else []
-            return neon_ma, {"stem": f"/x/{ten}", "seconds": 1.0, "parsed": {"chu_de": cd} if not neon_ma else None, "meta": {"error_verbatim": "quota"}}
+            return neon_ma, {"stem": f"/x/{ten}", "seconds": 1.0, "parsed": {"chu_de": cd} if not neon_ma else None, "meta": {"error_verbatim": "Not logged in", "loai_loi": "dang_nhap"}}
 
         def opus_gia(self_, prompt, ten, can):
             if ten == "opus_cua":
@@ -315,7 +315,7 @@ class NghienCuu(unittest.TestCase):
         p = research.build_prompt("Chủ đề. Khán giả: người Việt, chuyện trong nước.", "tnt", "")
         for cu in ("noi_tiep_tap_truoc", "goi_y_tap_sau", "không lấy ví dụ Shopee", "LLC Mỹ"):
             self.assertNotIn(cu, p)
-        for giu in ("NGUYÊN VĂN", "nguồn gốc", "tiền đồng", "ĐỘC LẬP", "khan_gia"):
+        for giu in ("Y NGUYÊN từng chữ", "nguồn gốc", "tiền đồng", "ĐỘC LẬP", "khan_gia"):
             self.assertIn(giu, p)
 
     def test_brief(self):

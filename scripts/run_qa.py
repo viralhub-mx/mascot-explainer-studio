@@ -27,7 +27,7 @@ Gates
   warnings      W_orphan_words (caption last line a lone short word), W_duplicate_images (same file in 2+ scenes).
   G16-G19       (qa_v4.py, chặn) nền tối phủ > 10 % vùng thẻ > 0,5 s · khung chỉ có chữ > 0,5 s · nội dung thẻ lệch
                 tâm > 40 px > 0,5 s · ô chờ trống (dòng tiền nét đứt, '? ? ?', vế so sánh) > 0,3 s.
-  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: kiểu mở đầu khác 3 tập gần nhất, bài nhạc khác 3 tập gần nhất, trùng
+  G20 repeat    (anti_repeat.py, cảnh báo) so với các tập trước: bài nhạc khác 3 tập gần nhất, trùng
                 cảnh thân bài <= 50 % (65 % khi thư viện nhỏ) với 5 tập gần, ảnh không dùng lại trong 10 tập, chuyển cảnh
                 không quá 2 lần liền. Tập ĐẠT -> ghi episodes/<id>/fingerprint.json.
   G21 rhythm    (qa_cuts.py, cảnh báo) PySceneDetect: đoạn dài nhất không đổi cảnh <= 12 s (nhịp hình, bang_so.json video.hinh_dung_toi_da_giay).
@@ -104,7 +104,7 @@ CORE_GATES["10 chuyển cảnh không cùng hướng 2 lần liền (PySceneDete
 CORE_GATES["11 nhạc và mức giọng (riêng giọng −14,5 LUFS, nhạc −14 dB dưới giọng, đều, đúng kho)"] = ("G23_nhac_va_giong", "R2_nhac_khac_tap_truoc")
 ANTI_REPEAT_BLOCKING = False  # G20 chống lặp: cảnh báo tới khi Sếp bật (xem scripts/anti_repeat.py)
 if ANTI_REPEAT_BLOCKING:
-    CORE_GATES["9 chống lặp (mở đầu, nhạc, cảnh thân bài, ảnh, chuyển cảnh)"] = ("G20_anti_repeat",)
+    CORE_GATES["9 chống lặp (nhạc, cảnh thân bài, ảnh, chuyển cảnh)"] = ("G20_anti_repeat",)
 W, H = 1080, 1920
 
 

@@ -15,7 +15,7 @@ ngoài git.
 
 | Thư mục | Nội dung |
 |---|---|
-| `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` (VieNeu + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `ai_style.py` (lọc văn phong AI), … |
+| `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` (VieNeu + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `doi_model.py` (chọn và chuyển model từng bước, bảng `config/model_buoc.json`), `ai_style.py` (lọc văn phong AI), … |
 | `remotion-app/` | Khung dựng: `src/MascotExplainer.tsx`, `design_tokens.json`, `public/mascot/` (cú, 24 ảnh mỏ), `public/fonts/` (Be Vietnam Pro, OFL), `public/logos/` (logo thật + `credits.json`), `public/sfx/` |
 | `config/` | `pronunciation_vi.json`, `tts_lexicon.json`, `vieneu_hard_words.json`, `voice_profile.json`, `ai_style_patterns.json` |
 | `docs/` | Luật, quy trình, rubric Neon (`RUBRIC_CHECKER.md`), bảng thẻ cảnh (`BANG_THE_CANH.md`), quy tắc hiệu ứng |
@@ -48,9 +48,10 @@ Dịch vụ ngoài:
 
 | Công cụ | Dùng cho | Cài |
 |---|---|---|
-| `claude` (Claude Code CLI) | Opus 5.6 Med: viết, lọc văn phong, mọi khâu sửa | `curl -fsSL https://claude.ai/install.sh \| bash`, rồi `claude` để đăng nhập |
-| `agy` (Antigravity CLI) | Neon Med: nghiên cứu, C0, chấm K5 | `TODO(Sếp)`: cách cài và tài khoản. `agy` cần Keychain của phiên macOS, nên chỉ chạy trong phiên đăng nhập (không qua SSH hay launchd) |
-| 9router | Vẽ ảnh AI (`gpt-image-2.6-sunburst`), nhìn ảnh (`gpt-6.2-sol`) | `npm install -g 9router`, chạy `9router` (cổng 20128). `TODO(Sếp)`: tài khoản nhà cung cấp phía sau 9router. Khoá: `NR_KEY` (xem `.env.example`) |
+| `claude` (Claude Code CLI) | Opus 5.6 Med: viết, lọc văn phong, mọi khâu sửa; thay Gemini khi hết hạn mức | `curl -fsSL https://claude.ai/install.sh \| bash`, rồi `claude` để đăng nhập |
+| `agy` (Antigravity CLI) | Neon Med: nghiên cứu, C0, kiểm ảnh, chấm K5; Opus 5.5 và công cụ vẽ (dự phòng) | `TODO(Sếp)`: cách cài và tài khoản. `agy` cần Keychain của phiên macOS, nên chỉ chạy trong phiên đăng nhập (không qua SSH hay launchd) |
+| 9router | Vẽ ảnh AI (`gpt-image-2.6-sunburst`), soát lời dự phòng (`gpt-6.2-sol`) | `npm install -g 9router`, chạy `9router` (cổng 20128). `TODO(Sếp)`: tài khoản nhà cung cấp phía sau 9router. Khoá: `NR_KEY` (xem `.env.example`) |
+| `grok` (Grok CLI), **không bắt buộc** | Phần thêm, đứng cuối danh sách dự phòng. Không có thì máy bỏ qua | `TODO(Sếp)`: cách cài và tài khoản |
 | Pixabay / Pexels | Ảnh kho thật | Khoá miễn phí: `PIXABAY_API_KEY`, `PEXELS_API_KEY` (Pexels tuỳ chọn) |
 | VieNeu | Giọng "Hải Đăng", nhịp chuẩn (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
 | mlx-whisper + faster-whisper | Chép lời 2 mô hình (chọn bản đọc, cổng G4) | Trong `requirements.txt`; model tự tải lần đầu (`HF_TOKEN` cho nhanh hơn) |
@@ -71,23 +72,28 @@ export VH_MODE=run
 ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 # (tuỳ) tìm chủ đề: gom ~30 chuyện, qua 7 cửa, chấm 100, trình tối đa 5 -> Sếp chọn
 .venv/bin/python scripts/topics.py
-# 1. nghiên cứu -> LỜI THUYẾT MINH (Opus) -> lọc văn phong AI -> C0 trên lời (Neon) -> episodes/<id>/narration.md
+# 1. nghiên cứu, máy mở từng link kiểm trích dẫn -> 1 thân bài + 3 câu mở đầu (Opus) -> lọc văn phong AI -> C0 (Neon) cùng lúc Opus tự tra
+#    lại số liệu ở nguồn gốc -> cổng người xem (máy đóng 2 vai, cả hai từ 9/10) -> episodes/<id>/narration.md
 #    rồi DỪNG (mã 9) chờ Sếp duyệt lời
 .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id $ID --khuon v6
-.venv/bin/python scripts/make_episode.py --id $ID --approve-narration --by '<tên người duyệt>'
+.venv/bin/python scripts/make_episode.py --id $ID --approve-narration --hook 2 --by '<tên người duyệt>'   # bản mở đầu 1|2|3; bỏ --hook = bản khuyên dùng
 # 2. kịch bản cảnh từ lời đã khoá (máy so khớp chữ 100 %) -> TẠO ASSET, máy tự kiểm (tờ asset để xem lại: outputs/<id>/asset/to-asset.jpg)
 #    -> giọng -> dựng -> cổng máy -> Neon chấm -> FINAL. Không dừng chờ duyệt; cổng máy trượt thì mới dừng
 .venv/bin/python scripts/make_episode.py --id $ID --resume
-# 3. Sếp xem FINAL và duyệt trước khi đăng
-# dừng giữa chừng (Opus/Neon lỗi, vượt trần) -> sửa theo hướng dẫn in ra rồi chạy lại lệnh --resume
+# 3. Sếp xem FINAL và duyệt trước khi đăng; ngay trước khi đăng kiểm lại nguồn (ĐẠT / CÓ THAY ĐỔI, không sửa lời)
+.venv/bin/python scripts/make_episode.py --id $ID --kiem-truoc-dang
+# 4. sau 48 giờ, người đăng gõ số (số không có thì bỏ trống)
+.venv/bin/python scripts/so_lieu.py ghi $ID --xem-qua-3s 41.5 --luot-xem 5200 --vao-nhom 9
+# dừng giữa chừng (Opus/Neon lỗi, hết số vòng) -> sửa theo hướng dẫn in ra rồi chạy lại lệnh --resume
 ```
 
 - Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026). Áp cho mọi tập, kể cả tập Đỏ.
-- **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có lời đọc liền, từng câu, nguồn của
-  từng số liệu, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
-  (lời qua lọc văn phong + C0 lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
+- **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có 3 câu mở đầu để chọn, lời đọc liền, từng câu, nguồn của
+  từng số liệu, kết quả đối chiếu kèm link, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
+  (lời qua lọc văn phong + C0 + đối chiếu lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
 - Kịch bản lệch lời khoá dù 1 chữ là luồng dừng (mã 11), không ai tự sửa lời. Đổi ảnh, trò, dáng, nhạc sau khi asset đã khoá thì máy tự kiểm và khoá lại.
 - Tuỳ chọn dừng thêm: `--until narration` (tới khi lời khoá), `--until c0` (sau kịch bản), `--until stills` (ảnh tĩnh + MP3).
+- Không có trần tiền (Sếp bỏ 24/12/2026), báo cáo ghi đủ chi phí từng bước. Muốn có trần thì đặt `VH_CAP_USD`.
 - Không gọi AI trả phí để viết: `VH_WRITER=manual`. Luồng in việc cần viết ra `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, người viết xong thì `--resume`.
 - Kết quả: `outputs/<id>/<id>-FINAL.mp4`, tờ soát `outputs/<id>/qc/qc_contact_30.jpg`, báo cáo `outputs/<id>/_make/BAO_CAO.md`.
 - Cách khai file cảnh: xem `examples/mau_v6_*/` và `docs/KHUON_V6.md`.
@@ -99,7 +105,7 @@ ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 |---|---|
 | Thời gian luồng | **34 phút** (dùng lại nghiên cứu + lời đã duyệt). Tập làm từ đầu: cộng thêm nghiên cứu và viết, khoảng 10–15 phút |
 | Bước lời (tới cổng duyệt lời) | **7,7 phút**, Opus ~2,1 USD (8 lượt), Neon 3 lượt C0 |
-| Claude (Opus Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** (trần 7 USD) |
+| Claude (Opus Med) | **2,4 USD** cho 5 lượt sửa. Tập làm từ đầu ước **5,3–5,7 USD** |
 | Neon | 4 lượt (C0 2 vòng, QC 2 lần) |
 | Giọng | ~3 phút lần đầu, các lần sau dùng bộ đệm |
 | Ảnh AI | 8 ảnh: ~1 phút với 6 luồng song song (~4 phút nếu vẽ lần lượt) |

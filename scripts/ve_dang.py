@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ve_dang.py — vẽ dáng cú MỚI cho kho dáng khuôn v6 (bước tạo asset theo tập). Mỗi dáng là PNG NGUYÊN CON, không tách bộ phận.
 
-  VH_MODE=edit python scripts/ve_dang.py ve  <yeu_cau.json> --tho <thư mục nháp>     # tốn tiền: 2 ảnh / dáng (mỏ đóng, mỏ mở)
+  VH_MODE=edit python scripts/ve_dang.py ve  <yeu_cau.json> --tho <thư mục nháp>     # tốn tiền: 2 ảnh / dáng (mỏ đóng, mỏ mở), vẽ xong máy kiểm luôn
   python scripts/ve_dang.py nap <yeu_cau.json> --tho <thư mục nháp>                  # chuẩn cỡ, vá mỏ, bản nhắm mắt, ghi assets/kho/dang.json
 
 yeu_cau.json = {"<dáng>": {"ve": "mô tả dáng bằng tiếng Anh", "mo_ta": "tiếng Việt", "tip": [ngang, cao], "nhay": true}}
@@ -9,11 +9,12 @@ tip = điểm chạm (đầu ngón tay…) theo tỉ lệ chiều cao cú, tính
 """
 import argparse
 import base64
+import hashlib
 import io
 import json
-import os
+import math
+import shutil
 import sys
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -23,6 +24,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import doi_model as DM  # noqa: E402
+
+HET_MAY_VE, MAY_NHIN_LOI = 3, 5  # mã trả của ve(): không máy nào vẽ được dáng đạt, tập phải dùng lại dáng có sẵn · chưa có máy nhìn để kiểm dáng vừa vẽ
 PUB = ROOT / "remotion-app" / "public"
 OUT = PUB / "mascot_v6"
 KHO = ROOT / "assets" / "kho" / "dang.json"
@@ -39,10 +43,10 @@ MO_MO = ("Redraw this picture EXACTLY as it is, pixel for pixel: same pose, same
          "the upper beak stays where it is, the lower beak drops a little and a small dark-brown mouth opening with a hint of pink tongue shows between them. Nothing else changes.")
 
 
-def _data(im: Image.Image) -> str:
+def _png(im: Image.Image) -> bytes:
     b = io.BytesIO()
     im.save(b, "PNG")
-    return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
+    return b.getvalue()
 
 
 def _nen_trang(p: Path, k: int = 1) -> Image.Image:
@@ -57,46 +61,82 @@ def _nen_trang(p: Path, k: int = 1) -> Image.Image:
     return s
 
 
-def _goi(prompt: str, imgs: list) -> Image.Image:
+def _goi(m, prompt: str, imgs: list[bytes]) -> Image.Image:
+    """1 ảnh từ 1 máy vẽ của bước "ve_dang" (config/model_buoc.json)"""
     import gen_image as G
-    body = {"model": G.MODEL, "prompt": prompt, "size": "1024x1024", "n": 1, "quality": "high", "images": imgs}
-    q = urllib.request.Request(G.URL, data=json.dumps(body).encode(), method="POST",
-                               headers={"Authorization": "Bearer " + os.environ["NR_KEY"], "Content-Type": "application/json"})
-    it = G._post(q, 600)["data"][0]
-    raw = base64.b64decode(it["b64_json"]) if it.get("b64_json") else urllib.request.urlopen(it["url"], timeout=120).read()
-    return Image.open(io.BytesIO(raw)).convert("RGBA")
+    if m.cong_cu == "9router_anh":
+        anh = Image.open(io.BytesIO(G.goi_9router(m, {"prompt": prompt, "size": "1024x1024", "quality": DM.muc("ve_dang"), "images": ["data:image/png;base64," + base64.b64encode(b).decode() for b in imgs]})))
+    else:
+        anh = (DM.ve_anh_agy if m.cong_cu == "agy_anh" else DM.ve_anh_grok)(m, prompt + " Square 1:1 picture.", imgs)
+    return anh.convert("RGBA")
 
 
-def ve(yc: dict, tho: Path, tran: float) -> int:
-    """vẽ bản mỏ đóng rồi mỏ mở; dáng đã có file nháp thì bỏ qua (không trả tiền 2 lần)"""
-    import build_episode as BE
+def _nhap(tho: Path, may: str, v: dict, n: str) -> Path:
+    """thư mục nháp riêng cho từng máy vẽ và từng lời tả: đổi lời tả thì vẽ lại, không lấy nhầm ảnh cũ"""
+    return tho / f"{may}_{hashlib.sha1(v['ve'].encode()).hexdigest()[:8]}_{n}"
+
+
+def ve_mot(n: str, v: dict, tho: Path, refs: list[bytes]) -> str:
+    """1 dáng: vẽ mỏ đóng + mỏ mở bằng cùng một máy rồi kiểm; hết hạn mức hoặc trượt kiểm thì sang máy kế -> tên model đã vẽ"""
+    def lam(m):
+        d = _nhap(tho, m.khoa, v, n)
+        d.mkdir(parents=True, exist_ok=True)
+        a, b, truot = d / f"{n}_closed.png", d / f"{n}_open.png", d / "truot.txt"
+        if truot.exists():  # chính hình này đã trượt ở lượt trước: không vẽ lại, không trả tiền lần nữa
+            raise DM.LoiModel(DM.KHONG_DAT, truot.read_text(encoding="utf-8"))
+        if not a.exists():
+            _goi(m, BASE + v["ve"], refs).save(a)
+        if not b.exists():
+            _goi(m, MO_MO, [_png(_nen_trang(a))]).save(b)
+        loi = kiem_dang(n, d)
+        if loi:
+            truot.write_text(loi, encoding="utf-8")
+            raise DM.LoiModel(DM.KHONG_DAT, loi)
+        for f in (b, a):
+            shutil.copy2(f, tho / f.name)
+        (tho / f"{n}.may.json").write_text(json.dumps({"may": m.khoa, "ten": m["ten"], "id": m["id"]}, ensure_ascii=False), encoding="utf-8")
+        return m["id"]
+    return DM.chay_buoc("ve_dang", lam, so=DM.so_tap(), ten=n)
+
+
+def may_ve(n: str, tho: Path) -> dict:
+    """máy đã vẽ bản đạt của dáng; nháp đời cũ không ghi thì là máy chính"""
+    f = tho / f"{n}.may.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+def so_anh_tra_tien(n: str, v: dict, tho: Path) -> int:
+    """số ảnh của dáng này do máy vẽ chính (tính tiền theo ảnh) vẽ ra, kể cả bản trượt"""
+    return len(list(_nhap(tho, DM.chinh("ve_dang").khoa, v, n).glob("*.png")))
+
+
+def ve(yc: dict, tho: Path, tran: float = math.inf) -> int:
+    """vẽ từng dáng tới khi có bản qua hết các bước kiểm; dáng đã có bản đạt thì bỏ qua (không trả tiền 2 lần)"""
     tho.mkdir(parents=True, exist_ok=True)
     can = [n for n in yc if not (tho / f"{n}_open.png").exists()]
-    n_anh = sum((not (tho / f"{n}_{s}.png").exists()) for n in can for s in ("closed", "open"))
+    n_anh = sum(max(0, 2 - so_anh_tra_tien(n, yc[n], tho)) for n in can)
     uoc = n_anh * GIA_ANH
-    print(f"[DANG] {len(can)} dáng, {n_anh} ảnh, ước {uoc:.2f} USD (trần {tran:.2f})")
+    print(f"[DANG] {len(can)} dáng, {n_anh} ảnh, ước {uoc:.2f} USD" + (f" (trần {tran:.2f})" if math.isfinite(tran) else ""))
     if uoc > tran:
         print("[DANG] vượt trần chi: DỪNG, hỏi Sếp")
         return 4
-    if not n_anh:
+    if not can:
         return 0
-    BE.ensure_nr_key()
-    refs = [_data(_nen_trang(PUB / "mascot" / f"mascot_{r}_closed.png", 3)) for r in REF]
-    loi = []
+    refs = [_png(_nen_trang(PUB / "mascot" / f"mascot_{r}_closed.png", 3)) for r in REF]
+    loi, het, nhin = [], [], []
 
     def mot(n):
         try:
-            a, b = tho / f"{n}_closed.png", tho / f"{n}_open.png"
-            if not a.exists():
-                _goi(BASE + yc[n]["ve"], refs).save(a)
-            _goi(MO_MO, [_data(_nen_trang(a))]).save(b)
-            print("  xong", n, flush=True)
+            print("  xong", n, "bằng", ve_mot(n, yc[n], tho, refs), flush=True)
+        except DM.DungModel as e:
+            (nhin if e.buoc != "ve_dang" else het if e.cach_khac else loi).append(n)
+            print("  CHƯA KIỂM ĐƯỢC" if e.buoc != "ve_dang" else "  KHÔNG MÁY NÀO VẼ ĐẠT" if e.cach_khac else "  LỖI", n, str(e)[:400], flush=True)
         except Exception as e:  # noqa: BLE001 — một dáng hỏng không làm mất dáng khác
             loi.append(n)
             print("  LỖI", n, type(e).__name__, str(e)[:160], flush=True)
     with ThreadPoolExecutor(2) as x:
         list(x.map(mot, can))
-    return 1 if loi else 0
+    return MAY_NHIN_LOI if nhin else 1 if loi else HET_MAY_VE if het else 0
 
 
 # ---------------------------------------------------------------- chuẩn cỡ
@@ -166,6 +206,68 @@ def chuan(n: str, tho: Path) -> tuple[np.ndarray, np.ndarray, dict]:
     return A, P, r
 
 
+# ---------------------------------------------------------------- kiểm dáng vừa vẽ: máy vẽ nào cũng qua đúng các bước này
+HOI_CU = """Ảnh 1 là 3 hình của MỘT con cú hoạt hình có sẵn (cú gốc). Ảnh 2 là một dáng MỚI vừa vẽ, đặt trên nền xanh. Kiểm ảnh 2:
+- "dung_cu_goc": có đúng là cùng nhân vật không: mặt kem, lông nâu, kính tròn, mắt hổ phách, mỏ cam nhỏ, mũ cử nhân đen có tua cam đỏ, áo choàng đen cổ cam đỏ có diềm trắng, chân cam, nét viền và lối tô phẳng, tỉ lệ đầu to thân nhỏ. Khác tư thế, nét mặt hay đồ cầm tay là BÌNH THƯỜNG. Chỉ false khi thiếu hoặc sai hẳn một chi tiết trên, hoặc đổi lối vẽ.
+- "nen_sach": quanh cú không còn mảng nền trắng, bóng đổ, viền trắng dày hay vật thừa sót lại. Phần trắng thuộc về cú (tròng mắt, diềm áo) không tính.
+- "nguyen_con": đủ đầu, thân, hai tay hoặc cánh, hai chân, dính liền nhau; không thừa tay, không cụt, không bộ phận hay đồ vật nào lơ lửng rời khỏi cú.
+Trả JSON: {"dung_cu_goc": true, "nen_sach": true, "nguyen_con": true, "ly_do": "một câu, nêu chỗ sai nếu có"}"""
+MUC_CU = {"dung_cu_goc": "không đúng cú gốc", "nen_sach": "nền chưa sạch", "nguyen_con": "cú không nguyên con"}
+
+
+def _hinh_tho(p: Path) -> str:
+    """soi hình thô TRƯỚC khi máy bỏ bụi rời: nền phải trắng tới mép, cú phải là một khối. "" = đạt"""
+    from prepare_mascot import outer_white_alpha
+    a = np.array(Image.open(p).convert("RGBA"))
+    al = a[..., 3] if a[2, 2, 3] < 12 else outer_white_alpha(a[..., :3])
+    al = al > 40
+    vien = np.concatenate([al[:3].ravel(), al[-3:].ravel(), al[:, :3].ravel(), al[:, -3:].ravel()])
+    if not al.any() or vien.mean() > .01:
+        return "nền không trắng sạch tới mép, hoặc cú chạm mép ảnh"
+    _, _, st, _ = cv2.connectedComponentsWithStats(al.astype(np.uint8))
+    s = np.sort(st[1:, 4])[::-1]
+    return "cú bị tách làm nhiều mảnh" if len(s) > 1 and s[1] > .03 * s[0] else ""
+
+
+def _soi_cu(A: np.ndarray, n: str) -> str:
+    """máy nhìn (bước 8) so dáng mới với cú gốc. "" = đạt. Không có ai nhìn thì ném DungModel, không tự cho qua"""
+    goc = Image.new("RGB", (3 * 512, 550), "white")
+    for i, r in enumerate(REF):
+        goc.paste(_nen_trang(PUB / "mascot" / f"mascot_{r}_closed.png", 3).resize((512, 550)), (i * 512, 0))
+    k = A[..., 3:].astype(float) / 255
+    moi = Image.fromarray((A[..., :3] * k + np.array([120, 170, 215]) * (1 - k)).astype(np.uint8))
+    for _ in (1, 2):
+        kq = DM.nhin(HOI_CU, [goc, moi], canh=(1024, 1000), ten=f"dáng {n}")
+        if all(isinstance(kq.get(x), bool) for x in MUC_CU):
+            sai = [v for x, v in MUC_CU.items() if not kq[x]]
+            return f"{', '.join(sai)}: {str(kq.get('ly_do'))[:200]}" if sai else ""
+    raise DM.DungModel("kiem_anh", [("máy nhìn", "không trả đủ 3 mục kiểm dáng cú, đã hỏi 2 lần")], DM.LA)
+
+
+def _kiem_hinh(n: str, tho: Path) -> tuple[str, tuple | None]:
+    """các bước kiểm không cần máy nhìn -> (lỗi, kết quả chuan)"""
+    for s in ("closed", "open"):
+        e = _hinh_tho(tho / f"{n}_{s}.png")
+        if e:
+            return f"{e} (mỏ {'đóng' if s == 'closed' else 'mở'})", None
+    try:
+        A, P, r = chuan(n, tho)
+    except (cv2.error, ValueError, IndexError) as e:
+        return f"không khớp được bản mỏ đóng với bản mỏ mở ({type(e).__name__})", None
+    if not r["ok"]:
+        return f"cặp mỏ {r.get('reason', '')}", None
+    ys, xs = np.where(A[..., 3] > 40)
+    if xs.min() < 4 or xs.max() > C - 5 or ys.min() < 4:
+        return "cú bị cắt ở mép ảnh", None
+    return "", (A, P, r)
+
+
+def kiem_dang(n: str, tho: Path) -> str:
+    """"" = đạt. Hình thô, cặp mỏ, mép ảnh, rồi mới tới máy nhìn (tốn lượt gọi)"""
+    e, kq = _kiem_hinh(n, tho)
+    return e or _soi_cu(kq[0], n)
+
+
 # ---------------------------------------------------------------- bản nhắm mắt (chớp): chỉ khác bên trong 2 tròng kính
 _G = np.linspace(0, 2 * np.pi, 120, endpoint=False)
 
@@ -219,17 +321,13 @@ def nap(yc: dict, tho: Path, nguon: str) -> int:
     kho = json.loads(KHO.read_text(encoding="utf-8"))
     hong = 0
     for n, v in yc.items():
-        A, P, r = chuan(n, tho)
-        if not r["ok"]:
-            print(f"  LOẠI {n}: cặp mỏ {r.get('reason', '')}")
+        loi, kq = _kiem_hinh(n, tho)
+        if loi:
+            print(f"  LOẠI {n}: {loi}")
             hong += 1
             continue
-        al = A[..., 3] > 40
-        ys, xs = np.where(al)
-        if xs.min() < 4 or xs.max() > C - 5 or ys.min() < 4:
-            print(f"  LOẠI {n}: cú bị cắt ở mép ảnh, vẽ lại")
-            hong += 1
-            continue
+        A, P, _ = kq
+        ys, xs = np.where(A[..., 3] > 40)
         Image.fromarray(A).save(OUT / f"{n}_closed.png", optimize=True)
         Image.fromarray(P).save(OUT / f"{n}_open.png", optimize=True)
         co_nhay = False
@@ -241,7 +339,7 @@ def nap(yc: dict, tho: Path, nguon: str) -> int:
                     Image.fromarray(nham(im, L)).save(OUT / f"{n}_nhay_{st}.png", optimize=True)
         i = int(np.argmax(np.where(ys < FY - .25 * H, xs, 0)))
         tip = v.get("tip") or [round((int(xs[i]) - FX) / H, 3), round((FY - int(ys[i])) / H, 3)]
-        kho["dang"][n] = dict(src=f"mascot_v6/{n}", w=C, h=C, fx=FX, fy=FY, fig=H, mo_ta=v["mo_ta"], tip=tip, mo_mo=True, nguon=nguon, **({"nhay": f"mascot_v6/{n}_nhay"} if co_nhay else {}))
+        kho["dang"][n] = dict(src=f"mascot_v6/{n}", w=C, h=C, fx=FX, fy=FY, fig=H, mo_ta=v["mo_ta"], tip=tip, mo_mo=True, nguon=nguon + (f" ({may['ten']})" if (may := may_ve(n, tho)) else ""), **({"nhay": f"mascot_v6/{n}_nhay"} if co_nhay else {}))
         print(f"  nạp {n}: chạm {tip}, chớp mắt {'có' if co_nhay else 'KHÔNG (dò kính không chắc)'}")
     KHO.write_text(json.dumps(kho, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return 1 if hong else 0
@@ -252,8 +350,8 @@ def main():
     ap.add_argument("viec", choices=["ve", "nap"])
     ap.add_argument("yeu_cau")
     ap.add_argument("--tho", required=True)
-    ap.add_argument("--tran", type=float, default=2.0, help="trần chi USD cho lần vẽ này")
-    ap.add_argument("--nguon", default="vẽ AI theo dáng gốc (9router codex)")
+    ap.add_argument("--tran", type=float, default=math.inf, help="trần chi USD cho lần vẽ này; không đặt = không trần")
+    ap.add_argument("--nguon", default="vẽ AI theo dáng gốc")
     a = ap.parse_args()
     yc = json.loads(Path(a.yeu_cau).read_text(encoding="utf-8"))
     sys.exit(ve(yc, Path(a.tho), a.tran) if a.viec == "ve" else nap(yc, Path(a.tho), a.nguon))

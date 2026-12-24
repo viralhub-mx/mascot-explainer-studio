@@ -10,8 +10,8 @@ topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đ
   viết (outputs/_topics/<ts>/topics.txt, tối đa 5 chủ đề); Sếp duyệt CHU_DE.md, xoá/sửa dòng rồi chạy pha A/B (dừng ở C0).
 
 Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
-  kế hoạch series (kiểu mở đầu hookType, nhạc nền, bộ cảnh chính — xoay vòng, kiểu mở đầu và nhạc khác 3 tập
-  trước, theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
+  kế hoạch series (nhạc nền, bộ cảnh chính — xoay vòng, nhạc khác 3 tập gần nhất; kiểu mở đầu do người viết chọn,
+  được trùng tập trước — theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
   lọc văn phong + C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
   Dừng (thoát 10) chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng, ngoài luồng này). Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
   chạy lại pha A (lời qua lọc + C0 lại). Duyệt: `--approve-narration` (khoá sha từng tập, `make_episode.py --approve-narration`).
@@ -45,9 +45,7 @@ PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python
 sys.path.insert(0, str(ROOT / "scripts"))
 from bang_so import BS  # noqa: E402
 
-HOOK_KHAC = int(BS["chong_lap"]["mo_dau_khac"])  # kiểu mở đầu khác bấy nhiêu tập gần nhất
 NHAC_KHAC = int(BS["nhac"]["khac_tap_truoc"])  # bài nhạc khác bấy nhiêu tập gần nhất
-HOOKS = ["cau_hoi", "hieu_lam", "con_so", "tinh_huong"]
 # body scene sets rotated across a batch (R3: ≤ 50 % body scenes shared with the 5 previous episodes)
 SCENE_SETS = [
     ["flow", "invoice", "steps", "bigstat"],
@@ -56,8 +54,6 @@ SCENE_SETS = [
     ["stat", "bar_threshold", "flow", "steps"],
     ["invoice", "split", "boxes", "bigstat"],
 ]
-HOOK_HINT = {"cau_hoi": "mở bằng 1 câu hỏi đúng nỗi đau người bán", "hieu_lam": "mở bằng 1 hiểu lầm phổ biến rồi lật lại",
-             "con_so": "mở bằng 1 con số có nguồn gây giật mình", "tinh_huong": "mở bằng 1 tình huống cụ thể của người bán"}
 
 
 class Batch:
@@ -103,31 +99,28 @@ BGM_APPROVED = [b["file"] for b in json.loads((ROOT / "assets" / "kho" / "nhac.j
 
 
 def series_plan(ids: list[str]) -> dict[str, dict]:
-    """hookType / bgm / body scene set per episode, rotating: a hook type differs from the 3 previous episodes (incl. the last
-    finished ones), a music track from the 3 previous, and the scene sets differ episode to episode"""
+    """bgm / body scene set per episode, rotating: a music track differs from the 3 previous episodes (incl. the last finished
+    ones) and the scene sets differ episode to episode. No hook type: the writer picks it, repeats are allowed"""
     try:
         from anti_repeat import all_fingerprints
         prev = [f for f in all_fingerprints() if f.get("id") not in ids]
     except Exception:  # noqa: BLE001
         prev = []
-    recent_hooks = [f.get("hook_type") for f in prev[-HOOK_KHAC:]]
     recent_bgm = [f.get("bgm") for f in prev[-NHAC_KHAC:] if f.get("bgm")]
     recent_sets = [set(f.get("body_scenes_types") or [x.split(":")[0] for x in f.get("body_scenes", [])]) for f in prev[-2:]]
     bgms = BGM_APPROVED  # item 47: chỉ tủ nhạc giấy phép rõ
-    plan, hooks_seq, bgm_seq = {}, list(recent_hooks), list(recent_bgm)
+    plan, bgm_seq = {}, list(recent_bgm)
     set_i = 0
     if recent_sets:  # start from the scene set least like the last episode
         set_i = min(range(len(SCENE_SETS)), key=lambda i: len(set(SCENE_SETS[i]) & recent_sets[-1]))
     for ep_id in ids:
-        hook = next((h for h in HOOKS if h not in hooks_seq[-HOOK_KHAC:]), HOOKS[len(plan) % len(HOOKS)])
-        hooks_seq.append(hook)
         # bài ít dùng nhất trong các bài khác 3 tập gần nhất (trước đây luôn lấy bài đầu còn hợp lệ -> có bài không bao giờ tới lượt)
         bgm = min([b for b in bgms if b not in bgm_seq[-NHAC_KHAC:]] or bgms, key=lambda b: (bgm_seq.count(b), bgms.index(b)), default=None)
         bgm_seq.append(bgm)
         scenes = SCENE_SETS[set_i % len(SCENE_SETS)]
         set_i += 1
-        plan[ep_id] = {"hookType": hook, "hook_hint": HOOK_HINT[hook], "bgmFile": bgm, "the_chinh_than_bai": scenes,
-                       "ghi_chu": "thân bài ưu tiên các loại thẻ này (không bắt buộc đủ cả 4); giữ \"hookType\" và \"bgmFile\" đúng kế hoạch"
+        plan[ep_id] = {"bgmFile": bgm, "the_chinh_than_bai": scenes,
+                       "ghi_chu": "thân bài ưu tiên các loại thẻ này (không bắt buộc đủ cả 4); giữ \"bgmFile\" đúng kế hoạch"
                                   + "; khai \"khongKhi\" đúng nội dung tập, bài trong kế hoạch sai không khí thì máy tự đổi"}
     return plan
 
@@ -145,18 +138,18 @@ def run_logged(cmd: list, log: Path, env: dict | None = None) -> tuple[int, floa
 def phase_ab(b: Batch, par: int):
     """pha A: research + lời thuyết minh + lọc văn phong + C0 trên lời, dừng ở cổng duyệt lời (make_episode thoát 9).
     Tập đã ở cổng lời chạy lại được: lời Sếp sửa trong narration.md qua lọc + C0 lại."""
-    todo = [e for e in b.s["episodes"] if e.get("phase", "") in ("", "ab_failed", "gate_loi")]
+    todo = [e for e in b.s["episodes"] if e.get("phase", "") in ("", "ab_failed", "gate_loi", "truot_nguoi_xem")]
     if not todo:
         return
 
     def one(e: dict):
         log = b.dir / f"{e['id']}.log"
         cmd = [PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--topic", e["topic"], "--series", b.s["series"],
-               "--until", "narration", "--plan", json.dumps(e["plan"], ensure_ascii=False), "--resume", *(["--khuon", b.s["khuon"]] if b.s.get("khuon") else [])]
+               "--until", "narration", "--plan", json.dumps({k: v for k, v in e["plan"].items() if k not in ("hookType", "hook_hint")}, ensure_ascii=False), "--resume", *(["--khuon", b.s["khuon"]] if b.s.get("khuon") else [])]
         b.log(f"{e['id']}: pha A bắt đầu")
         rc, sec = run_logged(cmd, log)
         e["ab_rc"], e["ab_sec"] = rc, round(sec)
-        e["phase"] = {9: "gate_loi", 0: "loi_khoa"}.get(rc, "ab_failed")  # 9 = chờ Sếp duyệt lời, 0 = lời đã khoá từ trước
+        e["phase"] = {9: "gate_loi", 0: "loi_khoa", 14: "truot_nguoi_xem"}.get(rc, "ab_failed")  # 9 = chờ Sếp duyệt lời, 0 = lời đã khoá từ trước, 14 = hết vòng cổng người xem
         b.log(f"{e['id']}: pha A xong rc {rc} sau {sec / 60:.1f} phút -> {e['phase']}")
 
     with ThreadPoolExecutor(max_workers=max(1, par)) as pool:
@@ -171,6 +164,7 @@ def ep_state(ep_id: str) -> dict:
 def gate_loi_page(b: Batch) -> Path:
     """CỔNG DUYỆT LỜI: lời thuyết minh cả lô 1 trang (lời đọc liền, từng câu, nguồn, ước tính, C0, chi phí)"""
     import narration as nr
+    import nguoi_xem as NX
     from script_lint import lint_script
     rows = []
     for e in b.s["episodes"]:
@@ -189,14 +183,23 @@ def gate_loi_page(b: Batch) -> Path:
         acc = st.get("narration") or {}
         state = (f"<b class='ok'>ĐÃ KHOÁ</b> ({html.escape(str(lk.get('approved_by')))})" if lk else
                  "<b class='ok'>C0 QUA — chờ duyệt</b>" if rv else "<b class='bad'>C0 CHƯA QUA</b>")
+        phieu = NX.tra_cuu(ep_dir, nar)
+        if e.get("phase") == "truot_nguoi_xem" and not lk:
+            state += " <b class='bad'>TRƯỢT CỔNG NGƯỜI XEM (muốn dùng thì duyệt đích danh bằng --only)</b>"
         doc = "".join(f"<p><b>{nr.PART_NAME.get(p['part'], p['part'])}.</b> {html.escape(' '.join(p['cau']))}</p>" for p in nar["parts"])
+        ban = nr.cac_ban(nar)
+        if ban:
+            kd = nr.khuyen_dung(nar)
+            doc = "<p><b>Câu mở đầu, chọn 1:</b></p><ol>" + "".join(
+                f"<li>{html.escape(' '.join(x['cau']))} <small>({html.escape(nr.KIEU.get(x.get('hookType'), '?'))}; người xem: {html.escape(NX.diem(phieu[i]))}){' <b>khuyên dùng</b>' if i == kd else ''}"
+                f"{' <b class=bad>không chọn được: ' + html.escape(x['truot']) + '</b>' if x.get('truot') else ''}</small></li>" for i, x in enumerate(ban, 1)) + "</ol>" + doc
         li = "".join(f"<li>{html.escape(t)} <small>({len(t.split())} từ)</small></li>" for t in lines)
         src = "".join(f"<li>câu {html.escape(str(x.get('cau')))}: {html.escape(str(x.get('so')))} — {html.escape(str(x.get('ma')))}</li>"
                       for x in nar.get("nguon", []))
         rows.append(f"<section><h2>{html.escape(e['id'])} — {state}</h2>"
-                    f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br><b>Kế hoạch:</b> mở đầu {e['plan']['hookType']}<br>"
+                    f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br>"
                     f"<b>Ước tính:</b> {est} s, {len(lines)} câu · sha {nr.narration_sha(nar)} · bước lời ~${acc.get('usd', 0):.2f}, "
-                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút</p>{doc}<details><summary>Từng câu + nguồn</summary>"
+                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút<br><b>Người xem:</b> {html.escape(' · '.join((f'bản {k}: ' if ban else '') + NX.diem(p) for k, p in phieu.items()))}</p>{doc}<details><summary>Từng câu + nguồn</summary>"
                     f"<ol>{li}</ol><ul>{src}</ul></details>"
                     f"<p><small>Sửa lời: khối lời trong {html.escape(str(ep_dir / 'narration.md'))} rồi chạy lại lệnh pha A</small></p></section>")
     page = b.dir / "CONG_BOSS_LOI.html"
@@ -207,18 +210,31 @@ padding:12px 18px;margin:14px 0;border-left:5px solid #CC6B49}}.ok{{color:#2a7a2
 <p>Lúc {datetime.now():%d/%m/%Y %H:%M}. Lần duyệt 1/2 (lần 2: xem video trước khi đăng). Sau khi khoá lời, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động
 rồi tới giọng, ảnh, render, chấm. Duyệt xong chạy:
 <code>python scripts/make_batch.py --batch {html.escape(b.s['name'])} --approve-narration --by '&lt;tên&gt;' --approved</code>
-(chỉ một số tập: thêm <code>--only id1,id2</code>).</p>{''.join(rows)}""", encoding="utf-8")
+(chỉ một số tập: thêm <code>--only id1,id2</code>; chọn câu mở đầu: <code>--hook id1=2,id2=3</code>, không ghi thì lấy bản khuyên dùng).</p>{''.join(rows)}""", encoding="utf-8")
     return page
 
 
-def approve_all(b: Batch, only: set[str] | None, by: str) -> bool:
-    """khoá lời từng tập đang chờ duyệt (make_episode.py --approve-narration); False nếu có tập không khoá được"""
+def doc_hook(s: str | None) -> dict[str, str]:
+    """"id1=2,id2=3" -> {"id1": "2", "id2": "3"}: bản mở đầu Sếp chọn cho từng tập; tập không ghi thì lấy bản khuyên dùng"""
+    ra = dict(x.strip().split("=", 1) for x in (s or "").split(",") if "=" in x)
+    if len(ra) != len([x for x in (s or "").split(",") if x.strip()]) or any(v not in map(str, range(1, BS["mo_dau"]["so_ban"] + 1)) for v in ra.values()):
+        raise SystemExit(f"[BATCH] --hook viết dạng id1=2,id2=3 (số 1–{BS['mo_dau']['so_ban']}), đang là {s!r}")
+    return ra
+
+
+def approve_all(b: Batch, only: set[str] | None, by: str, hook: dict[str, str] | None = None) -> bool:
+    """khoá lời từng tập đang chờ duyệt (make_episode.py --approve-narration); False nếu có tập không khoá được.
+    Tập trượt cổng người xem chỉ khoá khi được gọi đích danh trong --only"""
+    la = set(hook or {}) - {e["id"] for e in b.s["episodes"]}
+    if la:
+        raise SystemExit(f"[BATCH] --hook có tập không thuộc lô: {', '.join(sorted(la))}")
     ok_all = True
     for e in b.s["episodes"]:
-        if (only and e["id"] not in only) or e.get("phase") not in ("gate_loi", "loi_khoa"):
+        if (only and e["id"] not in only) or e.get("phase") not in ("gate_loi", "loi_khoa", *(("truot_nguoi_xem",) if only else ())):
             continue
         log = b.dir / f"{e['id']}.log"
-        rc, _ = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--approve-narration", "--by", by], log)
+        rc, _ = run_logged([PY, ROOT / "scripts" / "make_episode.py", "--id", e["id"], "--approve-narration", "--by", by,
+                            *(["--hook", hook[e["id"]]] if (hook or {}).get(e["id"]) else [])], log)
         if rc == 0:
             e["phase"] = "loi_khoa"
             b.log(f"{e['id']}: đã khoá lời ({by})")
@@ -277,7 +293,7 @@ def phase_c(b: Batch, only: set[str] | None, par: int = 1):
         b.log(f"{e['id']}: lời chưa khoá / đã đổi sau khi khoá — bỏ qua pha C (chạy lại pha A rồi duyệt lời)")
         e["phase"] = "gate_loi"
         eps.remove(e)
-    skipped = [e["id"] for e in b.s["episodes"] if e.get("phase") == "gate_loi" and (not only or e["id"] in only)]
+    skipped = [e["id"] for e in b.s["episodes"] if e.get("phase") in ("gate_loi", "truot_nguoi_xem") and (not only or e["id"] in only)]
     if skipped:
         b.log(f"chưa duyệt lời, không dựng: {', '.join(skipped)}")
     if par > 1:
@@ -360,6 +376,7 @@ def main():
     ap.add_argument("--approved", action="store_true", help="dựng: pha C + D (tập đã khoá lời)")
     ap.add_argument("--approve-narration", action="store_true", help="Sếp duyệt lời: khoá lời các tập ở cổng lời (kèm --only)")
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời")
+    ap.add_argument("--hook", help="chọn bản mở đầu cho từng tập, vd id1=2,id2=3 (kèm --approve-narration); không ghi = bản khuyên dùng")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
     ap.add_argument("--khuon", choices=["v6"], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md)")
@@ -384,13 +401,13 @@ def main():
         for i, t in new:
             b.s["episodes"].append({"id": i, "topic": t, "plan": plan[i], "phase": ""})
         b.save()
-        b.log(f"kế hoạch series: " + "; ".join(f"{e['id']}={e['plan']['hookType']}/{','.join(e['plan']['the_chinh_than_bai'])}"
+        b.log(f"kế hoạch series: " + "; ".join(f"{e['id']}={','.join(e['plan']['the_chinh_than_bai'])}"
                                                 for e in b.s["episodes"]))
     if not b.s["episodes"]:
         ap.error("lô trống: đưa --topics")
     only = set(a.only.split(",")) if a.only else None
     if a.approve_narration:
-        ok = approve_all(b, only, a.by)
+        ok = approve_all(b, only, a.by, doc_hook(a.hook))
         gate_loi_page(b)
         if not a.approved:
             sys.exit(0 if ok else 9)

@@ -437,7 +437,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         old = next((f for f in ar.all_fingerprints() if f.get("id") == ep.get("id")), {})
         r = ar.check(ar.fingerprint_from(ep, scene, made_at=old.get("made_at"), hook_type=ep.get("hookType") or old.get("hook_type")))
         lap_cuoi = not r["rules"]["R8_end_frame"]["pass"]
-        ten = {"R1_hook": "kiểu mở đầu", "R2_bgm": "bài nhạc", "R3_body_overlap": "loại thẻ", "R4_media_reuse": "ảnh dùng lại", "R5_transition_runs": "chuyển cảnh liền nhau",
+        ten = {"R1_hook": "thiếu hookType", "R2_bgm": "bài nhạc", "R3_body_overlap": "loại thẻ", "R4_media_reuse": "ảnh dùng lại", "R5_transition_runs": "chuyển cảnh liền nhau",
                "R6_transitions": "kiểu chuyển cảnh", "R7_poses": "dáng cú", "R8_end_frame": "khung cuối", "R9_displays_fx": "kiểu hiển thị / hiệu ứng"}
         dat("S9", "không lặp tập trước", r["pass"] and bool(r["compared_with"]) if r["compared_with"] else None,
             (f"lặp: {', '.join(ten[k] for k in r['fails'])}" if r["fails"] else "không lặp") + f" (so với {len(r['compared_with'])} tập)", fails=r["fails"], so_voi=r["compared_with"][:5])

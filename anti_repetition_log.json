@@ -1,4 +1,4 @@
 {
-  "rule": "FILE MẪU, luôn rỗng trong git. Khi đăng tập (bước 6, docs/QUY_TRINH_CHUAN.md) ghi 1 dòng vào recent_episodes của anti_repetition_log.local.json (cùng dạng, chỉ nằm trên máy, git bỏ qua). Tập mới không được lặp kiểu mở đầu, chuỗi cảnh, dáng cú của 5 tập gần nhất. Dấu vân tay máy tự ghi: docs/CHONG_LAP_VA_KHO.md.",
+  "rule": "FILE MẪU, luôn rỗng trong git. Khi đăng tập (bước 6, docs/QUY_TRINH_CHUAN.md) ghi 1 dòng vào recent_episodes của anti_repetition_log.local.json (cùng dạng, chỉ nằm trên máy, git bỏ qua). Tập mới không được lặp chuỗi cảnh, dáng cú của 5 tập gần nhất (kiểu mở đầu được trùng). Dấu vân tay máy tự ghi: docs/CHONG_LAP_VA_KHO.md.",
   "recent_episodes": []
 }

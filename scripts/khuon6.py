@@ -11,6 +11,7 @@ Mốc viết được:  "5:tám-0.5" (chữ "tám" trong câu 5, sớm 0,5 s) ·
 """
 import argparse
 import json
+import math
 import re
 import sys
 from functools import lru_cache
@@ -149,7 +150,8 @@ LUU_Y = {
     "cong_don": "cột cao đúng tỉ lệ số: chỉ dùng cho các số tiền so được với nhau",
     "bang_lat": "thẻ đã in sẵn chữ VÍ DỤ, đừng viết lại trong nhanSo",
     "hoa_don": "tối đa 5 dòng; mỗi dòng một mốc",
-    "binh_luan": "ảnh nằm ở nửa dưới thẻ, mờ đi khi bình luận hiện lên",
+    "chong_anh": "ảnh sau đè mép ảnh trước: nhãn mọi ảnh trừ ảnh cuối phải ngắn (2 ảnh: tối đa khoảng 22 chữ cái, 3 ảnh: khoảng 14)",
+    "binh_luan": "trước mốc link chỉ có ảnh (đầy thẻ) và câu hỏi; khung nhóm, nút và dòng link hiện từ mốc link nên nut không sớm hơn link; ảnh mờ đi khi bình luận hiện lên",
     "thiep_moi": "thẻ không có chỗ cho ảnh, đừng khai anh",
 }
 
@@ -175,6 +177,7 @@ def dang_an(C: dict) -> list[str]:
     return [f"dáng {d} đã ẩn ở khuôn v6, chọn dáng (hoặc trò) khác trong bảng tra" for d in sorted(dung) if kho.get(d, {}).get("an")]
 
 
+NUT_SAU_LINK = 0.3  # giây: khung nhóm nở xong rồi nút mới bật
 KHONG_VE_ANH = ("thiep_moi",)  # thẻ không vẽ "anh": tập cũ còn khai thì bỏ, khỏi tìm và trả tiền cho ảnh không ai thấy
 SO_MUC = {"hoa_don": ("dong", "dong"), "soi_hoa_don": ("dong", "dong"), "ba_o": ("o", "o"), "ba_the_lat": ("o", "o"), "chong_anh": ("anhs", "anh"), "cong_don": ("cot", "cot")}  # trường danh sách -> mốc: mỗi mục một mốc
 HOA_DON_TOI_DA = 5
@@ -243,6 +246,53 @@ def _khe_chu(c: dict) -> list[tuple]:
     return o
 
 
+def _goc_anh(x: float, y: float, w: float, h: float, do: float) -> list[tuple]:
+    """bốn góc của tấm ảnh in w×h đặt ở (x, y), xoay do độ quanh tâm"""
+    r, cx, cy = math.radians(do), x + w / 2, y + h / 2
+    return [(cx + a * math.cos(r) - b * math.sin(r), cy + a * math.sin(r) + b * math.cos(r)) for a, b in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2))]
+
+
+def _mep_trai(da_giac: list[tuple], y0: float, y1: float) -> float | None:
+    """x nhỏ nhất của phần đa giác lồi nằm trong dải y0..y1; None = không chạm dải"""
+    xs = [x for x, y in da_giac if y0 <= y <= y1]
+    for (a, b), (c, d) in zip(da_giac, da_giac[1:] + da_giac[:1]):
+        xs += [a + (c - a) * (y - b) / (d - b) for y in (y0, y1) if min(b, d) < y < max(b, d)]
+    return min(xs) if xs else None
+
+
+NHAN_HO = 10  # px chừa giữa chữ và mép ảnh đè lên
+
+
+def nhan_chong_anh(c: dict) -> tuple[dict, list[str]]:
+    """chong_anh: nhãn mỗi ảnh phải nằm trọn trong phần KHÔNG bị ảnh sau che. Hình học = ChongAnh trong khuon6/the_moi.tsx.
+    Vừa thì không đổi gì; bị che thì dời nhãn sang phần còn thấy, chưa đủ thì thu nhỏ; tới cỡ sàn vẫn mất chữ thì báo lỗi."""
+    n, H = len(c["anhs"]), 600 if c.get("muc") else 760
+    w = 318 if n > 2 else 466
+    h = min(H - 60, 470 if n > 2 else w * 1.04)
+    dat = [(78 + i * ((924 - w) / max(1, n - 1)), 26 + (i % 2) * (H - h - 52), (4.5 if i % 2 else -4) + (-3 if i == 2 else 0)) for i in range(n)]
+    co, dx, loi = [], [], []
+    for i, a in enumerate(c["anhs"]):
+        goc = vua_co(46 if n > 2 else 54, a["nhan"], w - 60, CO_SAN)
+        x, y, do = dat[i]
+        r, cx, cy, giua = math.radians(-do), x + w / 2, y + h / 2, h - 62  # giua = tâm dòng nhãn, tính từ mép trên tấm ảnh
+        trai, phai = 16.0, w - 16.0
+        for q in dat[i + 1:]:  # đưa ảnh sau về hệ toạ độ của ảnh này
+            g = [((u - cx) * math.cos(r) - (v - cy) * math.sin(r) + w / 2, (u - cx) * math.sin(r) + (v - cy) * math.cos(r) + h / 2) for u, v in _goc_anh(q[0], q[1], w, h, q[2])]
+            m = _mep_trai(g, giua - 0.62 * goc, giua + 0.62 * goc)
+            if m is not None:
+                phai = min(phai, m - NHAN_HO)
+        rong = rong_chu(a["nhan"], goc)
+        if w / 2 + rong / 2 <= phai and rong <= phai - trai:
+            co.append(goc), dx.append(0)
+            continue
+        moi = min(goc, int(goc * (phai - trai) / rong))
+        if moi < CO_SAN:
+            loi.append(f"cảnh {c['id']} (chong_anh): nhãn ảnh {i + 1} mất chữ, «{a['nhan']}» {'bị ảnh sau che' if i + 1 < n else 'tràn khung'}: rút ngắn còn khoảng {int(len(a['nhan']) * moi / CO_SAN)} chữ cái")
+            moi = CO_SAN
+        co.append(moi), dx.append(round((trai + phai) / 2 - w / 2, 1))
+    return ({"anhs": co, "anhsDx": dx} if any(dx) else {}), loi
+
+
 def khe_de_muc(muc: dict, so_cham: int) -> float:
     """bề rộng còn lại cho tên đề mục, bên trái dãy chấm tiến độ"""
     trai = 276 if muc.get("so") else 162
@@ -271,6 +321,10 @@ def khop_chu(c: dict, so_cham: int = 0) -> tuple[dict, float | None, list[str]]:
         x = thu(khoa, manh, w, san)
         if x is not None:
             co[khoa] = x
+    if c["kieu"] == "chong_anh":
+        nhan, mat = nhan_chong_anh(c)
+        co.update(nhan)
+        loi += mat
     if c.get("mucMoi") and c.get("muc"):
         m = c["muc"]
         co_muc = thu("đề mục", [(m["ten"], vua_co(56, m["ten"], 520 if m.get("so") else 640, 40), 0)], khe_de_muc(m, so_cham) - 12, CO_SAN)
@@ -414,6 +468,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             c["co"] = co
         if co_muc:
             c["muc"] = {**c["muc"], "co": co_muc}
+    for c in out:
+        if c["kieu"] == "binh_luan":  # nút nằm trong khung nhóm, mà khung chỉ hiện từ mốc link: nút (và tiếng của nút) không được sớm hơn khung
+            c["m"]["nut"] = max(c["m"]["nut"], round(c["m"]["link"] + NUT_SAU_LINK, 3))
     mo = out[0]
     if MO_CHOT.get(mo["kieu"]) == "them" and len(out) > 1:  # số chốt hiện sớm hơn chữ đọc một chút để đứng yên đủ lâu, nhưng không trước khi rèm / thẻ / biển tới nơi
         mo["m"]["them"] = round(max(min(mo["m"]["them"], out[1]["t"] - CHOT_YEN - CHOT_NO), mo["m"][{"keo_rem": "keo", "lat_mo": "lat", "dan_mo": "dan"}[mo["kieu"]]] + 0.3), 3)
@@ -461,10 +518,11 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     if tach:  # phụ đề 2 dòng: vế đầu đọc xong thì nhường chỗ, búa chỉ giơ lên khi phụ đề còn 1 dòng
         B["tach"] = tach
         B["gio"] = max(B["gio"], round(tach["t"] + 0.12, 3))
+    B["phu"] = phu_de_bua(caps[s - 1], C.get("dinh", []), tach)
     B["go"] = M(b0["go"]) if b0.get("go") else max(B["gio"] + 0.42, caps[s - 1]["end"] + 0.3)
     B["go"] = round(B["go"] * FPS) / FPS
     if not (B["dat"] < B["lay"] < B["nang"] < B["gio"] < B["go"] < B["ra"] - 0.25):
-        raise LoiCanh(f"cảnh búa: các nhịp phải đi theo thứ tự đặt < lấy < nâng < giơ < gõ < rời bàn: { {k: round(v, 2) for k, v in B.items() if k not in ('ban', 'tach')} }")
+        raise LoiCanh(f"cảnh búa: các nhịp phải đi theo thứ tự đặt < lấy < nâng < giơ < gõ < rời bàn: { {k: round(v, 2) for k, v in B.items() if k not in ('ban', 'tach', 'phu')} }")
     tieng += [dict(n="đặt đế gỗ xuống bàn", hinh=B["dat"], sfx="foley-wood-touch", off=0, vol=1.7, chuoi=""), dict(n="GÕ BÚA", hinh=B["go"], sfx="bua", off=.001, vol=1.0, chuoi="")]
     # ---- dáng đứng ở dưới
     dang = [dict(t=-9.0, p=C["dang"][0]["p"], x=C["dang"][0].get("x", 640), flip=C["dang"][0].get("flip"))]
@@ -530,6 +588,41 @@ def tach_cau_bua(cap: dict, mot_dong: int = 42) -> dict | None:
     return dict(tu=k, t=round(cap["words"][k]["start"] - 0.06, 3), chu=" ".join(ws[k:]))
 
 
+CO_PHU_DE, RONG_PHU_DE = 48, 972  # = F.cap (khuon6/nen.tsx) và bề ngang khối phụ đề (Caption trong Khuon6.tsx)
+GIUA_PHU_DE, CAO_DONG = 1028, CO_PHU_DE * 1.26  # tâm khối phụ đề, bề cao một dòng
+DAY_CHU_BUA = 1045  # búa giơ cao: đáy dòng cuối phải dừng ở đây (viền chữ dày thêm ~8 px, đầu búa ở y 1060)
+THE_TREN, THE_DUOI, HO_THE = 269, 953, 8  # mép trên, mép dưới khối đề mục + thẻ; khe tối thiểu tới dòng phụ đề đầu
+DONG_BUA_TOI_DA = 3
+
+
+def dong_phu_de(cap: dict, dinh: list) -> int:
+    """phụ đề này xuống mấy dòng trên màn hình: cùng cách gộp cụm dính (không cắt giữa từ khoá) như Caption trong Khuon6.tsx"""
+    text, thap = cap["text"], cap["text"].lower()
+    cum = [(m.start(), m.end()) for g in [*dinh, *(cap.get("hl") or [])] for m in re.finditer(re.escape(g.lower()), thap)]
+    ws, dong, x, nhom, p = text.split(" "), 1, 0.0, 0.0, 0
+    for j, k in enumerate(ws):
+        het = p + len(k)
+        nhom += rong_chu(k, CO_PHU_DE, -0.3) + (0.27 * CO_PHU_DE if j < len(ws) - 1 else 0)
+        p = het + 1
+        if any(a < het < b for a, b in cum):
+            continue
+        if x and x + nhom > RONG_PHU_DE:
+            dong, x = dong + 1, 0.0
+        x, nhom = x + nhom, 0.0
+    return dong
+
+
+def phu_de_bua(cap: dict, dinh: list, tach: dict | None = None) -> dict:
+    """cảnh gõ búa giữ nguyên cú, búa, bàn, nhịp; chỉ phụ đề dời lên cho đầu búa giơ cao không chạm chữ, thiếu chỗ thì thu thẻ vừa đủ.
+    -> {dong, nang: [trước, sau khi tách vế] (không tách thì hai số như nhau), the: tỉ lệ thu thẻ (chỉ có khi cần)}"""
+    d1 = dong_phu_de(cap, dinh)
+    d2 = dong_phu_de({**cap, "text": tach["chu"]}, dinh) if tach else d1
+    n2 = max(0, math.ceil(GIUA_PHU_DE + d2 * CAO_DONG / 2 - DAY_CHU_BUA))
+    n1 = min(n2, 14) if d1 > 2 else n2  # 3 dòng chỉ có lúc búa chưa giơ: dời nhiều thì chạm thẻ
+    day = min(GIUA_PHU_DE - d * CAO_DONG / 2 - n for d, n in ((d1, n1), (d2, n2))) - HO_THE
+    return dict(dong=[d1, d2], nang=[n1, n2], **({"the": round((day - THE_TREN) / (THE_DUOI - THE_TREN), 4)} if day < THE_DUOI else {}))
+
+
 # ---------------------------------------------------------------- luật của khuôn
 def soat(k6: dict, mix: dict) -> list[str]:
     """luật Sếp chốt 22/12/2026 cho cú và nhịp: mỗi dòng = 1 lỗi"""
@@ -554,6 +647,9 @@ def soat(k6: dict, mix: dict) -> list[str]:
         y = chot_mo_dau(that[0], that[1]["t"])
         if y < CHOT_YEN - 0.01:
             loi.append(f"số chốt của câu mở đầu chỉ đứng yên {y:.2f} s, phải ít nhất {CHOT_YEN} s: cho hiện sớm hơn, hoặc cho cảnh sau vào muộn hơn (\"vao\")")
+    d1, d2 = k6["bua"]["phu"]["dong"]
+    if d1 > DONG_BUA_TOI_DA or d2 > 2:
+        loi.append(f"phụ đề câu gõ búa dài {d1} dòng, lúc búa giơ còn {d2} dòng (tối đa {DONG_BUA_TOI_DA} và 2): rút ngắn câu {k6['bua']['cau']}")
     if tro and tro[0]["luc"] > 3.0:
         loi.append(f"cú phá thẻ lúc {tro[0]['luc']:.1f} s, phải trong 3 s đầu")
     for e in tro:

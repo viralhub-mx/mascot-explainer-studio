@@ -17,7 +17,8 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 
 **18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
 mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có gỗ trơn. Phụ đề câu gõ búa dài quá 1 dòng thì máy tự tách 2 vế,
-để lúc búa giơ cao chỉ còn 1 dòng, đầu búa không chạm chữ (`tach_cau_bua`). Phương án bàn thấp có chân (`"ban": "chan"`) để sẵn, tắt mặc định.
+để lúc búa giơ cao còn ít dòng nhất (`tach_cau_bua`). Riêng cảnh búa, phụ đề dời lên 14 px (1 dòng) hoặc 44 px (2 dòng) để đầu búa
+không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều nhất khoảng 5,5 % (`phu_de_bua`). Cú, búa, bàn, đế và nhịp gõ không đổi. Phương án bàn thấp có chân (`"ban": "chan"`) để sẵn, tắt mặc định.
 
 ## 2. Mỗi tập gồm những file nào
 
@@ -52,6 +53,8 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - Dáng ghi `"an"` trong `assets/kho/dang.json` (`curious, shocked, pointing, magnifier, eureka, sign`: khác nét các dáng còn lại, Sếp chốt ẩn ở khuôn v6 ngày 23/12/2026)
   không hiện trong bảng tra và bị `--validate` chặn. Ảnh vẫn giữ trong kho vì khuôn cũ còn dùng.
 - Thẻ mở đầu đọc liền `tem` + `de` + `so` + `donVi` phải ra đúng ý câu 1; câu trả lời chỉ hiện ở mặt sau.
+- `chong_anh`: ảnh sau đè mép ảnh trước. Nhãn bị che thì máy dời hoặc thu nhỏ vào phần còn thấy; vẫn mất chữ thì `khuon6.py kiem` báo lỗi.
+- `binh_luan`: trước mốc `link` chỉ có ảnh và câu hỏi. Khung nhóm, tên nhóm, dòng link hiện đúng mốc `link`; khai `nut` sớm hơn thì máy dời nút tới sau `link` 0,3 s.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`) và cột giá (`phieu`).
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 
@@ -63,11 +66,11 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
    - lập bảng asset theo câu: ảnh, logo, trò, dáng, tiếng, 1 bài nhạc;
    - tìm trong kho chung trước (ảnh chưa dùng ở 3 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
      ảnh của 10 tập trước; vẫn thiếu mới vẽ AI và ghi rõ là ảnh AI; quá nửa phải là ảnh thật;
-   - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng;
+   - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng; vẽ xong máy so với cú gốc, trượt thì sang máy vẽ kế (`docs/MODEL_DU_PHONG.md`);
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
    - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` để xem lại.
 2. Đạt hết thì máy tự khoá (`asset.lock.json`), cất ảnh vào kho chung và **chạy tiếp sang dựng**. Sếp chốt 23/12/2026: không cần duyệt tờ asset.
-   Trượt mục nào thì Opus sửa cảnh 1 lượt rồi kiểm lại; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7; vượt trần tiền thoát 5).
+   Trượt mục nào thì Opus sửa cảnh 1 lượt rồi kiểm lại; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7). Không có trần tiền, trừ khi đặt `VH_CAP_USD` hoặc `--tran-usd` (vượt thì thoát 5).
 3. Đổi ảnh, trò, dáng hay nhạc sau khi khoá thì khoá hết hiệu lực: trước khi dựng máy tự kiểm lại, đạt thì khoá lại, trượt thì chặn.
 
 Tập cũ đang dừng ở mã 12: chạy `--resume`, máy kiểm lại asset có sẵn rồi đi tiếp, không tải hay vẽ lại. Lệnh cũ `--approve-asset --by '<tên>'`
@@ -115,11 +118,12 @@ Luật chung cho mọi khuôn: `docs/PRODUCTION_RULES.md` mục 7. Khuôn khác 
 
 ## 5. Chống lặp (G20, chặn cứng)
 
-So với **3 tập gần nhất**: kiểu mở đầu, khung kết, bài nhạc phải khác; bộ trò trùng không quá một nửa. Ảnh: không dùng lại trong 10 tập.
+So với **3 tập gần nhất**: khung kết, bài nhạc phải khác; bộ trò trùng không quá một nửa. Ảnh: không dùng lại trong 10 tập.
+Kiểu mở đầu (câu và thẻ) được trùng: Sếp bỏ luật này 24/12/2026.
 Kho đa dạng của khuôn v5 (8 kiểu trưng bày, 3 khung kết) vẫn còn cho tập khuôn v5; hướng "cú quay lại gõ búa vào khung chữ" đã
 **tắt mặc định** theo quyết định 22/12/2026, khuôn v6 không dùng.
 
-Tập ghi trước khi có ba mục kiểu mở đầu, khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/CHONG_LAP_VA_KHO.md` mục 1.
+Tập ghi trước khi có hai mục khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/CHONG_LAP_VA_KHO.md` mục 1.
 
 ## 6. Máy tự kiểm
 

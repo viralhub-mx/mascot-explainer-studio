@@ -1,0 +1,38 @@
+{
+ "_doc": "BẢNG MODEL CHO TỪNG BƯỚC (Sếp chốt 24/12/2026, chỉnh lại cùng ngày: hết Gemini thì Opus 5.6 thay, Grok chỉ là phần thêm). Mọi script đọc bảng này qua scripts/doi_model.py, không ghi tên model ở nơi khác. thu_tu = chính, dự phòng 1, dự phòng 2. du_phong_tu_dong: false = công tắc TẮT, hết model chính thì dừng và báo. cho_tu_soat = model được soát bài do chính nó viết, chỉ có ở bước khai ở đây, kèm lý do. tuy_chon: true = phần thêm, lúc có lúc không: không gọi được thì bỏ qua và ghi một dòng, không coi là lỗi phải dừng; luôn đứng cuối hàng. Đổi bảng phải qua PR để Sếp duyệt. Cách hoạt động: docs/MODEL_DU_PHONG.md.",
+ "muc": "medium",
+ "nguong_antigravity": {"_doc": "Nhóm hạn mức Gemini của Antigravity dùng quá mức này thì bước kiem_anh chuyển sang Opus, để dành Gemini cho soát lời và chấm cuối.", "da_dung_toi_da": 0.85, "buoc": ["kiem_anh"]},
+ "model": {
+  "opus": {"ten": "Opus 5.6", "cong_cu": "claude", "id": "opus"},
+  "opus55": {"ten": "Opus 5.5 (Antigravity)", "cong_cu": "agy", "id": "claude-opus-5-5-medium", "nhom": "Claude and GPT models"},
+  "neon": {"ten": "Gemini Neon", "cong_cu": "agy", "id": "gemini-4-neon-medium", "nhom": "Gemini Models", "xem_video": true},
+  "grok": {"ten": "Grok 4.7", "cong_cu": "grok", "id": "grok-4.7", "tuy_chon": true},
+  "sol": {"ten": "GPT-6.2 Sol", "cong_cu": "9router", "id": "cx/gpt-6.2-sol"},
+  "sunburst": {"ten": "GPT Image 2.6 Sunburst", "cong_cu": "9router_anh", "id": "cx/gpt-image-2.6-sunburst"},
+  "ve_agy": {"ten": "công cụ vẽ của Antigravity", "cong_cu": "agy_anh", "id": "gemini-4-neon-medium", "nhom": "Gemini Models"},
+  "ve_grok": {"ten": "công cụ vẽ của Grok", "cong_cu": "grok_anh", "id": "grok-4.7", "tuy_chon": true},
+  "anh_that": {"ten": "tìm ảnh thật khác", "cong_cu": "cach_khac", "id": "-"},
+  "dang_san": {"ten": "dùng lại dáng cú có sẵn", "cong_cu": "cach_khac", "id": "-"},
+  "vieneu": {"ten": "VieNeu", "cong_cu": "tren_may", "id": "vieneu"},
+  "whisper": {"ten": "Whisper", "cong_cu": "tren_may", "id": "whisper"}
+ },
+ "buoc": {
+  "dieu_phoi": {"so": "1", "ten": "Điều phối, sửa code", "bang_tay": true, "thu_tu": ["opus", "opus55"], "ghi_chu": "Đổi bằng tay, máy không tự chuyển. Dự phòng 2 là GPT-6.3 Astra, người điều phối tự mở."},
+  "gom_chu_de": {"so": "2", "ten": "Gom chủ đề", "thu_tu": ["neon", "opus", "grok"]},
+  "chon_chu_de": {"so": "3", "ten": "Chọn chủ đề", "thu_tu": ["opus", "opus55", "grok"]},
+  "nghien_cuu": {"so": "4", "ten": "Nghiên cứu số liệu", "thu_tu": ["neon", "opus", "grok"]},
+  "viet_loi": {"so": "5", "ten": "Viết lời, lọc văn AI", "thu_tu": ["opus", "opus55"]},
+  "soat_loi": {"so": "6", "ten": "Soát lời", "thu_tu": ["neon", "opus", "sol", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: soát khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
+  "doi_chieu": {"so": "6b", "ten": "Đối chiếu nguồn", "thu_tu": ["opus"], "soat_bai_cua": ["viet_loi"], "cho_tu_soat": {"opus": "Bước này Sếp duyệt 24/12/2026: Opus tự tra web, phiên mới, không thấy kết luận của bên khác."}, "ghi_chu": "Sếp chốt không có dự phòng: hết hạn mức thì dừng, báo Sếp."},
+  "nguoi_xem": {"so": "6c", "ten": "Đóng vai người xem", "thu_tu": ["neon", "opus"], "soat_bai_cua": ["viet_loi"], "cho_tu_soat": {"opus": "Sếp chốt 24/12/2026: đóng vai người xem khi Gemini hết, phiên mới, chỉ nhận đề bài và lời, báo cáo ghi rõ."}, "ghi_chu": "Hết cả hai thì dừng, báo Sếp."},
+  "viet_kich_ban": {"so": "7", "ten": "Viết kịch bản", "thu_tu": ["opus", "opus55", "grok"]},
+  "kiem_anh": {"so": "8", "ten": "Kiểm ảnh", "thu_tu": ["neon", "opus"], "soat_bai_cua": ["viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: nhìn ảnh khi Gemini hết hoặc cần để dành, phiên mới, chấm mù, báo cáo ghi rõ."}, "ghi_chu": "Hết cả hai thì dừng, báo Sếp. Không dùng Grok và Sol ở bước này (thử thật: Grok sai 1/3, Sol để lọt cả 2 ảnh sai)."},
+  "ve_anh": {"so": "9", "ten": "Vẽ ảnh", "thu_tu": ["sunburst", "ve_agy", "anh_that"]},
+  "ve_dang": {"so": "10", "ten": "Vẽ dáng cú", "thu_tu": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "du_phong_tu_dong": true, "khi_tat": "dang_san", "ghi_chu": "Sếp xem ảnh thử và duyệt bật 24/12/2026. Dáng của máy nào cũng qua cùng các bước kiểm (scripts/ve_dang.py kiem_dang); trượt thì sang máy kế, cuối cùng dùng lại dáng có sẵn."},
+  "giong": {"so": "11", "ten": "Giọng", "thu_tu": ["vieneu"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần, không đổi giọng; vẫn lỗi thì dừng, báo Sếp."},
+  "nghe_lai": {"so": "12", "ten": "Nghe lại giọng", "thu_tu": ["whisper"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần; vẫn lỗi thì dừng, báo Sếp."},
+  "sua_dung": {"so": "13", "ten": "Sửa lỗi dựng", "thu_tu": ["opus", "opus55", "grok"]},
+  "cham_video": {"so": "14", "ten": "Chấm video cuối", "thu_tu": ["neon", "opus", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: chấm khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
+  "caption": {"so": "15", "ten": "Caption", "thu_tu": ["opus", "opus55", "neon"]}
+ }
+}

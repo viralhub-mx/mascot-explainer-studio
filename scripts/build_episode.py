@@ -38,12 +38,21 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập (chạy nhiều tập cùng lúc)
 from build_audio import build_audio_pack  # noqa: E402
+from doi_model import DungModel  # noqa: E402
 from proc_slot import slot  # noqa: E402
 from run_qa import run_qa  # noqa: E402
 from script_review import check as script_review_check  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
+
+
+HET_GIONG = 9  # mã thoát: VieNeu hoặc Whisper lỗi cả 2 lần
+
+
+def het_giong(e: DungModel) -> int:
+    print(f"[STOP] {e}. Không đổi giọng, báo Sếp.")
+    return HET_GIONG
 
 
 def ensure_nr_key() -> None:
@@ -312,7 +321,10 @@ def main():
     ep_id = ep["id"]
     if ep.get("khuon") == "v6":  # khuôn v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
         import dung_v6
-        sys.exit(dung_v6.dung(ep_path, a))
+        try:
+            sys.exit(dung_v6.dung(ep_path, a))
+        except DungModel as e:
+            sys.exit(het_giong(e))
     try:
         nhac.tep(nhac.bai(nhac.chuan_bi(ep_path, ep)["bgmFile"]))  # chưa có giây bắt đầu thì máy chọn đoạn, ghi vào episode.json
     except nhac.LoiNhac as e:
@@ -415,7 +427,11 @@ def main():
     th.start()
     if not a.skip_tts:
         with T("2 giọng (TTS + chép lời, chọn bản)"):
-            build_audio_pack(ep_path, active_src, active_pub, work_dir, fresh=a.fresh_tts or a.no_cache)
+            try:
+                build_audio_pack(ep_path, active_src, active_pub, work_dir, fresh=a.fresh_tts or a.no_cache)
+            except DungModel as e:
+                th.join()
+                sys.exit(het_giong(e))
     t_wait = _time.time()
     th.join()
     T.add("1a ảnh thật kho/Pixabay/Pexels/web (song song)", side.get("px_sec", 0.0))
@@ -461,6 +477,10 @@ def main():
     cmd = [PY, str(ROOT / "scripts" / "image_check.py"), str(ep_path)] + (["--redraw", str(a.redraw)] if a.redraw else [])
     with T("4 kiểm ảnh trong ô (AI, song song)"):
         rc = subprocess.run(cmd).returncode
+    if rc == 4:  # image_check.MAY_NHIN_LOI: hết máy nhìn, chưa ai chấm ảnh; khác với ảnh trượt
+        T.table()
+        print("[STOP] máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm xong ảnh trong ô. Đợi máy nhìn chạy lại rồi dựng lại.")
+        sys.exit(4)
     if rc:  # v3.8: image check only WARNS (G8 is a warning too); VH_STRICT_RULES=1 stops as before
         print("[WARN] image check failed — see outputs/<id>/qc/image_check.json and qc_image_slots.jpg")
         if os.environ.get("VH_STRICT_RULES") == "1":

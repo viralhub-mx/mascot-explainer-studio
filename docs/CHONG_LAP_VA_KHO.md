@@ -2,13 +2,14 @@
 
 ## 1. Dấu vân tay từng tập + cổng chống lặp — `scripts/anti_repeat.py`
 
-`episodes/<id>/fingerprint.json`: kiểu mở đầu (`hook_type`: `cau_hoi` · `hieu_lam` · `con_so` · `tinh_huong`, lấy từ
+`episodes/<id>/fingerprint.json`: kiểu mở đầu (`hook_type`: `cau_hoi` · `hieu_lam` · `con_so` · `tinh_huong` · `so_sanh` · `ke_chuyen` · `sai_lam` · `ket_qua_truoc`,
+danh sách gốc ở `config/bang_so.json` mục `mo_dau.kieu`; dấu vân tay cũ chỉ có 4 kiểu đầu vẫn đọc được; lấy từ
 `episode.json` → `"hookType"`), bài nhạc, mã cảnh thân bài (`<type>:<variant>`, bỏ phần mở đầu và phần kết), kiểu
 chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id hoặc sha1, 2 bản cắt của 1 ảnh gốc là 1 ảnh).
 
 | Luật | Ngưỡng |
 |---|---|
-| R1 kiểu mở đầu | khác 3 tập gần nhất (`config/bang_so.json` `chong_lap.mo_dau_khac`; thiếu `hookType` = trượt) |
+| R1 kiểu mở đầu | không so với tập trước: Sếp bỏ luật này 24/12/2026. Vẫn phải ghi `hookType` để biết đã dùng kiểu gì (thiếu = trượt) |
 | R2 bài nhạc | khác 3 tập gần nhất, mọi khuôn, chặn FINAL (`config/bang_so.json` `nhac.khac_tap_truoc`) |
 | R3 trùng cảnh thân bài | ≤ 50 % với từng tập trong 5 tập gần nhất; ≤ 65 % khi thư viện cảnh mẫu < 12 × 2 |
 | R4 ảnh/video minh hoạ | không dùng lại trong 10 tập gần nhất (logo, văn bản luật, giao diện được dùng lại) |
@@ -22,16 +23,17 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 
 | Ở đâu | Ai ghi | Xoá thì mất gì |
 |---|---|---|
-| `$VH_HOME/data/kien-thuc-ecom/_dau-van-tay/<id>.json` (`VH_MODE=run`); `$VH_HOME/data/_sandbox/kien-thuc-ecom/_dau-van-tay/` (`VH_MODE=edit`, đọc cả hai kho, chỉ ghi kho sandbox). Đổi chỗ bằng `VH_FP_DIR` | máy, khi tập qua mọi cổng chặn | máy quên tập cũ: có thể lặp kiểu mở đầu, nhạc, khung kết, bộ trò và ảnh của các tập đó; `topics.py` có thể đề xuất lại chủ đề cũ và đánh số id lại từ 01 |
+| `$VH_HOME/data/kien-thuc-ecom/_dau-van-tay/<id>.json` (`VH_MODE=run`); `$VH_HOME/data/_sandbox/kien-thuc-ecom/_dau-van-tay/` (`VH_MODE=edit`, đọc cả hai kho, chỉ ghi kho sandbox). Đổi chỗ bằng `VH_FP_DIR` | máy, khi tập qua mọi cổng chặn | máy quên tập cũ: có thể lặp nhạc, khung kết, bộ trò và ảnh của các tập đó; `topics.py` có thể đề xuất lại chủ đề cũ và đánh số id lại từ 01 |
 | `episodes/<id>/fingerprint.json` (gitignore) | máy, bản trong workspace | như trên, nếu kho chung không có bản đó |
 | `anti_repetition_log.local.json` ở gốc repo (gitignore) | người, 1 dòng khi đăng (bước 6), dạng như `anti_repetition_log.json` | mất ghi chú tay về kiểu mở đầu và CTA; cổng máy G20 không dùng file này |
 | `_kho-asset/` nằm cạnh `_dau-van-tay/` (cùng cách chọn thư mục) | máy, khi asset qua máy tự kiểm và được khoá | ảnh đã có không dùng lại được, phải tìm hoặc vẽ lại; mất sổ nguồn ảnh |
+| `_so-lieu/<id>.json` nằm cạnh `_dau-van-tay/` | người, qua `scripts/so_lieu.py ghi` sau 48 giờ | mất số liệu sau đăng; người viết lời và `topics.py` không còn bản tóm tắt |
 
 `anti_repetition_log.json` trong git là file mẫu, luôn rỗng.
 
 - **R0 kho rỗng:** tập làm ở `VH_MODE=edit` chỉ được ghi vào kho sandbox, nên kho thật có thể rỗng hoặc thiếu. Chạy thật mà kho thật rỗng trong khi
   kho sandbox có tập thì cổng trượt; chỉ thiếu vài tập thì in cảnh báo. Chép sang: `VH_MODE=run python scripts/anti_repeat.py dong-bo`.
-- **Dấu vân tay cũ thiếu kiểu mở đầu, khung kết, trò:** `anti_repeat.py bo-sung <id> --mo-dau … --ket … --tro a,b,c`, hoặc `--tu-van-tay <file>`;
+- **Dấu vân tay cũ thiếu khung kết, trò:** `anti_repeat.py bo-sung <id> --ket … --tro a,b,c` (thêm `--mo-dau …` nếu muốn ghi lại), hoặc `--tu-van-tay <file>`;
   tập khuôn cũ dùng `--khuon-cu`.
 - Hai lệnh trên chỉ in ra việc sẽ làm; thêm `--ghi` mới ghi, và không bao giờ đè lên cái đã có.
 
@@ -39,7 +41,7 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 
 `assets/LIBRARY.json` (trong git) chỉ có tài sản dùng chung: logo ở `remotion-app/public/logos/`, kèm thẻ, nguồn, giấy phép, định danh.
 `assets/LIBRARY.local.json` (gitignore) do `asset_library.py build` sinh ra: thêm ảnh của các tập trên máy này và tập nào đã dùng.
-Mục **chưa rõ nguồn** ghi `usable: false`, không được lấy cho tập mới tới khi rõ. Ảnh AI ghi `TODO(Sếp)`: quyền thương mại của mô hình vẽ + 9router.
+Mục **chưa rõ nguồn** ghi `usable: false`, không được lấy cho tập mới tới khi rõ. Ảnh AI ghi `TODO(Sếp)`: quyền thương mại của mô hình vẽ (9router; dự phòng Antigravity).
 
 Thứ tự lấy ảnh 1 ô (Sếp chốt 20/12/2026, tự động trong `scripts/pixabay_media.py`): **kho trước** (`find_for_slot(spec, ep_id)`,
 bỏ ảnh đã dùng 10 tập gần, bỏ ảnh AI) → Pixabay + Pexels song song (Pexels chỉ khi có `PEXELS_API_KEY`; thiếu → bỏ qua êm)
