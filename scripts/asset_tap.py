@@ -284,13 +284,16 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
         import ve_dang
         rc = ve_dang.ve(ve, od / "dang_tho", tran_usd - chi)
         if rc == ve_dang.HET_MAY_VE:
-            print(f"[ASSET] hết máy vẽ dáng cú {sorted(ve)}: dùng lại dáng có sẵn (bỏ các dáng này khỏi \"dang_moi\", chọn dáng khác trong `python scripts/khuon6.py bang`)")
+            print(f"[ASSET] không máy nào vẽ được dáng cú đạt kiểm trong {sorted(ve)}: dùng lại dáng có sẵn (bỏ các dáng này khỏi \"dang_moi\", chọn dáng khác trong `python scripts/khuon6.py bang`)")
             return 3
+        if rc == ve_dang.MAY_NHIN_LOI:
+            print("[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa kiểm được dáng cú vừa vẽ. Đợi máy nhìn chạy lại rồi chạy lại lệnh này, không vẽ lại.")
+            return MAY_NHIN_LOI
         rc = rc or ve_dang.nap(ve, od / "dang_tho", "vẽ AI theo dáng gốc")
         if rc:
             print("[ASSET] vẽ dáng cú chưa xong, chạy lại lệnh này để làm tiếp (dáng đã vẽ không tốn thêm)")
             return 1
-        chi += 2 * len(ve) * GIA_ANH_AI
+        chi += sum(ve_dang.so_anh_tra_tien(n, v, od / "dang_tho") for n, v in ve.items()) * GIA_ANH_AI
     # nhạc
     b = chon_nhac(ep, C) if not C.get("nhac") else next(x for x in khuon6.doc_kho("nhac")["bai"] if x["file"] == C["nhac"])
     if ep.get("bgmFile") != b["file"]:

@@ -64,7 +64,7 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
    - lập bảng asset theo câu: ảnh, logo, trò, dáng, tiếng, 1 bài nhạc;
    - tìm trong kho chung trước (ảnh chưa dùng ở 3 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
      ảnh của 10 tập trước; vẫn thiếu mới vẽ AI và ghi rõ là ảnh AI; quá nửa phải là ảnh thật;
-   - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng;
+   - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng; vẽ xong máy so với cú gốc, trượt thì sang máy vẽ kế (`docs/MODEL_DU_PHONG.md`);
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
    - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` để xem lại.
 2. Đạt hết thì máy tự khoá (`asset.lock.json`), cất ảnh vào kho chung và **chạy tiếp sang dựng**. Sếp chốt 23/12/2026: không cần duyệt tờ asset.
