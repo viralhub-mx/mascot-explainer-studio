@@ -6,15 +6,20 @@ import { A, abs, bo, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P,
 import type { KP } from './the';
 
 const H = 760;
+/** nền mờ dưới chữ mặt trước, cao thêm len px mà quãng chuyển vẫn dài như cũ */
+export const nenMo = (len: number) => `linear-gradient(transparent, rgba(255,250,240,0.95) ${+((0.38 * 43000) / (430 + len)).toFixed(3)}%)`;
 /** mặt trước của mọi mở đầu: ảnh thật + số lớn */
-export const AnhSoLon: React.FC<{ c: any; u: number; tv: number; h?: number }> = ({ c, u, tv, h = H }) => (
+export const AnhSoLon: React.FC<{ c: any; u: number; tv: number; h?: number }> = ({ c, u, tv, h = H }) => {
+  const len = coChu(c, 'lenDong', 0); // chữ hoa có dấu cao: dòng nhãn và nền mờ dời lên cho dấu có chỗ
+  return (
   <>
     <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: h, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${(1.05 + 0.012 * u).toFixed(4)})` }} />
-    <div style={{ ...abs(0, h - 430, 984, 430), background: 'linear-gradient(transparent, rgba(255,250,240,0.95) 38%)' }} />
-    <div style={{ ...abs(40, h - 274, 880, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 600, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
+    <div style={{ ...abs(0, h - 430 - len, 984, 430 + len), background: nenMo(len) }} />
+    <div style={{ ...abs(40, h - 274 - len, 880, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 600, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
     <div style={{ ...abs(36, h - 204, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(/\d/.test(c.so) ? 196 : 150, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: coChu(c, 'donVi', 100), whiteSpace: 'nowrap', fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
   </>
-);
+  );
+};
 /** mặt sau của rèm và của thẻ lật: hiện ra là đã đủ nội dung (nhắc lại vế đầu kèm ảnh, câu hỏi, ô số chờ), số chốt điền vào ô chờ */
 export const MatSau: React.FC<{ c: any; tv: number; w: number; t0: number }> = ({ c, tv, w, t0 }) => {
   const co = tv >= c.m.them, n = 1 + 0.02 * Math.sin(Math.max(0, tv - t0) * 7);
@@ -22,11 +27,11 @@ export const MatSau: React.FC<{ c: any; tv: number; w: number; t0: number }> = (
     <div style={{ ...abs(0, 0, w, H) }}>
       <div style={{ ...abs(40, 44, w - 80, 214), background: WH, borderRadius: 30, boxShadow: '0 10px 24px rgba(30,30,40,0.28)', overflow: 'hidden', display: 'flex', alignItems: 'center' }}>
         <Img src={staticFile(c.anh)} style={{ width: 270, height: 214, flex: 'none', objectFit: 'cover', objectPosition: c.pos || '50% 50%' }} />
-        <div style={{ flex: 1, textAlign: 'center', color: INK, fontWeight: 900, whiteSpace: 'nowrap' }}><div style={{ fontSize: vuaCo(50, c.de, w - 400, 32), lineHeight: 1.2 }}>{c.de}</div><div style={{ fontSize: vuaCo(96, `${c.so} ${c.donVi}`, w - 400, 54), lineHeight: 1.1 }}>{c.so} <span style={{ color: T.A.c }}>{c.donVi}</span></div></div>
+        <div style={{ flex: 1, textAlign: 'center', color: INK, fontWeight: 900, whiteSpace: 'nowrap' }}><div style={{ fontSize: vuaCo(50, c.de, w - 400, 32), lineHeight: 1.2 }}>{c.de}</div><div style={{ fontSize: vuaCo(96, `${c.so} ${c.donVi}`, w - 400, 54), lineHeight: 1.1, marginTop: coChu(c, 'xuongSo', 0) }}>{c.so} <span style={{ color: T.A.c }}>{c.donVi}</span></div></div>
       </div>
-      <div style={{ ...abs(40, 280, w - 80, 170), ...mid, fontSize: vuaCo(150, c.sau[0], w - 90, 70), fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap' }}>{c.sau[0]}</div>
+      <div style={{ ...abs(40, 280, w - 80, 170), ...mid, fontSize: coChu(c, 'tren', vuaCo(150, c.sau[0], w - 90, 70)), fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap' }}>{c.sau[0]}</div>
       <div style={{ ...abs(40, 470, w - 80, 240), ...mid, borderRadius: 36, boxSizing: 'border-box', background: co ? T.Y.tint : 'rgba(255,253,249,0.16)', border: co ? `8px solid ${T.Y.c}` : '8px dashed rgba(255,253,249,0.85)', color: co ? A : '#FFF', fontWeight: 900, whiteSpace: 'nowrap', transform: `scale(${(co ? pulse(tv, c.m.them, 0.07, 0.4) : n).toFixed(4)})` }}>
-        {co ? <span style={{ fontSize: vuaCo(196, c.sau[1], w - 140, 80), lineHeight: 1 }}>{c.sau[1]}</span> : <span style={{ fontSize: 190, lineHeight: 1 }}>?</span>}
+        {co ? <span style={{ fontSize: coChu(c, 'duoi', vuaCo(196, c.sau[1], w - 140, 80)), lineHeight: 1 }}>{c.sau[1]}</span> : <span style={{ fontSize: 190, lineHeight: 1 }}>?</span>}
       </div>
     </div>
   );

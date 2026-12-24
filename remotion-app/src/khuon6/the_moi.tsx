@@ -4,7 +4,7 @@ import { Img, staticFile } from 'remotion';
 import { A, abs, bo, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
 import { DAY_X, gatK, GAT_X0, GAT_X1, GAT_Y, remK, remY, XU_DAY, xuK } from './diem';
 import type { KP } from './the';
-import { BinhLuan, DanMo, LatMo, MatSau, ThiepMoi } from './mo_ket';
+import { BinhLuan, DanMo, LatMo, MatSau, nenMo, ThiepMoi } from './mo_ket';
 
 /** thẻ có đề mục bắt đầu ở 445, không có thì ở 285 */
 const top = (c: any) => (c.muc ? 445 : 285);
@@ -12,13 +12,13 @@ const noVao = (s: number, t: number): React.CSSProperties => ({ transform: `scal
 
 /* ---- mở đầu 2: ảnh thật + số lớn; cú đu dây kéo rèm xuống, trên rèm là câu hỏi */
 const KeoRem: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
-  const u = ending ? s - V.nenLoop : s, tv = ending ? -9 : s, k = remK(tv, c), H = 760, hr = 34 + (H - 34) * k, yd = ending ? 600 : remY(tv, c), sw = 3 * Math.sin((u + 0.4) * 2.2) * (1 - P(tv, c.m.nam - 0.1, 0.1));
+  const u = ending ? s - V.nenLoop : s, tv = ending ? -9 : s, k = remK(tv, c), H = 760, hr = 34 + (H - 34) * k, yd = ending ? 600 : remY(tv, c), sw = 3 * Math.sin((u + 0.4) * 2.2) * (1 - P(tv, c.m.nam - 0.1, 0.1)), len = coChu(c, 'lenDong', 0);
   return (
     <>
       <div style={{ ...abs(48, 285, 984, H), background: WH, borderRadius: 26, overflow: 'hidden', boxShadow: SH }}>
         <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: H, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${(1.05 + 0.012 * u).toFixed(4)})` }} />
-        <div style={{ ...abs(0, 330, 984, 430), background: 'linear-gradient(transparent, rgba(255,250,240,0.95) 38%)' }} />
-        <div style={{ ...abs(40, 486, 780, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 540, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
+        <div style={{ ...abs(0, 330 - len, 984, 430 + len), background: nenMo(len) }} />
+        <div style={{ ...abs(40, 486 - len, 780, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 540, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
         <div style={{ ...abs(36, 556, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: coChu(c, 'donVi', 100), whiteSpace: 'nowrap', fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
         <div style={{ ...abs(0, 0, 984, hr), background: `repeating-linear-gradient(180deg, ${T.B.c} 0 74px, #46709A 74px 78px)`, boxShadow: '0 12px 24px rgba(30,40,60,0.35)', overflow: 'hidden' }}>
           <div style={{ position: 'absolute', left: 0, bottom: 0, width: 984, height: H }}><MatSau c={c} tv={tv} w={850} t0={c.m.keo} /></div>
@@ -188,7 +188,7 @@ const BaTheLat: React.FC<KP> = ({ s, c }) => (
 
 /* ---- kết: điện thoại mở trang nhóm + bong bóng hỏi đáp */
 const DienThoai: React.FC<KP> = ({ s, c }) => {
-  const k = eio(P(s, c.m.link - 0.1, 0.4)), px = lerp(330, 84, k), nut = s >= c.m.nut + 0.5;
+  const mo = c.m.gui < c.m.link ? c.m.gui - 0.25 : c.m.link, k = eio(P(s, mo - 0.1, 0.4)), px = lerp(330, 84, k), nut = s >= c.m.nut + 0.5;
   const bx = 540;
   return (
     <>
@@ -201,7 +201,7 @@ const DienThoai: React.FC<KP> = ({ s, c }) => {
           {s >= c.m.nut && <div style={{ ...abs(26, 396, 340, 104), ...vao(s, c.m.nut, 'nay') }}><div style={{ width: '100%', height: '100%', borderRadius: 28, background: nut ? T.G.dk : T.G.c, ...mid, gap: 14, fontSize: vuaCo(46, c.nut, 260, 32), fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap', transform: `scale(${pulse(s, c.m.nut + 0.5, -0.07, 0.3)})` }}>{nut && <Ico k="check" s={50} col="#FFF" />}{c.nut}</div></div>}
         </div>
       </div>
-      {s >= c.m.link && <div style={{ ...abs(bx - 14, 470, 480, 550), display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+      {s >= mo && <div style={{ ...abs(bx - 14, 470, 480, 550), display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
         <Gr s={s} t={c.m.link} h={118}><Pill t="B" size={42} style={{ padding: '9px 20px' }}><Ico k="link" s={50} col={T.B.c} /><span style={{ whiteSpace: 'pre' }}><Nhan s={c.link} c={T.B.c} /></span></Pill></Gr>
         <Gr s={s} t={c.m.gui} h={176}><div style={{ background: T.B.c, borderRadius: '30px 30px 6px 30px', padding: '16px 26px', fontSize: 44, fontWeight: 900, color: '#FFF', lineHeight: 1.16, whiteSpace: 'pre' }}>{c.hoi}</div></Gr>
         <Gr s={s} t={c.m.tra} h={190}><div style={{ background: T.G.tint, border: `5px solid ${T.G.c}`, borderRadius: '30px 30px 30px 6px', padding: '12px 26px', color: INK, fontSize: 44, fontWeight: 900, lineHeight: 1.2, whiteSpace: 'pre' }}><div style={{ fontSize: 38, color: T.G.dk }}>{c.tra[0]}</div>{c.tra[1]}</div></Gr>
