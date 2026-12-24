@@ -2,8 +2,9 @@
 // Mở đầu dùng chung chữ với keo_rem (tem, de, so, donVi, anh, sau); kết dùng chung chữ với dien_thoai (anh, ten, nut, link, hoi, tra).
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, bo, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, SH, T, V, vao, vuaCo, WH } from './nen';
-import type { KP } from './the';
+import { A, abs, boT, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, SH, T, V, vao, vuaCo, WH } from './nen';
+import { conCach, vaCua } from './luc';
+import { batLat, KP } from './the';
 
 const H = 760;
 /** nền mờ dưới chữ mặt trước, cao thêm len px mà quãng chuyển vẫn dài như cũ */
@@ -40,7 +41,7 @@ const giay = (ending: boolean | undefined, s: number) => ({ u: ending ? s - V.ne
 
 /* ---- mở đầu 3: cú hất tung cả tấm thẻ, mặt sau là câu hỏi */
 export const LatMo: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
-  const { u, tv } = giay(ending, s), f = eio(P(tv, c.m.lat, 0.5)), a = 180 * f, lift = Math.sin(Math.PI * f), truoc = a < 90;
+  const { u, tv } = giay(ending, s), va = vaCua(c, c.m.lat), f = va ? batLat(tv, va.t, 0.5) : eio(P(tv, c.m.lat, 0.5)), a = 180 * f, lift = Math.sin(Math.PI * f), truoc = a < 90;
   return (
     <div style={{ ...abs(48, 285, 984, H), perspective: 2600 }}>
       <div style={{ position: 'absolute', inset: 0, borderRadius: 26, overflow: 'hidden', background: truoc ? WH : `linear-gradient(165deg,${T.A.c},#B4573A)`, boxShadow: SH, transform: `translateY(${(-26 * lift).toFixed(1)}px) scale(${(1 - 0.07 * lift).toFixed(4)}) rotateX(${(truoc ? a : a - 180).toFixed(2)}deg)` }}>
@@ -54,12 +55,12 @@ export const LatMo: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => 
 
 /* ---- mở đầu 4: ảnh + số; cú ấn hai tay dán tấm biển đỏ đè ngang ảnh, rồi câu hỏi hiện trên biển */
 export const DanMo: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
-  const { u, tv } = giay(ending, s), d = tv - c.m.dan, h = d >= 0, no = eio(P(tv, c.m.them - 0.08, 0.36)), bh = lerp(180, 330, no);
-  const rung = h && d < 0.4 ? 7 * Math.exp(-d / 0.09) * Math.sin(d * 60) : 0, sq = h ? 1 - 0.07 * Math.exp(-d / 0.09) * Math.cos(d * 30) : lerp(1.4, 1, eo((d + 0.12) / 0.12));
+  const { u, tv } = giay(ending, s), d = tv - c.m.dan, h = d >= 0, va = vaCua(c, c.m.dan), yen = !!va || !!c.nghiem, cach = va ? conCach(tv, va.t, 60) : 0, som = va ? 0.24 : 0.12, no = eio(P(tv, c.m.them - 0.08, 0.36)), bh = lerp(180, 330, no);
+  const rung = !yen && h && d < 0.4 ? 7 * Math.exp(-d / 0.09) * Math.sin(d * 60) : 0, sq = yen ? 1 : h ? 1 - 0.07 * Math.exp(-d / 0.09) * Math.cos(d * 30) : lerp(1.4, 1, eo((d + 0.12) / 0.12));
   return (
     <div style={{ ...abs(48, 285, 984, H), transform: `translate(${rung.toFixed(1)}px,${(rung * 0.6).toFixed(1)}px)` }}>
       <div style={{ position: 'absolute', inset: 0, background: WH, borderRadius: 26, overflow: 'hidden', boxShadow: SH }}><AnhSoLon c={c} u={u} tv={tv} /></div>
-      {d >= -0.12 && <div style={{ ...abs(226, 60, 720, bh), background: `linear-gradient(170deg,${T.A.c},#B4573A)`, border: `10px solid ${WH}`, borderRadius: 30, boxSizing: 'border-box', boxShadow: h ? '0 14px 26px rgba(60,30,15,0.35)' : '0 60px 80px rgba(60,30,15,0.25)', opacity: cl((d + 0.12) / 0.06), transform: `rotate(-3deg) scale(${sq.toFixed(4)})`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      {d >= -som && <div style={{ ...abs(226, 60 - cach, 720, bh), background: `linear-gradient(170deg,${T.A.c},#B4573A)`, border: `10px solid ${WH}`, borderRadius: 30, boxSizing: 'border-box', boxShadow: h ? '0 14px 26px rgba(60,30,15,0.35)' : '0 60px 80px rgba(60,30,15,0.25)', opacity: cl((d + som) / (va ? 0.1 : 0.06)), transform: `rotate(-3deg) scale(${sq.toFixed(4)})`, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
         <div style={{ fontSize: coChu(c, 'sau0', vuaCo(96, c.sau[0], 640, 54)), fontWeight: 900, color: '#FFF', lineHeight: 1.1, whiteSpace: 'nowrap' }}>{c.sau[0]}</div>
         <Gr s={tv} t={c.m.them} h={150} k="no"><div style={{ fontSize: coChu(c, 'sau1', vuaCo(138, c.sau[1], 640, 70)), fontWeight: 900, color: T.Y.mid, lineHeight: 1.1, whiteSpace: 'nowrap' }}>{c.sau[1]}</div></Gr>
         {[[-60, -8, -40], [620, -8, 38]].map(([a, b, r], i) => <div key={i} style={{ ...abs(a, b, 140, 48), background: 'rgba(246,220,160,0.9)', transform: `rotate(${r}deg)`, boxShadow: '0 2px 5px rgba(60,40,20,0.2)' }} />)}
@@ -76,7 +77,7 @@ export const BinhLuan: React.FC<KP> = ({ s, c }) => {
   const khung = Math.max(c.t + 0.1, c.m.link), k = c.m.link <= c.t + 0.1 ? 1 : eio(P(s, khung - 0.2, 0.34)), y = lerp(466, 772, k), h = 1030 - y;
   return (
   <>
-    <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), transform: `scale(${lerp(0.92, 1, bo(P(s, c.t + 0.05, 0.42), 1.2)).toFixed(4)})` }} />
+    <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), transform: `scale(${lerp(0.92, 1, boT(s, c.t + 0.05, 0.42, 1.2)).toFixed(4)})` }} />
     <div style={{ ...abs(76, 466, 928, 292), background: WH, borderRadius: 26, border: `5px solid ${T.B.mid}`, boxSizing: 'border-box', ...vao(s, khung, 'no') }}>
       <div style={{ ...abs(26, 20, 860, 56), display: 'flex', alignItems: 'center', gap: 14 }}><Ico k="link" s={46} col={T.B.c} /><span style={{ fontSize: 40, fontWeight: 900, color: T.B.dk, whiteSpace: 'pre' }}><Nhan s={c.link} c={T.B.c} /></span></div>
       <div style={{ ...abs(26, 90, 470, 170), display: 'flex', alignItems: 'center', gap: 20 }}><Mat d={124} nen={T.Y.mid} cu /><div style={{ fontSize: Math.min(vuaCo(44, c.ten[0], 320, 30), vuaCo(44, c.ten[1], 320, 30)), fontWeight: 900, color: INK, lineHeight: 1.18, whiteSpace: 'nowrap' }}><div>{c.ten[0]}</div><div>{c.ten[1]}</div></div></div>
@@ -99,7 +100,7 @@ export const ThiepMoi: React.FC<KP> = ({ s, c }) => {
   const mo = eio(P(s, c.m.mo, 0.34)), len = eo(P(s, c.m.mo + 0.2, 0.5)), xep = eio(P(s, c.m.gui - 0.14, 0.4)), y = lerp(720, 466, len);
   return (
     <>
-      <div style={{ ...abs(48, 445, 984, 600), ...card('Y', 6), overflow: 'hidden', transform: `scale(${lerp(0.92, 1, bo(P(s, c.t + 0.05, 0.42), 1.2)).toFixed(4)})` }} />
+      <div style={{ ...abs(48, 445, 984, 600), ...card('Y', 6), overflow: 'hidden', transform: `scale(${lerp(0.92, 1, boT(s, c.t + 0.05, 0.42, 1.2)).toFixed(4)})` }} />
       <div style={{ ...abs(48, 445, 984, 600), clipPath: 'inset(6px round 26px)' }}>
         <div style={{ ...abs(102, 255, 780, 400), background: '#C98B3C', borderRadius: 26 }} />
         <div style={{ ...abs(102, 255, 780, 220), transformOrigin: '50% 0%', transform: `scaleY(${lerp(1, -1, mo).toFixed(3)})`, zIndex: mo < 0.5 ? 6 : 0 }}><svg width={780} height={220}><path d="M14 4 L390 206 L766 4 Z" fill={mo < 0.5 ? '#E0A856' : '#B97C30'} stroke="#8A5E12" strokeWidth={6} strokeLinejoin="round" /></svg></div>

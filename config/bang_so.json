@@ -60,6 +60,13 @@
   "chu": { "nho_nhat_px_390": 10, "dien_thoai_px": 390 },
   "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5 },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0, "_doc_trong": "khuôn v6: khoảng trống (mảng phẳng, không chữ, không hình) đứng yên trong_dung_yen_giay giây không được quá trong_dung_yen_toi_da diện tích vùng thẻ. Mốc đo 22/12/2026: bản đạt cao nhất 11 %, bản bị chê thẻ trống 18–21 %.", "trong_dung_yen_giay": 3.0, "trong_dung_yen_toi_da": 0.16 },
+  "luc": {
+    "_doc": "Khuôn v6, CHUYỂN ĐỘNG CÓ LỰC (Sếp duyệt 24/12/2026; docs/KHUON_V6.md). Đơn vị khung là khung hình 30/giây, tính từ khung va. da_khung, lao_khung: lùi lấy đà rồi lao tới, da_ti_le = lùi bao nhiêu phần quãng đi. lun_*: vật bị chạm lún bao nhiêu px, xuống trong lun_khung, về chỗ trong ve_*; nhe = trò của cú (không dội), chot = ý chốt (nhích lên nhac_px trước khi va rồi lún lun_chot_px dưới chỗ cũ, tổng quãng đi 24 px; dội một lần bằng doi_ti_le). Lún sâu hơn thì viền thẻ chạm phụ đề. nhun_*: cú đáp xuống, co cao và giãn ngang quanh bàn chân. vao_giay, ra_giay: vật vào và vật rời hình. yen_khung: sau cú va ở ý chốt, hình phải yên tới khung này. va_manh_toi_da: số ý chốt mỗi video, KHÔNG tính cú gõ búa. cham: cảnh nghiêm túc đi chậm hơn bấy nhiêu lần.",
+    "da_khung": 4, "lao_khung": 3, "da_ti_le": 0.1,
+    "lun_khung": 2, "lun_nhe_px": 10, "ve_nhe_khung": 7, "lun_chot_px": 14, "ve_chot_khung": 8, "nhac_px": 10, "doi_ti_le": 0.3,
+    "nhun_sy": 0.92, "nhun_sx": 1.05, "nhun_khung": 2, "nhun_ve_khung": 6,
+    "vao_giay": 0.42, "ra_giay": 0.25, "yen_khung": 15, "va_manh_toi_da": 2, "cham": 1.3
+  },
   "cu": {
     "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây. Dáng gavel KHÔNG nằm trong nhóm nào: khuôn v5: búa chỉ gõ 1 phát ở khung cuối go_bua, ngay trước câu mời nhóm; khuôn v6: xem bua_dau.",
     "che_chu_toi_da_giay": 0.3,

@@ -44,6 +44,12 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - Mốc luôn neo vào chữ trong giọng: `"5:tám-0.5"` (chữ "tám" ở câu 5, sớm 0,5 s), `"S8"` / `"E8+0.2"` (đầu / cuối câu 8),
   `"@s8.sap"` (mốc của cảnh khác). Không ghi số giây cứng.
 - `tro`: `{"ten": <trò trong kho>, "luc": <mốc>}`; chỉnh thêm được `x`, `y`, `H`, `giu`.
+  `luc` là khung va: neo đúng từ khoá, máy tự cho cú lấy đà sớm hơn, không đẩy cú va muộn đi.
+- `chot` (không bắt buộc, khai trong cảnh): **ý chốt, tối đa 2 cảnh mỗi video**, không tính cú gõ búa. Hai cách:
+  `"chot": {"luc": "8:phí", "chu": "PHÍ 15%", "mau": "A"}` đóng con dấu xuống đúng từ khoá (chỉ thẻ có mảng ảnh trống: `anh_so`,
+  `hoa_don`, `soi_hoa_don`, `bang_lat`; `chu` ngắn 1–3 từ); `"chot": true` nâng cú va có sẵn của thẻ lên đủ mức (`nhan_dan`, `dan_mo`, `bang_lat`, `giu_lai`, `keo_rem`).
+  Quanh ý chốt không cho cú diễn trò khác. Số trên dấu cũng phải có trong lời như mọi số trên thẻ.
+- `nghiem` (không bắt buộc, khai trong cảnh): `"nghiem": true` cho chuyện buồn, cảnh báo nghiêm túc. Máy bỏ nảy, nhún, lún, cho hình đi chậm rồi dừng hẳn. Không khai cùng `chot`.
 - `dang`: dáng đứng chờ từng câu, `{"cau": 4, "p": "book", "x": 430}`.
 - `bua`: **không khai**, máy tự đặt búa mở màn. Tập viết mới lỡ khai búa cuối thì máy gỡ. (Tập cũ: `{"cau": <câu tóm ý>, "dat": …, "lay": …, "nang": …, "gio": …}`, giữ nguyên.)
 - `anh`: từng ảnh `{"cau", "vat": <1 vật chính, tiếng Anh>, "tu_khoa": […], "y": …, "ti_le", "cam": […]}`.
@@ -66,6 +72,20 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
   chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
 - Giọng luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
+
+### Chuyển động có lực
+
+Áp sẵn cho mọi trò và thẻ, người viết cảnh không phải làm gì. Số nằm một chỗ: `config/bang_so.json` mục `luc`; hàm dùng chung: `remotion-app/src/khuon6/luc.ts`.
+
+| Mức | Khi nào | Máy làm gì |
+|---|---|---|
+| Giữ nguyên | thẻ, ảnh, nhãn không bị chạm | như cũ |
+| Nhẹ | cú làm trò | lùi lấy đà 4 khung, lao tới 3 khung, chạm đúng từ khoá; vật bị chạm lún 10 px ngay khung va rồi về chỗ, không dội; cú đáp xuống thì nhún (cao 0,92, ngang 1,05, chân làm gốc); rời hình trong 0,25 s |
+| Đủ mức | `chot` | thêm: vật nhích ngược 10 px trước khi va, lún xuống dưới chỗ cũ 14 px (tổng quãng đi 24 px), dội đúng một lần, rồi yên tới khung 15 |
+| Tắt | `nghiem` | không nảy, không nhún, không lún |
+
+Chữ và số chỉ dời chỗ theo thẻ quanh cú va, không co giãn, không nhoè. Mực của con dấu chỉ hiện từ khung va. Tiếng của cú va rơi đúng khung va.
+Thêm trò mới vào `assets/kho/tro.json`: `va` = [lực về phía trước, lực xuống] để vật phản ứng, `da` = số giây lên sớm thêm để lấy đà, `dap` = cú có nhún khi đáp.
 
 ## 3. Bước tạo asset theo tập (máy tự kiểm, không chờ duyệt)
 

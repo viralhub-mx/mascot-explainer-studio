@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
 KHO = ROOT / "assets" / "kho"
 BD = BS["cu"]["bua_dau"]
+LUC = BS["luc"]  # chuyển động có lực: mọi số nằm ở config/bang_so.json, remotion-app/src/khuon6/luc.ts đọc cùng chỗ
 SFX = "sfx/v6/"
 LEAD = 0.26
 FPS = 30
@@ -160,6 +161,102 @@ LUU_Y = {
 }
 
 
+# ---------------------------------------------------------------- chuyển động có lực: cú va, ý chốt, cảnh nghiêm túc
+VA_THE = {"nhan_dan": "dan", "dan_mo": "dan", "bang_lat": "go", "giu_lai": "sap", "keo_rem": "keo"}  # thẻ có sẵn cú va: "chot": true nâng cú va đó lên đủ mức
+VA_RIENG = {"bang_lat": "go", "giu_lai": "sap", "phieu": "bam", "lech": "dua", "dong_tien": "bung", "the_lat": "lat", "lat_mo": "lat", "chia_xu": "tach"}  # thẻ tự vẽ phản ứng cho phần bị chạm; còn lại cả tấm thẻ lún
+# chỗ đóng dấu theo thẻ: [tâm x, tâm y, bề ngang tối đa, số dòng tối đa, mốc phải qua trước], toạ độ gốc 1080x1920. Chỉ nhận thẻ có mảng ảnh trống, dấu không bao giờ đè số hay chữ
+CHO_DAU = {"anh_so": (700, 690, 560, 1, "so"), "hoa_don": (236, 745, 350, 2, "mo"), "soi_hoa_don": (248, 745, 360, 2, "dong"), "bang_lat": (224, 745, 326, 2, "mo")}
+DAU_CO = (84, 42)  # cỡ chữ trên dấu: to nhất, sàn
+DAU_LE = 70  # viền và lề hai bên chữ trong dấu
+DAU_TRUOC = (LUC["da_khung"] + LUC["lao_khung"]) / FPS + 0.3  # thẻ phải vào trước khung va ít nhất bấy nhiêu
+YEN = LUC["yen_khung"] / FPS
+
+
+def _tron_khung(t: float) -> float:
+    return round(round(t * FPS) / FPS, 6)
+
+
+def cao_dau(dong: int, co: float) -> int:
+    """dòng cách nhau 1.34 cỡ chữ (dau.tsx): dấu nặng dòng trên không dính dấu mũ dòng dưới"""
+    return round((1.12 + (dong - 1) * 1.34) * co) + (48 if dong == 1 else 72)
+
+
+def dat_dau(c: dict, luc: float) -> dict:
+    """con dấu của ý chốt: chỗ đóng theo kiểu thẻ, cỡ chữ đo bằng phông thật; không vừa thì báo lỗi chứ không ép méo chữ"""
+    d, k = c["chot"], c["kieu"]
+    if k not in CHO_DAU:
+        raise LoiCanh(f"cảnh {c['id']} ({k}): thẻ này không có chỗ trống để đóng dấu; dùng \"chot\" có \"chu\" ở {', '.join(CHO_DAU)}, hoặc \"chot\": true ở {', '.join(VA_THE)}")
+    if d.get("mau", "A") not in MAU_MUC:
+        raise LoiCanh(f"cảnh {c['id']}: \"chot\".\"mau\" phải thuộc {', '.join(MAU_MUC)}")
+    x, y, w, dong, sau = CHO_DAU[k]
+    if not c.get("muc"):
+        y -= 60 if k != "anh_so" else 40
+    ds = d["chu"].split("\n")
+    dai = max(rong_chu(z, 1) for z in ds)
+    co = min(DAU_CO[0], int((w - DAU_LE) / max(dai, 0.1)))
+    if len(ds) > dong or co < DAU_CO[1]:
+        raise LoiCanh(f"cảnh {c['id']}: chữ trên dấu «{d['chu']}» không vừa chỗ trống của thẻ {k}: tối đa {dong} dòng, mỗi dòng khoảng {int(max(len(z) for z in ds) * co / DAU_CO[1])} chữ cái")
+    moc = c["m"][sau]
+    moc = (moc[0] if isinstance(moc, list) else moc) + (0.55 if k == "bang_lat" else 0.4)  # ảnh thu xong về mảng trống sau mốc này
+    if luc < max(c["t"] + DAU_TRUOC, moc) - 0.001:
+        raise LoiCanh(f"cảnh {c['id']}: đóng dấu lúc {luc:.2f} s quá sớm, sớm nhất {max(c['t'] + DAU_TRUOC, moc):.2f} s (thẻ và mốc \"{sau}\" phải hiện xong): neo \"luc\" vào từ đọc sau đó")
+    if luc + YEN > c["het"] + 0.001:
+        raise LoiCanh(f"cảnh {c['id']}: đóng dấu lúc {luc:.2f} s quá sát lúc đổi thẻ ({c['het']:.2f} s), phải còn ít nhất {YEN:.1f} s để hình đứng yên")
+    return dict(chu=d["chu"], mau=d.get("mau", "A"), luc=luc, x=x, y=y, co=co, w=round(dai * co) + DAU_LE, h=cao_dau(len(ds), co))
+
+
+def cu_va(canh: list, tro: list, M: "Moc") -> list[dict]:
+    """mọi cú va lên thẻ, để máy vẽ cho vật bị chạm phản ứng đúng khung: trò của cú = nhẹ, ý chốt ("chot") = mạnh. Cảnh "nghiem" không có cú va nào.
+    huong = hướng lực trên màn hình; rieng = thẻ tự vẽ phần bị chạm, không dời cả tấm. Gắn con dấu đã đặt chỗ vào c["chot"]"""
+    o = []
+    for e in tro:
+        c = e["the"]
+        if not e.get("va") or c.get("nghiem"):
+            continue
+        tien, xuong = e["va"]
+        nga = (1 if (e.get("dx") or 0) > 0 else -1) if e["dong"] in ("gat", "day") and e.get("dx") else -1 if e.get("flip") else 1
+        rieng = VA_RIENG.get(c["kieu"])
+        o.append(dict(canh=c["id"], t=e["luc"], manh=False, huong=[tien * nga, xuong], rieng=bool(rieng) and abs(c["m"][rieng] - e["luc"]) < 0.25, tro=e["ten"]))
+    for c in canh:
+        d = c.get("chot")
+        if not d:
+            c.pop("chot", None)
+            continue
+        if c.get("nghiem"):
+            raise LoiCanh(f"cảnh {c['id']}: khai cả \"chot\" lẫn \"nghiem\"; chuyện buồn, cảnh báo nghiêm túc thì không có cú va mạnh, bỏ một trong hai")
+        if d is True or (isinstance(d, dict) and not d.get("chu")):
+            if d is not True or c["kieu"] not in VA_THE:
+                raise LoiCanh(f"cảnh {c['id']} ({c['kieu']}): \"chot\" phải là {{\"luc\": <mốc>, \"chu\": <chữ trên dấu>}}, hoặc true ở thẻ có sẵn cú va ({', '.join(VA_THE)})")
+            t = c["m"][VA_THE[c["kieu"]]]
+            cung = next((v for v in o if v["canh"] == c["id"] and abs(v["t"] - t) < 0.25), None)
+            if cung:
+                cung["manh"] = True
+            else:
+                o.append(dict(canh=c["id"], t=t, manh=True, huong=[0, 1], rieng=c["kieu"] in VA_RIENG))
+            continue
+        if not isinstance(d, dict) or d.get("luc") is None:
+            raise LoiCanh(f"cảnh {c['id']}: \"chot\" thiếu \"luc\" (mốc neo vào từ khoá trong giọng)")
+        c["chot"] = dat_dau(c, _tron_khung(M(d["luc"], c)))
+        o.append(dict(canh=c["id"], t=c["chot"]["luc"], manh=True, huong=[0, 1], rieng=False, dau=True))
+    return sorted(o, key=lambda v: v["t"])
+
+
+def loi_va(k6: dict) -> list[str]:
+    """tối đa 2 ý chốt mỗi video (không tính búa); quanh cú va mạnh chỉ một thứ động và hình yên một nhịp"""
+    manh, loi = [v for v in k6.get("va", []) if v["manh"]], []
+    if len(manh) > LUC["va_manh_toi_da"]:
+        loi.append(f"{len(manh)} ý chốt (\"chot\") trong một video, tối đa {LUC['va_manh_toi_da']} (không tính cú gõ búa): giữ ý quan trọng nhất")
+    canh = {c["id"]: c for c in k6["canh"]}
+    for v in manh:
+        for e in k6["tro"]:
+            if e["ten"] != v.get("tro") and e["luc"] + e["truoc"] < v["t"] + YEN and e["luc"] + e["giu"] + e["ve"] > v["t"] - DAU_TRUOC:
+                loi.append(f"trò {e['ten']} diễn cùng lúc với cú va mạnh ở cảnh {v['canh']} ({v['t']:.2f} s): mỗi lúc chỉ một thứ động mạnh, dời trò sang câu khác")
+        for ten, x in canh[v["canh"]]["m"].items():
+            if any(v["t"] + 0.04 < y < v["t"] + YEN for y in (x if isinstance(x, list) else [x])):
+                loi.append(f"(nhắc) cảnh {v['canh']}: mốc {ten} hiện ngay sau cú va mạnh, nên để hình yên {YEN:.1f} s")
+    return loi
+
+
 def bang_kieu() -> str:
     """bảng kiểu thẻ, trò, dáng, không khí nhạc cho người viết file cảnh (make_episode.py nhét vào lời nhắc)"""
     o = ["# BẢNG TRA KHUÔN v6 (máy sinh từ mã và kho)", "", "| Kiểu thẻ | Vai | Trường bắt buộc | Mốc khai trong \"m\" | Lưu ý |", "|---|---|---|---|---|"]
@@ -168,6 +265,10 @@ def bang_kieu() -> str:
     o += ["", "| Trò của cú | Cú làm gì | Hợp thẻ |", "|---|---|---|"]
     dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("an")}
     o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
+    o += ["", "Ý chốt, tối đa " + str(LUC["va_manh_toi_da"]) + " cảnh mỗi video, không tính cú gõ búa (khai trong cảnh; không cần thì đừng khai):",
+          "- `\"chot\": {\"luc\": \"8:phí\", \"chu\": \"PHÍ 15%\", \"mau\": \"A\"}`: con dấu đóng xuống đúng từ khoá. Thẻ nhận dấu: " + ", ".join(f"`{k}` ({v[3]} dòng, sau mốc `{v[4]}`)" for k, v in CHO_DAU.items()),
+          "- `\"chot\": true`: nâng cú va có sẵn của thẻ lên đủ mức. Thẻ: " + ", ".join(f"`{k}` (mốc `{v}`)" for k, v in VA_THE.items()),
+          "- `\"nghiem\": true`: cảnh buồn hoặc cảnh báo nghiêm túc, máy bỏ hết nảy, nhún, lún; không khai cùng `chot`"]
     o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in dang.items() if not k.startswith(("bua_", "dat_de")))]
     o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"]), "", "| Bài nhạc (\"nhac\": {\"bai\", \"doan\"}, bỏ trống thì máy chọn) | Không khí | Đoạn |", "|---|---|---|"]
     o += [f"| {b['file']} ({b['ten']}) | {b['khong_khi']} | " + "; ".join(f"{i}: {d['den'] - d['tu']:.0f} s, {d['mo_ta']}" for i, d in enumerate(b["doan"], 1)) + " |" for b in doc_kho("nhac")["bai"]]
@@ -457,6 +558,7 @@ def _caps_gia(ep: dict, C: dict | None = None) -> list:
     return out
 
 
+COT_MOC = 0.42  # giây một cột tiền mọc xong (CongDon trong khuon6/the_moi.tsx)
 CHO_BA_THE = {"khen": dict(x=940, y=962, H=185), "chan_lai": dict(x=945, y=962, H=185)}
 HINH_MUC = ("store", "wallet", "swap", "check", "cal", "chat", "doc", "user", "pct", "warn", "card", "globe")  # = POLY trong khuon6/Khuon6.tsx
 MAU_MUC = ("A", "B", "G", "Y")
@@ -508,6 +610,15 @@ def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
     if tom and not any(max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= e["luc"]), default=1) == tom for e in k6["tro"]):
         loi.append(f"câu tóm ý (câu {tom}) chưa có trò của cú: búa đã lên đầu video, đặt một trò khác vào câu này")
     return loi
+
+
+def lay_da(tro: list, B: dict) -> None:
+    """cú lên sớm thêm "da" giây để kịp lấy đà; khung va ("luc") đứng nguyên. Vướng lúc thẻ vào, trò trước hay cú gõ búa mở màn thì bớt lại, nên canh.json cũ vẫn dựng được"""
+    xong = B["ra"] + 0.1 if B.get("dau") else -9.0
+    for e in tro:
+        bot = max(0.0, min(e["da"], e["luc"] + e["truoc"] - xong, e["luc"] + e["toi"] + 0.05 - max(e["the"]["t"], -9.0)))
+        e["truoc"], e["toi"] = round(e["truoc"] - bot, 3), round(e["toi"] - bot, 3)
+        xong = e["luc"] + e["giu"] + e["ve"]
 
 
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
@@ -565,7 +676,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
                         raise LoiCanh(f"cảnh {c['id']}, mốc {x}: {e}") from None
         soat_so_muc(c)
         if c["kieu"] == "cong_don":
-            c["bo"] = cot_theo_ti_le(c)
+            moc = c["m"]["cot"]
+            c["bo"] = {**cot_theo_ti_le(c), "moc": list(moc) if isinstance(moc, list) else [moc]}  # lúc từng cột mọc; cú sắp đáp lên cột nào thì cột đó mọc sớm hơn
         if c["kieu"] == "bang_lat":
             c["nhanSo"] = [bo_vi_du(x) for x in c["nhanSo"]]
     for c in out:
@@ -586,7 +698,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if e0["ten"] not in kho_tro:
             raise LoiCanh(f"không có trò {e0['ten']!r} trong assets/kho/tro.json; có: {', '.join(kho_tro)}")
         e = {**kho_tro[e0["ten"]], **e0}
-        e["luc"] = M(e["luc"])
+        e["luc"] = _tron_khung(M(e["luc"]))  # khung va: hình, tiếng và phản ứng của vật cùng một khung
         e["the"] = next((c for c in reversed(out) if c["t"] <= e["luc"] + e["toi"] + 0.05), out[0])
         if isinstance(e.get("di"), list):
             e["di"] = [[M(a), x, y] for a, x, y in e["di"]]
@@ -595,6 +707,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             i = min(range(len(mc)), key=lambda j: abs(mc[j] - e["luc"]))
             k = bo_["cot"][i]
             e.update(x=round(k["x"] + k["w"] / 2), y=round(bo_["day"] - k["h"]), H=min(e0.get("H", 262), 262))
+            bo_["moc"][i] = round(max(e["the"]["t"] + 0.1, min(mc[i], e["luc"] - COT_MOC)), 3)  # cột mọc xong rồi cú mới đáp lên; số dưới chân cột vẫn hiện đúng từ đang đọc
         if e["ten"] == "nhin_xa" and e["the"]["kieu"] == "nhan_dan" and "x" not in e0:  # đứng sát mép trái, không che nhãn vừa dán
             e.update(x=215, H=min(e["H"], 380))
         if e["ten"] == "khen" and e["the"]["kieu"] == "phieu" and "x" not in e0:  # cột số nằm bên phải phiếu: cú thò vào ở góc dưới, không che giá
@@ -606,8 +719,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if e["ten"] == "keo_rem" and "x" not in e0:  # cú đu ở phía ngoài sợi dây: chữ trên rèm nằm trọn bên trái dây
             e.update(flip=True, H=min(e["H"], 255))
         sau = min((c["t"] for c in out if e["luc"] + e["toi"] < c["t"]), default=1e9)
-        if e["luc"] + e["giu"] > sau >= e["luc"] + 0.5:  # giọng thật đọc nhanh hơn dự tính: cú rời đi sớm hơn một chút để không vắt qua lúc đổi thẻ
-            e["giu"] = round(sau - e["luc"], 3)
+        if e["luc"] + e["giu"] > sau >= e["luc"] + 0.5 - 0.5 / FPS:  # giọng thật đọc nhanh hơn dự tính: cú rời đi sớm hơn một chút để không vắt qua lúc đổi thẻ
+            e["giu"] = int((sau - e["luc"]) * 1000) / 1000  # làm tròn xuống: không bao giờ vắt qua lúc đổi thẻ
+        e["da"] = e.get("da", 0)
         for d in filter(None, (e["dang"], e.get("dang2"))):
             if d not in kho_dang:
                 raise LoiCanh(f"trò {e['ten']}: chưa có dáng {d!r} trong kho dáng — tạo ở bước asset (scripts/asset_tap.py)")
@@ -625,6 +739,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         tieng += [dict(n="đặt đế gỗ xuống bàn", hinh=B["dat"], sfx="foley-wood-touch", off=0, vol=1.7, chuoi="")]
     else:
         B = _bua_dau(C, caps)
+    lay_da(tro, B)
+    va = cu_va(out, tro, M)
+    tieng += [dict(n=f"{v['canh']}: đóng dấu", hinh=v["t"], sfx="sfx/stamp_1", off=0.005, vol=0.8, chuoi="") for v in va if v.get("dau")]
     tieng += [dict(n="GÕ BÚA", hinh=B["go"], sfx="bua", off=.001, vol=1.0, chuoi="")]
     # ---- dáng đứng ở dưới
     dang = [dict(t=-9.0, p=C["dang"][0]["p"], x=C["dang"][0].get("x", 640), flip=C["dang"][0].get("flip"))]
@@ -644,7 +761,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         for ten, moc, f, off, vol, *ch in KIEU.get(c["kieu"], {}).get("tieng", []):
             a, _, l = moc.partition("+")
             l = float(l or 0)
-            v = c["m"][a.rstrip("*")]
+            v = c["bo"]["moc"] if c["kieu"] == "cong_don" and a == "cot*" else c["m"][a.rstrip("*")]
             for q, t in enumerate(v if isinstance(v, list) else [v]):
                 tieng.append(dict(n=f"{c['id']}: {ten}{f' {q + 1}' if isinstance(v, list) else ''}", hinh=t + l, sfx=f, off=off, vol=vol, chuoi=ch[0] if ch else ""))
     truoc = None
@@ -661,12 +778,12 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     for t in tieng:
         t["hinh"] = round(t["hinh"], 3)
         t["t"] = round(max(0, t["hinh"] - t["off"]), 3)
-        t["sfx"] = f"{SFX}{t['sfx']}.wav"
+        t["sfx"] = f"{'' if '/' in t['sfx'] else SFX}{t['sfx']}.wav"
         if not (PUB / t["sfx"]).exists():
             raise LoiCanh(f"không có tiếng {t['sfx']}")
     lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[0.0 if B.get("dau") else round(B["gio"] - .02, 3), round(B["ra"] + .22, 3)]]
     k6 = dict(caps=[{k: c[k] for k in ("text", "hl", "start", "end")} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
-              dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)})
+              dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)}, va=va)
     if kh.khai:
         k6["dai"] = list(kh.dai)
     mix = dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
@@ -752,6 +869,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
         y = chot_mo_dau(that[0], that[1]["t"])
         if y < CHOT_YEN - 0.01:
             loi.append(f"số chốt của câu mở đầu chỉ đứng yên {y:.2f} s, phải ít nhất {CHOT_YEN} s: cho hiện sớm hơn, hoặc cho cảnh sau vào muộn hơn (\"vao\")")
+    loi += loi_va(k6)
     loi += loi_bua_dau(k6, mix) if k6["bua"].get("dau") else []
     d1, d2 = k6["bua"].get("phu", {}).get("dong", (0, 0))
     if d1 > DONG_BUA_TOI_DA or d2 > 2:
@@ -782,7 +900,7 @@ def _nhat(o, t: float, anh: list, chu: list):
     """gom ảnh (kèm lúc hiện) và chữ vẽ trên thẻ"""
     if isinstance(o, dict):
         for k, v in o.items():
-            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt", "co"):
+            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt", "co", "luc", "nghiem"):
                 _nhat(v, t, anh, chu)
     elif isinstance(o, list):
         for v in o:
