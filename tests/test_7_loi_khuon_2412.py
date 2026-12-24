@@ -222,7 +222,8 @@ class GiongMotBan(unittest.TestCase):
                 raise self.Dung
             return f
         with tempfile.TemporaryDirectory() as d, mock.patch.object(BA, "flow_phrase", bat("nhanh")), mock.patch.object(BA, "sentence_mode_phrase", bat("cu")), \
-                mock.patch.object(BA, "set_music_bed"), mock.patch.object(BA, "make_silence"), mock.patch.object(BA.Voice, "synth"):
+                mock.patch.object(BA, "set_music_bed"), mock.patch.object(BA, "make_silence"), mock.patch.object(BA.Voice, "synth"), \
+                mock.patch.object(BA.nhac, "chuan_bi"), mock.patch.object(BA.nhac, "cat"):  # tập giả không khai nhạc
             f = Path(d) / "episode.json"
             f.write_text(json.dumps(ep), encoding="utf-8")
             with self.assertRaises(self.Dung):
