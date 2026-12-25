@@ -10,7 +10,7 @@ qa_report.json ("pre_render") và lỗi đi chung 1 vòng sửa với cổng run
 D4–D7 MẶC ĐỊNH TẮT (trùng G16–G19 của run_qa, vẫn chặn FINAL trên video thật); VH_DRY_LAYOUT=1 bật lại.
 
 Kiểm (trượt bất kỳ mục nào -> thoát 1, KHÔNG render):
-  D1 thời lượng thật 45–60 s (scene.durationSec)
+  D1 thời lượng thật (scene.durationSec): từ 45 tới dưới 120 s; quá 60 s chỉ nhắc (scripts/ngoai_le.py)
   D2 neo chữ: mọi thẻ/mục có "at" đã tìm được mốc trong giọng (compose_scene đã dừng nếu thiếu; ở đây kiểm lại mốc
      rơi trong câu của nó)
   D3 ô ảnh: file ảnh có thật, tỉ lệ khai báo khớp ô (slots.precheck, cache hình học ô)
@@ -32,12 +32,16 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import qa_v4  # noqa: E402
-from bang_so import BS  # noqa: E402
+import ngoai_le as NL  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 import active  # noqa: E402  thư mục làm việc riêng của tập (chạy nhiều tập cùng lúc)
 PUB = ROOT / "remotion-app" / "public"
-MIN_SEC, MAX_SEC = float(BS["video"]["dai_min"]), float(BS["video"]["dai_max"])  # khuôn cũ: không có ngoại lệ độ dài (scripts/ngoai_le.py chỉ áp cho khuôn v6)
+
+
+def d1(d: float) -> dict:
+    """khuôn cũ không có ngoại lệ độ dài: luôn theo luật chung"""
+    return {"pass": NL.trong(d), "sec": round(d, 2), "range": list(NL.CU.dai), "nhac": NL.nhac_dai(d)}
 
 
 def zone(img: Path) -> np.ndarray:
@@ -100,9 +104,9 @@ def run(ep_path: Path, frames3: bool = True, layout: bool | None = None) -> dict
     stills = sorted(rev.glob("still_*.jpg"))
     res, errs = {}, []
     d = scene["durationSec"]
-    res["D1_duration"] = {"pass": MIN_SEC <= d <= MAX_SEC, "sec": round(d, 2), "range": [MIN_SEC, MAX_SEC]}
+    res["D1_duration"] = d1(d)
     if not res["D1_duration"]["pass"]:
-        errs.append(f"D1 thời lượng {d:.1f}s ngoài {MIN_SEC:.0f}–{MAX_SEC:.0f}s")
+        errs.append(f"D1 {NL.loi_dai(d)}")
     a = anchors_in_beat(scene)
     res["D2_anchors"] = {"pass": not a, "errors": a}
     errs += [f"D2 {e}" for e in a]

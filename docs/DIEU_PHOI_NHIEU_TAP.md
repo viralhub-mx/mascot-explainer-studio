@@ -18,7 +18,7 @@ Sếp duyệt 17/12/2026. Phần này là lớp điều phối, nằm TRÊN các
 | Mỏ cú cắt dán lệch | Giữ bộ cặp mỏ + `scripts/mascot_pair_qc.py`. |
 | Phí sàn lấy từ báo | Thuế/phí/chính sách phải có nguồn cấp 1 (trang chính thức). Thiếu thì `TODO(Sếp)`, tập dừng ở cổng. |
 
-Mặc định Sếp đã chốt: giọng VieNeu, cú luật sư có sẵn của repo, ảnh AI trước (Pexels sau), lời mời cuối ở bình luận ghim, ảnh chụp có nguồn và không logo sàn.
+Mặc định Sếp đã chốt: giọng Quoc Thinh, dự phòng Hải Đăng ([`GIONG_DOC.md`](GIONG_DOC.md)), cú luật sư có sẵn của repo, ảnh AI trước (Pexels sau), lời mời cuối ở bình luận ghim, ảnh chụp có nguồn và không logo sàn.
 
 ## 2. Vai trò
 
@@ -40,7 +40,7 @@ K0 Kho chủ đề ─► [CỔNG A] ─► K1 Nghiên cứu + nguồn ─► K2
 |---|---|---|---|
 | K0 | 15–20 chủ đề/tuần từ tin sàn, câu hỏi thật của khách, tập chạy tốt; gắn Xanh/Vàng/Đỏ | Danh sách chủ đề | Cổng A: Sếp duyệt 1 lần/tuần |
 | K1 | Tách khẳng định, tìm nguồn cấp 1, ghi link + ngày | nguồn trong `episodes/<id>/BRIEF.md` | Mọi con số có nguồn |
-| K2 | Viết 1 thân bài + 3 bản mở đầu khác kiểu, lint, C0, đối chiếu nguồn gốc; đọc nháp VieNeu đo độ dài thật (45–60 s; `config/bang_so.json`) | `episodes/<id>/episode.json` (schema 2) + bản đọc nháp | Lint đạt, độ dài thật trong khung. Cổng B: Sếp duyệt lời cả lô |
+| K2 | Viết 1 thân bài + 3 bản mở đầu khác kiểu, lint, C0, đối chiếu nguồn gốc; đọc nháp đo độ dài thật (Quoc Thinh tốn credit mỗi lời mới; đọc xong có bộ đệm) (ưu tiên 45–60 s, dưới 120 s; `config/bang_so.json`) | `episodes/<id>/episode.json` (schema 2) + bản đọc nháp | Lint đạt, độ dài thật trong khung. Cổng B: Sếp duyệt lời cả lô |
 | K3 | Giọng: từ điển, 3 bản/câu, Whisper chọn. Ảnh: 1 hình/câu, kiểm trong khung | `voice.mp3`, `timings.json`, `outputs/<id>/_work/voice_report.json`, ảnh (`scripts/gen_image.py`, kiểm bằng `scripts/image_check.py`) | Whisper khớp ≥ ngưỡng; ảnh khớp ý câu |
 | K4 | `scripts/build_episode.py` với phiên bản bộ máy đã khoá của lô | `outputs/<id>/<id>-FINAL.mp4` (chỉ khi qua cổng G1–G8), `outputs/<id>/qc/` | bt709, ~-14,5 LUFS, mỏ 6/6 |
 | K5 | Checker chấm: sự thật, tuân thủ, hình, tiếng, chữ, thẻ trống, số có đơn vị | `outputs/<id>/qc/qc_report.md` (rubric `docs/RUBRIC_CHECKER.md`) | Tối đa 3 lần; trượt lần 3 → Cần Sếp xử lý |
@@ -54,7 +54,8 @@ K0 Kho chủ đề ─► [CỔNG A] ─► K1 Nghiên cứu + nguồn ─► K2
 | Làn | Song song | Lý do |
 |---|---|---|
 | K0–K2 | 3–4 worker | Việc của model, nhẹ CPU |
-| K3 giọng VieNeu | 1 (khoá) | CPU nặng |
+| K3 giọng Hải Đăng (VieNeu) | 1 (khoá) | CPU nặng |
+| K3 giọng Quoc Thinh (ElevenLabs) | 1 (khoá) | tránh trả tiền hai lần cho một bài |
 | K3 ảnh AI | 2–3 | Gọi dịch vụ ngoài |
 | K4 dựng | 1 (khoá) | Remotion ăn hết CPU |
 | K5 chấm | 2 | Nhẹ |

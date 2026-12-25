@@ -5,7 +5,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
 
   S1 đáy sạch      18 % đáy (y >= 1574) chỉ có nền giấy
   S2 đầu sạch      không chữ ở 14 % đầu (y < 269)
-  S3 tốc độ        không câu nào quá trần tiếng/giây (đích 4,46, trần 4,5)
+  S3 tốc độ        không câu nào quá trần tiếng/giây của giọng đang dùng (trần từng giọng: bang_so.tran_toc_do)
   S3b nghỉ rõ      nghỉ khi sang mục dài hơn nghỉ giữa câu
   S4 ảnh đủ lâu    ảnh minh hoạ ở trên màn >= 2,5 s
   S4b không dồn    hình trong vùng thẻ không đổi lớn 2 lần trong < 1,5 s
@@ -13,7 +13,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S6 thẻ có ruột   phần mực thật (trừ nền thẻ) đủ, không để thẻ gần trống > 1 s
   S6b khung trống  không khung nào vùng thẻ trống trơn
   S7 không che chữ phụ đề đọc được đủ; chữ trên thẻ không bị che giữa chừng > 0,3 s
-  S8 độ dài        45–60 s (tập khuôn v6 có "ngoaiLe" hợp lệ: theo khoảng khai ở tập)
+  S8 độ dài        từ 45 tới dưới 120 s, quá 60 s chỉ nhắc (scripts/ngoai_le.py)
   S9 không lặp     anti_repeat với 2 tập trước (chỉ cảnh báo tới khi bật chong_lap.chan)
   S10 khung cuối   không còn bảng "Đến lượt bạn!" / khung cuối giống tập trước
   S11 nguồn ảnh    tỉ lệ ảnh thật / ảnh AI; ảnh không rõ nguồn = trượt
@@ -46,7 +46,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
-from bang_so import BS, so_tieng  # noqa: E402
+from bang_so import BS, so_tieng, tran_toc_do  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FPS_PX, FPS_OCR = 6, 2
@@ -263,9 +263,23 @@ def chu_de(fs: list[Path], chu_tho: list[list[dict]], caps: list[dict], v6: bool
 
 # ------------------------------------------------------------------ các cổng
 def khung_dai(ep: dict | None) -> tuple:
-    """khoảng độ dài của cổng S8: theo ngoại lệ hợp lệ của tập, không thì config/bang_so.json"""
-    kh = ngoai_le.khoang(ep)
-    return kh.dai if kh.khai else (BS["video"]["dai_min"], BS["video"]["dai_max"])
+    """khoảng độ dài của cổng S8: luật chung, hoặc khoảng được cho phép riêng của tập"""
+    return ngoai_le.khoang(ep).dai
+
+
+def toc_do(caps: list, voice: dict | None = None) -> tuple[list, str, float]:
+    """cổng S3 -> (các câu quá trần [(tiếng/giây, đầu câu, giây, số thứ tự)], chi tiết, tốc độ trung bình). Trần theo giọng ghi trong voice_report"""
+    # ưu tiên số đo thẳng trên tiếng (voice_report); chỉ có mốc chữ thì bù 0,12 s (mốc máy nghe ngắn hơn tiếng thật chừng đó)
+    do_tieng = [p.get("tieng_giay") for p in (voice or {}).get("phrases", [])]
+    co_do = len(do_tieng) == len(caps) and all(do_tieng)
+    giong = ((voice or {}).get("summary") or {}).get("giong") or {}
+    tran = tran_toc_do(giong.get("khoa", "vieneu"))
+    sp = [(do_tieng[i] if co_do else round(so_tieng(c["text"]) / max(0.3, c["end"] - c["start"] + 0.12), 2), c["text"][:34], round(c["start"], 1), i + 1)
+          for i, c in enumerate(caps)]
+    nhanh = [x for x in sp if x[0] > tran + (0.02 if co_do else 0.15)]
+    tong = sum(so_tieng(c["text"]) for c in caps) / sum(c["end"] - c["start"] + 0.12 for c in caps)
+    return nhanh, (f"trung bình {tong:.2f} tiếng/giây, {len(nhanh)}/{len(sp)} câu quá trần {tran:g}" + (f" của giọng {giong['ten']}" if giong.get("ten") else "")
+                   + (": " + ", ".join(f"câu {n} ({v:g} tiếng/giây)" for v, _, _, n in nhanh) if nhanh else "")), tong
 
 
 def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: dict | None = None, voice: dict | None = None, public: Path | None = None,
@@ -328,17 +342,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
     # S3 tốc độ, S3b nghỉ
     if caps:
-        g = BS["giong"]
-        # ưu tiên số đo thẳng trên tiếng (voice_report); chỉ có mốc chữ thì bù 0,12 s (mốc máy nghe ngắn hơn tiếng thật chừng đó)
-        do_tieng = [p.get("tieng_giay") for p in (voice or {}).get("phrases", [])]
-        co_do = len(do_tieng) == len(caps) and all(do_tieng)
-        tran = g["tran_tieng_giay"] + (0.02 if co_do else 0.15)
-        sp = [(do_tieng[i] if co_do else round(so_tieng(c["text"]) / max(0.3, c["end"] - c["start"] + 0.12), 2), c["text"][:34], round(c["start"], 1))
-              for i, c in enumerate(caps)]
-        nhanh = [x for x in sp if x[0] > tran]
-        tong = sum(so_tieng(c["text"]) for c in caps) / sum(c["end"] - c["start"] + 0.12 for c in caps)
-        dat("S3", "tốc độ đọc", not nhanh, f"trung bình {tong:.2f} tiếng/giây, {len(nhanh)}/{len(sp)} câu quá trần {g['tran_tieng_giay']}",
-            trung_binh=round(tong, 2), cau_nhanh=nhanh[:6])
+        nhanh, chi_tiet, tong = toc_do(caps, voice)
+        dat("S3", "tốc độ đọc", not nhanh, chi_tiet, trung_binh=round(tong, 2), cau_nhanh=nhanh[:6])
         if nhanh:
             khung_loi.append((max(nhanh)[2] + 0.8, f"S3 {max(nhanh)[0]} tiếng/s"))
         if caps[0].get("muc") and not caps[0].get("uoc"):
@@ -470,8 +475,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append((lien[0][0], "S7 che phụ đề"))
 
     # S8
-    lo, hi = khung_dai(ep)
-    dat("S8", "độ dài", lo <= dur <= hi, f"{dur:.1f} s (cần {lo}–{hi})")
+    dai = khung_dai(ep)
+    dat("S8", "độ dài", ngoai_le.trong(dur, dai), ngoai_le.nhac_dai(dur, dai) or f"{dur:.1f} s (cần {ngoai_le.doan_dai(dai)})")
 
     # S9 lặp, S10 khung cuối
     het = " ".join(L["text"] for ds in chu[-6:] for L in ds)

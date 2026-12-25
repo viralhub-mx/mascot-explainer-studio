@@ -41,11 +41,47 @@ def nhip_moi(ep: dict) -> bool:
     return la_khuon_moi(ep) or ho_v6(ep) or "voiceTempo" not in ep
 
 
+def _doc(ten: str) -> dict:
+    return json.loads((ROOT / "config" / ten).read_text(encoding="utf-8"))
+
+
+def giong_doc(khoa: str) -> dict:
+    """số liệu của một giọng (config/voice_profile.json mục "giong_doc"): eleven = Quoc Thinh, vieneu = Hải Đăng"""
+    return _doc("voice_profile.json")["giong_doc"][khoa]
+
+
+def giong_cua(ep: dict | None = None) -> str:
+    """giọng tập sẽ dùng: khai tên một giọng VieNeu ở "voice" thì đúng giọng đó, còn lại theo giọng đứng đầu bảng model (bước "giong")"""
+    return "vieneu" if _khai_vieneu(ep) else _doc("model_buoc.json")["buoc"]["giong"]["thu_tu"][0]
+
+
+def _khai_vieneu(ep: dict | None) -> str | None:
+    v, e = (ep or {}).get("voice"), giong_doc("eleven")
+    return v if v and v.casefold() not in [x.casefold() for x in (e["ten"], *e["ten_khac"])] else None
+
+
+def nhip_uoc(ep: dict | None = None) -> tuple[float, float]:
+    """(từ mỗi giây, giây nghỉ sau mỗi câu) để ước độ dài khi chưa có tiếng, theo giọng tập sẽ dùng"""
+    g = giong_doc(giong_cua(ep))
+    return float(g["words_per_sec"]), float(g["pause_per_sentence_sec"])
+
+
+def tran_toc_do(khoa: str = "vieneu") -> float:
+    """trần tiếng/giây của một câu, riêng từng giọng (cổng S3)"""
+    return float(BS["giong"]["tran_tieng_giay"] if khoa == "vieneu" else giong_doc(khoa)["tran_tieng_giay"])
+
+
+def ten_vieneu(ep: dict | None = None) -> str:
+    """tên giọng đưa cho VieNeu: giọng tập khai, không khai thì giọng dự phòng của kênh (Hải Đăng)"""
+    return _khai_vieneu(ep) or giong_doc("vieneu")["ten"]
+
+
 def so_tieng(text: str) -> int:
     """số tiếng (âm tiết) khi đọc: "15%" = mười lăm phần trăm = 4 tiếng; chữ Việt cách nhau dấu cách = 1 tiếng"""
     import re
     import sys
     sys.path.insert(0, str(ROOT / "scripts"))
-    from vi_text import expand_numbers
+    from vi_text import DOC_AI, doc_ai, expand_numbers
+    text = doc_ai(text).replace(DOC_AI[0], "ây ai")  # "AI" đọc hai tiếng
     ws = [re.sub(r"^[^\w]+|[^\w%]+$", "", w) for w in text.split()]
     return len(expand_numbers([w for w in ws if re.search(r"\w", w)])[0])

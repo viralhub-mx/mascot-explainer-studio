@@ -27,7 +27,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | X4 | VS hiện khi chưa đủ 2 vế, hoặc hai vế so sánh khác loại đại lượng (ví dụ phí cố định một bên, tổng phí một bên) |
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |
-| X7 | Độ dài ngoài 45–60 s (tập khuôn v6 có mục `ngoaiLe` hợp lệ trong `episode.json`: theo khoảng khai ở đó, tối đa 120 s khi người viết tự khai lý do), hoặc cảnh cuối đứng yên > 3 s |
+| X7 | Độ dài dưới 45 s hoặc từ 120 s trở lên (tập có `ngoaiLe` kèm `choPhep` trong `episode.json`: theo khoảng khai ở đó), hoặc cảnh cuối đứng yên > 3 s. Mức ưu tiên là 45–60 s, nhưng dài hơn 60 s mà dưới 120 s thì **không phải lỗi chặn và không trừ điểm** ở phần nào chỉ vì dài |
 | X12 | **18 % đáy khung (y ≥ 1574) có bất cứ thứ gì** ngoài nền giấy: cú, bảng, chữ, thẻ, ảnh (chỉ chấm tập khai `"khuon": "v5"`) |
 | X8 | Một cổng **chặn** (G2–G13) trong `qa_report.json` không `pass` (G1 và mục W_ chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |

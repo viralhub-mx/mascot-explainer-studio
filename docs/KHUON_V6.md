@@ -7,8 +7,8 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Giọng Hải Đăng, từng câu về 4,46 tiếng/giây, trần 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
-| 45–60 s (dài hơn: khai `ngoaiLe`, `docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
+| Giọng Quoc Thinh đọc cả bài một lượt; dự phòng Hải Đăng, từng câu về 4,46 tiếng/giây (`GIONG_DOC.md`); trần Quoc Thinh 5,2, Hải Đăng 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
+| ưu tiên 45–60 s, trần dưới 120 s (`docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
 | Thẻ kem, nền giấy kẻ ô, đề mục 01/02/03 màu #CC6B49, nhãn 4 màu | kiểu thẻ thân bài, thứ tự, chuyển động |
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |
@@ -64,7 +64,7 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - Mở đầu có chữ hoa nhiều dấu ("VỠ HẾT"): máy tự dời dòng nhãn lên và chỉnh cỡ để dấu không đè dòng trên (`khuon6.cho_dau`). Số và chữ không dấu giữ nguyên.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`), cột giá (`phieu`),
   chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
-- Giọng luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
+- Hải Đăng (dự phòng) luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 
 ## 3. Bước tạo asset theo tập (máy tự kiểm, không chờ duyệt)

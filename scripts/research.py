@@ -31,12 +31,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kiem_nguon as KN  # noqa: E402
 import doi_model as DM  # noqa: E402
 import neon  # noqa: E402
+import ngoai_le as NL  # noqa: E402
 from bang_so import BS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config" / "chu_de.json").read_text(encoding="utf-8"))  # khán giả, ví dụ, lời mời: dùng chung với topics.py
 
-PROMPT = """Bạn là NGƯỜI NGHIÊN CỨU cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels 45–60 giây, linh vật cú luật sư).
+PROMPT = """Bạn là NGƯỜI NGHIÊN CỨU cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels {do_dai}, linh vật cú luật sư).
 Khán giả của kênh (Sếp chốt 23/12/2026): {audience}. Nhiều người MỚI, KHÔNG rành thuế/luật.
 Xác định khán giả của RIÊNG chủ đề này (dòng "Khán giả:" trong chủ đề nếu có) và ghi vào "khan_gia". {vi_du}.
 Mỗi tập ĐỘC LẬP: không nối tập khác, không hẹn tập sau. Cuối video kênh {loi_moi}.
@@ -77,7 +78,7 @@ Trả về JSON đúng dạng:
 
 
 def build_prompt(topic: str, series: str, ctx: str) -> str:
-    return PROMPT.format(topic=topic, series=series, series_ctx=ctx, today=date.today().strftime("%d/%m/%Y"), audience=CFG["khan_gia"],
+    return PROMPT.format(do_dai=NL.do_dai_chu(), topic=topic, series=series, series_ctx=ctx, today=date.today().strftime("%d/%m/%Y"), audience=CFG["khan_gia"],
                          vi_du=CFG["vi_du_theo_khan_gia"][0].upper() + CFG["vi_du_theo_khan_gia"][1:], loi_moi=CFG["loi_moi"], ma_kieu="|".join(BS["mo_dau"]["kieu"]),
                          kieu="; ".join(f"{k} = {v}" for k, v in BS["mo_dau"]["kieu"].items()))
 
@@ -184,7 +185,7 @@ def brief_md(card: dict, ep_id: str, topic: str, series: str) -> str:
     kg = card.get("khan_gia") if isinstance(card.get("khan_gia"), dict) else {}
     L = [f"# BRIEF — {ep_id} (series {series}) · thẻ nghiên cứu Neon {date.today().isoformat()}",
          f"- Chủ đề: {topic}", f"- Tóm tắt: {card.get('tom_tat_1_cau', '')}",
-         "- Kênh: Kiến thức Ecom · Facebook Reels dọc · 45–60 giây · linh vật: cú luật sư · tập độc lập, không nối tập khác"
+         f"- Kênh: Kiến thức Ecom · Facebook Reels dọc · {NL.do_dai_chu()} · linh vật: cú luật sư · tập độc lập, không nối tập khác"
          f" · người xem của tập này: {kg.get('mo_ta') or CFG['khan_gia']} (nhiều người mới) · ví dụ, sàn, tiền: "
          f"{kg.get('tien') or 'theo đúng khán giả của chủ đề'} · CTA: {CFG['loi_moi']}.", "", "## Sự thật dùng được (mọi số trong kịch bản phải có mã)", "",
          "| Mã | Sự thật | Trích nguyên văn | Văn bản · điều khoản | Link | Loại | Máy kiểm nguồn |", "|---|---|---|---|---|---|---|"]
