@@ -33,7 +33,7 @@ def mau():
 class Khai(unittest.TestCase):
     def test_khong_khai_la_so_cu(self):
         for d in (None, {}, {"khuon": "v6"}):
-            self.assertEqual(NL.khoang(d), ((45, 60), (7, 12), 14, (15, 20), False))
+            self.assertEqual(NL.khoang(d), ((45, 120), (7, 12), 14, None, False))
         self.assertEqual(NL.nhac({"khuon": "v6"}), [])
 
     def test_khai_du(self):
@@ -60,7 +60,7 @@ class Khai(unittest.TestCase):
 
     def test_khai_mot_khoang_thi_khoang_khac_giu_nguyen(self):
         k = NL.khoang({"khuon": "v6", "ngoaiLe": {"thoiLuong": [45, 90], "choPhep": NLE["choPhep"]}})
-        self.assertEqual(k, ((45, 90), (7, 12), 14, (15, 20), True))
+        self.assertEqual(k, ((45, 120), (7, 12), 14, None, True))  # [45, 90] nằm trong luật chung: không siết
 
 
 class CongLoi(unittest.TestCase):
@@ -76,13 +76,13 @@ class CongLoi(unittest.TestCase):
         for nl, v6 in ((None, True), ({**NLE, "choPhep": {}}, True), (NLE, False)):
             t = " | ".join(self.lint(cau, nl, v6))
             self.assertRegex(t, r"câu ngoài 7–12 từ: câu 1 \(25 từ\)")
-            self.assertRegex(t, r"ngoài 45–60 s \(30 câu\)")
-            self.assertIn("30 câu (chuẩn 15–20)", t)
+            self.assertRegex(t, r"cảnh báo: lời ước 7\d\.\d s, dài hơn mức ưu tiên 45–60 s")
+            self.assertRegex(t, r"cảnh báo: 30 câu \(chuẩn 2\d–2\d\)")
 
     def test_ngoai_le_van_co_tran(self):
         t = " | ".join(self.lint([DAI + " Hết.", *[DAI] * 28, VUA], NLE))
         self.assertIn("câu ngoài 5–25 từ: câu 1 (26 từ)", t)
-        self.assertIn("ngoài 45–125 s", t)
+        self.assertIn("ngoài khung 45–125 s", t)
         self.assertTrue(ME.is_word_error("câu ngoài 5–25 từ: câu 1 (26 từ)") and ME.is_word_error("câu ngoài 7–12 từ: câu 1 (26 từ)"))
 
     def test_khong_noi_tu_kho(self):
@@ -130,7 +130,7 @@ class DungKhuonCuaTap(unittest.TestCase):
         return r, nar
 
     def moi_truong_hop(self, kiem):
-        """chạy kiem(khuon, nl, r, nar) trên 3 khuôn × không khai, người viết khai, Sếp cho phép × có và chưa có episode.json"""
+        """chạy kiem(khuon, nl, r, nar) trên 3 khuôn × không khai, khai kiểu cũ (lyDo), Sếp cho phép × có và chưa có episode.json"""
         for khuon in self.MAU:
             for nl in (None, self.KHAI, NLE):
                 for co_ep in (True, False):
@@ -148,7 +148,7 @@ class DungKhuonCuaTap(unittest.TestCase):
             c["lop"].append({"the": "Phí 77 đô", "x": 540, "y": 600})
         for khuon in ("cu_ga", "cu_ke"):
             with self.subTest(khuon=khuon), tempfile.TemporaryDirectory() as d:
-                r, nar = self.tap(d, khuon, self.KHAI, sua=so_la)
+                r, nar = self.tap(d, khuon, NLE, sua=so_la)
                 self.assertTrue([e for e in ME._lint_mot_loi(r, nar) if "Phí 77 đô" in e and "«77»" in e])
 
     def test_loc_van_phong_ghi_dung_khuon(self):
@@ -160,7 +160,7 @@ class DungKhuonCuaTap(unittest.TestCase):
                 raise InterruptedError  # chỉ cần file đưa vào bước lọc
             with mock.patch.object(ai_style, "run", side_effect=chay), mock.patch.dict(os.environ, VH_WRITER=""), self.assertRaises(InterruptedError):
                 ME.narration_style(r, nar)
-            self.assertEqual((thay.get("khuon"), thay.get("ngoaiLe")), (khuon, nl) if nl else (None, None))
+            self.assertEqual((thay.get("khuon"), thay.get("ngoaiLe")), (khuon, nl) if nl is NLE else (None, None))  # khai kiểu cũ (lyDo): theo luật chung như tập không khai
         self.moi_truong_hop(kiem)
 
 
@@ -203,7 +203,7 @@ class LoiNhac(unittest.TestCase):
 class Dung(unittest.TestCase):
     def test_do_dai_video(self):
         ep, C = mau()
-        for nl, dur, dat in ((None, 62, True), (None, 62.5, False), (NLE, 110, True), (NLE, 125.5, False)):
+        for nl, dur, dat in ((None, 119.9, True), (None, 120, False), (NLE, 124, True), (NLE, 125.5, False)):
             e = {**ep, **({"ngoaiLe": nl} if nl else {})}
             k6, mix = K.ghep(e, C, K._caps_gia(e))
             self.assertEqual("dai" in k6, bool(nl))
@@ -215,7 +215,7 @@ class Dung(unittest.TestCase):
         import qa_safe
         ep = mau()[0]
         self.assertEqual([qa_safe.khung_dai(x) for x in (None, ep, {**ep, "ngoaiLe": {**NLE, "choPhep": {}}}, {**ep, "ngoaiLe": NLE})],
-                         [(45, 60), (45, 60), (45, 60), (45, 125)])
+                         [(45, 120), (45, 120), (45, 120), (45, 125)])
 
 
 if __name__ == "__main__":

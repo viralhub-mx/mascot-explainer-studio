@@ -779,10 +779,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     for p, q in zip(g, g[1:]):
         if not (p["chuoi"] and p["chuoi"] == q["chuoi"]) and q["hinh"] - p["hinh"] < 0.4:
             loi.append(f"(nhắc) hai tiếng sát nhau {q['hinh'] - p['hinh']:.2f} s: {p['n']} | {q['n']}")
-    lo, hi = k6.get("dai") or (45, 62)
-    if not lo <= k6["dur"] <= hi:
-        loi.append(f"video {k6['dur']:.1f} s, khung {ngoai_le.doan(k6['dai']) if k6.get('dai') else '45–60'} s")
-    return loi
+    return loi + ngoai_le.soat_dai(k6)
 
 # ---------------------------------------------------------------- bản đồ cảnh cho máy kiểm + dấu vân tay
 _ANH = re.compile(r"\.(jpe?g|png|webp|svg)$", re.I)

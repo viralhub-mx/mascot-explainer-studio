@@ -133,7 +133,7 @@ def lap(ep: dict, C: dict) -> dict:
 
 
 def chon_nhac(ep: dict, C: dict) -> dict:
-    return nhac.chon_bai(C.get("khong_khi"), nhac.da_dung(ep["id"]))
+    return nhac.chon_bai(C.get("khong_khi"), nhac.da_dung(ep["id"]), dai_video(ep, C, du=False))
 
 
 def _caps(ep: dict, C: dict) -> tuple[list, bool]:
@@ -146,13 +146,13 @@ def _caps(ep: dict, C: dict) -> tuple[list, bool]:
     return khuon6._caps_gia(ep, C), False
 
 
-def dai_video(ep: dict, C: dict) -> float:
-    """độ dài video để chọn đoạn nhạc: theo giọng thật nếu đã có, chưa có thì ước lượng có dư"""
+def dai_video(ep: dict, C: dict, du: bool = True) -> float:
+    """độ dài video để chọn bài và đoạn nhạc: theo giọng thật nếu đã có, chưa có thì ước lượng (du: có dư)"""
     caps, that = _caps(ep, C)
     try:
-        return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep)
+        return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep, du)
     except khuon6.LoiCanh:
-        return nhac.uoc_dai(ep)
+        return nhac.uoc_dai(ep, du)
 
 
 def loi_chi_dinh_nhac(ep: dict, C: dict) -> list[str]:

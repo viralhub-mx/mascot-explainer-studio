@@ -13,7 +13,7 @@ Gates
                 renderer loads them with delayRender/cancelRender (no silent fallback to a system font).
   G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
                 a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
-  G3 length     45 s <= video <= 55 s, and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
+  G3 length     45 s <= video < 120 s (from 120 s on it BLOCKS; 60-120 s is only noted; under 45 s warns), and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
   G4 voice      vòng 6: each sentence cut from the final mix, transcribed by mlx turbo AND faster-whisper medium: BLOCKS on any word both mis-hear;
                 pause between sentences on voice.mp3 >= min_pause_gate_sec (0.30); plus WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
@@ -66,6 +66,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập đang dựng
+import ngoai_le as NL  # noqa: E402
 from bang_so import BS  # noqa: E402
 from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
 from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
@@ -115,6 +116,11 @@ def font(size: int):
         except OSError:
             pass
     return ImageFont.load_default()
+
+
+def g3_do_dai(dur: float) -> dict:
+    """khuôn cũ và v5 (không có ngoại lệ độ dài)"""
+    return {"pass": NL.trong(dur), "duration": round(dur, 2), "range": list(NL.CU.dai), "qua_tran": NL.qua_tran(dur), "nhac": NL.nhac_dai(dur)}
 
 
 def probe(mp4: Path) -> dict:
@@ -449,8 +455,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     ok, msg = font_gate()
     gates["G2_fonts"] = {"pass": ok, "detail": msg}
     # G3 length
-    lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
-    gates["G3_length"] = {"pass": lo <= dur <= hi, "duration": round(dur, 2), "range": [lo, hi]}
+    gates["G3_length"] = g3_do_dai(dur)
     total_frames = int(round(dur * fps))
 
     def sheets_job():
@@ -610,6 +615,8 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         g["blocking"] = any(k in grp for grp in CORE_GATES.values()) or bool(v5 and g.get("chan_v5"))
         if k in ("G16_dark_background", "G18_off_centre") and v5:
             g["blocking"] = False  # đo theo thẻ giấy kem của khuôn cũ: ảnh thật tối màu / cú và số lệch trái bị tính nhầm là lỗi
+        if k == "G3_length" and g["qua_tran"]:
+            g["blocking"] = True  # Sếp chốt 26/12/2026: từ 120 giây trở lên thì chặn, mọi khuôn
         if k == "G20_anti_repeat" and v5:
             g["blocking"] = bool(BS["chong_lap"]["chan"])  # khuôn v5 có thư viện kiểu đủ rộng -> lặp là chặn
         if k == "G22_transition_direction" and not v5:

@@ -4,7 +4,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
 
   1. stage episode.json -> remotion-app/src/active_episode/
   2. voice: VieNeu x3 takes/sentence + faster-whisper pick + word timings      (build_audio.py)
-  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-60 s (compose_scene.py)
+  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length under 120 s (compose_scene.py; 45-60 s preferred)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
   6. mix BGM at 20 % (-14 dB under voice), voice alone at -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
@@ -13,7 +13,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
   0. GATE: episodes/<id>/script_review.json says QUA for this exact script (script_review.py; internal samples warn)
   (7. now also G9 numbers on screen, G10 picture says the sentence, G2b phone-size text — qa_extra.py)
 
-Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-60 s · 4 image check failed · 1 QA gate failed
+Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length from 120 s on (always) or under 45 s (VH_STRICT_RULES=1) · 4 image check failed · 1 QA gate failed
             · 6 script not reviewed (no QUA for this script)
   v3.8: --stills (soát ảnh tĩnh: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
         no gates) · --audio-only (re-mix music on the raw render, gates) · mix = one constant gain, voice as the reference

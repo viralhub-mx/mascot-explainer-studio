@@ -13,7 +13,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 |---|---|
 | Khung | Dọc 9:16, 1080×1920, Full HD; h264, yuv420p, màu `bt709`; độ to **-14,5 LUFS** (cổng G6, G7) |
 | Bố cục | **18 % đáy (y ≥ 1574) sạch hoàn toàn**: không cú, không bảng, không chữ, không thẻ. Trên thoáng 14 %. Khuôn mới (`"khuon": "v5"`): **B** mặc định (cú cạnh phụ đề), **C** cho ảnh lớn / tương tác (cú trong thẻ), **A** dự phòng (cú giữa, nhỏ) (layout `"sections"`, mỗi phần mở bằng thẻ `header` "01".."04") |
-| Độ dài | **45–60 s**, **15–20 câu**, mỗi câu **7–12 từ**, trung bình 10–12 từ (câu CTA cuối ≤ 14), 1 ý chính/câu. Được dài hơn khi có lý do, xem luật 9 |
+| Độ dài | Ưu tiên **45–60 s**, **15–20 câu**; trần: video **dưới 120 s**. Mỗi câu **7–12 từ**, trung bình 10–12 từ (câu CTA cuối ≤ 14), 1 ý chính/câu. Khi nào được dài hơn 60 s: luật 9 |
 | Linh vật | **Cú luật sư** vẽ tay 2D: 12 dáng × 2 trạng thái mỏ = **24 ảnh** ở `remotion-app/public/mascot/` (curious, shocked, pointing, magnifier, eureka, sign, warning, gavel, book, thumbsup, sad, celebrate), cộng các dáng riêng của khuôn v6. Nhép mỏ theo độ to giọng (librosa RMS). **Khuôn v6:** 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` **đã ẩn ở khuôn v6** (Sếp chốt 23/12/2026; ảnh vẫn giữ, chỉ khuôn cũ dùng); dáng dùng được xem `python scripts/khuon6.py bang`. **Khuôn cũ:** dáng khớp nghĩa câu (cổng G5c): khẳng định → pointing (CẤM curious), câu hỏi → curious, đối lập gây sốc → shocked, soi số → magnifier, giải pháp → eureka, kêu gọi bình luận → sign, cảnh báo → warning, chốt luật → gavel, trích luật → book, khuyên làm → thumbsup, lỗ vốn → sad, thành công → celebrate |
 | Nền | Giấy kem kẻ ô `#F5F1E8`, **trôi nhẹ** (`bgMotion` trong design tokens) |
 | Hộp thẻ | Kem chuyển `#FFF9F0 → #FBEDE6` (gradient 170°), màu nhấn cam đất `#CC6B49` |
@@ -38,10 +38,10 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
 6. Chỉ nói ý đã kiểm trên nguồn chính thức, soát cả phí ẩn; không bịa số ở đâu, kể cả số trên màn hình.
 7. Rủi ro nói nhẹ mà cụ thể, không doạ.
 8. Lời mời cuối tối đa 2 câu: vào nhóm ở bình luận, nơi có nhiều cao thủ giải đáp. Mỗi tập một câu khác, không đọc tên nhóm, không buộc nhắc thuế hay LLC.
-9. 15–20 câu, mỗi câu 7–12 từ (trung bình 10–12), 45–60 giây, 1 ý chính. **Dài hơn khuôn** (khuôn v6): được khi cắt đi thì người xem hiểu sai hoặc
-   không làm theo được. Video thật không quá 120 giây, lời ước tối đa 115 giây; tầm 32 câu cho 90 giây, 44 câu cho 120 giây; cứ 20–25 giây có một
-   câu giữ người xem. Người viết khai lý do (`ngoaiLe.lyDo` trong `narration.json`), `narration.md` hiện lý do và thời lượng, Sếp duyệt lời là duyệt
-   luôn độ dài. Dài vì gộp nhiều chủ đề thì tách tập.
+9. Nhắm 45–60 giây, 15–20 câu, mỗi câu 7–12 từ (trung bình 10–12), 1 ý chính. **Dài hơn 60 giây** (mọi khuôn, Sếp chốt 26/12/2026): chỉ khi nội dung cần,
+   cắt đi thì người xem hiểu sai hoặc không làm theo được. Không phải khai gì, máy chỉ nhắc. Video thật phải **dưới 120 giây**, từ 120 giây trở lên thì máy
+   chặn; nên giữ lời ước dưới 115 giây. Số câu tăng theo độ dài: 27–32 câu cho 90 giây, 39–44 câu khi sát trần; cứ 20–25 giây có một câu giữ người xem.
+   Ôm nhiều ý thì tách tập.
 10. Không hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
 11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
@@ -61,7 +61,7 @@ riêng, trước khi có cảnh, thẻ hay ảnh:
    Neon tra lại 1 lượt, vẫn không được thì sự thật đó chuyển sang mục "không được nói". Trang chặn máy đọc: ghi "không mở được", để bước đối chiếu quyết.
 1. Opus 5.6 Med viết 1 thân bài + 3 bản mở đầu, đọc liền mạch hook → thân → lời mời, kèm nguồn (mã `research.json`) cho từng số liệu
    (`episodes/<id>/narration.json`; prompt `NARRATION_STATIC` dùng chung khối luật `WRITING_RULES` với người viết kịch bản).
-2. Lint máy (7–12 từ/câu, câu cuối ≤ 14, 3 phần đúng thứ tự, lời mời ≤ 2 câu và khác tập trước, 45–60 s ước tính (tập khai dài hơn: ≤ 115 s), từ giọng không đọc được, số
+2. Lint máy (7–12 từ/câu, câu cuối ≤ 14, 3 phần đúng thứ tự, lời mời ≤ 2 câu và khác tập trước, ước tính dưới 120 s (quá 60 s thì nhắc), từ giọng không đọc được, số
    trong bảng nguồn phải có trong `research.json`) → lọc văn phong AI → **Neon Med C0 trên lời**, chạy cùng lúc với
    **đối chiếu độc lập** (`scripts/doi_chieu.py`: Opus Med có công cụ web tự tra số liệu, điều luật, hạn chót, ngưỡng trong lời ở nguồn gốc, không được xem
    kết luận của Neon). Sai hoặc không xác nhận được là chặn. Cả hai dùng chung ≤ 3 vòng, Opus Med sửa giữa vòng.

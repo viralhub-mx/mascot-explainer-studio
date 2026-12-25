@@ -48,7 +48,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
 8. **Giọng đọc `VieNeu-TTS` (hoặc giọng thu thật):**
    - **Thu từng câu ngắn trong 1 phiên duy nhất:** Chạy `build_audio.py` tách kịch bản thành **từng câu ngắn `7–12 từ`** có khoảng nghỉ `pauseAfter` (`0.22s`; sang mục `0.52s`), máy chỉnh **từng câu về 4,46 tiếng/giây** (trần 4,5; `atempo` 0,86–1,06; số ở `config/bang_so.json`). **CẤM** ghép chắp vá nhiều phiên thu khác ngày, **CẤM** tự chỉnh `atempo` từng câu bằng tay, và **KHÔNG** ném nguyên 170 từ dính liền đọc 1 hơi!
    - 48 kHz stereo, **CẤM dùng `silenceremove`** (tránh mất âm cuối tiếng Việt).
-   - **Mỗi câu đọc 3 bản trong cùng 1 phiên, cùng tốc độ** (Mac M4): Whisper chép lời bằng **2 mô hình** (`mlx whisper-large-v3-turbo` + `faster-whisper medium`) và tự chọn bản **cả 2 mô hình nghe đúng 100% mọi chữ**; không bản nào đạt → đọc thêm tối đa 3 bản; vẫn lệch → báo Sếp, **không tự đổi chữ** kịch bản. Từ điển phát âm `config/pronunciation_vi.json`. Video `45–60s` đo thật.
+   - **Mỗi câu đọc 3 bản trong cùng 1 phiên, cùng tốc độ** (Mac M4): Whisper chép lời bằng **2 mô hình** (`mlx whisper-large-v3-turbo` + `faster-whisper medium`) và tự chọn bản **cả 2 mô hình nghe đúng 100% mọi chữ**; không bản nào đạt → đọc thêm tối đa 3 bản; vẫn lệch → báo Sếp, **không tự đổi chữ** kịch bản. Từ điển phát âm `config/pronunciation_vi.json`. Video ưu tiên `45–60s` đo thật, trần dưới `120s`.
 
 9. **Đóng gói phát sóng chuẩn mạng xã hội (`FFmpeg`):**
    - Đủ cả 3 thẻ màu **`yuv420p (tv, bt709)`** (`color_space=bt709`, `color_primaries=bt709`, `color_transfer=bt709`).

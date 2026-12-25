@@ -82,10 +82,10 @@ def hop(khong_khi: str | None, truoc: list) -> list[dict]:
     return [b for b in con if b["khong_khi"] == khong_khi] or con
 
 
-def chon_bai(khong_khi: str | None, truoc: list) -> dict:
-    """trong các bài được dùng, lấy bài ít dùng nhất"""
+def chon_bai(khong_khi: str | None, truoc: list, dai: float = 0.0) -> dict:
+    """trong các bài được dùng, lấy bài có đoạn đủ `dai` giây, rồi tới bài ít dùng nhất"""
     ds = hop(khong_khi, truoc)
-    return min(ds, key=lambda b: (truoc.count(b["file"]), ds.index(b)))
+    return min(ds, key=lambda b: (max(map(_dai, b["doan"])) < dai, truoc.count(b["file"]), ds.index(b)))
 
 
 def loi_bai(ep: dict, khong_khi: str | None) -> list[str]:
@@ -104,7 +104,7 @@ def chuan_bi(ep_path: Path, ep: dict) -> dict:
         kk, truoc = ep.get("khongKhi"), da_dung(ep["id"])
         duoc = hop(kk, truoc)
         if not ep.get("bgmFile") or bai(ep["bgmFile"]) not in duoc:
-            b = chon_bai(kk, truoc)
+            b = chon_bai(kk, truoc, uoc_dai(ep, du=False))
             print(f"[NHẠC] máy chọn {b['file']} ({b['khong_khi']}) thay cho {ep.get('bgmFile')}")
             return gan(ep_path, ep, b, chon_doan(b, uoc_dai(ep)))
     return gan(ep_path, ep)
@@ -177,9 +177,10 @@ def can_doi(ep: dict, dai: float) -> bool:
     return _dai(d) < dai and any(_dai(x) >= dai for x in b["doan"])
 
 
-def uoc_dai(ep: dict) -> float:
-    """độ dài video ước lượng khi chưa có giọng, có dư để giọng thật dài hơn một chút vẫn đủ nhạc"""
-    return khuon6._caps_gia(ep)[-1]["end"] * 1.05 + 3.0
+def uoc_dai(ep: dict, du: bool = True) -> float:
+    """độ dài video ước lượng khi chưa có giọng; du: cộng phần dư để giọng thật dài hơn một chút vẫn đủ nhạc"""
+    het = khuon6._caps_gia(ep)[-1]["end"]
+    return het * 1.05 + 3.0 if du else het
 
 
 def gan(ep_path: Path, ep: dict, b: dict | None = None, d: dict | None = None) -> dict:

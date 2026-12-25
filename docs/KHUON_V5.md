@@ -43,7 +43,7 @@ Chạy tự động trong `run_qa.py`. Khuôn v5: trượt là **chặn FINAL**.
 | S5 | chữ dưới 10 px trên màn hình rộng 390 px | có |
 | S6 / S6b | thẻ gần trống quá 10 % thời lượng / vùng thẻ trống trơn > 0,2 s | có |
 | S7 | phụ đề bị che hoặc chữ đè chữ > 0,3 s | có |
-| S8 | ngoài 45–60 s (khuôn v6 có `ngoaiLe`: theo khoảng khai) | có |
+| S8 | dưới 45 s hoặc từ 120 s trở lên (ưu tiên 45–60 s, dài hơn chỉ nhắc) | có |
 | S9 | lặp với tập trước (chi tiết `anti_repeat.py`) | có (từ Đợt 2) |
 | S10 | khung cuối cũ hoặc giống tập trước | báo |
 | S11 | ảnh không rõ nguồn, hoặc dưới 50 % ảnh thật | có |
