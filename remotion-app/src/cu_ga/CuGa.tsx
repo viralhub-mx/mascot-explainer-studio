@@ -4,7 +4,7 @@ import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import TOK from '../design_tokens.json';
 import { paperBackground } from '../MascotExplainer';
 import { A, abs, BG, eo, IN, INK, lerp, mid, P } from '../khuon6/nen';
-import { BuaMo, ChuKy } from './co_dinh';
+import { BuaMo, KET } from './co_dinh';
 import { Canh, May, moMo, Quang, rung, San, sin, Tia, V, ViDu } from './hinh';
 import { VeLop } from './lop';
 
@@ -39,9 +39,10 @@ export const taoCuGa = (rieng: CanhRieng): React.FC => () => {
   if (!c) return null;
   const R = c.kieu === 'rieng' ? rieng[c.ve] : undefined;
   if (c.kieu === 'rieng' && !R) throw new Error(`khuôn cu_ga: canh_rieng.tsx không có cảnh "${c.ve}"`);
+  const Ket = c.kieu === 'chu_ky' ? KET[c.ket] : undefined;
   return <AbsoluteFill style={{ backgroundColor: BG, ...paperBackground(s), fontFamily: TOK.font.family, color: INK, overflow: 'hidden' }}>
     <div style={{ ...abs(0, 0, 1080, c.kieu === 'chu_ky' ? 1920 : 1400), overflow: 'hidden' }}>
-      {c.kieu === 'bua_mo' ? <BuaMo s={s} c={c} /> : c.kieu === 'chu_ky' ? <ChuKy s={s} c={c} /> : <Dien s={s} c={c} Rieng={R} />}
+      {c.kieu === 'bua_mo' ? <BuaMo s={s} c={c} /> : Ket ? <Ket s={s} c={c} /> : <Dien s={s} c={c} Rieng={R} />}
     </div>
     {c.viDu && c.kieu !== 'bua_mo' && <ViDu />}
     <PhuDe s={s} />

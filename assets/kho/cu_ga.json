@@ -2,6 +2,7 @@
  "_doc": "KHO CỦA KHUÔN cu_ga (docs/KHUON_CU_GA.md). ten_hien_thi là chỗ DUY NHẤT ghi tên hiển thị của format; mã nội bộ luôn là cu_ga. ga: dáng gà nguyên con, long = 0 đủ lông, 1 mất một ít, 2 còn nửa, 3 gần trụi (long_den: dùng được tới mức đó), mao = biểu cảm của mào, ti = cao so với dáng đứng. cu: dáng cú riêng của khuôn, các dáng khác dùng chung assets/kho/dang.json. tieng: \"git\" = file nằm trong repo; \"file\" + \"sha256\" = để ngoài git, nạp bằng: python scripts/khuon_cu_ga.py tieng --tu <thư mục>.",
  "ten_hien_thi": "Cú và Gà",
  "chu_ky": "Đúng là gà, có thế cũng không biết!",
+ "dan": {"chinh": "ga", "ket": "coc_dau"},
  "nguon_anh": {"ga, cu, đồ vật, chuỗi cốc đầu": "vẽ AI (GPT Image) cho kênh theo mẫu linh vật của kênh", "to_100, coc": "tờ 100 đô mẫu 2009A, Wikimedia Commons, phạm vi công cộng; cọc tiền ghép từ tờ này", "to_1": "File:US one dollar bill, obverse, series 2009.jpg, Wikimedia Commons, phạm vi công cộng"},
  "ga": {
   "dung": {"w": 434, "h": 1058, "long": 0, "mao": "dựng", "cam_xuc": "vui", "mo_ta": "đứng chống nạnh, vui vẻ"},

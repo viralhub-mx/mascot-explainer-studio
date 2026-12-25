@@ -71,6 +71,23 @@ KIEU = {
     "rieng": "cảnh viết riêng bằng mã, chỉ khi dữ liệu không diễn được: \"ve\": tên cảnh trong episodes/<id>/canh_rieng.tsx, \"m\": mốc, \"chu\": mọi chữ vẽ ra, \"dang\": dáng dùng",
 }
 CO_DINH = ("bua_mo", "moi_nhom", "chu_ky")
+# cảnh kết máy tự dựng cho câu cuối -> (nhân vật chính bắt buộc). Thêm kiểu kết mới: thêm một dòng ở đây, một nhánh ở _ket, một hình ở KET trong co_dinh.tsx
+KET = {"coc_dau": "ga"}
+
+
+def dan(C: dict) -> dict:
+    """dàn nhân vật của tập ("dan" trong canh.json), mặc định ở kho: chinh = "ga", tên một vai của tập, hoặc null (chỉ có cú);
+    ket = một kiểu trong KET, hoặc "canh": tập tự khai cảnh cho câu cuối"""
+    khai = C.get("dan") or {}
+    chinh = khai.get("chinh", kho()["dan"]["chinh"])
+    ket = khai.get("ket") or (kho()["dan"]["ket"] if chinh == kho()["dan"]["chinh"] else "canh")
+    if chinh not in (None, "ga") and chinh not in C.get("vai", {}):
+        raise LoiCanh(f"dan: nhân vật chính {chinh!r} chưa khai ở \"vai\"")
+    if ket != "canh" and ket not in KET:
+        raise LoiCanh(f"dan: không có cảnh kết {ket!r}; có: {', '.join(KET)}, canh")
+    if ket != "canh" and KET[ket] != chinh:
+        raise LoiCanh(f"dan: cảnh kết {ket!r} chỉ dùng khi nhân vật chính là {KET[ket]!r}; dàn khác thì để \"ket\": \"canh\" và khai cảnh cho câu cuối")
+    return dict(chinh=chinh, ket=ket)
 
 
 @lru_cache(maxsize=1)
@@ -153,7 +170,9 @@ class _Ghep:
     def __init__(self, ep: dict, C: dict, caps: list, dang_ao: dict | None):
         self.ep, self.C, self.caps, self.M = ep, C, caps, Moc(caps)
         self.K, self.cu_kho, self.hinh, self.tieng, self.cu = kho(), kho_cu(), {}, [], {}
-        self.nap("do:long")
+        self.dan = dan(C)
+        if self.dan["ket"] == "coc_dau":
+            self.nap("do:long")
 
     # ---- ảnh
     def nap(self, n: str) -> str:
@@ -373,13 +392,18 @@ class _Ghep:
         self.keu("cham", T + 0.22, f"{c['id']}: biển mời dừng", chuoi=c["id"])
         chu = "Vào nhóm ở bình luận"
         bien = dict(k="bien", tu=T, den=c["het"], x=540, y=284, w=940, h=154, co=self.chu_vua(chu, 82, 860, 60, c), mau=MA_MAU["cam"], chu=[chu], no=False, hop=[940, 154])
-        return [self.lop(dict(ga=c.get("ga") or ["vui", "xin_1", "vui_2", "nhun_3"][muc], x=790, cao=740, dong="nhun"), c), self.lop(dict(cu="chi", x=275, cao=690, dong="gat"), c),
+        chinh = self.dan["chinh"]
+        ban = {"ga": c.get("ga") or ["vui", "xin_1", "vui_2", "nhun_3"][muc]} if chinh == "ga" else {"vai": c.get("vai") or chinh}
+        return [*([self.lop(dict(**ban, x=790, cao=740, dong="nhun"), c)] if chinh else []), self.lop(dict(cu="chi", x=275, cao=690, dong="gat"), c),
                 self.lop(dict(mui=True, x=530, y=1130), c), bien]
 
 
 def _co_anh(f: Path) -> tuple[int, int]:
     from PIL import Image
-    return Image.open(f).size if f.exists() else (600, 900)  # chưa vẽ xong: loi_vai() báo
+    if f.exists():
+        with Image.open(f) as im:
+            return im.size
+    return (600, 900)  # chưa vẽ xong: loi_vai() báo
 
 
 def _nen(c: dict) -> dict:
@@ -400,7 +424,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     M, n, het = G.M, len(caps), caps[-1]["end"]
     if caps[0]["start"] < RA:
         raise LoiCanh(f"giọng bắt đầu lúc {caps[0]['start']:.2f} s, chưa chừa chỗ cho búa mở màn (hết lúc {RA} s): chạy lại bước giọng")
-    ds = C.get("canh") or []
+    ds, tu_ket = C.get("canh") or [], int(G.dan["ket"] != "canh")
     if len(ds) < 2 or ds[0].get("kieu") != "bua_mo":
         raise LoiCanh("cảnh đầu phải là \"kieu\": \"bua_mo\" (cú gõ búa mở màn)")
     if any(c.get("kieu") == "chu_ky" for c in ds):
@@ -418,17 +442,16 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if cau is None:
             raise LoiCanh(f"cảnh {c['id']}: thiếu \"cau\"")
         c["cau"] = cau if isinstance(cau, list) else [cau]
-        if any(not 1 <= x < n for x in c["cau"]):
-            raise LoiCanh(f"cảnh {c['id']}: câu {c['cau']} ngoài khoảng 1–{n - 1} (câu cuối là câu chữ ký, máy tự dựng)")
+        if any(not 1 <= x <= n - tu_ket for x in c["cau"]):
+            raise LoiCanh(f"cảnh {c['id']}: câu {c['cau']} ngoài khoảng 1–{n - tu_ket}" + (" (câu cuối là câu chữ ký, máy tự dựng)" if tu_ket else ""))
         c["t"] = -1.0 if i == 0 else round(M(c["vao"]) if c.get("vao") else M(f"S{c['cau'][0]}") - DAU, 3)
         c.update(m0=c.get("m", {}), m={})
         out.append(c)
         M.canh[c["id"]] = c
-    out.append(dict(id="chu_ky", kieu="chu_ky", cau=[n], t=round(caps[-1]["start"] - 0.3, 3), m0={}, m={}))
-    truoc = [c for c in ds[1:] if n - 1 in (c["cau"] if isinstance(c.get("cau"), list) else [c.get("cau")])]
-    if not truoc:
-        raise LoiCanh(f"câu {n - 1} (ngay trước câu chữ ký) chưa có cảnh")
-    out[-1]["t"] = round(max(out[-1]["t"], caps[-2]["end"] + 0.02), 3)
+    if not any(n - tu_ket in c["cau"] for c in out[1:]):
+        raise LoiCanh(f"câu {n - tu_ket}" + (" (ngay trước câu chữ ký)" if tu_ket else " (câu cuối)") + " chưa có cảnh")
+    if tu_ket:
+        out.append(dict(id="chu_ky", kieu="chu_ky", ket=G.dan["ket"], cau=[n], t=round(max(caps[-1]["start"] - 0.3, caps[-2]["end"] + 0.02), 3), m0={}, m={}))
     dur = round((het + C.get("duoi", DUOI)) * FPS) / FPS
     for a, b in zip(out, out[1:] + [None]):
         a["het"] = b["t"] if b else dur
@@ -467,25 +490,23 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             c.pop(bo, None)
     # ---- mở màn
     mo = out[0]
-    ga = mo.get("ga", "dung")
-    G.nap(f"ga:{ga}")
-    G.nap("ga:hoang")
+    chinh = G.dan["chinh"]
+    if chinh == "ga":
+        ga = mo.get("ga", "dung")
+        mo.update(ban=G.nap(f"ga:{ga}"), banCao=round(810 * G.K["ga"][ga].get("ti", 1)), giat=G.nap("ga:hoang"), giatCao=850)
+    elif chinh:  # vai của tập: "vai" = dáng đầu, "giat" = dáng lúc giật mình (không khai thì giữ dáng)
+        dau = mo.get("vai") or chinh
+        mo.update(ban=G.nap(f"vai:{dau}"), banCao=760, giat=G.nap(f"vai:{mo.get('giat') or dau}"), giatCao=760)
     for d in ("bua_nghi", "bua_giua", "bua_cao", "bua_go"):
         G.nap(f"cu:{d}")
-    mo.update(gaDau=f"ga:{ga}", gaCao=round(810 * G.K["ga"][ga].get("ti", 1)), roi=_roi(G, mo))
+    mo.update(roi=_roi(G, mo))
     B = dict(dau=True, cau=0, s=0.0, nang=0.09, gio=0.17, go=round(GO * FPS) / FPS, roi=ROI, ra=RA, ban="ngan")
-    for ten, t, vol in (("vut", .06, .5), ("vut_manh", GO - .13, .6), ("bup", GO, .8), ("quac1", GO + .1, None), ("vut", ROI - .2, .5), ("bup", ROI, .9)):
+    for ten, t, vol in (("vut", .06, .5), ("vut_manh", GO - .13, .6), ("bup", GO, .8), *([("quac1", GO + .1, None)] if chinh == "ga" else []), ("vut", ROI - .2, .5), ("bup", ROI, .9)):
         G.keu(ten, t, f"mở màn: {ten}", vol, "mo")
     G.tieng.append(dict(n="GÕ BÚA", hinh=B["go"], sfx=_file_tieng("bua"), off=.001, vol=1.0, chuoi="mo"))
     # ---- kết
-    ky, W = out[-1], caps[-1]["words"]
-    bang = _bang_ky(caps[-1]["text"])
-    co = min(146, int(840 / rong_chu(bang, 1)))
-    if co < 80:
-        raise LoiCanh(f"câu chữ ký: vế đầu «{bang}» dài quá, bảng cuối chỉ đủ chỗ khoảng {int(len(bang) * co / 80)} chữ cái trước dấu phẩy")
-    ky.update(bang=bang, co=co, trui=muc == 3, mucCuoi=muc)
-    for ten, t, vol in (("vut", W[0]["start"] - .05, .5), ("vut", W[-1]["start"] - .35, .45), ("coc", W[-1]["start"], None), ("cuc", het + .3, None)):
-        G.keu(ten, t, f"chữ ký: {ten}", vol, "ky")
+    if tu_ket:
+        _ket(G, out[-1], muc, het)
     # ---- trò của cú (để đếm, chống lặp) + tiếng
     tro = [dict(ten=f"cu:{b['n'][3:]}", dang=b["n"][3:], luc=b["t"], canh=c["id"]) for c in out if c["kieu"] not in CO_DINH for l in c["lop"] if l.get("vai") == "cu" for b in l["buoc"]]
     tro += [dict(ten=d, dang=d[3:], luc=c["t"], canh=c["id"]) for c in out if c["kieu"] == "rieng" for d in c["dang"] if d.startswith("cu:")]
@@ -502,6 +523,18 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     if kh.khai:
         k6["dai"] = list(kh.dai)
     return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
+
+
+def _ket(G: _Ghep, ky: dict, muc: int, het: float) -> None:
+    """cảnh kết máy tự dựng cho câu chữ ký, theo ky["ket"]. coc_dau: cú cốc búa lên đầu gà đúng chữ cuối"""
+    caps, W = G.caps, G.caps[-1]["words"]
+    bang = _bang_ky(caps[-1]["text"])
+    co = min(146, int(840 / rong_chu(bang, 1)))
+    if co < 80:
+        raise LoiCanh(f"câu chữ ký: vế đầu «{bang}» dài quá, bảng cuối chỉ đủ chỗ khoảng {int(len(bang) * co / 80)} chữ cái trước dấu phẩy")
+    ky.update(bang=bang, co=co, trui=muc == 3, mucCuoi=muc)
+    for ten, t, vol in (("vut", W[0]["start"] - .05, .5), ("vut", W[-1]["start"] - .35, .45), ("coc", W[-1]["start"], None), ("cuc", het + .3, None)):
+        G.keu(ten, t, f"chữ ký: {ten}", vol, "ky")
 
 
 def _roi(G: _Ghep, mo: dict) -> dict:
@@ -629,13 +662,14 @@ def soat(k6: dict, mix: dict) -> list[str]:
     lap = {x for x in cach if cach.count(x) > 1}
     if lap:
         loi.append(f"vặt lông lặp một cách: {', '.join(sorted(lap))}; mỗi lần phải khác nhau")
-    if muc in (1, 2):
+    coc = k6["canh"][-1].get("ket") == "coc_dau"
+    if coc and muc in (1, 2):
         loi.append(f"cuối bài gà ở mức lông {muc}: cảnh cốc đầu chỉ có bản đủ lông (0) và gần trụi (3). Không vặt cái nào, hoặc vặt cho tới mức 3")
     if not k6["tro"]:
         loi.append("cú chưa ra mặt ở cảnh nào giữa bài: cú là người chốt, cho cú vào ít nhất một cảnh")
-    if [c["kieu"] for c in k6["canh"][:-1]].count("moi_nhom") != 1:
+    if [c["kieu"] for c in k6["canh"]].count("moi_nhom") != 1:
         loi.append("phải có đúng một cảnh \"moi_nhom\" cho lời mời vào nhóm")
-    if caps[-1]["words"][-1]["start"] - caps[-1]["start"] < 0.8:
+    if coc and caps[-1]["words"][-1]["start"] - caps[-1]["start"] < 0.8:
         loi.append("câu chữ ký ngắn quá: cú chưa kịp giơ búa trước chữ cuối (cần ít nhất 0,8 giây)")
     g = mix["cues"]
     for p, q in zip(g, g[1:]):
@@ -656,7 +690,7 @@ def _ta_canh(c: dict) -> str:
         return f"rieng:{c['ve']}"
     vat = sorted({(l["n"].split("/")[-1] if "n" in l and isinstance(l["n"], str) else l["k"]) for l in c["lop"] if l["k"] in ("do", "tru", "tien", "to_bay", "bang", "ban", "san_khau", "den", "anh")}
                  | {b["n"] for l in c["lop"] if l.get("vai") == "vai" for b in l["buoc"]})
-    return "+".join([c["kieu"], *dict.fromkeys(_dang_ga(c)[:2]), *vat[:3]])
+    return "+".join([c["kieu"], *dict.fromkeys(_dang_ga(c)[:2] or [b["n"] for l in c["lop"] if l.get("vai") == "cu" for b in l["buoc"]][:2]), *vat[:3]])
 
 
 def _anh(c: dict, k6: dict) -> list[dict]:
@@ -677,7 +711,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
         beats.append(dict(id=f"b{i:02d}_{muc[i - 1][0]}_{muc[i - 1][1]}", segment=muc[i - 1][0], start=c["start"], end=c["end"], caption={**c, "pose": pose}, cards=cards))
     B = k6["bua"]
     return dict(id=ep["id"], khuon=MA, durationSec=k6["dur"], beats=beats, sfx=[dict(file=Path(c["sfx"]).name, t=c["t"]) for c in mix["cues"]],
-                v6=dict(mo_dau="bua_mo", ket="chu_ky", tro=[e["ten"] for e in k6["tro"]] + [f"vat:{c['cach']}" for c in k6["canh"] if c["kieu"] == "vat_long"],
+                v6=dict(mo_dau="bua_mo", ket="chu_ky" if k6["canh"][-1]["kieu"] == "chu_ky" else _ta_canh(k6["canh"][-1]), tro=[e["ten"] for e in k6["tro"]] + [f"vat:{c['cach']}" for c in k6["canh"] if c["kieu"] == "vat_long"],
                         than=[_ta_canh(x) for x in k6["canh"] if x["kieu"] not in CO_DINH], bua=[B["s"], B["go"], B["ra"]], ban="ngan", loi=soat(k6, mix), bua_dau=k6["caps"][0]["start"],
                         vung=dict(the=[269, 1400], phu_de=[1400, 1574], so_tro=len(k6["tro"]))))
 
@@ -703,7 +737,7 @@ def lap(ep: dict, C: dict) -> dict:
     tro = [dict(ten=e["ten"], mo_ta=f"cú {kc[e['dang']]['mo_ta']} (cảnh {e['canh']})", dang=[e["dang"]], tieng=[]) for e in k6["tro"]]
     tro += [dict(ten=f"vat:{c['cach']}", mo_ta=f"gà mất lông: {VAT[c['cach']][0]} (cảnh {c['id']})", dang=[], tieng=["phut", "quac"]) for c in k6["canh"] if c["kieu"] == "vat_long"]
     return dict(id=ep["id"], chu_de=C.get("chu_de", ""), cau=cau, tro=tro, dang=[dict(ten=d, trang_thai="có trong kho") for d in sorted(k6["cu"])], vai=sorted(C.get("vai", {})),
-                bua="gõ búa mở màn, gà nhảy dựng; cuối bài cú cốc búa lên đầu gà (giữ y mọi tập)", nhac=None, chi_phi_usd=0.0)
+                bua="gõ búa mở màn" + ("; cuối bài cú cốc búa lên đầu gà (giữ y mọi tập)" if k6["canh"][-1].get("ket") == "coc_dau" else ""), nhac=None, chi_phi_usd=0.0)
 
 
 def loi_vai(C: dict, credits: dict) -> list[str]:

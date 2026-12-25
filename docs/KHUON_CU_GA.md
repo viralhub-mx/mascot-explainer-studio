@@ -41,6 +41,10 @@ Ví dụ bịa, đủ một bài: `examples/mau_cu_ga_gio_qua/`. Bảng tra đ�
 - `tieng_bo`: tên tiếng tự động muốn bỏ ở một chỗ; `lang_nhac`: đoạn cho nhạc lặng.
 - Khoảng trống đứng yên 3 giây quá trần thì cổng S6 chặn: cho chữ hiện sớm hơn, dời nhân vật, thêm vật, hoặc tách cảnh.
 
+- `dan`: dàn nhân vật, **không khai** thì là gà và cảnh cốc đầu. `{"chinh": …, "ket": …}`: `chinh` là `"ga"`, tên một vai của tập, hoặc `null` (chỉ có cú).
+  Khác gà thì mở màn và lời mời tự đổi theo, cảnh kết là `"canh"`: tập tự khai cảnh cho câu cuối. Chỉ khai khi Sếp giao; luật lông và cảnh cốc đầu chỉ áp khi có gà.
+  Thêm kiểu kết mới dùng chung: `KET` trong `scripts/khuon_cu_ga.py` và `remotion-app/src/cu_ga/co_dinh.tsx`.
+
 **Cảnh viết riêng bằng mã**, chỉ khi dữ liệu không diễn được: `episodes/<id>/canh_rieng.tsx` (ngoài git), xuất `CANH = { ten: ({ s, c }) => … }`, dùng lại hình ở
 `remotion-app/src/cu_ga/hinh.tsx`. Trong `canh.json`: `{"kieu": "rieng", "ve": "ten", "cau": …, "m": {…}, "chu": [mọi chữ vẽ ra], "dang": ["ga:lo_1"]}`.
 Máy chép sang `remotion-app/src/rieng/<id>/` (cũng ngoài git) lúc dựng. Phải khai `chu` và `dang` vì các cổng đọc từ đó. Máy viết không dùng kiểu này.
@@ -72,7 +76,7 @@ Không áp dụng, có lý do:
 
 | Luật | Vì sao |
 |---|---|
-| R8 khung kết phải khác 3 tập gần nhất | cảnh cốc đầu là chữ ký, giống nhau có chủ ý. Báo cáo G20 ghi rõ |
+| R8 khung kết phải khác 3 tập gần nhất | cảnh cốc đầu là chữ ký, giống nhau có chủ ý. Báo cáo G20 ghi rõ. Tập tự khai cảnh kết thì luật vẫn áp |
 | Luật trò của v6 (6–8 trò, cú phá thẻ trong 3 giây đầu, không hai câu liền) | hình do gà và cảnh dẫn, cú chỉ vào để chốt. Vẫn đếm lượt cú (tối đa 8), cấm vắng cú cả bài |
 | R5 chuyển cảnh | cảnh cắt thẳng, không có kiểu chuyển để đếm |
 | S4, S11 (ảnh chụp) | chỉ có gì để đo khi tập khai `anh` |

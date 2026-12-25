@@ -1,4 +1,4 @@
-// Khuôn cu_ga: hai cảnh cố định của mọi tập. Mở màn: cú gõ búa, gà nhảy dựng, một vật rơi xuống. Kết: cú cốc búa lên đầu gà đúng chữ cuối của câu chữ ký.
+// Khuôn cu_ga: các cảnh máy tự đặt. Mở màn: cú gõ búa, nhân vật chính (nếu dàn có) giật mình, một vật rơi xuống. Kết: xem KET ở cuối file; mặc định cú cốc búa lên đầu gà đúng chữ cuối.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
 import { A, abs, bo, eo, lerp, mid, P, ring, Spark } from '../khuon6/nen';
@@ -10,9 +10,9 @@ export const BuaMo: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
   const j = Math.abs(ring(s - GO, 0.13, 38)) * -26 + (v.k === 'bang' ? 0 : ring(s - ROI, 0.1, 40) * 12), r = rung(s, GO, 1.9) + rung(s, ROI, 1.0), giat = s >= GO + 0.02;
   const u = P(s, ROI - 0.24, 0.24), yb = s < ROI ? -760 * (1 - u * u) : -46 * nhay(s, ROI, 0.2) - 12 * nhay(s, ROI + 0.2, 0.12);
   return <May z={lerp(1.0, 1.025, eo(P(s, GO, 0.1)))} fx={600} fy={1165} dx={r * 7} dy={r * 20}>
-    <San y={1270} /><Quang x={560} y={890} r={450} /><Bong x={850} y={1376} w={440} />
-    {giat ? <Con n="ga:hoang" H={850} x={842} chan={1362} s={s} t={s < ROI ? GO + 0.02 : ROI} dy={-96 * nhay(s, GO + 0.02, 0.34) - 50 * nhay(s, ROI, 0.3)} r={3 * sin((s - GO) * 40) * Math.max(0, 1 - (s - GO) / 0.8)} />
-      : <Con n={c.gaDau} H={c.gaCao} x={842} chan={1362} s={s} r={1.2 * sin(s * 12)} />}
+    <San y={1270} /><Quang x={560} y={890} r={450} />{c.ban && <Bong x={850} y={1376} w={440} />}
+    {!c.ban ? null : giat ? <Con n={c.giat} H={c.giatCao} x={842} chan={1362} s={s} t={s < ROI ? GO + 0.02 : ROI} dy={-96 * nhay(s, GO + 0.02, 0.34) - 50 * nhay(s, ROI, 0.3)} r={3 * sin((s - GO) * 40) * Math.max(0, 1 - (s - GO) / 0.8)} />
+      : <Con n={c.ban} H={c.banCao} x={842} chan={1362} s={s} r={1.2 * sin(s * 12)} />}
     <Ban x={839} y={BY} w={454} j={j} r={2.2 * ring(s - GO, 0.13, 38)} />
     {v.k === 'tien' && s > GO && <Tien s={s} t={ROI} x={880} chan={BY + 18} n={v.n} w={190} />}
     {(v.k === 'do' || v.k === 'anh') && s > ROI - 0.24 && <Do n={v.n} x={870} y={BY + 14 - v.h / 2 + yb} w={v.w} r={3 * ring(s - ROI, 0.12, 30)} />}
@@ -40,7 +40,7 @@ const CocDau: React.FC<{ s: number; cap: Cap; trui: boolean }> = ({ s, cap, trui
     {d >= 0 && <Img src={staticFile(pic('do:long').src)} style={{ position: 'absolute', left: lx - w / 2, top: ly - w * 0.58, width: w, transform: `rotate(${(-40 + 130 * len + 36 * sin((d - 0.2) * 6 + 1.2) * (1 - v) - 28 * v).toFixed(1)}deg)` }} />}
   </div>;
 };
-export const ChuKy: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
+const KetCocDau: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
   const cap = V.caps[c.cau[0] - 1], t = cap.start - 0.06;
   return <>
     <div style={{ ...abs(0, 0, 1080, 1574), background: 'linear-gradient(#F3B48F 0, #F6CDB0 62%, rgba(246,205,176,0) 88%)' }} />
@@ -51,3 +51,5 @@ export const ChuKy: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
     </div>}
   </>;
 };
+/** cảnh kết theo tên ("ket" ở scripts/khuon_cu_ga.py KET) */
+export const KET: Record<string, React.FC<{ s: number; c: Canh }>> = { coc_dau: KetCocDau };

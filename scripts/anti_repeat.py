@@ -380,7 +380,7 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
     rules.update(luat_moi(fp, prev))
     if fp.get("khuon") in HO_V6:
         rules.update(luat_v6(fp, prev))
-    if fp.get("khuon") == KHUON_CU_GA:  # cảnh cốc đầu cuối bài là chữ ký cố định của khuôn (Sếp duyệt 25/12/2026), không phải khung kết xoay vòng
+    if fp.get("khuon") == KHUON_CU_GA and fp.get("ket") == "chu_ky":  # cảnh cốc đầu cuối bài là chữ ký cố định của khuôn (Sếp duyệt 25/12/2026), không phải khung kết xoay vòng
         rules["R8_end_frame"].update({"pass": True, "khong_ap_dung": "R8 khung kết: khuôn cu_ga luôn kết bằng cảnh chữ ký cú cốc đầu gà, giống nhau có chủ ý"})
     fails = [k for k, r in rules.items() if not r["pass"]]
     return {"pass": not fails, "id": fp.get("id"), "compared_with": [p["id"] for p in prev], "fails": fails, "rules": rules}
@@ -423,7 +423,7 @@ def luat_v6(fp: dict, prev: list[dict]) -> dict:
     """khuôn v6 (Sếp chốt 22/12/2026): so với 3 tập gần nhất — bộ trò cú, nhạc, khung kết (ảnh: R4)"""
     L = BS["chong_lap"]["v6"]
     gan = prev[:int(L["so_tap_truoc"])]
-    ket = [f"v6:{p['ket']}" if p.get("ket") and not str(p.get("end_frame")).startswith("v6:") else p.get("end_frame") for p in gan]
+    ket = [f"{ma}:{p['ket']}" if p.get("ket") and not str(p.get("end_frame")).startswith(f"{ma}:") else p.get("end_frame") for p in gan for ma in [p.get("khuon") or "v6"]]
     chua = lambda k: {"chua_so_duoc": x} if (x := [p["id"] for p in gan if not p.get(k) and _la_v6(p)]) else {}  # noqa: E731
     out = {"R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")}}
     rows = []

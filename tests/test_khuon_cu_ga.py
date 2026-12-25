@@ -116,6 +116,56 @@ class LuatKhuon(unittest.TestCase):
         self.assertTrue(any("77" in x for x in khuon6.so_la(ep, k6)))  # chữ trong cảnh viết riêng cũng bị soát số
 
 
+def khong_ga(chinh=None):
+    """ví dụ, bỏ hết gà: dàn chỉ có cú, hoặc một vai khác làm nhân vật chính; câu cuối là cảnh thường"""
+    ep, C = mau()
+    C["dan"] = {"chinh": chinh}
+    ds = [{"id": "mo", "kieu": "bua_mo", "roi": {"bang": "100 đô"}, "viDu": True}]
+    for i in range(1, 19):
+        cu = ("nhin", "book", "warning", "thumbsup", "may_tinh_vui")[i % 5]
+        ds.append({"id": "moi", "kieu": "moi_nhom", "cau": 17} if i == 17 else {"id": f"c{i}", "cau": i, "lop": [{"cu": cu, "x": 540}, {"bang": f"Ý {'abcdefghijklmnopqr'[i - 1]}"}]})
+    C.update(canh=ds, tieng_bo=[], dinh=[])
+    return ep, C
+
+
+class DanNhanVat(unittest.TestCase):
+    """dàn nhân vật khai theo tập: gà không bắt buộc, nhân vật chính và cảnh kết thay được"""
+
+    def test_khong_co_ga(self):
+        ep, C = khong_ga()
+        k6, mix = ghep(ep, C)
+        self.assertFalse([n for n in k6["hinh"] if n.startswith("ga:") or "coc_dau" in n])
+        self.assertFalse([c["n"] for c in mix["cues"] if any(x in c["n"] for x in ("quac", "cuc", "coc"))])
+        self.assertEqual((k6["canh"][-1]["kieu"], k6["canh"][-1]["cau"]), ("dien", [18]))
+        self.assertEqual(nang(ep, C), [])
+
+    def test_vai_khac_lam_nhan_vat_chinh(self):
+        src = "cu_ga/do/ghe.webp"  # ảnh có sẵn trong kho, thay cho ảnh vai
+        ep, C = khong_ga("ban")
+        C["vai"] = {"ban": {"src": src, "mo_ta": "vai thử"}}
+        k6, _ = ghep(ep, C)
+        moi = next(c for c in k6["canh"] if c["kieu"] == "moi_nhom")
+        self.assertEqual((k6["canh"][0]["ban"], k6["canh"][0]["giat"]), ("vai:ban", "vai:ban"))
+        self.assertIn("vai:ban", [b["n"] for l in moi["lop"] if l["k"] == "con" for b in l["buoc"]])
+
+    def test_khai_sai_thi_bao(self):
+        for d in ({"chinh": "la"}, {"chinh": None, "ket": "coc_dau"}, {"ket": "la"}):
+            ep, C = mau()
+            with self.assertRaises(khuon6.LoiCanh):
+                ghep(ep, {**C, "dan": d})
+
+    def test_mac_dinh_la_ga(self):
+        ep, C = mau()
+        self.assertEqual(ghep(ep, C), ghep(ep, {**C, "dan": {"chinh": "ga", "ket": "coc_dau"}}))
+
+    def test_canh_ket_thuong_thi_van_so_khung_ket(self):
+        """chỉ cảnh chữ ký cố định được miễn luật khung kết"""
+        ep, C = khong_ga()
+        fp = AR.fingerprint_from(ep, khuon6.ban_do(ep, *ghep(ep, C)), hook_type="ke_chuyen")
+        with mock.patch.object(AR, "all_fingerprints", return_value=[{**copy.deepcopy(fp), "id": "khac", "made_at": "2026-01-01T00:00"}]):
+            self.assertIn("R8_end_frame", AR.check(fp)["fails"])
+
+
 class Kho(unittest.TestCase):
     def test_du_file_va_nhe(self):
         K, d = CG.kho(), ROOT / "remotion-app" / "public" / "cu_ga"
