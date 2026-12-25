@@ -13,7 +13,7 @@ Cùng bộ dựng (`scripts/khuon_cu_ga.py`), luồng, cổng và kho tiếng v�
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Mở màn: cú gõ búa đúng 1 phát, một vật rơi xuống bàn; câu 1 trong 1,5 giây | vật rơi xuống (`roi`) |
+| Mở màn: cú gõ búa đúng 1 phát, một vật rơi xuống bàn; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng | vật rơi xuống (`roi`) |
 | Cú luật sư là con cú duy nhất, là nhân vật chính | chuyện, cảm xúc, dáng, đồ vật, nền |
 | Vai phụ là con vật hay đồ vật khác, không phải cú; không có gà | vai nào, làm gì |
 | Kết: câu chốt → câu gợi → lời mời vào nhóm (cảnh `moi_nhom`) | dáng cú, vai, vật ở cảnh mời |

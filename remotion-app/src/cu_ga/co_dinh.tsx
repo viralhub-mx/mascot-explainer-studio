@@ -5,20 +5,20 @@ import { A, abs, bo, eo, lerp, mid, P, ring, Spark } from '../khuon6/nen';
 import { Ban, Bang, Bong, Canh, Cap, Con, Do, K, KEM, May, nhay, pic, Quang, rung, San, sin, Tien, V, ViDu } from './hinh';
 
 export const BuaMo: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
-  const GO = V.bua.go, ROI = V.bua.roi, BY = 1165, v = c.roi;
-  const n = s < 0.09 ? 'bua_nghi' : s < 0.17 ? 'bua_giua' : s < GO - 0.05 ? 'bua_cao' : s < GO - 0.015 ? 'bua_giua' : 'bua_go', da = eo(P(s, 0.09, 0.26)) * (1 - P(s, GO - 0.06, 0.04)), dap = s >= GO - 0.015;
+  const { nang: NANG, gio: GIO, go: GO, roi: ROI } = V.bua, ROT = 0.2, BY = 1165, v = c.roi;
+  const n = s < NANG ? 'bua_nghi' : s < GIO ? 'bua_giua' : s < GO - 0.05 ? 'bua_cao' : s < GO - 0.015 ? 'bua_giua' : 'bua_go', da = eo(P(s, NANG, 0.2)) * (1 - P(s, GO - 0.06, 0.04)), dap = s >= GO - 0.015;
   const j = Math.abs(ring(s - GO, 0.13, 38)) * -26 + (v.k === 'bang' ? 0 : ring(s - ROI, 0.1, 40) * 12), r = rung(s, GO, 1.9) + rung(s, ROI, 1.0), giat = s >= GO + 0.02;
-  const u = P(s, ROI - 0.24, 0.24), yb = s < ROI ? -760 * (1 - u * u) : -46 * nhay(s, ROI, 0.2) - 12 * nhay(s, ROI + 0.2, 0.12);
+  const u = P(s, ROI - ROT, ROT), yb = s < ROI ? -760 * (1 - u * u) : -46 * nhay(s, ROI, 0.2) - 12 * nhay(s, ROI + 0.2, 0.12);
   return <May z={lerp(1.0, 1.025, eo(P(s, GO, 0.1)))} fx={600} fy={1165} dx={r * 7} dy={r * 20}>
     <San y={1270} /><Quang x={560} y={890} r={450} />{c.ban && <Bong x={850} y={1376} w={440} />}
-    {!c.ban ? null : giat ? <Con n={c.giat} H={c.giatCao} x={842} chan={1362} s={s} t={s < ROI ? GO + 0.02 : ROI} dy={-96 * nhay(s, GO + 0.02, 0.34) - 50 * nhay(s, ROI, 0.3)} r={3 * sin((s - GO) * 40) * Math.max(0, 1 - (s - GO) / 0.8)} />
+    {!c.ban ? null : giat ? <Con n={c.giat} H={c.giatCao} x={842} chan={1362} s={s} t={s < ROI ? GO + 0.02 : ROI} dy={-96 * nhay(s, GO + 0.02, Math.min(0.34, ROI - GO - 0.02)) - 50 * nhay(s, ROI, 0.3)} r={3 * sin((s - GO) * 40) * Math.max(0, 1 - (s - GO) / 0.8)} />
       : <Con n={c.ban} H={c.banCao} x={842} chan={1362} s={s} r={1.2 * sin(s * 12)} />}
     <Ban x={839} y={BY} w={454} j={j} r={2.2 * ring(s - GO, 0.13, 38)} />
     {v.k === 'tien' && s > GO && <Tien s={s} t={ROI} x={880} chan={BY + 18} n={v.n} w={190} />}
-    {(v.k === 'do' || v.k === 'anh') && s > ROI - 0.24 && <Do n={v.n} x={870} y={BY + 14 - v.h / 2 + yb} w={v.w} r={3 * ring(s - ROI, 0.12, 30)} />}
+    {(v.k === 'do' || v.k === 'anh') && s > ROI - ROT && <Do n={v.n} x={870} y={BY + 14 - v.h / 2 + yb} w={v.w} r={3 * ring(s - ROI, 0.12, 30)} />}
     <Bong x={290} y={1376} w={440} />
     <Con n={`cu:${n}`} H={760} x={292 + 22 * da} chan={1374} s={s} tho={0} dy={dap ? 0 : -16 * da} r={dap ? 4 * Math.exp(-(s - GO + 0.015) / 0.16) : -4 * da} />
-    {v.k === 'bang' && s > ROI - 0.24 && <div style={{ position: 'absolute', inset: 0, transform: `translateY(${yb.toFixed(1)}px)` }}><Bang s={s} t={-9} x={540} y={284} w={920} h={206} co={v.co} mau={v.mau} treo dong={[v.chu]} />{c.viDu && <ViDu y={506} />}</div>}
+    {v.k === 'bang' && s > ROI - ROT && <div style={{ position: 'absolute', inset: 0, transform: `translateY(${yb.toFixed(1)}px)` }}><Bang s={s} t={-9} x={540} y={284} w={920} h={206} co={v.co} mau={v.mau} treo dong={[v.chu]} />{c.viDu && <ViDu y={506} />}</div>}
     <Spark s={s} t={GO} x={700} y={BY - 6} dirs={[182, 215, 250, 290, 325, 358]} />{v.k !== 'bang' && <Spark s={s} t={ROI + 0.02} x={880} y={BY} dirs={[182, 200, 335, 355]} />}
   </May>;
 };

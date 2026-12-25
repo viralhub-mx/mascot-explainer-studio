@@ -137,11 +137,11 @@ def chon_nhac(ep: dict, C: dict) -> dict:
 
 
 def _caps(ep: dict, C: dict) -> tuple[list, bool]:
-    """(mốc chữ, có phải giọng thật của đúng lời này không). Giọng cũ chưa chừa chỗ cho búa mở màn thì coi như chưa có giọng"""
+    """(mốc chữ, có phải giọng thật của đúng lời này không). Giọng cũ chừa chỗ không đúng nhịp búa mở màn (thiếu, hoặc quá trần) thì coi như chưa có giọng"""
     tim = active.src_dir(ep["id"]) / "timings.json"
     if tim.exists():
         caps = [c for s in _doc(tim)["segments"] for c in s["captions"]]
-        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or caps[0]["start"] >= khuon6.BD["ra"]):
+        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or khuon6.BD["ra"] <= caps[0]["start"] <= khuon6.BD["cau_1_toi_da"]):
             return caps, True
     return khuon6._caps_gia(ep, C), False
 

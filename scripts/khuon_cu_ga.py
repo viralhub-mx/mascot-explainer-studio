@@ -29,7 +29,7 @@ from khuon6 import FPS, PUB, LoiCanh, Moc, doc_kho, rong_chu  # noqa: E402
 
 MA = KHUON_CU_GA
 DAU = 0.09                       # cảnh cắt trước chữ đầu của câu bấy nhiêu giây
-GO, ROI, RA = 0.47, 0.84, 1.04   # búa chạm bàn, vật rơi xuống, hết phần mở màn (nhạc vào sau đó)
+NANG, GIO, GO, ROI, RA = 0.03, 0.06, 0.335, 0.567, 0.6   # nhấc búa, giơ cao, búa chạm bàn, vật rơi xuống, hết phần mở màn (nhạc vào sau đó); câu 1 theo khuon6.BD
 DUOI = 1.18                      # khuôn hình sau chữ cuối: gà "cục" một tiếng, cọng lông rơi xong
 SAN = 1376                       # chỗ bàn chân
 MEP, TREN, DUOI_CHU = 60, 280, 1400  # chữ cách hai mép >= 60 px, nằm trong y 280..1400
@@ -523,8 +523,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     for d in ("bua_nghi", "bua_giua", "bua_cao", "bua_go"):
         G.nap(f"cu:{d}")
     mo.update(roi=_roi(G, mo))
-    B = dict(dau=True, cau=0, s=0.0, nang=0.09, gio=0.17, go=round(GO * FPS) / FPS, roi=ROI, ra=RA, ban="ngan")
-    for ten, t, vol in (("vut", .06, .5), ("vut_manh", GO - .13, .6), ("bup", GO, .8), *([("quac1", GO + .1, None)] if chinh == "ga" else []), ("vut", ROI - .2, .5), ("bup", ROI, .9)):
+    B = dict(dau=True, cau=0, s=0.0, nang=NANG, gio=GIO, go=round(GO * FPS) / FPS, roi=ROI, ra=RA, ban="ngan")
+    for ten, t, vol in (("vut", .02, .5), ("vut_manh", GO - .13, .6), ("bup", GO, .8), *([("quac1", GO + .1, None)] if chinh == "ga" else []), ("vut", ROI - .2, .5), ("bup", ROI, .9)):
         G.keu(ten, t, f"mở màn: {ten}", vol, "mo")
     G.tieng.append(dict(n="GÕ BÚA", hinh=B["go"], sfx=_file_tieng("bua"), off=.001, vol=1.0, chuoi="mo"))
     # ---- kết
@@ -545,7 +545,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
               dur=dur, canh=out, hinh=G.hinh, tro=sorted(tro, key=lambda e: e["luc"]), dang=[], bua=B, het=het, glue=C.get("dinh", []), cu=G.cu, vai=C.get("vai", {}))
     if kh.khai:
         k6["dai"] = list(kh.dai)
-    return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
+    return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"], bua_dau=True)
 
 
 def _ket(G: _Ghep, ky: dict, muc: int, het: float) -> None:
@@ -639,7 +639,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     loi, caps, B, K = [], k6["caps"], k6["bua"], kho()["ga"]
     dau = caps[0]["start"]
     if dau > khuon6.BD["cau_1_toi_da"]:
-        loi.append(f"búa mở màn: câu 1 bắt đầu lúc {dau:.2f} s, tối đa {khuon6.BD['cau_1_toi_da']} s kể từ giây 0")
+        loi.append(khuon6.loi_vao_muon(dau))
     if not B["go"] < B["roi"] < B["ra"] < dau:
         loi.append("búa mở màn: phải gõ xong, vật rơi xong rồi mới đọc câu 1")
     go = [c for c in mix["cues"] if c["sfx"] == _file_tieng("bua")]

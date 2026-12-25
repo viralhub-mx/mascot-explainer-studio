@@ -19,7 +19,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S11 nguồn ảnh    tỉ lệ ảnh thật / ảnh AI; ảnh không rõ nguồn = trượt
   S12 màu          không chỉ 1 màu nhấn suốt video
   S13 cú vừa phải  cú lên thẻ <= 4 lần, không lặp động tác, dáng không lặp 2 câu liền / không dồn 1 dáng (cảnh báo)
-  S14 búa          búa đúng 1 phát: khuôn v6 mở màn, từ giây 0 tới câu 1 không quá 1,5 s, chưa đọc thì chưa có phụ đề (tập cũ ghi búa cuối
+  S14 búa          búa đúng 1 phát: khuôn v6 mở màn, từ giây 0 tới câu 1 không quá 1 s, chưa đọc thì chưa có phụ đề (tập cũ ghi búa cuối
                    và khuôn v5: ngay trước câu mời nhóm); không cầm búa ở cảnh khác, không dùng búa hiện chữ
 
   python scripts/qa_safe.py <video.mp4> [--scene scene.json] [--episode episode.json] [--props remotion_props.json] [--voice voice_report.json]
@@ -537,7 +537,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
             pd_a, pd_b = (v6.get("vung") or {}).get("phu_de", (953, 1120))
             som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.05 and L["y0"] > pd_a and L["y1"] < pd_b]
             loi += [f"phụ đề hiện trước khi đọc: {som[0]}"] if som else []
-        dat("S14", "búa gõ 1 phát mở màn, câu 1 bắt đầu trong 1,5 s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
+        dat("S14", f"búa gõ 1 phát mở màn, câu 1 bắt đầu trong {BS['cu']['bua_dau']['cau_1_toi_da']:g} s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 
     chan = [k for k, g in G.items() if g["chan"] and g["dat"] is False]
     kq = {"video": str(mp4), "dai": round(dur, 2), "dat": not chan, "truot_chan": chan, "canh_bao": [k for k, g in G.items() if not g["chan"] and g["dat"] is False], "cong": G}

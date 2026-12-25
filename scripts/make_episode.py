@@ -612,7 +612,7 @@ Không bịa số liệu: số trên màn hình phải khớp lời và nguồn 
 Đọc 2 ví dụ mẫu trước khi viết: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (episode.json + canh.json).
 Thẻ mở đầu: đọc liền `tem` + `de` + `so` + `donVi` phải ra ĐÚNG ý câu 1 (vd câu 1 nêu hiểu lầm thì mặt trước là hiểu lầm đó, không ghép thành câu nghĩa
 ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ hiện ở mặt sau (`sau`), khi giọng đọc tới. `so` là con số hoặc tối đa 3 chữ.
-BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (khoảng 1,4 giây) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
+BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây đầu) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu. CÂU TÓM Ý (câu cuối của phần đứng ngay trước phần cuối) phải có một trò khác của cú.
 Phần cuối cùng của `segments` chỉ gồm câu gợi trường hợp riêng + lời mời nhóm.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.

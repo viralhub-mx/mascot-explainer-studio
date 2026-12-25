@@ -13,10 +13,10 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |
 | Cú lên thẻ 6–8 lần (kể cả gõ búa), không hai câu liền nhau, giữa các trò cú đứng yên | bài nhạc theo không khí |
-| **Gõ búa mở màn là signature** (Sếp chốt 24/12/2026): giây 0 đã có bàn gỗ và cú cầm búa → giơ cao → gõ đúng 1 phát to nhất video → bàn rút → đọc câu 1. Từ giây 0 tới câu 1 **tối đa 1,5 s**, chưa đọc thì chưa có phụ đề | |
+| **Gõ búa mở màn là signature** (Sếp chốt 24/12/2026, sửa 26/12/2026): giây 0 đã có bàn gỗ và cú cầm búa → giơ cao → gõ đúng 1 phát → bàn rút → đọc câu 1. Cả màn gói trong giây đầu: từ giây 0 tới câu 1 **tối đa 1 s**. Tiếng búa **= 120 % giọng đọc**, chưa đọc thì chưa có phụ đề | |
 | Thứ tự lời cuối bài: câu tóm ý (có một trò khác của cú, không phải búa) → câu gợi trường hợp riêng → lời mời nhóm | |
 
-Nhịp búa mở màn nằm ở `config/bang_so.json`, mục `cu.bua_dau`; nhạc vào ngay khi hết chỗ lặng của nhát búa, sát trước câu 1. "Cú phá thẻ trong 3 s đầu" tính từ lúc bắt đầu đọc câu 1.
+Nhịp búa mở màn nằm ở `config/bang_so.json`, mục `cu.bua_dau` (riêng nhịp của cu_ga, cu_ke ở đầu `scripts/khuon_cu_ga.py`, cùng lúc vào câu 1); nhạc vào ngay khi hết chỗ lặng của nhát búa, sát trước câu 1. "Cú phá thẻ trong 3 s đầu" tính từ lúc bắt đầu đọc câu 1.
 **Tập cũ ghi búa ở cuối** (`"goBua": true` trong `episode.json`, `bua` có `cau` trong `canh.json`) mở lại vẫn dựng đúng kiểu cũ; đoạn dưới về phụ đề câu gõ búa chỉ áp cho các tập đó.
 
 **18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
@@ -147,8 +147,8 @@ dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`
 14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/PRODUCTION_RULES.md` mục 7.
 
 `scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
-`qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video). Tập có búa mở màn thêm `V6_bua_mo_man`: đo trên bài giọng thật, từ giây 0 tới tiếng nói
-đầu tiên quá 1,5 s là chặn; S14 đọc chữ trên khung hình để chắc chưa đọc thì chưa có phụ đề.
+`qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (tiếng búa). Búa mở màn: đỉnh 50 ms của búa phải bằng 120 % đỉnh 50 ms của riêng giọng trong bản đã trộn (cao hơn 1,6 dB, lệch tối đa 0,5 dB; `to_bang_giong`, `to_sai_so_db`), và không tiếng nào to hơn búa: lúc trộn máy tự hạ tiếng đó, không nâng búa. Tập cũ ghi búa cuối: búa to nhất video, như cũ. Tập có búa mở màn thêm `V6_bua_mo_man`: đo trên bài giọng thật, từ giây 0 tới tiếng nói
+đầu tiên quá 1 s là chặn. Giọng đọc từ trước 26/12/2026 chừa 1,38 s nên phải chạy lại bước giọng; S14 đọc chữ trên khung hình để chắc chưa đọc thì chưa có phụ đề.
 
 **Nghe lệch chỉ ở cặp r/d/gi hoặc tr/ch** (cả hai mô hình): giọng miền Bắc đọc giống nhau nên máy chỉ cảnh báo, cắt đoạn đó ra `outputs/<id>/qc/nghe_lai/cau_NN.mp3` để Sếp nghe.
 Lệch thêm bất cứ chỗ nào khác (dấu, vần, chữ khác, thiếu chữ) thì vẫn chặn.

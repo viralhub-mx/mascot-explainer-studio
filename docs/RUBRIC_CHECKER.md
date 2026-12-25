@@ -64,10 +64,10 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 | 3–4 | Hết giây 3 vẫn chưa rõ chuyện gì; hoặc khung đầu gần trống, chỉ có tiêu đề |
 | 0–2 | Chào hỏi, giới thiệu kênh, hoặc mở không liên quan tới nội dung |
 
-**Búa mở màn** (khuôn v6, mặc định từ 24/12/2026; người chấm được báo khi tập có búa này): khoảng 1,4 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
+**Búa mở màn** (khuôn v6, mặc định từ 24/12/2026; người chấm được báo khi tập có búa này): trong 1 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
 - mốc giây 0–1 vẫn phải ghi: thẻ mở đầu phía trên bàn đã có vật thật hoặc con số đúng chuyện chưa (điều a), hình lúc gõ có rõ không;
 - "3 giây", "hình chính vào sau giây 1,5" và mốc giây 2–3 tính **từ lúc bắt đầu đọc câu 1**;
-- quá 1,5 giây mới đọc câu 1, gõ quá 1 phát, hoặc phụ đề hiện khi chưa đọc: ghi vào lỗi cần sửa.
+- quá 1 giây mới đọc câu 1, gõ quá 1 phát, hoặc phụ đề hiện khi chưa đọc: ghi vào lỗi cần sửa.
 
 **Khuôn cu_ga** (`docs/KHUON_CU_GA.md`; người chấm được báo khi tập dùng khuôn này): video kể chuyện bằng hình vẽ, gà là người xem, cú luật sư chốt. Không trừ điểm vì:
 - không có thẻ đề mục, không có ảnh chụp, cú không có mặt ở mọi câu;

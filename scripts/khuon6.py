@@ -498,11 +498,15 @@ def _bua_dau(C: dict, caps: list) -> dict:
     return B
 
 
+def loi_vao_muon(dau: float) -> str:
+    return f"búa mở màn: câu 1 bắt đầu lúc {dau:.2f} s, tối đa {BD['cau_1_toi_da']} s kể từ giây 0 (giọng đọc từ trước 26/12/2026 thì chạy lại bước giọng)"
+
+
 def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
-    """luật Sếp chốt 24/12/2026: đúng 1 phát ở đầu, gõ xong mới đọc, từ giây 0 tới câu 1 không quá 1,5 giây, câu tóm ý có trò cú khác"""
+    """luật Sếp chốt 24/12/2026, sửa 26/12/2026: đúng 1 phát ở đầu, gõ xong mới đọc, từ giây 0 tới câu 1 không quá 1 giây (bang_so.json), câu tóm ý có trò cú khác"""
     B, dau, loi = k6["bua"], k6["caps"][0]["start"], []
     if dau > BD["cau_1_toi_da"]:
-        loi.append(f"búa mở màn: câu 1 bắt đầu lúc {dau:.2f} s, tối đa {BD['cau_1_toi_da']} s kể từ giây 0")
+        loi.append(loi_vao_muon(dau))
     if not 0 < B["nang"] < B["gio"] < B["go"] < B["ra"] < dau:
         loi.append("búa mở màn: phải nhấc, giơ, gõ, bàn rút rồi mới đọc câu 1")
     go = [c["hinh"] for c in mix["cues"] if c["sfx"] == f"{SFX}bua.wav"]
@@ -680,6 +684,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     mix = dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
     if B.get("dau"):
         k6["tom"] = cau_tom(ep)
+        mix["bua_dau"] = True
     return k6, mix
 
 
