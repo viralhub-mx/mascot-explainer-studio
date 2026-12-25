@@ -2,7 +2,7 @@
 """
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45 s to under 120 s; 45-60 s is preferred, longer is only a reminder) from the MEASURED reading speed of the voice in
-config/voice_profile.json (VieNeu "Hải Đăng" 4.46 tiếng/s, nhịp chuẩn + average pause per sentence + end hold),
+config/voice_profile.json mục "giong_doc" (Quoc Thinh 4.4 từ/s, số tạm; Hải Đăng 4.46 + average pause per sentence + end hold),
 no greetings in the hook, sentence length (<= 12w, last one <= 14w, config/bang_so.json "loi"), one re-hook every 20-25 s,
 Vietnamese AI cliches,
 and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
@@ -18,6 +18,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ngoai_le as NL  # noqa: E402
+from bang_so import nhip_uoc  # noqa: E402
+from vi_text import dem_ai  # noqa: E402
 
 PROFILE_PATH = Path(__file__).resolve().parent.parent / "config" / "voice_profile.json"
 PROFILE = json.loads(PROFILE_PATH.read_text(encoding="utf-8")) if PROFILE_PATH.exists() else {}
@@ -64,25 +66,27 @@ def clean_spoken_text(raw: str) -> str:
 
 def moc_cau(lines: list[str], wps: float | None = None) -> list[tuple[float, float]]:
     """giây bắt đầu, kết thúc ƯỚC của từng câu, cùng tốc độ với lint_script"""
-    wps, t, out = wps or float(PROFILE.get("words_per_sec", 4.5)), float(PROFILE.get("lead_sec", 0.18)), []
+    nhip, nghi = nhip_uoc()
+    wps, t, out = wps or nhip, float(PROFILE.get("lead_sec", 0.18)), []
     for c in lines:
-        het = t + len(re.findall(r"\b\w+\b", c, flags=re.UNICODE)) / wps
+        het = t + (len(re.findall(r"\b\w+\b", c, flags=re.UNICODE)) + dem_ai(c)) / wps
         out.append((round(t, 1), round(het, 1)))
-        t = het + float(PROFILE.get("pause_per_sentence_sec", 0.45))
+        t = het + nghi
     return out
 
 
-def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU) -> dict:
-    """kh = ngưỡng của tập (độ dài, số từ mỗi câu); bỏ trống = luật chung"""
-    wps = wps or float(PROFILE.get("words_per_sec", 4.5))
-    pause = float(PROFILE.get("pause_per_sentence_sec", 0.45))
+def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: dict | None = None) -> dict:
+    """kh = ngưỡng của tập (độ dài, số từ mỗi câu); ep = tập khai giọng nào thì ước theo giọng đó;
+    bỏ trống = luật chung, giọng chính"""
+    nhip, pause = nhip_uoc(ep)
+    wps = wps or nhip
     tail = float(PROFILE.get("tail_hold_sec", 2.5)) + float(PROFILE.get("lead_sec", 0.18))
     lo_sec, hi_sec = map(float, kh.dai)
     cleaned = clean_spoken_text(text)
     words = re.findall(r"\b\w+\b", cleaned, flags=re.UNICODE)
     total_words = len(words)
     sentences = [p.strip() for p in re.split(r"(?<=[.!?…])\s+|\n+", cleaned) if len(p.strip()) > 1]
-    est_sec = round(total_words / wps + len(sentences) * pause + tail, 1) if total_words else 0.0
+    est_sec = round((total_words + sum(map(dem_ai, sentences))) / wps + len(sentences) * pause + tail, 1) if total_words else 0.0
     # word range that fits the allowed length with this many sentences (for the message only)
     target_min = int((lo_sec - len(sentences) * pause - tail) * wps)
     target_max = int((hi_sec - len(sentences) * pause - tail) * wps)
@@ -148,13 +152,13 @@ def main():
     args = parser.parse_args()
     p = Path(args.script_file)
     raw = p.read_text(encoding="utf-8-sig")
-    kh = NL.CU
+    kh, ep = NL.CU, None
     if p.suffix == ".json":  # episode.json / narration.json: lint the spoken phrases
         ep = json.loads(raw)
         loi = "parts" in ep
         raw = "\n".join([c for x in ep["parts"] for c in x["cau"]] if loi else [ph["text"] for seg in ep["segments"] for ph in seg["phrases"]])
         kh = NL.khoang(ep, True if loi else None)  # narration.json không ghi khuôn; ngoại lệ chỉ khuôn v6 mới khai
-    res = lint_script(raw, kh=kh)
+    res = lint_script(raw, kh=kh, ep=ep)
     print(json.dumps(res, ensure_ascii=False, indent=2))
     for h in res["vieneu_hard_words"]:
         print(f"[CANH BAO] dong {h['line']}: '{h['word']}' VieNeu hay doc thanh {h['heard_as']} -> thay bang: {', '.join(h['use_instead'])}")

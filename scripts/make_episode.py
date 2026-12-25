@@ -74,11 +74,12 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import so_lieu  # noqa: E402  số 48 giờ sau đăng, người đăng ghi tay
+import giong_eleven as GE  # noqa: E402  giọng chính, credit của tập
 import doi_model as DM  # noqa: E402  bảng model từng bước, tự sang dự phòng (docs/MODEL_DU_PHONG.md)
 import doi_chieu_hinh as DCH  # noqa: E402  nhận xét của người chấm có đúng với khung hình không
 import doi_chieu  # noqa: E402  Opus tự tra số liệu trong lời (24/12/2026)
 import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
-from bang_so import BS, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ho_v6, ke_chuyen  # noqa: E402
+from bang_so import BS, giong_cua, giong_doc, nhip_uoc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ho_v6, ke_chuyen  # noqa: E402
 import ngoai_le as NL  # noqa: E402  ngoại lệ khai theo tập: thời lượng, số tiếng mỗi câu, số câu
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -297,7 +298,7 @@ def validate_v6(ep_path: Path) -> list[str]:
         mm = nr.mismatch(lk.get("cau") or [], lines)
         if mm:
             errs.append(mm)
-    lint = lint_script("\n".join(lines), kh=kh)
+    lint = lint_script("\n".join(lines), kh=kh, ep=ep)
     errs += ["cảnh báo: script_lint — " + x for x in lint.get("issues", []) if not x.startswith(("Qua ngan", "Qua dai", "(nhac)"))]
     est = lint.get("estimated_duration_sec")
     errs += kiem_uoc(est, len(lines), kh.dai)
@@ -347,7 +348,7 @@ def validate(ep_path: Path) -> list[str]:
         mm = nr.mismatch(lk.get("cau") or [], lines)
         if mm:
             errs.append(mm)
-    lint = lint_script("\n".join(lines))
+    lint = lint_script("\n".join(lines), ep=ep)
     est = lint.get("estimated_duration_sec")
     errs += [f"cảnh báo: script_lint — {x}" for x in lint.get("issues", []) if not x.startswith(("Qua ngan", "Qua dai", "(nhac)"))]
     try:  # lọc văn phong AI, lớp máy (config/ai_style_patterns.json) — Opus viết lại ở bước 2b trước C0
@@ -385,10 +386,12 @@ def validate(ep_path: Path) -> list[str]:
 def lint_words(ep: dict, lines: list[str], lint: dict) -> list[str]:
     """sentence length 7–12 words (the last CTA line may be up to 14), words the voice cannot say
     (config/tts_lexicon.json 'avoid' = error, 'fallback' = warning; config/vieneu_hard_words.json = error)"""
-    from vi_text import lexicon_hits
-    errs = []
+    from vi_text import lexicon_hits, loi_doc_ai
+    errs = loi_doc_ai(ep)
     n, kh = len(lines), NL.khoang(ep)
     lo, hi = kh.tieng
+    if giong_cua(ep) != DM.chinh("giong").khoa:
+        errs.append(f"cảnh báo: episode.json khai \"voice\": {ep['voice']!r} nên tập đọc bằng giọng dự phòng; giọng chính là {giong_doc('eleven')['ten']} (docs/GIONG_DOC.md)")
     bad = [f"câu {i + 1} ({len(t.split())} từ)" for i, t in enumerate(lines)
            if not (lo <= len(t.split()) <= (kh.cuoi if i == n - 1 else hi))]
     if bad:
@@ -525,17 +528,17 @@ def script_sha(ep_path: Path) -> str:
 
 # ---------------------------------------------------------------- Opus writer
 WRITER_HEAD = NL.dien("""Bạn là NGƯỜI VIẾT kịch bản + file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16,
-giọng VieNeu "Hải Đăng", linh vật cú luật sư). Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao (chủ yếu
+giọng "Quoc Thinh", linh vật cú luật sư). Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao (chủ yếu
 `episode.json`). KHÔNG sửa code, docs, config. KHÔNG đọc code dựng cảnh (`remotion-app/src/**`, `scripts/compose_scene.py`):
 mọi loại thẻ và trường đã có ở BẢNG THẺ CẢNH bên dưới. Không bịa số liệu: mọi con số/khẳng định phải có mã nguồn trong
 `episodes/<id>/BRIEF.md` / `research.json`; điều gì nằm ở mục "KHÔNG được nói" thì không nói. Số minh hoạ -> trên thẻ ghi "VÍ DỤ".
 
 Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - Giữ nguyên các trường kênh như mẫu `examples/mau_khuon_cu/episode.json` (ví dụ mẫu khuôn cũ; chỉ đọc PHẦN ĐẦU file mẫu để lấy các
-  trường kênh): schema 2, layout "sections", channelName, channelTagline, voice "Hải Đăng",
+  trường kênh): schema 2, layout "sections", channelName, channelTagline, voice "Quoc Thinh",
   signTextLines, tailHoldSec 1.5. Đặt "voiceTakes": 1, "voiceRetakes": 2, "validNumbers": [mọi chuỗi số hiện trên màn hình].
 - Nhạc: khai "khongKhi" đúng nội dung tập, một trong <<khong_khi>>. KHÔNG ghi bgmFile: máy chọn bài và đoạn trong kho.
-- Thời lượng nhắm <<dai>> s (dài hơn: luật 9), <<cau>> câu, MỖI CÂU <<tu>> TỪ (câu CTA cuối ≤ <<cuoi>>), 1 ý chính/câu, 4,46 tiếng/giây; KHÔNG ghi voiceTempo,
+- Thời lượng nhắm <<dai>> s (dài hơn: luật 9), <<cau>> câu, MỖI CÂU <<tu>> TỪ (câu CTA cuối ≤ <<cuoi>>), 1 ý chính/câu, khoảng 4,4 tiếng/giây; KHÔNG ghi voiceTempo,
   pauseAfter, pause (máy tự chỉnh nhịp). Số đọc bằng chữ ("mười phần trăm").
 - Mỗi phần (segment) mở bằng thẻ "header" num "01".."04", tiêu đề trung tính KHÔNG lộ đáp án; trong 1 phần chỉ dựng dần.
 - Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) -> thẻ dữ liệu, không ảnh stock. Ảnh chỉ cho đồ vật cụ thể; mỗi ảnh dùng 1 lần.
@@ -616,7 +619,7 @@ trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ư
 """)
 WRITER_STATIC = WRITER_HEAD + WRITING_RULES + WRITER_TAIL
 
-WRITER_HEAD_V6 = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng VieNeu "Hải Đăng",
+WRITER_HEAD_V6 = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng "Quoc Thinh",
 linh vật cú luật sư), dùng KHUÔN v6. Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao: `episode.json` (lời, tên kênh,
 validNumbers, "khuon": "v6") và `canh.json` (cảnh, trò, dáng, ảnh). KHÔNG sửa code, docs, config, assets/kho. KHÔNG đọc code dựng cảnh.
 Không bịa số liệu: số trên màn hình phải khớp lời và nguồn trong BRIEF.md / research.json; số minh hoạ -> thẻ ghi "VÍ DỤ".
@@ -633,7 +636,7 @@ CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy t
 6 dáng curious, pointing, shocked, magnifier, eureka, sign đã ẩn: `--validate` chặn, kể cả khi tài liệu khuôn cũ có nhắc.
 Phần luật viết lời bên dưới giữ nguyên; mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" của khuôn cũ thì bỏ qua."""
 
-WRITER_HEAD_CU_GA = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng VieNeu "Hải Đăng"), dùng KHUÔN
+WRITER_HEAD_CU_GA = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng "Quoc Thinh"), dùng KHUÔN
 cu_ga: gà là "Bạn", gặp chuyện; cú luật sư là người chốt. Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao: `episode.json` (lời, tên kênh,
 validNumbers, "khuon": "cu_ga") và `canh.json` (cảnh). KHÔNG sửa code, docs, config, assets/kho. KHÔNG đọc code dựng cảnh.
 Không bịa số liệu: số trên màn hình phải khớp lời và nguồn trong BRIEF.md / research.json; số minh hoạ -> cảnh khai "viDu": true.
@@ -1355,7 +1358,7 @@ def cham(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int) -> tuple[int, dic
 # ---------------------------------------------------------------- build steps
 QUA_DAI = f"video ngoài khung độ dài ({NL.doan_dai()} s): lời đã khoá quá dài, phải cắt bớt hoặc tách tập rồi duyệt lại lời"
 DUNG_BUILD = {4: "bước 8 (Kiểm ảnh): hết máy nhìn ảnh, chưa chấm xong ảnh; đợi hạn mức rồi chạy lại với --resume",
-              9: "bước 11 hoặc 12 (Giọng, Nghe lại giọng): lỗi cả 2 lần, không đổi giọng; báo Sếp"}
+              9: "bước 11 hoặc 12 (Giọng, Nghe lại giọng) dừng: công cụ lỗi, hoặc đã đọc đủ trần số lượt mà máy vẫn nghe sai chữ; lý do ở dòng [STOP] cuối build.log, báo Sếp"}
 
 
 def build(r: Run, mode: str) -> int:
@@ -1618,7 +1621,7 @@ def qc_fix(r: Run, q: dict) -> bool:
 
 # ---------------------------------------------------------------- 1b LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026)
 NARRATION_HEAD = NL.dien("""Bạn là NGƯỜI VIẾT LỜI THUYẾT MINH cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, <<dai>> giây,
-giọng VieNeu "Hải Đăng", linh vật cú luật sư). Bước này CHỈ viết LỜI ĐỌC liền mạch: hook -> thân -> lời mời (CTA).
+giọng "Quoc Thinh", linh vật cú luật sư). Bước này CHỈ viết LỜI ĐỌC liền mạch: hook -> thân -> lời mời (CTA).
 CHƯA chia cảnh, CHƯA thẻ, CHƯA ảnh, CHƯA hiệu ứng: bước sau làm từ lời Sếp đã duyệt và KHÔNG được đổi chữ nào, nên lời phải
 đứng được một mình — người xem chỉ nghe cũng hiểu. Bỏ qua mọi chỉ dẫn về thẻ / ảnh / dáng cú trong luật bên dưới.
 Không bịa số liệu: mọi con số / khẳng định phải có mã nguồn trong research.json / BRIEF.md (gửi kèm trong tin nhắn); điều gì
@@ -1738,7 +1741,7 @@ def hooks_excerpt() -> str:
 
 def narration_system_file(kh: NL.Khoang = NL.CU, chu_ky: str = "", cu_ke: bool = False) -> Path:
     from bang_so import so_tieng
-    rieng = NARRATION_CU_GA.format(ky=chu_ky, giay=round(so_tieng(chu_ky) / BS["giong"]["dich_tieng_giay"] + 0.5)) if chu_ky else NARRATION_CU_KE if cu_ke else ""
+    rieng = NARRATION_CU_GA.format(ky=chu_ky, giay=round(so_tieng(chu_ky) / nhip_uoc()[0] + 0.5)) if chu_ky else NARRATION_CU_KE if cu_ke else ""
     txt = NL.theo(NARRATION_HEAD + WRITING_RULES.replace("{lexicon}", lexicon_text()) + hooks_excerpt() + rieng + NARRATION_TAIL, kh)
     f = vh_paths.cache_dir() / f"narration_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
     f.parent.mkdir(parents=True, exist_ok=True)
@@ -2519,10 +2522,12 @@ def write_report(r: Run, stopped: str = ""):
         L += [f"- [{x['step']}] {x['text']}" for x in r.s["locked_word_notes"]]
         L.append("")
     vr = r.out / "_work" / "voice_report.json"
+    so, giong, cau_ai = getattr(r, "so", None), None, None
     if vr.exists():
         try:
             v = json.loads(vr.read_text(encoding="utf-8"))
             sm = v.get("summary", v)
+            giong, cau_ai = sm.get("giong"), sm.get("cau_co_AI")
             if sm.get("voice_sec") is not None:
                 L.append(f"- Giọng: {sm.get('voice_sec')} s, {sm.get('takes_total')} bản đọc / {sm.get('sentences_reread')} câu đọc lại,"
                          f" {sm.get('asr_calls')} lượt chép lời")
@@ -2530,6 +2535,7 @@ def write_report(r: Run, stopped: str = ""):
                 L.append(f"- **Giọng — cần đổi lời/thêm từ điển:** {x}")
         except Exception:  # noqa: BLE001
             pass
+    L += GE.bao_cao_md(so if isinstance(so, DM.So) else None, giong, cau_ai)
     if (r.mk / "LOC_VAN_PHONG.md").exists():
         sr = (r.s.get("style_runs") or [{}])[-1]
         L.append(f"- Lọc văn phong AI: {len(r.s.get('style_runs', []))} lượt, lượt cuối sửa {sr.get('applied', 0)} câu, "

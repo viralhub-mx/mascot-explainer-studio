@@ -20,7 +20,7 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 8. Kiểm ảnh | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
 | 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
-| 11. Giọng | VieNeu | chạy lại 1 lần, không đổi giọng | không | dừng |
+| 11. Giọng ([`GIONG_DOC.md`](GIONG_DOC.md)) | Quoc Thinh (ElevenLabs) | Hải Đăng (VieNeu), đọc lại cả bài | không | dừng |
 | 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 14. Chấm video cuối | Gemini Neon | Opus 5.6 | *Grok* | dừng |
@@ -43,10 +43,11 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 |---|---|
 | Hết hạn mức | Chuyển ngay sang model kế |
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
-| Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách |
+| Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách. Riêng bước giọng: thiếu khoá thì chuyển sang Hải Đăng (`thieu_khoa_thi_chuyen`) |
 | Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
+| Máy nghe lại giọng thấy sai chữ | Đọc lại cả bài, tối đa 3 lượt, rồi dừng. **Không đổi giọng** |
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
 - Đã sang dự phòng thì bước đó dùng luôn model ấy tới hết tập. **Tập sau tự quay về model chính.** Riêng bước vẽ: đã hết máy vẽ thì lần chạy sau thử lại từ đầu.
@@ -105,9 +106,9 @@ Chỉ ghi được `episode.json`, `canh.json`, `CAN_DOI_LOI.md`, `LOI_KY_THUAT.
 |---|---:|---|
 | `make_episode.py` | 2 | hết model viết, hoặc lọc văn chưa chạy được |
 | | 6 | hết model nghiên cứu, người soát, người chấm, hoặc hết Opus đối chiếu |
-| | 7 | bước dựng dừng: hết máy nhìn ảnh, giọng hay Whisper lỗi cả 2 lần |
+| | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
 | `build_episode.py` | 4 | hết máy nhìn ảnh |
-| | 9 | giọng hoặc Whisper lỗi cả 2 lần |
+| | 9 | không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
 
 Sau khi hạn mức mở lại, chạy tiếp bằng `--resume`.
 
@@ -122,4 +123,5 @@ và `docs/QUY_TRINH_CHUAN.md`, sau đó `--resume` tập đang dở.
 |---|---|
 | `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
 | `VH_CAM_GOI_MODEL=1` | chặn các lượt gọi model đi qua `doi_model.py` và `neon.py`, dùng khi chạy test |
+| `ELEVENLABS_API_KEY`, `VH_ELEVEN_URL` | khoá giọng chính; máy chủ giả để thử (`GIONG_DOC.md` mục 6) |
 | `VH_THU_LAI_CHO` | số giây chờ trước khi thử lại lỗi mạng (mặc định 8) |

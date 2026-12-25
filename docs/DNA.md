@@ -21,7 +21,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 | Số đề mục | Mọi số đề mục `01, 02, 03, 04` cùng **1 màu nhấn `#CC6B49`** (code: `C.accent` trong `HeaderCardView`). Không dùng `#E0532C` của tài liệu dhn0907, không mỗi số một màu |
 | Chữ | **Be Vietnam Pro** (`remotion-app/public/fonts/`, giấy phép OFL). Cỡ chữ chỉ lấy từ design tokens (thân ≥ 34, nhãn ≥ 30), không viết số `fontSize` thẳng trong TSX (cổng G2_fonts) |
 | Chuyển động | Thẻ dựng dần theo chữ đang đọc (`"at"` neo vào chữ trong giọng). Rung/giật chỉ **1–2 lần mỗi video**. Vùng thẻ không đứng yên quá 1,5 s |
-| Âm thanh | Giọng **VieNeu "Hải Đăng"**, **nhịp chuẩn**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong kho 10 bài (`assets/kho/nhac.json`)**, 1 bài và 1 đoạn/tập khớp không khí, không có bài mặc định (file mp3 ngoài git, `scripts/nhac.py`), khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
+| Âm thanh | Giọng chính **Quoc Thinh** (ElevenLabs), đọc cả bài một lượt, tăng tốc 10 % ([`GIONG_DOC.md`](GIONG_DOC.md)). Dự phòng **VieNeu "Hải Đăng"**, **nhịp chuẩn**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong kho 10 bài (`assets/kho/nhac.json`)**, 1 bài và 1 đoạn/tập khớp không khí, không có bài mặc định (file mp3 ngoài git, `scripts/nhac.py`), khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
 | Hình minh hoạ | Ưu tiên **ảnh thật / logo thật**. Thứ tự nguồn: kho kênh → Pixabay/Pexels → web chính thức (`webSrc`, bắt buộc ghi giấy phép) / Wikimedia (CC0, CC BY) → ảnh AI (9router, tối đa 10/tập). `subject` của ô ảnh chỉ ghi **1 vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) dùng **biểu đồ / bảng / thẻ icon**, không dùng ảnh stock. 0 người, 0 bàn tay, 0 chữ tiếng Anh, 0 watermark |
 | Logo | Logo thật lấy bằng `scripts/fetch_logo.py`, **commit** vào `remotion-app/public/logos/` cùng `credits.json` |
 | CTA | Mời vào nhóm ở bình luận. Không đọc tên nhóm. Không hiện số tim bịa (chỉ hiện khi file cảnh khai `heartTarget` thật) |
@@ -88,7 +88,7 @@ Bảng dưới là model chính. Dự phòng từng bước (Sếp chốt 24/12/
 | Viết lời thuyết minh, đối chiếu số liệu trong lời (có web), sửa lời theo C0, viết kịch bản từ lời khoá, lọc văn phong AI, mọi khâu sửa (dry_fix, gate_fix, qc_fix) | **Opus 5.6 Med** (`claude -p --model opus --effort medium`) | **Không dùng Sonnet** ở bất kỳ khâu nào (`call_opus` từ chối model "sonnet") |
 | Kiểm ảnh | **Neon Med**, quá 85 % hạn mức thì Opus 5.6 Med | Hết cả hai: dừng, báo Sếp |
 | Ảnh AI | 9router (`gpt-image-2.6-sunburst`, chất lượng medium) | Vẽ song song `VH_IMG_AI_PAR` (mặc định 6) |
-| Giọng, chép lời | VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
+| Giọng, chép lời | ElevenLabs, dự phòng VieNeu (MPS), mlx-whisper large-v3-turbo + faster-whisper medium | 1 tiến trình VieNeu một lúc trên máy (`proc_slot "tts"`); giọng 1 tập đọc liền 1 phiên (`proc_slot "voice"`) |
 | Render | Remotion 4 | 1 tập render một lúc (`VH_RENDER_SLOTS`); mỗi tập thư mục riêng `outputs/<id>/_active/` |
 
 **Không có trần tiền** (Sếp bỏ 24/12/2026): luồng không tự dừng vì tiền, nhưng báo cáo vẫn ghi đủ chi phí từng bước. Ai đặt `VH_CAP_USD` thì vẫn có hiệu lực.
@@ -104,7 +104,7 @@ của `scripts/run_qa.py`. Chi tiết ở `docs/QUY_TRINH_CHUAN.md` mục 3 và 
 ## 5. Quy trình M4 mới (item 47, Sếp chốt 21/12/2026)
 
 Lời Sếp dặn trong luồng hiện tại thắng tài liệu dhn0907. Giữ nguyên bộ cú 24 ảnh mỏ, phong cách, nền giấy kem, màu nhấn
-`#CC6B49`, giọng VieNeu; nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.6 Med**, không Sonnet.
+`#CC6B49`, giọng Quoc Thinh (dự phòng Hải Đăng); nhép mỏ librosa RMS (không Rhubarb). Mọi khâu viết và sửa dùng **Opus 5.6 Med**, không Sonnet.
 Chọn chủ đề là Sếp giao đề bài, không tính vào 2 lần duyệt.
 Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026); áp cho mọi tập, kể cả tập Đỏ.
 
@@ -120,7 +120,7 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 | 6 | **Sếp chọn câu mở đầu và duyệt lời** → khoá sha (lần duyệt 1/2) | người | chờ duyệt |
 | 7 | Máy viết kịch bản (chia cảnh, thẻ, ảnh, hiệu ứng) khớp lời khoá 100 % | Opus 5.6 Med | lệch 1 chữ → chặn |
 | 7b | Khuôn v6: tạo asset theo tập, xuất tờ asset để xem lại | máy tự kiểm (`asset_tap.py`) | đạt → chạy tiếp, không chờ duyệt; trượt → dừng |
-| 8 | Giọng + ảnh + dựng (render Remotion, nhạc 1 bài trong kho 10 bài) | VieNeu, mlx-whisper, Remotion | — |
+| 8 | Giọng + ảnh + dựng (render Remotion, nhạc 1 bài trong kho 10 bài) | ElevenLabs (dự phòng VieNeu), mlx-whisper, Remotion | — |
 | 9 | **Lớp MÁY**: cổng G1–G20 + `run_qa.py` (một lượt, một báo cáo `qa_report.json`) | máy | trượt → Opus Med sửa, tối đa 2 lượt |
 | 10 | **Lớp CHẤM CUỐI**: Neon Med chấm video ≥ 85, 0 lỗi chặn, mở đầu ≥ 7/10, tối đa 3 lần | Neon Med | trượt 3 lần → báo Sếp |
 | 11 | **Sếp duyệt trước khi đăng** (lần duyệt 2/2) | người | chờ duyệt |

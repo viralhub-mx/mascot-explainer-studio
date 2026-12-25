@@ -106,7 +106,7 @@ class MocGiay(unittest.TestCase):
         """trên 60 giây: có nhắc mà không trừ điểm; quá trần: không đạt"""
         def bai(n):
             return lint_script("\n".join([VUA.replace("Bạn mở", "Nhưng mở")] * n))  # có «nhưng» để không vướng luật giữ người xem
-        for n, dau, dat in ((18, None, True), (30, "(nhac)", True), (46, "(nhac)", True), (47, "Qua dai", False)):
+        for n, dau, dat in ((18, None, True), (30, "(nhac)", True), (45, "(nhac)", True), (47, "Qua dai", False)):
             r = bai(n)
             dai = [x for x in r["issues"] if x.startswith(("(nhac)", "Qua "))]
             self.assertEqual([x.split(" (")[0].startswith(dau) for x in dai] if dau else dai, [True] if dau else [], r)

@@ -23,7 +23,7 @@ Bật bằng **một dòng** trong `episode.json`: `"khuon": "v5"`. Tập không
 
 ## 2. Giọng
 
-Khuôn v5 (hoặc tập không khai `voiceTempo`) dùng **bộ chỉnh nhịp chuẩn**: từng câu về đích 4,46 tiếng/giây, trần 4,5; nghỉ giữa câu
+Giọng chính Quoc Thinh đọc cả bài một lượt, không chỉnh từng câu ([`GIONG_DOC.md`](GIONG_DOC.md)). Khi dùng Hải Đăng, khuôn v5 (hoặc tập không khai `voiceTempo`) dùng **bộ chỉnh nhịp chuẩn**: từng câu về đích 4,46 tiếng/giây, trần 4,5; nghỉ giữa câu
 0,22 s, sang mục 0,52 s. Mã: `scripts/build_audio.py` → `chinh_nhip`. Số: `bang_so.json` mục `giong`.
 
 ## 3. Máy tự kiểm `scripts/qa_safe.py`
@@ -36,7 +36,7 @@ Chạy tự động trong `run_qa.py`. Khuôn v5: trượt là **chặn FINAL**.
 |---|---|---|
 | S1 | có hình/chữ ở 18 % đáy | có |
 | S2 | có chữ ở 14 % đầu | có |
-| S3 | câu đọc quá 4,5 tiếng/giây | có |
+| S3 | câu đọc quá trần của giọng đang dùng (Quoc Thinh 5,2, Hải Đăng 4,5 tiếng/giây; báo rõ câu nào, tốc độ bao nhiêu) | có |
 | S3b | nghỉ sang mục không dài hơn nghỉ giữa câu | báo |
 | S4 | ảnh hiện dưới 2,5 s | có |
 | S4b | hình đổi dồn dập (≥ 2 lần cách nhau < 1,5 s) | có |

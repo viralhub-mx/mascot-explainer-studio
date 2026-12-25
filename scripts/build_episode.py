@@ -3,7 +3,7 @@
 build_episode.py — one command from an APPROVED episode.json (schema v2) to a gated FINAL video.
 
   1. stage episode.json -> remotion-app/src/active_episode/
-  2. voice: VieNeu x3 takes/sentence + faster-whisper pick + word timings      (build_audio.py)
+  2. voice: Quoc Thinh (ElevenLabs) whole script, or VieNeu takes; Whisper check + word timings  (build_audio.py)
   3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length under 120 s (compose_scene.py; 45-60 s preferred)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
@@ -47,11 +47,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 
-HET_GIONG = 9  # mã thoát: VieNeu hoặc Whisper lỗi cả 2 lần
+HET_GIONG = 9  # mã thoát: giọng hoặc Whisper dừng (lỗi cả 2 lần, hoặc đọc đủ trần số lượt mà máy vẫn nghe sai)
 
 
 def het_giong(e: DungModel) -> int:
-    print(f"[STOP] {e}. Không đổi giọng, báo Sếp.")
+    print(f"[STOP] {e}. Báo Sếp.")
     return HET_GIONG
 
 
@@ -299,10 +299,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
     ap.add_argument("--skip-tts", action="store_true", help="reuse voice/timings already in active_episode (same script only)")
-    ap.add_argument("--fresh-tts", action="store_true", help="re-roll every take (ignore take cache)")
+    ap.add_argument("--fresh-tts", action="store_true", help="đọc giọng mới hoàn toàn, thử lại từ giọng chính (tốn thêm credit ElevenLabs)")
     ap.add_argument("--redraw", type=int, default=0, help="let image_check redraw failed images up to N rounds")
     ap.add_argument("--concurrency", type=int, default=6, help="Remotion render threads (M4: 6 measured fastest)")
-    ap.add_argument("--no-cache", action="store_true", help="ignore every content cache (voice takes, ASR, image check, G10)")
+    ap.add_argument("--no-cache", action="store_true", help="ignore every content cache (voice takes, ASR, image check, G10); giọng đọc mới nên tốn thêm credit ElevenLabs")
     ap.add_argument("--preview", action="store_true",
                     help="fast draft: half-size render, no image check / gates -> _work/<id>-PREVIEW.mp4 (never FINAL)")
     ap.add_argument("--audio-only", action="store_true",
