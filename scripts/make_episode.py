@@ -78,7 +78,7 @@ import doi_model as DM  # noqa: E402  bảng model từng bước, tự sang d�
 import doi_chieu_hinh as DCH  # noqa: E402  nhận xét của người chấm có đúng với khung hình không
 import doi_chieu  # noqa: E402  Opus tự tra số liệu trong lời (24/12/2026)
 import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
-from bang_so import BS, HO_V6, KHUON_CU_GA, KHUON_CU_KE, ho_v6, ke_chuyen  # noqa: E402
+from bang_so import BS, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ho_v6, ke_chuyen  # noqa: E402
 import ngoai_le as NL  # noqa: E402  ngoại lệ khai theo tập: thời lượng, số tiếng mỗi câu, số câu
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -713,6 +713,11 @@ def history_text(ep_id: str | None = None) -> str:
         txt += (". Kho ảnh/logo của kênh: tìm bằng `.venv/bin/python scripts/asset_library.py find <thẻ> [--kind photo]` "
                 "và dùng \"src\" của mục tìm được TRƯỚC Pixabay/ảnh AI (không dùng ảnh đã dùng 10 tập gần)")
     return txt
+
+
+def khuon_ho(r: "Run") -> str:
+    """khuôn (họ v6) của tập đang chạy: theo episode.json, chưa có thì theo --khuon đã ghi ở state. Bản lời giả đưa vào các bước soát phải mang đúng khuôn này"""
+    return next((k for k in (khuon_tap(r.ep_json) if getattr(r, "ep_json", None) else None, (getattr(r, "s", None) or {}).get("khuon")) if k in HO_V6), KHUON_V6)
 
 
 def khoang_tap(r: "Run") -> NL.Khoang:
@@ -1906,7 +1911,7 @@ def _lint_mot_loi(r: "Run", nar: dict) -> list[str]:
     from script_lint import lint_script
     lines = nr.sentences(nar)
     kh = NL.khoang(nar, bool(getattr(r, "v6", False)))
-    pseudo = {"segments": [{"phrases": [{"text": t} for t in lines]}], **({"khuon": "v6", NL.KHOA: nar[NL.KHOA]} if kh.khai else {})}
+    pseudo = {"segments": [{"phrases": [{"text": t} for t in lines]}], **({"khuon": khuon_ho(r), NL.KHOA: nar[NL.KHOA]} if kh.khai else {})}
     lint = lint_script("\n".join(lines), kh=kh)
     errs = NL.nhac(nar, bool(getattr(r, "v6", False))) + lint_words(pseudo, lines, lint)
     est = lint.get("estimated_duration_sec")
@@ -1984,7 +1989,7 @@ def narration_style(r: "Run", nar: dict) -> dict:
     runs = r.s.setdefault("narration_style_runs", [])
     tag = f"_loi{len(runs) + 1}"
     pf = r.mk / "narration_ep.json"
-    nl = {"khuon": "v6", NL.KHOA: nar[NL.KHOA]} if khoang_tap(r).khai else {}
+    nl = {"khuon": khuon_ho(r), NL.KHOA: nar[NL.KHOA]} if khoang_tap(r).khai else {}
     phan = [{"part": f"mo_dau_{i}", "cau": b["cau"]} for i, b in enumerate(ban, 1)] + [p for p in nar["parts"] if not ban or p["part"] != "hook"]
     pf.write_text(json.dumps({"id": r.id, **nl, "segments": [{"part": p["part"], "phrases": [{"text": c} for c in p["cau"]]} for p in phan]}, ensure_ascii=False, indent=1), encoding="utf-8")
     ghi_chu = (f"\n\nLƯU Ý: câu 1–{len(ban) * nr.CAU_MO} là {len(ban)} bản mở đầu THAY NHAU, mỗi bản {nr.CAU_MO} câu ("
