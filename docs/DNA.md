@@ -2,7 +2,7 @@
 
 Repo này là **bộ DNA**: mang sang máy khác là làm được video cùng dạng, cùng phong cách. Repo **không** chứa lịch sử
 các tập (thư mục tập, video, giọng, ảnh đã tải hoặc vẽ cho tập, vòng chấm, log, bộ đệm). Ví dụ mẫu để học cách khai và để test: `examples/mau_v6_chup_anh/`, `examples/mau_v6_dong_goi/`
-(khuôn v6) và `examples/mau_khuon_cu/` (khuôn cũ). Đó là nội dung bịa, trung tính, không phải tập thật, không có media.
+(khuôn v6), `examples/mau_cu_ga_gio_qua/` (khuôn cu_ga) và `examples/mau_khuon_cu/` (khuôn cũ). Đó là nội dung bịa, trung tính, không phải tập thật, không có media.
 
 Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình) → file này (dạng, phong cách, luật viết) →
 `docs/LUONG_MOT_LENH.md` (lệnh một luồng). **Mọi con số (bố cục khuôn mới, giọng, độ dài, màu nhãn, ngưỡng kiểm) lấy từ BẢNG SỐ DUY NHẤT `config/bang_so.json`** (Sếp chốt 22/12/2026); khuôn cũ và cỡ chữ ở `remotion-app/src/design_tokens.json`. Cách dùng khuôn mới: `docs/KHUON_V5.md`.

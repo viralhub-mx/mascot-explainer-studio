@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 from typing import NamedTuple
 
-from bang_so import BS
+from bang_so import BS, ho_v6
 
 KHOA = "ngoaiLe"
 KHOANG = ("thoiLuong", "tiengMoiCau", "soCau")
@@ -113,7 +113,7 @@ def loi_khai(d: dict | None) -> str | None:
 def khoang(d: dict | None, v6: bool | None = None) -> Khoang:
     """ngưỡng của tập. d = episode.json hoặc narration.json (file sau không ghi khuôn: truyền v6)."""
     d = d or {}
-    v6 = d.get("khuon") == "v6" if v6 is None else v6
+    v6 = ho_v6(d) if v6 is None else v6
     if not v6 or not d.get(KHOA) or loi_khai(d):
         return CU
     n = d[KHOA]

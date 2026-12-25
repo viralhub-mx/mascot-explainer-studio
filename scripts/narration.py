@@ -116,6 +116,23 @@ def sha_tat_ca(nar: dict) -> str:
     return sha_of([c for v in tach_phan(nar).values() for c in v])
 
 
+def co_dinh_cuoi(nar: dict) -> str:
+    """câu cuối cố định của khuôn (cu_ga: câu chữ ký, máy tự đặt); khuôn khác: rỗng"""
+    return norm(nar.get("chuKy") or "") if nar else ""
+
+
+def bo_chu_ky(nar: dict) -> dict:
+    """lời không kèm câu chữ ký: phần đưa cho người viết"""
+    ky = co_dinh_cuoi(nar)
+    return {**nar, "parts": [{**p, "cau": [c for c in p["cau"] if norm(c) != ky]} for p in nar.get("parts", [])]} if ky else nar
+
+
+def gan_chu_ky(nar: dict, ky: str) -> dict:
+    """đặt câu chữ ký làm câu cuối cùng của lời mời, đúng một lần (gọi lại bao nhiêu lượt cũng ra một kết quả)"""
+    n = bo_chu_ky(bo_chu_ky(nar) | {"chuKy": norm(ky)})
+    return {**n, "parts": [{**p, "cau": [*p["cau"], norm(ky)]} if p.get("part") == "cta" else p for p in n["parts"]]}
+
+
 def clean(nar: dict) -> dict:
     """normalise what a writer returned: known parts in order, sentences trimmed, empty ones dropped"""
     parts = []

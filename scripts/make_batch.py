@@ -43,7 +43,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").exists() else sys.executable
 sys.path.insert(0, str(ROOT / "scripts"))
-from bang_so import BS  # noqa: E402
+from bang_so import BS, HO_V6, ho_v6  # noqa: E402
 
 NHAC_KHAC = int(BS["nhac"]["khac_tap_truoc"])  # bài nhạc khác bấy nhiêu tập gần nhất
 # body scene sets rotated across a batch (R3: ≤ 50 % body scenes shared with the 5 previous episodes)
@@ -249,7 +249,7 @@ def voice_warm(b: Batch, e: dict):
     b.log(f"{e['id']}: làn giọng — thu trước")
     try:  # khuôn v6 chưa tới bước asset nên chưa có nhạc: chọn trước để nghe thử giọng trên đúng nền nhạc
         import asset_tap
-        if json.loads(ep_json.read_text(encoding="utf-8-sig")).get("khuon") == "v6":
+        if ho_v6(json.loads(ep_json.read_text(encoding="utf-8-sig"))):
             asset_tap.gan_nhac(ep_json)
     except (OSError, ValueError, RuntimeError) as x:
         b.log(f"{e['id']}: chưa chọn được nhạc ({x})")
@@ -374,7 +374,7 @@ def main():
     ap.add_argument("--hook", help="chọn bản mở đầu cho từng tập, vd id1=2,id2=3 (kèm --approve-narration); không ghi = bản khuyên dùng")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
-    ap.add_argument("--khuon", choices=["v6"], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md)")
+    ap.add_argument("--khuon", choices=list(HO_V6), help="cả lô dùng khuôn v6 (docs/KHUON_V6.md) hoặc cu_ga (docs/KHUON_CU_GA.md)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):

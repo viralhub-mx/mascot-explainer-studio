@@ -5,3 +5,4 @@
 * `v6/bua.wav`, `v6/go_bang.wav`: từ tiếng gõ gỗ của "stephan" trên Wikimedia Commons, public domain (đã cắt, chỉnh độ to).
 * `v6/xe_giay.wav`: ghép từ tiếng giấy của bộ CC0 dưới đây.
 * `v6/*` còn lại: Wyzowl SFX Kit, CC0.
+* `cu_ga/coc.wav`: tiếng búa cốc đầu, tự tạo bằng mã cho kênh, CC0. Tiếng gà, tiếng nhổ lông của khuôn cu_ga (Pixabay) để ngoài git, nguồn và giấy phép ở `assets/kho/cu_ga.json`.

@@ -57,7 +57,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from bang_so import BS  # noqa: E402
+from bang_so import BS, HO_V6, KHUON_CU_GA  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EPISODES = ROOT / "episodes"
@@ -250,7 +250,8 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
         media.append({"src": s, "kind": media_kind(s, c), "id": media_id(s, c)})
     cards = {c["key"]: c for b in beats for c in b.get("cards", [])}
     if scene.get("v6"):  # khuôn v6: mỗi thẻ là 1 "kieu"; mở đầu và khung kết ghi riêng
-        body = [f"v6:{x}" for x in scene["v6"]["than"]]
+        ma = scene.get("khuon", "v6")
+        body = [f"{ma}:{x}" for x in scene["v6"]["than"]]
     kc = next((c for c in cards.values() if c.get("type") == "khungCuoi"), None)
     last = [c["type"] for c in (beats[-1].get("cards", []) if beats else []) if c.get("type") not in NOT_SCENES]
     return {"schema": 2, "id": ep_id, "made_at": made_at or datetime.now().strftime("%Y-%m-%dT%H:%M"),
@@ -261,11 +262,11 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
             "poses": [b["caption"].get("pose") or "pointing" for b in beats if b.get("caption")],
             "sfx": dict(Counter(x.get("kind") or Path(x["file"]).stem for x in scene.get("sfx", []))),
             "fx": [x.get("code") or x.get("ma") for x in (scene.get("fx") or scene.get("hieuUngLon") or [])],
-            "end_frame": (f"v6:{scene['v6']['ket']}" if scene.get("v6") else f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
+            "end_frame": (f"{ma}:{scene['v6']['ket']}" if scene.get("v6") else f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
             "cu_viec": [b["cuLam"]["viec"] for b in beats if b.get("cuLam") and b["cuLam"].get("cu") is not False],
             "displays": [c.get("kieu") for c in cards.values() if c.get("type") == "hienThi"],
             "bo_cuc": [b.get("boCuc") for b in beats if b.get("boCuc")],
-            **({"khuon": "v6", "mo_dau": scene["v6"]["mo_dau"], "ket": scene["v6"]["ket"], "tro": scene["v6"]["tro"]} if scene.get("v6") else {})}
+            **({"khuon": ma, "mo_dau": scene["v6"]["mo_dau"], "ket": scene["v6"]["ket"], "tro": scene["v6"]["tro"]} if scene.get("v6") else {})}
 
 
 # ---------------------------------------------------------------- library of previous episodes
@@ -377,8 +378,10 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
         k = j + 1
     rules["R5_transition_runs"] = {"pass": not runs, "max_in_a_row": L["transition_run_max"], "runs": runs, "sequence": tr}
     rules.update(luat_moi(fp, prev))
-    if fp.get("khuon") == "v6":
+    if fp.get("khuon") in HO_V6:
         rules.update(luat_v6(fp, prev))
+    if fp.get("khuon") == KHUON_CU_GA:  # cảnh cốc đầu cuối bài là chữ ký cố định của khuôn (Sếp duyệt 25/12/2026), không phải khung kết xoay vòng
+        rules["R8_end_frame"].update({"pass": True, "khong_ap_dung": "R8 khung kết: khuôn cu_ga luôn kết bằng cảnh chữ ký cú cốc đầu gà, giống nhau có chủ ý"})
     fails = [k for k, r in rules.items() if not r["pass"]]
     return {"pass": not fails, "id": fp.get("id"), "compared_with": [p["id"] for p in prev], "fails": fails, "rules": rules}
 

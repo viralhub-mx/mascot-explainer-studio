@@ -1,0 +1,78 @@
+# Khuôn cu_ga (Sếp duyệt 25/12/2026)
+
+Kể chuyện bằng hai nhân vật: **gà là "bạn"**, gặp chuyện; **cú luật sư là người chốt**. Tên hiển thị của khuôn nằm ở đúng một chỗ: `assets/kho/cu_ga.json`, mục `ten_hien_thi`.
+Bật bằng `"khuon": "cu_ga"` trong `episode.json`. Tập mới:
+
+```bash
+make_episode.py --topic '…' --series … --id <id> --khuon cu_ga [--chu-ky '<câu chữ ký riêng của tập>']
+```
+
+Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước khi đăng: dùng chung với khuôn v6 (`docs/LUONG_MOT_LENH.md`, `docs/KHUON_V6.md` mục 3, 4). File này chỉ ghi chỗ khác.
+
+## 1. Cố định và thay đổi
+
+| Cố định ở mọi tập | Khác nhau từng tập |
+|---|---|
+| Mở màn: cú gõ búa đúng 1 phát, gà nhảy dựng, một vật rơi xuống; câu 1 trong 1,5 giây | vật rơi xuống (`roi`), dáng gà lúc đầu |
+| Cảnh cuối: cú cốc đầu gà đúng **chữ cuối** của câu chữ ký | câu chữ ký (mặc định ở `assets/kho/cu_ga.json`) |
+| Cảnh mời vào nhóm | câu mời |
+| Gà trắng, khăn xanh, mào là cảm xúc; con cú duy nhất là cú luật sư | dáng, vai phụ, đồ vật, nền |
+| Lông chỉ giảm, không mọc lại; mỗi lần mất lông một cách khác; không máu | mất mấy lần, vì chuyện gì |
+
+## 2. Lời
+
+- Cả bài là một câu chuyện liền mạch của "bạn". Trong lời không gọi người xem là gà; chỉ câu chữ ký mới nói.
+- Cuối bài: câu tóm ý → câu gợi trường hợp riêng → lời mời nhóm (tối đa 2 câu) → **câu chữ ký**. Phần cuối của `segments` gồm ba thứ sau.
+- Máy tự thêm câu chữ ký khi viết lời; nó nằm trong lời Sếp duyệt và khoá, tính vào 45–60 giây, không tính là câu mời. Đổi riêng một tập: `--chu-ky`,
+  hoặc sửa thẳng câu cuối trong `narration.md`. Bảng ở cảnh cuối lấy vế trước dấu phẩy đầu tiên của câu này, nên vế đó phải ngắn.
+
+## 3. `canh.json`
+
+Ví dụ bịa, đủ một bài: `examples/mau_cu_ga_gio_qua/`. Bảng tra đầy đủ (kiểu cảnh, lớp, dáng, đồ vật, tiếng): `python scripts/khuon_cu_ga.py bang`.
+
+- `chu_de`, `khong_khi`, `nhac`, `anh`: như khuôn v6. `dinh`: các cụm từ không được tách dòng trong phụ đề.
+- `canh`: danh sách cảnh theo thứ tự. Cảnh đầu là `bua_mo`; câu cuối (chữ ký) máy tự dựng, đừng khai. Các kiểu còn lại: `dien` (mặc định), `vat_long`, `can_mat`, `moi_nhom`, `rieng`.
+- Cảnh thường khai `lop`, lớp sau đè lớp trước: `{"ga": [["dac_y", null], ["vui", "1:giá"]], "x": 360}`, `{"so": "100 đô", "luc": "1:một"}`.
+  Chữ và số tự thu cỡ cho vừa một dòng, tự chừa mép 60 px.
+- Mốc neo vào chữ trong giọng, viết như v6: `"3:lấy"`, `"5:giật+0.3"`, `"S4"`, `"E4"`.
+- Cảnh có số phải khai `"viDu": true` (máy in nhãn VÍ DỤ) hoặc `"nguon": "<mã trong research.json>"`.
+- `vai`: vai phụ, đồ vật riêng của tập, `{"<tên>": {"src": "episodes/<id>/….png", "mo_ta": …}}`: PNG hoặc WebP nguyên con, nền trong suốt, có dòng nguồn trong
+  `episodes/<id>/credits.json` (mục `images`). Thiếu ảnh thì bước asset dừng và ghi cần vẽ gì. Máy không tự vẽ vai phụ.
+- `tieng_bo`: tên tiếng tự động muốn bỏ ở một chỗ; `lang_nhac`: đoạn cho nhạc lặng.
+- Khoảng trống đứng yên 3 giây quá trần thì cổng S6 chặn: cho chữ hiện sớm hơn, dời nhân vật, thêm vật, hoặc tách cảnh.
+
+**Cảnh viết riêng bằng mã**, chỉ khi dữ liệu không diễn được: `episodes/<id>/canh_rieng.tsx` (ngoài git), xuất `CANH = { ten: ({ s, c }) => … }`, dùng lại hình ở
+`remotion-app/src/cu_ga/hinh.tsx`. Trong `canh.json`: `{"kieu": "rieng", "ve": "ten", "cau": …, "m": {…}, "chu": [mọi chữ vẽ ra], "dang": ["ga:lo_1"]}`.
+Máy chép sang `remotion-app/src/rieng/<id>/` (cũng ngoài git) lúc dựng. Phải khai `chu` và `dang` vì các cổng đọc từ đó. Máy viết không dùng kiểu này.
+
+## 4. Kho
+
+| Kho | Ở đâu |
+|---|---|
+| Gà (4 mức lông), đồ vật, dáng cú riêng, cảnh cốc đầu; bảng dáng, tiếng | `remotion-app/public/cu_ga/`, `assets/kho/cu_ga.json` |
+| Dáng cú dùng chung | `remotion-app/public/mascot*` (bảng ở `assets/kho/dang.json`; 6 dáng ẩn vẫn ẩn) |
+| Tiếng làm tại repo hoặc CC0 | `remotion-app/public/sfx/` |
+| Tiếng gà, tiếng nhổ, tiếng bật (Pixabay, cấm phát lại nguyên file) | **ngoài git**: `$VH_HOME/data/kien-thuc-ecom/_tieng/`, đổi bằng `VH_TIENG_DIR` |
+
+Máy mới: `python scripts/khuon_cu_ga.py tieng` báo file còn thiếu kèm tác giả, link; `tieng --tu <thư mục>` chép vào kho sau khi đối chiếu sha256. Thiếu tiếng thì không dựng.
+Kho ảnh giữ dưới 15 MB (test canh).
+
+## 5. Cổng máy
+
+Bộ dựng ghi `scene.json` (cảnh, chữ, ảnh, dáng, tiếng, vùng thẻ và phụ đề) nên `scripts/qa_v6.py` chạy đủ như v6, **cùng ngưỡng**: G4, G5, G5b, G6, G7, G9, G20, G23, S1–S14,
+`V6_luat_khuon`, `V6_bua_to_nhat`, `V6_bua_mo_man`. Thêm `CG_nguon_hinh`: mọi hình trong phim phải nằm trong kho hoặc có nguồn ở `credits.json`.
+
+`V6_luat_khuon` của khuôn này soát: đúng 1 tiếng búa; câu nào cũng có cảnh; cảnh ≤ 12 giây; lông không mọc lại; các lần vặt khác cách; mỗi lúc một con cú; cú không che chữ;
+chữ trong vùng cho phép và không đè nhau; số có `viDu` hoặc `nguon`; đúng 1 cảnh mời; cuối bài gà đủ lông hoặc gần trụi (cảnh cốc đầu chỉ có hai bản đó).
+
+Chống lặp (G20): thân bài so theo kiểu cảnh + dáng gà + vật chính; bộ trò gồm các dáng cú và các cách mất lông, trùng không quá một nửa với từng tập trong 3 tập gần nhất.
+Tập nào cũng vặt đủ 3 lần thì phần dáng cú phải đổi nhiều hơn.
+
+Không áp dụng, có lý do:
+
+| Luật | Vì sao |
+|---|---|
+| R8 khung kết phải khác 3 tập gần nhất | cảnh cốc đầu là chữ ký, giống nhau có chủ ý. Báo cáo G20 ghi rõ |
+| Luật trò của v6 (6–8 trò, cú phá thẻ trong 3 giây đầu, không hai câu liền) | hình do gà và cảnh dẫn, cú chỉ vào để chốt. Vẫn đếm lượt cú (tối đa 8), cấm vắng cú cả bài |
+| R5 chuyển cảnh | cảnh cắt thẳng, không có kiểu chuyển để đếm |
+| S4, S11 (ảnh chụp) | chỉ có gì để đo khi tập khai `anh` |

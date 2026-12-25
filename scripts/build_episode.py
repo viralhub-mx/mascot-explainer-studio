@@ -31,7 +31,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
-from bang_so import BS  # noqa: E402
+from bang_so import BS, ho_v6  # noqa: E402
 import nhac  # noqa: E402  kho nhạc nền, đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
@@ -319,7 +319,7 @@ def main():
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
-    if ep.get("khuon") == "v6":  # khuôn v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
+    if ho_v6(ep):  # khuôn v6 (docs/KHUON_V6.md) và cu_ga (docs/KHUON_CU_GA.md): đường dựng riêng, khuôn cũ không đổi
         import dung_v6
         try:
             sys.exit(dung_v6.dung(ep_path, a))

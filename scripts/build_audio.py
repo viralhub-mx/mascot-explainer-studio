@@ -34,7 +34,7 @@ from pathlib import Path
 
 import librosa
 import numpy as np
-from bang_so import BS, nhip_moi, so_tieng  # noqa: E402
+from bang_so import BS, ho_v6, nhip_moi, so_tieng  # noqa: E402
 import nhac  # noqa: E402  đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
@@ -440,7 +440,7 @@ def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
     het_doan = idx + 1 >= len(seg["phrases"])
     if nhip_moi(ep):
         g = BS["giong"]
-        if ep.get("khuon") == "v6" and ph.get("goBua"):  # khuôn v6: câu tóm ý xong là nhát búa, giọng nhường chỗ
+        if ho_v6(ep) and ph.get("goBua"):  # khuôn v6: câu tóm ý xong là nhát búa, giọng nhường chỗ
             return float(g["nghi_go_bua"])
         muc, (lo, hi) = (g["nghi_sang_muc"], g["nghi_sang_muc_khoang"]) if het_doan else (g["nghi_giua_cau"], g["nghi_giua_cau_khoang"])
         vt = next((k for k, s in enumerate(ep["segments"]) if s is seg), -1)
@@ -693,7 +693,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     pron = load_pron()
     ffmpeg = find_ffmpeg()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
-    if ep.get("khuon") == "v6":  # khuôn v6 luôn đọc theo luồng 1 bản/câu, kể cả khi người viết quên khai (thiếu thì trước đây rơi về 3 bản/câu)
+    if ho_v6(ep):  # khuôn v6 luôn đọc theo luồng 1 bản/câu, kể cả khi người viết quên khai (thiếu thì trước đây rơi về 3 bản/câu)
         ep.setdefault("voiceTakes", 1)
     if ep.get("voiceTakes"):  # make_episode.py flow: 1 take/sentence, at most voiceRetakes re-reads of a bad one
         prof.update({"takes": int(ep["voiceTakes"]), "extra_takes_if_bad": int(ep.get("voiceRetakes", 2)), "flow_strict": True})
@@ -719,7 +719,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     import khuon6
     # khuôn v6: chừa chỗ cho búa mở màn; tập cũ ghi búa cuối thì vào lời như lúc dựng
     fc = khuon6.tim_canh(episode_json)
-    mo_man = ep.get("khuon") == "v6" and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
+    mo_man = ho_v6(ep) and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
     lead = float(BS["cu"]["bua_dau"]["cau_1"] if mo_man else prof["lead_sec"])
     cursor = lead
     lead_p = audio_parts / "_lead.wav"
