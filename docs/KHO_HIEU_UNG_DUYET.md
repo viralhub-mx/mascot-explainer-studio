@@ -44,7 +44,7 @@
 ---
 
 ## Âm thanh / Nhịp đặc sản đã duyệt
-- **Đối đáp 2 giọng (`VieNeu-TTS`):** Giọng nữ miền Bắc (`Trúc Ly`, vai chủ shop hỏi vặn) ↔ Giọng nam (`Hải Đăng`, vai Cú Luật Sư đáp chốt). Dùng 1 nhịp ngắn ở Hook hoặc giữa video để cắt đơn điệu.
+- **Đối đáp 2 giọng (`VieNeu-TTS`, chưa có với giọng chính Quoc Thinh):** Giọng nữ miền Bắc (`Trúc Ly`, vai chủ shop hỏi vặn) ↔ Giọng nam (`Hải Đăng`, vai Cú Luật Sư đáp chốt). Dùng 1 nhịp ngắn ở Hook hoặc giữa video để cắt đơn điệu.
 
 ---
 

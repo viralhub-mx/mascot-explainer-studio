@@ -40,7 +40,7 @@ from datetime import datetime
 from pathlib import Path
 
 import ngoai_le as NL
-from bang_so import BS
+from bang_so import BS, giong_cua, giong_doc
 
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = ("hook", "than", "cta")
@@ -359,7 +359,7 @@ def to_md(nar: dict, info: dict) -> str:
     if lk:
         L.append(f"- **Đã khoá:** sha `{lk['sha']}` · {lk.get('approved_by')} · {lk.get('approved_at')}")
     L.append(f"- **Lời:** sha `{sha}` · {len(lines)} câu · {info.get('words', 0)} từ · **ước tính {info.get('est_sec', '?')} s** "
-             "(giọng Hải Đăng, tốc độ đo thật config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
+             f"(giọng {giong_doc(giong_cua())['ten']}, tốc độ ở config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
     if kh.khai:
         cp = nar[NL.KHOA].get("choPhep") or {}
         L.append(f"- **⚠ DÀI HƠN KHUÔN:** lời ước **{info.get('est_sec', '?')} s**, {len(lines)} câu (mặc định {NL.doan(NL.CU.dai)} s, {NL.doan(NL.CU.cau)} câu); "

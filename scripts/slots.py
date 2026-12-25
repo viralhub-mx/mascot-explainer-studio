@@ -60,17 +60,18 @@ def aspect_error(slot: str, declared: str, w: int, h: int) -> str | None:
 
 def fake_timings(ep: dict) -> dict:
     """Timings with every script word spread evenly at the profile reading speed (layout only, never rendered)."""
-    from vi_text import align_caption, load_pron
+    from vi_text import align_caption, dem_ai, load_pron
     pron = load_pron()
     prof = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
-    wps = float(prof.get("words_per_sec", 4.5))
+    from bang_so import nhip_uoc
+    wps = nhip_uoc(ep)[0]
     cur = float(prof.get("lead_sec", 0.18))
     segs = []
     for seg in ep["segments"]:
         caps, s0 = [], cur
         for ph in seg["phrases"]:
             toks = ph["text"].split()
-            dur = max(0.6, len(toks) / wps)
+            dur = max(0.6, (len(toks) + dem_ai(ph["text"])) / wps)
             hyp = [(w, round(i * dur / len(toks), 3), round((i + 1) * dur / len(toks), 3)) for i, w in enumerate(toks)]
             words, _ = align_caption(ph["text"], hyp, dur, pron)
             caps.append({"text": ph["text"], "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose")),

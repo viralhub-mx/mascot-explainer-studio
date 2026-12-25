@@ -34,6 +34,56 @@ def load_pron(path: Path = PRON_PATH) -> dict:
     return d
 
 
+# ---------------------------------------------------------------- "AI" đọc là "ây-ai" (Sếp dặn 26/12/2026), luật DUY NHẤT cho mọi giọng, mọi khuôn
+_AI = re.compile(r"(?<!\w)A\.?I(?!\w)")
+DOC_AI = ("ây-ai", "ai")
+
+
+def ai_mo_ho(text: str) -> bool:
+    """có "AI" mà nằm trong chuỗi từ 3 chữ viết hoa liền nhau, hoặc cả câu viết hoa: không biết là trí tuệ nhân tạo hay chữ "ai" tiếng Việt"""
+    ws = re.findall(r"[^\W\d_]+", nfc(text))
+    if "AI" not in ws or len(ws) < 2:
+        return False
+    day, nhom = [], []
+    for w in ws + ["x"]:
+        if w.isupper():
+            nhom.append(w)
+        else:
+            day, nhom = day + [nhom], []
+    return all(w.isupper() for w in ws) or any("AI" in n and len(n) >= 3 for n in day)
+
+
+def doc_ai(text: str, cach: str | None = None) -> str:
+    """chữ đưa cho máy đọc: từ riêng "AI" -> "ây-ai"; "ai" tiếng Việt và tên dính liền (OpenAI) giữ nguyên. Câu mơ hồ thì để nguyên, chờ người viết khai
+    "docAI" cho câu đó (cach)"""
+    text = nfc(text)
+    return text if not cach and ai_mo_ho(text) else _AI.sub(cach or DOC_AI[0], text)
+
+
+def dem_ai(text: str) -> int:
+    """số từ "AI" đọc thành hai tiếng"""
+    return 0 if ai_mo_ho(text) else len(_AI.findall(nfc(text)))
+
+
+def loi_doc_ai(ep: dict) -> list[str]:
+    """câu viết hoa có "AI" mà chưa khai cách đọc, hoặc khai sai"""
+    ra, n = [], 0
+    for ph in (p for sg in ep.get("segments", []) for p in sg.get("phrases", [])):
+        n += 1
+        c = ph.get("docAI")
+        if c is not None and c not in DOC_AI:
+            ra.append(f"câu {n}: \"docAI\" phải là {' hoặc '.join(DOC_AI)}, đang là {c!r}")
+        elif c is None and ai_mo_ho(ph.get("text", "")):
+            ra.append(f"câu {n}: «{ph['text'][:60]}» viết hoa nên không rõ «AI» đọc là «ây-ai» hay «ai»: viết thường câu đó, hoặc khai \"docAI\": \"ây-ai\" | \"ai\" cho câu trong episode.json")
+    return ra
+
+
+def loi_vieneu(ph: dict, pron: dict | None = None) -> str:
+    """chữ đưa cho VieNeu đọc một câu"""
+    c = ph.get("docAI")
+    return doc_ai(ph["ttsText"], c) if ph.get("ttsText") else apply_pronunciation(doc_ai(ph["text"], c), pron)
+
+
 LEXICON_PATH = ROOT / "config" / "tts_lexicon.json"
 
 
@@ -61,7 +111,7 @@ def _lex_apply(text: str, entries: list[dict], pick: int = 0) -> str:
 def apply_pronunciation(text: str, pron: dict | None = None) -> str:
     """Whole-word, case-insensitive rewrite of words VieNeu tends to misread (TTS input only)."""
     pron = pron or load_pron()
-    out = nfc(text)
+    out = doc_ai(text)
     for src, dst in sorted(pron.get("tts_rewrite", {}).items(), key=lambda kv: -len(kv[0])):
         if src.startswith("_"):
             continue
@@ -196,8 +246,8 @@ def number_variants(tok: str) -> list[list[str]] | None:
 
 
 def tokenize(text: str) -> list[str]:
-    """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole."""
-    t = nfc(text).lower()
+    """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole. "AI" (lời hay bản máy chép) thành 2 tiếng "ây ai", nên khác "ai" tiếng Việt."""
+    t = doc_ai(text).lower()
     t = re.sub(r"(\d)\s+([.,]\d)", r"\1\2", t)  # ASR spacing "6 .6" -> "6.6"
 
     def _scaled(m):  # "6.6 nghìn" / "6,6 nghìn" -> "6.600" (spoken "sáu nghìn sáu"); same for triệu
