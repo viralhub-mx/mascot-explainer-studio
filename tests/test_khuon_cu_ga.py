@@ -308,7 +308,7 @@ class NoiLuong(unittest.TestCase):
     def test_lenh_nhan_khuon(self):
         for f in ("make_episode.py", "make_batch.py"):
             o = subprocess.run([sys.executable, str(ROOT / "scripts" / f), "--help"], capture_output=True, text=True).stdout
-            self.assertIn("{v6,cu_ga}", o)
+            self.assertIn("{v6,cu_ga,cu_ke}", o)
 
 
 if __name__ == "__main__":

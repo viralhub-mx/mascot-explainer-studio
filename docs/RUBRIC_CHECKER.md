@@ -75,6 +75,11 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 - câu chữ ký trêu gà ở cuối bài: Sếp đã duyệt.
 Vẫn tính lỗi như thường: hình không khớp câu, gà mọc lại lông, số minh hoạ thiếu nhãn VÍ DỤ, chuyện minh hoạ nói như chuyện có thật.
 
+**Khuôn cu_ke** (`docs/KHUON_CU_KE.md`; người chấm được báo khi tập dùng khuôn này): cú luật sư kể chuyện của chính cú, xưng "mình". Không trừ điểm vì:
+- không có thẻ đề mục, không có ảnh chụp; cú có mặt ở hầu hết cảnh vì cú là nhân vật chính;
+- cú xưng "mình" ở phần kể.
+Vẫn tính lỗi: có con cú thứ hai hoặc có gà, nét mặt cú ngược với câu, cả bài một nét mặt, vật lơ lửng vô cớ, số minh hoạ thiếu nhãn VÍ DỤ, chuyện minh hoạ nói như chuyện có thật.
+
 **Phần 10: nhịp giữa bài (0–5).** Ghi giây của câu giữ người xem.
 
 | Điểm | Khi nào |

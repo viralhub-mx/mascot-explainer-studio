@@ -1,0 +1,31 @@
+{
+ "_doc": "PHẦN RIÊNG CỦA KHUÔN cu_ke (docs/KHUON_CU_KE.md): một mình cú luật sư kể chuyện. ten_hien_thi là chỗ DUY NHẤT ghi tên hiển thị; mã nội bộ luôn là cu_ke. Tiếng, đồ vật và dáng cú còn lại dùng chung assets/kho/cu_ga.json và assets/kho/dang.json. cu: dáng vẽ thêm, nguyên con. cam_xuc: dáng cú xếp theo cảm xúc. bo_do: đồ vật chung chỉ dành cho gà.",
+ "ten_hien_thi": "Cú Kể Chuyện",
+ "dan": {"chinh": null, "ket": "canh"},
+ "nguon_anh": {"cu, đồ vật, vai": "vẽ AI 25/12/2026 cho kênh theo mẫu linh vật cú của kênh (hoang: Gemini qua Antigravity; các hình khác: GPT Image)"},
+ "cu": {
+  "hoang": {"src": "cu_ke/cu/hoang", "ext": ".webp", "mo_mo": true, "mo_ta": "hoảng hốt, hai tay ôm đầu", "w": 564, "h": 764, "fx": 282, "fy": 762, "fig": 760},
+  "vo_le": {"src": "cu_ke/cu/vo_le", "ext": ".webp", "mo_mo": true, "mo_ta": "vỡ lẽ, giơ cao một ngón tay", "w": 544, "h": 763, "fx": 257, "fy": 761, "fig": 760},
+  "ngoi_buon": {"src": "cu_ke/cu/ngoi_buon", "ext": ".webp", "mo_mo": true, "mo_ta": "ngồi bệt, buồn thiu nhìn xuống", "w": 522, "h": 763, "fx": 257, "fy": 761, "fig": 731},
+  "bung_khay": {"src": "cu_ke/cu/bung_khay", "ext": ".webp", "mo_mo": true, "mo_ta": "bưng khay bánh vừa nướng, hớn hở", "w": 484, "h": 763, "fx": 243, "fy": 761, "fig": 760}
+ },
+ "cam_xuc": {
+  "vui": ["moi_vao", "celebrate", "thumbsup", "may_tinh_vui", "dem_ba_vui", "warning_vui", "bung_khay", "chi"],
+  "đắc ý": ["lao", "nga_lung", "choc", "ngoi"],
+  "ngờ, lo": ["khoanh_tay", "nheo_mat", "om_vi", "nhin", "dong_ho"],
+  "hoảng": ["hoang", "rut_tay"],
+  "buồn": ["sad", "ngoi_buon"],
+  "vỡ lẽ": ["vo_le", "nguoc_nhin"],
+  "nghiêm, chốt": ["warning", "dem_ba", "go_bang", "hat_the", "may_tinh", "gavel"],
+  "đang làm": ["book", "dan", "day", "gat", "keo_day", "keo_xe", "voi_xu", "bung"]
+ },
+ "bo_do": ["long", "nam_long"],
+ "do": {
+  "quay": {"w": 640, "h": 623, "mo_ta": "quầy gỗ mái sọc, giữa trống"},
+  "khay_banh": {"w": 640, "h": 246, "mo_ta": "khay đầy bánh quy"},
+  "khay_vun": {"w": 640, "h": 269, "mo_ta": "khay chỉ còn vụn bánh"},
+  "hop_tien": {"w": 640, "h": 758, "mo_ta": "hộp tiền mở nắp, bên trong trống"},
+  "hop_banh": {"w": 640, "h": 584, "mo_ta": "hộp quà thắt nơ"},
+  "lo_nuong": {"w": 640, "h": 631, "mo_ta": "lò nướng đang sáng"}
+ }
+}

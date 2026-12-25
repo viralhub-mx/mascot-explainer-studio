@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import khuon6  # noqa: E402
 import nhac  # noqa: E402
-from bang_so import BS  # noqa: E402
+from bang_so import BS, ke_chuyen  # noqa: E402
 import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -122,9 +122,9 @@ def nhac_lui_da_chon(ep: dict, voice: Path, mix: dict, work: Path) -> float:
 
 
 def loi_vao(props: Path) -> tuple[str, str]:
-    """(file Remotion, tên phim) theo khuôn ghi trong props: v6 hoặc cu_ga. Tập cu_ga có cảnh viết riêng thì có lối vào riêng"""
+    """(file Remotion, tên phim) theo khuôn ghi trong props: v6, hoặc kể chuyện (cu_ga, cu_ke). Tập kể chuyện có cảnh viết riêng thì có lối vào riêng"""
     d = json.loads(Path(props).read_text(encoding="utf-8"))
-    if d["k6"].get("khuon") != "cu_ga":
+    if not ke_chuyen(d["k6"]):
         return "src/khuon6/index.tsx", "Khuon6"
     import khuon_cu_ga
     return khuon_cu_ga.loi_vao(ROOT / "episodes" / d["activeEp"] / "episode.json"), "CuGa"
@@ -173,7 +173,7 @@ def dung(ep_path: Path, a) -> int:
     ep_id = ep["id"]
     active.use(ep_id)
     src, pub = active.src_dir(ep_id), active.pub_dir(ep_id)
-    if ep.get("khuon") == "cu_ga" and not (a.qa_only or a.stills or a.audio_only):  # tiếng có giấy phép cấm phát lại nguyên file nằm ngoài git
+    if ke_chuyen(ep) and not (a.qa_only or a.stills or a.audio_only):  # tiếng có giấy phép cấm phát lại nguyên file nằm ngoài git
         import khuon_cu_ga
         thieu = khuon_cu_ga.thieu_tieng()
         if thieu:

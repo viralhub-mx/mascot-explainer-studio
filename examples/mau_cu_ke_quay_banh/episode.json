@@ -1,0 +1,61 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "cu_ke",
+ "id": "mau_cu_ke_quay_banh",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "bgmFile": "",
+ "bgmBatDau": 0,
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "hookType": "ke_chuyen",
+ "validNumbers": ["0", "1", "5"],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "phrases": [{"text": "Quầy bánh của mình đông khách nhất phố hôm qua.", "hl": ["đông khách nhất"]}, {"text": "Vậy mà tối về, hộp tiền của mình trống trơn.", "hl": ["trống trơn"]}]
+  },
+  {
+   "id": "s01_vui",
+   "phrases": [
+    {"text": "Chuyện là mình mới tập bán bánh quy.", "hl": ["mới tập bán"]},
+    {"text": "Mình dậy từ tờ mờ sáng, nướng một khay đầy.", "hl": ["một khay đầy"]},
+    {"text": "Khách đi ngang, mình mời ăn thử thoải mái.", "hl": ["ăn thử thoải mái"]},
+    {"text": "Mèo ăn, thỏ ăn, ai cũng khen ngon.", "hl": ["khen ngon"]},
+    {"text": "Mình khoanh tay nghĩ, phen này giàu to rồi.", "hl": ["giàu to"]}
+   ]
+  },
+  {
+   "id": "s02_hoang",
+   "phrases": [
+    {"text": "Nhưng ăn xong, ai cũng vẫy tay đi về.", "hl": ["đi về"]},
+    {"text": "Mình quay lại, cả khay chỉ còn vụn bánh.", "hl": ["vụn bánh"]},
+    {"text": "Mình ngồi thừ ra, không hiểu mình sai ở đâu.", "hl": ["sai ở đâu"]}
+   ]
+  },
+  {
+   "id": "s03_vo_le",
+   "phrases": [
+    {"text": "Rồi mình nhìn cái quầy, và mình hiểu ra.", "hl": ["hiểu ra"]},
+    {"text": "Cả quầy không có lấy một tấm bảng giá.", "hl": ["bảng giá"]},
+    {"text": "Khách cứ tưởng cả khay là bánh cho không.", "hl": ["cho không"]}
+   ]
+  },
+  {
+   "id": "s04_lam_lai",
+   "phrases": [
+    {"text": "Sáng nay, mình chỉ bẻ một cái bánh mời thử.", "hl": ["một cái bánh"]},
+    {"text": "Còn lại đóng hộp, ghi rõ năm đô một hộp.", "hl": ["năm đô"]},
+    {"text": "Khách thử một miếng, rồi hỏi mua cả hộp.", "hl": ["mua cả hộp"]},
+    {"text": "Nhớ nhé: cho thử một miếng, đừng cho cả khay.", "hl": ["một miếng"]}
+   ]
+  },
+  {
+   "id": "s05_moi",
+   "phrases": [{"text": "Còn quầy của bạn đang cho thử kiểu nào?", "hl": ["kiểu nào"]}, {"text": "Vào nhóm ở bình luận, kể mình nghe với nhé.", "hl": ["Vào nhóm"]}]
+  }
+ ]
+}

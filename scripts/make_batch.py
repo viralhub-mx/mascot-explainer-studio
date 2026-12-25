@@ -374,7 +374,7 @@ def main():
     ap.add_argument("--hook", help="chọn bản mở đầu cho từng tập, vd id1=2,id2=3 (kèm --approve-narration); không ghi = bản khuyên dùng")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
-    ap.add_argument("--khuon", choices=list(HO_V6), help="cả lô dùng khuôn v6 (docs/KHUON_V6.md) hoặc cu_ga (docs/KHUON_CU_GA.md)")
+    ap.add_argument("--khuon", choices=list(HO_V6), help="cả lô dùng khuôn v6 (docs/KHUON_V6.md), cu_ga (docs/KHUON_CU_GA.md) hoặc cu_ke (docs/KHUON_CU_KE.md)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
