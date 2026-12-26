@@ -134,6 +134,7 @@ class SoatCuHua(Nen):
         rv = self.c0(phieu())
         self.assertEqual((rv["verdict"], rv["cu_hua_thieu"]), ("QUA", []))
         self.assertIn('"tra_loi"', self.neon.call_args[0][2])
+        self.assertIn("nói THẲNG ra điều đã hứa", self.neon.call_args[0][2])
 
     def test_thieu_cho_nao_bao_dung_cho_do(self):
         for k, ten in ME.CU_HUA_TEN.items():

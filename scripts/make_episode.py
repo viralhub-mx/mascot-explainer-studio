@@ -1738,7 +1738,7 @@ CÚ HỨA ĐẦU VIDEO, bắt buộc với khuôn cu_ke (Sếp chốt 26/12/2026
   cũng phải có đủ lời hứa đó và hứa CÙNG một điều; cách chắc nhất là hai câu mở đầu nói hậu quả, câu 3 (câu đầu thân bài, dùng chung) nói lời hứa.
   KHÔNG nói "xem đến cuối nhé" hay câu nào chỉ giục xem mà không hứa gì. Câu 2 vẫn phải lật ý hoặc có tin mới, không chỉ để giục.
 - NHẮC, quanh giây <<giu>>: một câu nhắc nhẹ là còn chuyện đáng nghe hơn. Đây CHÍNH LÀ câu giữ người xem của luật 14 (khai ở "giu"), không viết thêm câu thứ hai.
-- TRẢ LỜI, ở cuối thân bài, trước câu gợi và lời mời: nói rõ đúng điều đã hứa, không nói sang điều khác. Trước đó đừng để lộ câu trả lời.
+- TRẢ LỜI, ở cuối thân bài, trước câu gợi và lời mời: một câu nói thẳng đúng điều đã hứa (việc đã quên là việc gì, vì sao hỏng), không nói sang điều khác, không để người xem tự suy ra. Trước đó đừng để lộ câu trả lời.
 - Giữa bài vẫn phải có ý hay, người xem dùng được ngay; không dồn hết xuống cuối.
 - Ba chỗ này KHÔNG làm bài dài thêm: bớt câu khác ở thân bài để vẫn trong <<dai>> giây, <<cau>> câu.
 - Mỗi tập hứa một kiểu; có mục CÂU HỨA CỦA CÁC TẬP TRƯỚC thì đừng lặp cách nói ở đó.
@@ -1750,7 +1750,9 @@ Bài phải có đủ ba chỗ. Đọc theo NGHĨA, không dò từ:
 - "hua": trong câu 1–3, cú hứa sẽ kể một điều CỤ THỂ. Chỉ giục xem ("xem đến cuối nhé") hoặc chỉ nêu hậu quả mà không hứa kể gì thì KHÔNG đạt. Có nhiều bản mở đầu thì
   bản nào ghép với câu 3 cũng phải có lời hứa, và hứa cùng một điều; bản nào thiếu thì ghi số bản vào "ly_do".
 - "nhac": quanh giây <<giu>> có một câu nhắc rằng còn chuyện đáng nghe hơn, hoặc lật ý làm người ta chờ điều đã hứa (cùng là câu của G7).
-- "tra_loi": trước câu gợi và lời mời, có câu nói rõ ĐÚNG điều đã hứa. Không có, hoặc trả lời sang điều khác thì KHÔNG đạt.
+- "tra_loi": trước câu gợi và lời mời, có câu nói THẲNG ra điều đã hứa, nghe riêng câu đó là biết nó đáp lại lời hứa: hứa kể việc đã quên thì phải có câu nói việc đã quên là việc
+  gì, hứa kể nguyên do thì phải có câu nói vì sao. Cú chỉ làm lại cho đúng, hay câu tóm ý khuyên cách làm, để người xem tự suy ra, thì CHƯA phải trả lời: KHÔNG đạt.
+  Trả lời sang điều khác cũng KHÔNG đạt. "ly_do" chép nguyên văn câu trả lời.
 "cau" là số các câu làm việc đó, đếm như danh sách câu ở trên; không có thì []. Để dành câu trả lời tới cuối là ĐÚNG khuôn: không vì thế mà đánh trượt G2, G5 hay G8.
 Mục này KHÔNG tính vào "verdict". Thêm vào JSON: "cu_hua": {"hua": {"dat": true|false, "cau": [..], "ly_do": "<1 câu>"}, "nhac": {…}, "tra_loi": {…}}
 """
