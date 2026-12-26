@@ -28,6 +28,7 @@ import qa_v6  # noqa: E402
 import run_qa as RQ  # noqa: E402
 import vi_text as VT  # noqa: E402
 from bang_so import BS  # noqa: E402
+from gia_nguoi_xem import nguoi_xem_qua  # noqa: E402
 from mau_bua_cuoi import ve_bua_cuoi  # noqa: E402
 from test_7_cho_2412 import BAN, Nen, Tap, loi3, phieu, tra_c0  # noqa: E402
 
@@ -55,6 +56,7 @@ class DeHieu(Nen):
         self.r = Tap(self.tmp)
         self.va(ME, "write_report")
         self.va(ME, "narration_style", side_effect=lambda r, nar: nar)
+        self.va(ME, "goi_nguoi_xem", side_effect=nguoi_xem_qua)
         import doi_chieu as DC
         self.va(DC, "tra", side_effect=lambda nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
         kho = loi3()

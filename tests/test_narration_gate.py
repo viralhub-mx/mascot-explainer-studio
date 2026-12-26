@@ -16,9 +16,10 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 
 import doi_chieu  # noqa: E402
+from gia_nguoi_xem import nguoi_xem_qua  # noqa: E402
 import make_episode as me  # noqa: E402
 import narration as nr  # noqa: E402
 
@@ -93,6 +94,7 @@ class NarrationBase(unittest.TestCase):
                         mock.patch.object(me, "narration_c0", side_effect=fake_c0()),
                         mock.patch.object(me, "narration_lint", return_value=[]),
                         mock.patch.object(doi_chieu, "tra", side_effect=fake_tra),
+                        mock.patch.object(me, "goi_nguoi_xem", side_effect=nguoi_xem_qua),
                         mock.patch("research.dam_bao_da_kiem", return_value=0),
                         mock.patch.object(me, "write_report"),
                         mock.patch("script_review.ROOT", self.tmp)]  # check() prints paths relative to the repo root

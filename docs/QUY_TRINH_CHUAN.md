@@ -72,7 +72,7 @@ Ngay trước khi đăng chạy `make_episode.py --id <id> --kiem-truoc-dang`; s
 | Bước | Claude (làm) | Neon (kiểm) |
 |---|---|---|
 | 1 Chủ đề + nguồn | đọc nguồn chính thức, viết `BRIEF.md` (luật: dẫn **văn bản gốc**, điều/khoản; trang thứ cấp chỉ để tìm) | tìm chủ đề nóng / nguồn tiếng Việt; **đối chiếu số trong BRIEF với nguồn** (đưa kèm PDF gốc) |
-| 2 Lời thuyết minh | viết 1 thân bài + 3 bản mở đầu, sửa; một lượt Opus riêng đối chiếu số liệu ở nguồn gốc | **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`) |
+| 2 Lời thuyết minh | viết 1 thân bài + 3 bản mở đầu, sửa; một lượt Opus riêng đối chiếu số liệu ở nguồn gốc | **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`); rồi **cổng người xem** đọc thử (`docs/LUONG_MOT_LENH.md`) |
 | 3 `episode.json` / ảnh / giọng | viết `episode.json`, chạy dựng | kiểm ảnh (quá 85 % hạn mức thì Opus nhìn thay); ảnh AI do gpt-image-2.6-sunburst vẽ |
 | 4 `--stills` | xuất ảnh tĩnh + MP3 | xem lưới ảnh tĩnh, ghi lỗi bố cục cho người làm |
 | 5 Full HD | dựng + 6 cổng + `run_qa.py` | **người chấm thứ hai** cả MP4 (hình, bố cục, số liệu, tiếng vấp) theo `docs/RUBRIC_CHECKER.md`; **soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (Neon "nghe theo kịch bản", yếu ở mức từ); Claude checker chỉ để **phân xử** khi cần |

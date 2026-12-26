@@ -54,6 +54,7 @@ Khán giả và từ khoá gom nằm ở `config/chu_de.json`. Chủ đề đã 
 | Nghiên cứu chủ đề | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_RESEARCH` |
 | Soát C0 (tối đa 3 vòng) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_C0` |
 | Đối chiếu độc lập số liệu trong lời (có web, không xem kết luận Neon) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
+| Cổng người xem: người xem thử, đối chiếu lời kể lại, trọng tài câu xin giữ | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_NGUOI_XEM` |
 | Chấm video K5 (ngưỡng 85, mở đầu ≥ 7/10, tối đa 3 lần) | Neon `gemini-4-neon-medium` | `VH_NEON_MODEL_QC` |
 | Kiểm ảnh (quá 85 % hạn mức Gemini thì Opus) | Neon `gemini-4-neon-medium` | không có |
 | Chọn chủ đề, viết + sửa kịch bản (cả sửa sau C0) | Opus `--effort medium` | `VH_CLAUDE_EFFORT` |
@@ -76,7 +77,7 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 | # | Bước | Ai / script | Dừng khi |
 |---|---|---|---|
 | 1 | Nghiên cứu: đọc `episodes/_series/<series>/KIEN_THUC.md` + BRIEF/NGUON_GOC các tập trước của series, chỉ tra phần thiếu → máy mở từng link tìm đoạn trích (`scripts/kiem_nguon.py`: khớp / không khớp / chỉ trỏ trang chủ / không mở được; hỏng → Neon tra lại 1 lượt, vẫn hỏng → `research_loai.json`, không được nói) → `research.json` (sự thật + trích nguyên văn + điều khoản + link, hiểu lầm, góc mở đầu, ví dụ số) + `BRIEF.md`; nối sự thật mới vào `KIEN_THUC.md` | Neon Med · `scripts/research.py` | Neon lỗi (4 = đăng nhập/hạn mức → báo Sếp) · không còn sự thật nào có nguồn thật → 6 |
-| 1b | **Lời thuyết minh** (item 37, Sếp chốt 20/12/2026) — Opus 5.6 Med viết 1 thân bài + **3 bản mở đầu** khác kiểu, đọc liền mạch hook → thân → lời mời, chưa chia cảnh / thẻ / ảnh, kèm nguồn từng số liệu (`episodes/<id>/narration.json`; mọi luật viết `docs/DNA.md`) → lint máy (7–12 từ/câu, 3 phần, lời mời ≤ 2 câu, ước dưới 120 s, quá 60 s thì nhắc, từ giọng không đọc được, số trong bảng nguồn có trong `research.json`; trượt → 1 lượt Opus sửa; còn lỗi chỉ ở vài bản mở đầu thì sửa tiếp trong các vòng soát, không dừng cả bài) → lọc văn phong AI → Neon Med C0 trên lời **cùng lúc** Opus Med tự tra số liệu ở nguồn gốc (`scripts/doi_chieu.py`) (chung ≤ 3 vòng, Opus Med sửa giữa vòng). Cùng phiếu C0 đó có **lượt đọc như người mới**: câu nào phải đọc lại mới hiểu thì ghi lý do và Opus viết lại trước khi trình; câu Sếp đã duyệt hoặc tự viết thì chỉ cảnh báo, không đổi chữ; hết 3 vòng mà chỉ còn câu khó nghe thì vẫn trình, có ghi rõ → `episodes/<id>/narration.md` (3 bản mở đầu + lời đọc liền + từng câu + nguồn + đối chiếu kèm link + thời lượng ước tính + C0 + chi phí) → **DỪNG mã 9 chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng)**. Duyệt: `--approve-narration [--hook 1\|2\|3] --by '<tên>'` → `narration.lock.json` (sha của lời đã ghép bản được chọn). Sửa lời (khối lời trong `narration.md`) → `--resume` → lọc + C0 lại → duyệt lại; sửa sau khi khoá → khoá cũ đổi tên `narration.lock.void-*.json`, quay lại bước này | Opus + Neon Med · `scripts/narration.py` | lời chưa khoá → 9 · C0 hoặc đối chiếu trượt 3 vòng → 3 · Opus đối chiếu lỗi → 6 · lỗi máy ở thân hoặc ở cả 3 bản sau 1 lượt sửa → 2 |
+| 1b | **Lời thuyết minh** (item 37, Sếp chốt 20/12/2026) — Opus 5.6 Med viết 1 thân bài + **3 bản mở đầu** khác kiểu, đọc liền mạch hook → thân → lời mời, chưa chia cảnh / thẻ / ảnh, kèm nguồn từng số liệu (`episodes/<id>/narration.json`; mọi luật viết `docs/DNA.md`) → lint máy (7–12 từ/câu, 3 phần, lời mời ≤ 2 câu, ước dưới 120 s, quá 60 s thì nhắc, từ giọng không đọc được, số trong bảng nguồn có trong `research.json`; trượt → 1 lượt Opus sửa; còn lỗi chỉ ở vài bản mở đầu thì sửa tiếp trong các vòng soát, không dừng cả bài) → lọc văn phong AI → Neon Med C0 trên lời **cùng lúc** Opus Med tự tra số liệu ở nguồn gốc (`scripts/doi_chieu.py`) (chung ≤ 3 vòng, Opus Med sửa giữa vòng). Cùng phiếu C0 đó có **lượt đọc như người mới**: câu nào phải đọc lại mới hiểu thì ghi lý do và Opus viết lại trước khi trình; câu Sếp đã duyệt hoặc tự viết thì chỉ cảnh báo, không đổi chữ; hết 3 vòng mà chỉ còn câu khó nghe thì vẫn trình, có ghi rõ → **cổng người xem** (≤ 3 vòng, mục riêng bên dưới) → `episodes/<id>/narration.md` (3 bản mở đầu + lời đọc liền + từng câu + nguồn + đối chiếu kèm link + thời lượng ước tính + C0 + chi phí) → **DỪNG mã 9 chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng)**. Duyệt: `--approve-narration [--hook 1\|2\|3] --by '<tên>'` → `narration.lock.json` (sha của lời đã ghép bản được chọn). Sửa lời (khối lời trong `narration.md`) → `--resume` → lọc + C0 lại → duyệt lại; sửa sau khi khoá → khoá cũ đổi tên `narration.lock.void-*.json`, quay lại bước này | Opus + Neon Med · `scripts/narration.py` | lời chưa khoá → 9 · C0 hoặc đối chiếu trượt 3 vòng → 3 · Opus đối chiếu lỗi → 6 · lỗi máy ở thân hoặc ở cả 3 bản sau 1 lượt sửa → 2 |
 | 2 | **Kịch bản từ lời đã khoá** (luồng lời): Opus Med chia câu/cảnh, gắn thẻ, ảnh, hiệu ứng; `phrases[].text` phải là lời khoá đúng từng chữ (máy so khớp, chỉ bỏ qua khoảng trắng / xuống dòng; `--validate` báo «lời lệch bản khoá»). C0 nhẹ bằng máy (chữ khớp + số trên thẻ có nguồn) thay Neon C0 → `script_review.json` kế thừa phiếu C0 của lời → khoá lời → đi thẳng sang bước 4, **không có cổng duyệt kịch bản** | Opus + máy | lệch lời khoá / C0 nhẹ trượt → 11 (không tự sửa lời) |
 | 2 (cũ) | Tập cũ đã có `episode.json` mà không có `narration.json`: Kịch bản + file cảnh `episode.json` — Opus chỉ được sửa `episodes/<id>/`, KHÔNG đọc code dựng cảnh (`remotion-app/src`, `compose_scene.py`); lời dặn tĩnh + **bảng thẻ cảnh `docs/BANG_THE_CANH.md`** + **từ điển phát âm** nằm trong system prompt (cùng nội dung mỗi lượt → cache). Tự kiểm bằng `--validate` = **lint máy trước C0**: 7–12 từ/câu (câu CTA ≤ 14), từ giọng không đọc được (`config/tts_lexicon.json` "avoid", `config/vieneu_hard_words.json`), thẻ cấm (`kinetic`, `question`), mọi số trên thẻ phải có trong `research.json` (trừ thẻ ghi "VÍ DỤ") | Opus (`claude -p --model opus --effort medium`) | Opus không chạy được → in `outputs/<id>/_make/VIEC_CAN_VIET_*.md`, agent tự sửa rồi `--resume` |
 | 2b | **Lọc văn phong AI** (Sếp chốt 20/12/2026) — chạy sau MỖI lần Opus viết/sửa lời, trước C0 và trước khi trình Sếp; lời chỉ khoá sau bước này. Lớp máy: mẫu cấm `config/ai_style_patterns.json` (thêm mẫu = thêm 1 dòng; ba mức phải sửa / nhắc / chặn, `docs/DNA.md` luật 16). Lớp model: Opus 5.6 Med đọc cả bài như người Việt nói chuyện, viết lại câu văn AI (khẩu ngữ, xưng "bạn"), giữ ý + số + 7–12 từ/câu; máy từ chối câu sửa làm đổi số / sai độ dài / thiếu `ttsText` / gây lỗi `--validate`. Báo cáo trước/sau: `outputs/<id>/_make/LOC_VAN_PHONG.md` | `scripts/ai_style.py` · Opus | Opus lỗi → chỉ báo, đi tiếp |
@@ -102,7 +103,7 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --s
 - `--unlock` — bỏ khoá lời khi Sếp duyệt đổi lời. `--qc-on-gate-fail` — vẫn chấm Neon khi cổng trượt (không khuyên dùng).
 
 **Mã thoát:** 0 QC đạt · 1 xong nhưng chưa đạt sau 3 lần · 2 cần người viết · 3 C0 trượt 3 vòng · 4 kiểm trước render trượt ·
-5 vượt giới hạn · 6 hết model nghiên cứu, người soát, người chấm hoặc Opus đối chiếu · 7 lỗi dựng (cả khi hết máy nhìn ảnh, giọng hay Whisper lỗi 2 lần) · 8 cần đổi lời đã khoá (chờ Sếp) · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời
+5 vượt giới hạn · 6 hết model nghiên cứu, người soát, người chấm, người xem thử hoặc Opus đối chiếu · 7 lỗi dựng (cả khi hết máy nhìn ảnh, giọng hay Whisper lỗi 2 lần) · 8 cần đổi lời đã khoá (chờ Sếp) · 9 chờ Sếp duyệt lời thuyết minh · 11 kịch bản lệch lời
 đã khoá / C0 nhẹ trượt. 13 kiểm trước khi đăng thấy có thay đổi. Mã 12 (chờ duyệt tờ asset) đã bỏ 23/12/2026; asset trượt máy tự kiểm là mã 7.
 
 Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus không sửa code trong luồng: lỗi nằm trong code cảnh mẫu
@@ -153,7 +154,7 @@ VH_MODE=run .venv/bin/python scripts/make_batch.py --batch lo01 --approve-narrat
 
 - **Pha A** (song song `--par 3` tập, Neon ≤ 2 cùng lúc): kế hoạch series (nhạc, bộ thẻ thân bài — xoay vòng theo
   `anti_repeat`) → `make_episode.py --until narration --plan …` (nghiên cứu + lời thuyết minh + lọc văn phong + C0 trên lời) →
-  `outputs/_batch/<lô>/CONG_BOSS_LOI.html` (lời cả lô 1 trang: đọc liền, từng câu, nguồn, ước tính, C0, chi phí). Thoát 10, chờ
+  `outputs/_batch/<lô>/CONG_BOSS_LOI.html` (lời cả lô 1 trang: đọc liền, từng câu, nguồn, ước tính, C0, điểm người xem, chi phí). Thoát 10, chờ
   Sếp duyệt lời. Sếp sửa lời → sửa khối lời trong `episodes/<id>/narration.md` rồi chạy lại lệnh pha A.
 - **Duyệt lời:** `--approve-narration --by '<tên>'` (kèm `--only id1,id2` nếu chỉ duyệt một số tập) khoá lời từng tập; thêm
   `--approved` để dựng luôn. Tập chưa khoá lời bị bỏ qua ở pha C (ghi log). Không còn trang duyệt kịch bản / tải trước ảnh ở pha A
@@ -193,12 +194,14 @@ VH_MODE=run .venv/bin/python scripts/make_episode.py --id <id> --resume         
 
 File của tập (`episodes/<id>/`, ngoài git): `narration.json` (nguồn máy: 3 phần hook/than/cta đã ghép bản đang chọn, `mo_dau` giữ cả 3 bản, `giu` là câu giữ người xem, bảng nguồn từng số liệu),
 `doi_chieu.json` (Opus tra từng câu, nhớ theo câu nên sửa câu nào chỉ tra lại câu đó),
+`nguoi_xem.json` (phiếu người xem theo từng bản lời, điểm từng vòng),
 `narration.md` (bản cho Sếp đọc và sửa: lời đọc liền, khối lời mỗi dòng 1 câu, nguồn, thời lượng ước tính, C0, chi phí),
 `narration_review.json` (phiếu Neon C0 trên lời), `narration.lock.json` (khoá: sha + câu + người duyệt + lúc duyệt),
 `scripts/narration.txt` (mỗi dòng 1 câu, đầu vào C0). Bước kịch bản ghi `script_review.json` kế thừa phiếu C0 của lời
 (`narration_sha`) để `build_episode.py` vẫn kiểm C0 như cũ.
 
 Luật khoá:
+- Sếp dặn giữ y lời: người làm ghi `"giu_nguyen_van": "<nguyên văn lời Sếp dặn>"` vào `narration.json`. Máy không viết lại câu nào; C0 hay đối chiếu bắt lỗi thì dừng báo Sếp.
 - Lời Sếp tự viết, hoặc sửa tay 2 câu mở đầu, thì chỉ còn đúng 1 bản. Câu Sếp sửa tay máy không viết lại; câu đó bị C0 hay đối chiếu chặn thì dừng báo Sếp.
 - Duyệt bị từ chối khi lời chưa có C0 QUA đúng sha hiện tại, còn câu chưa đối chiếu đạt, hoặc `narration.md` vừa sửa tay mà chưa chạy lại `--resume`.
 - So khớp kịch bản với lời khoá: nối mọi `phrases[].text`, bỏ mọi khoảng trắng / xuống dòng, so từng ký tự (cả dấu câu).
@@ -208,10 +211,36 @@ Luật khoá:
   lại; khi duyệt lại, kịch bản tự cập nhật theo lời mới (khoá lời cũ của kịch bản cũng bỏ).
 - Lỗi chỉ sửa được bằng đổi lời ở các bước sau (mã 8, `CAN_DOI_LOI.md`) → sửa trong `narration.md`, duyệt lại.
 
-**Số đo bước lời** (20/12/2026, `--until narration`): nghiên cứu Neon ~3 phút + bước lời ~8 phút (viết, sửa lỗi máy, lọc văn phong,
-C0 tới 3 vòng), Claude Opus 5.5 Med ~2 USD (8 lượt), Neon Med 3 lượt.
-Đo lại 24/12/2026 (3 bản mở đầu, kiểm nguồn, đối chiếu): nghiên cứu 4,8 phút (gồm 1 lượt tra lại) + bước lời 7,5 phút, Claude Opus 5.6 Med ~3 USD (9 lượt),
-Neon Med 2 lượt soát lời. Kiểm trước khi đăng: 73 giây, ~0,45 USD. Trần 90 phút không phải nâng.
+### Cổng người xem (Sếp chốt 24/12/2026, đổi 26/12/2026)
+
+Mọi khuôn, mọi tập. Đứng sau lọc văn AI, C0 và đối chiếu, trước khi trình Sếp. Máy đóng vai người lướt Facebook, chỉ đọc lời, theo đề bài Sếp chốt (`DE_BAI` trong
+`scripts/nguoi_xem.py`): chấm giữ chân, soát từng câu, rồi kể lại theo trí nhớ. Hai vai: **A** người lướt giải trí; **B** khán giả của tập (`khan_gia` trong `research.json`,
+không có thì người bán hoặc định bán hàng ra nước ngoài).
+
+**Một bản mở đầu qua khi đủ ba điều** (số ở `config/bang_so.json` mục `nguoi_xem`), cần ít nhất 1 bản qua:
+
+1. Khán giả của tập chấm từ 7/10. Vai lướt giải trí chỉ góp ý.
+2. Không còn câu bị gắn nhãn NGÔ NGHÊ, VĂN AI, KHÓ HIỂU hay ĐỨT MẠCH mà chưa xử lý.
+3. Kể lại đúng nội dung chính, do một phiên khác đối chiếu với lời.
+
+**Câu bị gắn nhãn** thì người viết viết lại bằng lời của mình, hoặc giữ kèm lý do. Để không ai giữ hết cho qua:
+
+- Máy tự so chữ. Câu còn y chữ mà không được nhận lý do thì vẫn là chưa xử lý, kể cả khi vòng sau không ai chê nữa.
+- Từ hai phiên cùng chê thì phải viết lại. Câu đã giữ mà phiên sau chê lại thì hết được giữ.
+- Giữ tối đa 1/3 số câu bị chê; mỗi câu một lý do riêng, nói về chính câu đó.
+- Một phiên trọng tài khác người viết đọc từng lý do, nghi ngờ thì bác.
+- Câu giữ và lý do hiện ra cho Sếp đọc.
+
+Chỉ ghi nhận, không chặn: câu Sếp đã duyệt hay tự viết, lời mời vào nhóm, câu chữ ký.
+
+**Chưa qua** thì sửa, rồi lời mới đi lại lọc văn AI, C0, đối chiếu và chấm lại. Tối đa 3 vòng. Hết vòng, hoặc lời sửa hỏng, thì vẫn trình Sếp (mã 9) lời của vòng khán giả chấm cao
+nhất, ghi rõ CHƯA QUA, điểm thật từng vòng và câu còn yếu. Lời từng vòng nằm ở `outputs/<id>/_make/loi_nguoi_xem_dot*_vong*.json`.
+
+- Mỗi phiên là phiên mới, chỉ nhận đề bài và lời: không biết có bản khác, không thấy điểm hay nhận xét cũ.
+- Lời không đổi thì dùng phiếu đã lưu trong `nguoi_xem.json`, không chấm lại, kể cả khi `--resume`. Sếp sửa lời thì tính vòng lại từ đầu.
+- Phiếu thiếu điểm khán giả, thiếu phần soát câu hay phần kể lại, hoặc hết cả hai model: dừng mã 6, không tính là qua. `--resume` chỉ hỏi lại phần hỏng.
+- Lời Sếp đã khoá hoặc dặn giữ nguyên văn: chấm 1 lần để ghi nhận xét, không sửa, không chặn.
+- Kết quả ở mục "Người xem thử" của `narration.md`, `BAO_CAO.md` và trang duyệt lời của lô. Xem lại không gọi AI: `python scripts/nguoi_xem.py episodes/<id>`.
 
 ## Độ dài video và ngoại lệ khai theo tập
 

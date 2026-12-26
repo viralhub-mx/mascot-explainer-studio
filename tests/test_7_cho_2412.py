@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
@@ -23,6 +23,7 @@ import doi_chieu as DC  # noqa: E402
 import kiem_nguon as KN  # noqa: E402
 import make_batch as MB  # noqa: E402
 import make_episode as ME  # noqa: E402
+from gia_nguoi_xem import nguoi_xem_qua  # noqa: E402
 import narration as nr  # noqa: E402
 import ngoai_le as NL  # noqa: E402
 import research  # noqa: E402
@@ -252,6 +253,7 @@ class BaBan(Nen):
         self.va(ME, "write_report")
         self.va(ME, "narration_style", side_effect=lambda r, nar: nar)
         self.va(DC, "tra", side_effect=lambda nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
+        self.va(ME, "goi_nguoi_xem", side_effect=nguoi_xem_qua)   # cổng thật thử ở test_nguoi_xem.py
         self.opus = self.va(ME, "call_opus", side_effect=lambda *a, **k: (True, json.dumps(ME._de_sua(loi3()), ensure_ascii=False)))
         self.c0 = self.va(ME, "neon_call", side_effect=lambda r, name, p, f, **k: {"parsed": tra_c0(nr.load(r.ep_dir)), "stem": str(self.tmp / name), "seconds": 1})
 

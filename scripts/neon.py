@@ -35,8 +35,8 @@ ROOT = Path(__file__).resolve().parent.parent
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
 MODEL = DM.model("neon")["id"]  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
 # Tên model lấy ở config/model_buoc.json; mỗi bước vẫn có 1 biến môi trường để đổi tạm khi chạy thử.
-STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL)}
-BUOC = {"topics": "gom_chu_de", "research": "nghien_cuu", "c0": "soat_loi", "qc": "cham_video"}  # tên bước trong config/model_buoc.json
+STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL), "nguoi_xem": ("VH_NEON_MODEL_NGUOI_XEM", MODEL)}
+BUOC = {"topics": "gom_chu_de", "research": "nghien_cuu", "c0": "soat_loi", "qc": "cham_video", "nguoi_xem": "nguoi_xem"}  # tên bước trong config/model_buoc.json
 
 
 def model_for(step: str) -> str:

@@ -16,7 +16,9 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.6 Med viết lời đọc
                liền mạch hook -> thân -> CTA (chưa chia cảnh, chưa thẻ, chưa ảnh; giữ mọi luật viết docs/DNA.md; tham khảo 10 ý docs/THAM_KHAO_VIET_KICH_BAN.md) -> lint máy
                -> lọc văn phong AI (2b) -> Neon Med C0 trên lời SONG SONG với Opus Med tự tra nguồn gốc (scripts/doi_chieu.py), ≤ 3 vòng,
-               Opus Med sửa giữa vòng -> episodes/<id>/narration.md (3 câu mở đầu, lời, nguồn, đối chiếu từng câu, thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt lời.
+               Opus Med sửa giữa vòng -> CỔNG NGƯỜI XEM (scripts/nguoi_xem.py: phiên mới đóng vai khán giả của tập, từ 7/10, soát từng câu, kể lại; trượt thì
+               Opus sửa, lọc + C0 + đối chiếu lại, chấm lại, ≤ 3 vòng, vẫn trượt thì vẫn trình với điểm thật) -> episodes/<id>/narration.md (3 câu mở đầu, lời, nguồn, đối chiếu từng câu,
+               thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt lời.
                Sếp duyệt đúng 2 lần (chốt 23/12/2026): duyệt lời ở đây, và xem video trước khi đăng (ngoài luồng này).
                Duyệt: `make_episode.py --id <id> --approve-narration [--hook 1|2|3] --by '<tên>'` (ghi sha vào narration.lock.json) rồi --resume.
                Sửa lời sau khi khoá (narration.md / narration.json) -> khoá mất hiệu lực, chạy lại bước 1b, duyệt lại.
@@ -79,6 +81,7 @@ import doi_model as DM  # noqa: E402  bảng model từng bước, tự sang d�
 import ai_style  # noqa: E402  danh sách từ văn AI, bước lọc văn phong
 import doi_chieu_hinh as DCH  # noqa: E402  nhận xét của người chấm có đúng với khung hình không
 import doi_chieu  # noqa: E402  Opus tự tra số liệu trong lời (24/12/2026)
+import nguoi_xem as NX  # noqa: E402  cổng người xem độc lập trên lời (24/12/2026, đổi 26/12/2026)
 import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
 from bang_so import BS, giong_cua, giong_doc, nhip_uoc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ho_v6, ke_chuyen  # noqa: E402
 import ngoai_le as NL  # noqa: E402  ngoại lệ khai theo tập: thời lượng, số tiếng mỗi câu, số câu
@@ -1945,9 +1948,10 @@ def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) 
     d.update({"id": r.id, "topic": r.s.get("topic") or (current or {}).get("topic"),
               "writer": f"{ten_viet(r)} (make_episode.py {name})", "model_viet": sorted(nguoi_viet(r, "viet_loi") | set((current or {}).get("model_viet") or []))})
     d.pop(NL.KHOA, None)  # lời cho phép riêng không bao giờ lấy từ câu trả lời của người viết
+    d.pop(nr.GIU, None)
     if (current or {}).get(NL.KHOA):
         d[NL.KHOA] = current[NL.KHOA]
-    d.update({k: current[k] for k in ("edits", "sep_viet", "mo_dau_cu", "chuKy") if (current or {}).get(k)})
+    d.update({k: current[k] for k in ("edits", "sep_viet", "mo_dau_cu", "chuKy", nr.GIU) if (current or {}).get(k)})
     return dat_chu_ky(r, d)
 
 
@@ -2109,7 +2113,7 @@ def _account_claude(r: "Run", name: str, o: dict):
 def narration_style(r: "Run", nar: dict) -> dict:
     """2b lọc văn phong AI on the narration (once per narration sha), through a scratch episode file (1 segment = 1 part)"""
     sha, ban = nr.sha_tat_ca(nar), nr.cac_ban(nar)
-    if r.s.get("narration_style_sha") == sha or os.environ.get("VH_WRITER") == "manual":
+    if r.s.get("narration_style_sha") == sha or nar.get(nr.GIU) or os.environ.get("VH_WRITER") == "manual":
         return nar
     t0 = time.time()
     runs = r.s.setdefault("narration_style_runs", [])
@@ -2198,7 +2202,7 @@ def xet_ban(nar: dict, rv: dict, v: dict) -> dict:
             "ban_sha": {str(i): nr.narration_sha(nr.ghep(nar, i)) for i in loi}, "tat_ca_sha": nr.sha_tat_ca(nar)}
 
 
-def narration_c0(r: "Run", nar: dict, rnd: int) -> dict:
+def narration_c0(r: "Run", nar: dict, rnd: int | str) -> dict:
     """Neon Med C0 on the narration (one sentence per line, episodes/<id>/scripts/narration.txt) -> narration_review.json"""
     from script_review import make_prompt
     nr.save(r.ep_dir, nar)
@@ -2269,6 +2273,7 @@ def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list 
                       f"({r.mk}/LOC_VAN_PHONG.md)") if sr else "",
             "v6": bool(getattr(r, "v6", False)),
             "doi_chieu": {"dong": doi_chieu.bang(r.ep_dir, nar), "chua_dat": doi_chieu.chua_dat(r.ep_dir, nar), "ten": doi_chieu.TEN} if (r.ep_dir / "doi_chieu.json").exists() else None,
+            "nguoi_xem": {"diem": {k: NX.ket_luan(r.ep_dir, nar, k) for k in NX.tra_cuu(r.ep_dir, nar)}, "muc": NX.muc_md(r.ep_dir, nar)} if NX.doc(r.ep_dir)["ket_qua"] else None,
             "cost": (f"{ten_viet(r)} viết · Claude ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon {acc.get('neon', 0)} lượt · "
                      f"{acc.get('sec', 0) / 60:.1f} phút"), **narration_cmds(r.id)}
     md = nr.paths(r.ep_dir)["md"]
@@ -2281,7 +2286,7 @@ def _viec_doi_chieu(sai: list[dict]) -> str:
                      "Sai thì sửa theo nguồn gốc (số mới vẫn phải có trong research.json), không xác nhận được thì bỏ khẳng định đó" for x in sai)
 
 
-def soat_loi(r: "Run", nar: dict, rnd: int) -> tuple[dict, dict, list[dict]]:
+def soat_loi(r: "Run", nar: dict, rnd: str) -> tuple[dict, dict, list[dict]]:
     """1 vòng soát: Neon C0 và Opus tự tra nguồn chạy SONG SONG, không bên nào thấy kết luận của bên kia -> (lời, phiếu C0, câu đối chiếu chưa đạt).
     Phần đã đạt đúng chữ này từ lượt trước thì không chạy lại"""
     from concurrent.futures import ThreadPoolExecutor
@@ -2331,8 +2336,188 @@ def giu_ban_dat(r: "Run", nar: dict, rv: dict, sai: list[dict], may: dict[int, l
     return nar, True
 
 
+def goi_nguoi_xem(r: "Run", lam):
+    """chạy lam(goi) của cổng người xem; goi(tên, đề bài) mở 1 phiên mới, chỉ gửi đúng đề bài đó. Tiền và lượt cộng vào sổ của tập"""
+    import neon
+    t0, xong = time.time(), []  # nhiều luồng cùng chạy: gom lại, cộng sổ ở luồng chính
+
+    def goi(ten, prompt):
+        kq = neon.hoi_buoc("nguoi_xem", r.id, ten, prompt, [], timeout=600, so=getattr(r, "so", None), khi_xong=lambda m, k: xong.append((m, ten, k)))
+        return kq["parsed"], kq["model"]
+    try:
+        return lam(goi)
+    finally:
+        for m, ten, kq in xong:
+            if m.khoa == "neon":
+                r.s["ai_calls"]["neon"] += 1
+            else:
+                _account_claude(r, ten, kq)
+        if xong:
+            r.step("1b cổng người xem", time.time() - t0, f"{len(xong)} phiên")
+
+
+def nguoi_xem_loi_khoa(r: "Run", nar: dict):
+    """lời Sếp đã khoá: chỉ ghi nhận xét. Không sửa, không chặn, chấm lỗi cũng đi tiếp"""
+    k = nar["mo_dau"]["chon"] if nr.cac_ban(nar) else 1
+    try:
+        goi_nguoi_xem(r, lambda goi: NX.cham(r.ep_dir, nar, [k], goi))
+        print(f"[MAKE] người xem thử, lời đã khoá, chỉ ghi nhận xét: {NX.ket_luan(r.ep_dir, nar, k)}")
+    except NX.LoiCham as e:
+        print(f"[MAKE] người xem thử chưa chấm được lời đã khoá, vẫn đi tiếp: {e}")
+
+
+NGUOI_XEM_SUA = """Lời đã đúng nguồn, nhưng người xem thử (đọc lần đầu, không biết ai viết) thấy chưa ổn. Cần ít nhất một bản mở đầu mà khán giả của tập cho từ {muc}/10,
+không còn câu nào bị chê mà chưa xử lý, và người xem kể lại đúng chuyện. Sửa theo khán giả của tập; nhận xét của người lướt giải trí chỉ để tham khảo.
+
+CÂU BỊ CHÊ, phải xử lý TỪNG câu:
+{cau}
+
+NHẬN XÉT CHUNG:
+{nhan_xet}
+
+Cách sửa:
+- Viết lại câu bị chê bằng lời của bạn, KHÔNG chép câu người xem gợi ý (câu đó cũng có thể là văn AI). Được đổi cả câu mở đầu lẫn thân bài, bỏ câu thừa, đổi thứ tự.
+- Thấy gắn nhãn oan thì được giữ y câu đó, kèm lý do nói đúng về chính câu đó: người xem hiểu nhầm chỗ nào, hoặc đổi chữ thì sai sự thật gì. Lý do chung chung bị trọng tài bác. Giữ tối
+  đa 1/{giu} số câu bị chê; câu bị từ hai người xem trở lên chê thì phải viết lại. Điểm khán giả dưới {muc} thì giữ nguyên lời không qua được.
+- Vẫn theo mọi luật viết và luật khuôn ở trên: không thêm câu hẹn hay úp mở để níu người xem, không giật gân, chỉ dùng số có trong research.json, giữ lời mời vào nhóm (đổi cách nói
+  thì được). Gợi ý nào trái luật hay sai sự thật thì bỏ qua gợi ý đó.
+- Cập nhật "nguon" và "giu" theo số câu mới.
+{da_che}
+Trong JSON trả về, thêm khoá "xu_ly", đủ mọi mã câu ở trên:
+"xu_ly": [{{"ma": "<mã>", "cach": "viet_lai" | "giu", "thanh": "<viet_lai: câu mới; bỏ hẳn câu thì để trống>", "ly_do": "<giu: lý do cụ thể về câu này>"}}]"""
+
+
+def _da_che(r: "Run", nar: dict) -> str:
+    cu = NX.cau_da_che(r.ep_dir, nar)
+    return "Người xem thử đã chê các câu sau, ĐỪNG viết lại như vậy:\n" + "\n".join(f"- «{c}»" for c in cu) + "\n" if cu else ""
+
+
+def sua_theo_nguoi_xem(r: "Run", nar: dict, vong: int, phieu: dict[int, dict]) -> tuple[dict, str]:
+    """1 lượt người viết xử lý nhận xét -> (lời mới, lý do phải thôi; rỗng = được). Câu xin giữ mà bị bác, hay bỏ sót, thì giao viết lại thêm đúng 1 lượt"""
+    can, sep = NX.chua_xu_ly(r.ep_dir, nar), {nr.sentences(nar)[i - 1] for i in nr.da_duyet(r.ep_dir, nar)}
+
+    def viet(viec, ten, tu):
+        moi = opus_narration(r, viec, ten, current=tu)
+        khai = moi.pop("xu_ly", None)
+        return moi, khai, sep <= set(NX.cac_cau(moi).values())
+    moi, khai, giu_sep = viet(NGUOI_XEM_SUA.format(muc=f"{NX.MUC:g}", giu=NX.CFG["giu_mot_tren"], cau=NX.viec_tung_cau(can), nhan_xet=NX.nhan_xet(r.ep_dir, nar, phieu), da_che=_da_che(r, nar)),
+                              f"loi_nguoi_xem_sua{vong}", nar)
+    if not giu_sep:
+        return nar, "sửa tiếp thì phải đổi câu Sếp đã duyệt"
+    rows = goi_nguoi_xem(r, lambda goi: NX.xet_xu_ly(r.ep_dir, nar, moi, can, khai, goi))
+    con = [x for x in rows if x["cach"] == "chua"]
+    if con:
+        lai, khai2, giu_sep = viet("Các câu dưới đây bị người xem thử chê và KHÔNG được giữ. Viết lại từng câu cho tự nhiên, giữ ý, giữ số, vẫn theo mọi luật viết và luật khuôn; không đổi câu khác "
+                                   "(trừ khi phải sửa cho liền mạch):\n" + "\n".join(f"- «{x['chu']}» · {', '.join(x['nhan'])}: {'; '.join(x['vi'])}" + (f" · không được giữ vì: {x['trong_tai']}" if x["trong_tai"] else "")
+                                                                                          for x in con), f"loi_nguoi_xem_sua{vong}_lai", moi)
+        if giu_sep:
+            truoc = {x["ma"]: x for x in rows if x["cach"] == "giu"}
+            moi, rows = lai, [truoc[x["ma"]] if x["ma"] in truoc and NX.tron(x["chu"]) in {NX.tron(c) for c in NX.cac_cau(lai).values()} else x
+                              for x in NX.xet_xu_ly(r.ep_dir, nar, lai, can, [y for y in khai if not NX.xin_giu(y)] if isinstance(khai, list) else None, None)]
+    nr.save(r.ep_dir, moi)
+    NX.ghi_xu_ly(r.ep_dir, vong, rows)
+    return moi, ""
+
+
+class LoiMoiHong(Exception):
+    """lời viết lại theo người xem không qua được kiểm máy, C0 hay đối chiếu: lui về lời trước, vẫn trình"""
+
+
+def _ban_luu(r: "Run", vong: int) -> Path:
+    return r.mk / f"loi_nguoi_xem_dot{NX.doc(r.ep_dir)['dot']}_vong{vong}.json"
+
+
+def luu_vong(r: "Run", nar: dict, vong: int):
+    """giữ lời và phiếu C0 của vòng này: lời sửa sau mà hỏng, hay kém hơn, thì lui về đây"""
+    p = nr.paths(r.ep_dir)["review"]
+    _ban_luu(r, vong).write_text(json.dumps({"loi": nar, "phieu_c0": json.loads(p.read_text(encoding="utf-8")) if p.exists() else None}, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def lui_ve(r: "Run", vong: int) -> dict:
+    d = json.loads(_ban_luu(r, vong).read_text(encoding="utf-8"))
+    nr.save(r.ep_dir, d["loi"])
+    if d["phieu_c0"]:
+        nr.paths(r.ep_dir)["review"].write_text(json.dumps(d["phieu_c0"], ensure_ascii=False, indent=1), encoding="utf-8")
+    r.s["narration_style_sha"] = nr.sha_tat_ca(d["loi"])
+    r.save()
+    return d["loi"]
+
+
+def vong_tot_nhat(r: "Run") -> int:
+    """vòng có lời tốt nhất của đợt này: điểm khán giả cao nhất, rồi ít câu yếu nhất, rồi mới nhất"""
+    def hang(v):
+        nar = json.loads(_ban_luu(r, v).read_text(encoding="utf-8"))["loi"]
+        p = [x for k, x in NX.tra_cuu(r.ep_dir, nar).items() if x and k in (nr.chon_duoc(nar) or [1])]
+        return max((x["vai"][NX.CHAN]["diem"] for x in p), default=0), -len(NX.chua_xu_ly(r.ep_dir, nar)), v
+    return max((v["vong"] for v in NX.vong_nay(NX.doc(r.ep_dir)) if _ban_luu(r, v["vong"]).exists()), key=hang)
+
+
+def cong_nguoi_xem(r: "Run", nar: dict, base: dict, soat_lai) -> tuple[dict, str]:
+    """cổng người xem, tối đa NX.SO_VONG vòng -> (lời, trạng thái cho narration.md). KHÔNG dừng cứng vì trượt: hết vòng thì trình lời tốt nhất với điểm thật và câu yếu.
+    Chỉ dừng (mã 6) khi chưa chấm được. soat_lai(lời, vòng): kiểm máy, lọc văn AI, C0, đối chiếu lời vừa sửa; hỏng thì ném LoiMoiHong"""
+    def khuyen(n, ban):
+        """khuyên dùng bản tốt nhất trong các bản này; Sếp từng chọn bản nào thì vẫn bản đó"""
+        ph = NX.tra_cuu(r.ep_dir, n)
+        if nr.cac_ban(n) and nr.khuyen_dung(n) not in ban:
+            n = {**n, "mo_dau": {**n["mo_dau"], "khuyen_dung": max(ban, key=lambda k: ph[k]["vai"][NX.CHAN]["diem"])}}
+            n = nr.ghep(n, nr.khuyen_dung(n))
+            nr.save(r.ep_dir, n)
+        return n
+
+    def cao_nhat(n):
+        ph = {k: p for k, p in NX.tra_cuu(r.ep_dir, n).items() if p and k in (nr.chon_duoc(n) or [1])}
+        cao = max((p["vai"][NX.CHAN]["diem"] for p in ph.values()), default=0)
+        return khuyen(n, [k for k, p in ph.items() if p["vai"][NX.CHAN]["diem"] == cao]) if ph else n
+
+    def chot(n, ly_do):
+        """không qua: trình lời tốt nhất trong các vòng"""
+        tot = vong_tot_nhat(r)
+        if NX.ghi_vong(r.ep_dir, n, nr.chon_duoc(n) or [1]) != tot:
+            n, ly_do = lui_ve(r, tot), f"{ly_do}; trình lời của vòng {tot} vì khán giả chấm cao nhất"
+        NX.ket(r.ep_dir, n, ly_do)
+        return cao_nhat(n), f"CHỜ SẾP DUYỆT — CHƯA QUA cổng người xem ({ly_do}); xem điểm thật và câu yếu ở mục Người xem thử"
+
+    while True:
+        ban, giu = nr.chon_duoc(nar) or [1], len(nr.da_duyet(r.ep_dir, nar)) == len(nr.sentences(nar))
+        try:
+            phieu = goi_nguoi_xem(r, lambda goi: NX.cham(r.ep_dir, nar, ban, goi))
+            vong = NX.ghi_vong(r.ep_dir, nar, ban)
+            if not _ban_luu(r, vong).exists():
+                luu_vong(r, nar, vong)
+            print(f"[MAKE] người xem thử, vòng {vong}: " + " · ".join(f"bản {k} {NX.ket_luan(r.ep_dir, nar, k)}" for k in ban))
+            qua = [k for k in ban if not NX.con_thieu(r.ep_dir, nar, k, phieu[k])]
+            if qua:
+                return khuyen(nar, qua), "CHỜ SẾP DUYỆT"
+            if giu:
+                return nar, "CHỜ SẾP DUYỆT — chưa qua cổng người xem, giữ nguyên lời Sếp, chỉ ghi nhận xét"
+            da_ket = NX.ket(r.ep_dir, nar)
+            if da_ket:
+                return cao_nhat(nar), f"CHỜ SẾP DUYỆT — CHƯA QUA cổng người xem ({da_ket}); xem điểm thật và câu yếu ở mục Người xem thử"
+            if vong >= NX.SO_VONG:
+                return chot(nar, f"đủ {vong} vòng")
+            t0 = time.time()
+            moi, thoi = sua_theo_nguoi_xem(r, nar, vong, phieu)
+        except NX.LoiCham as e:
+            if giu:
+                return nar, f"CHỜ SẾP DUYỆT — người xem thử chưa chấm được: {'; '.join(str(e).splitlines())}"
+            md = narration_export(r, nar, base, "NGƯỜI XEM THỬ CHƯA CHẤM ĐƯỢC — chưa trình Sếp")
+            stop(r, 6, f"bước 6c (Người xem thử) chưa chấm được, không tính là qua ({md})", f"{e}\nChạy lại với --resume.")
+        r.step(f"1b Opus sửa lời theo người xem, vòng {vong}", time.time() - t0)
+        if thoi:
+            return chot(nar, thoi)
+        if nr.sha_tat_ca(moi) == nr.sha_tat_ca(nar):  # chỉ xin giữ, chữ không đổi: không chấm lại, chỉ tính lại với các câu được giữ
+            nar = moi
+            qua = [k for k in ban if not NX.con_thieu(r.ep_dir, nar, k, phieu[k])]
+            return (khuyen(nar, qua), "CHỜ SẾP DUYỆT") if qua else chot(nar, "người viết không đổi được lời")
+        try:
+            nar = soat_lai(moi, vong)
+        except LoiMoiHong as e:
+            print(f"[MAKE] lời sửa theo người xem không qua soát, lui về lời vòng {vong}: {e}")
+            return chot(lui_ve(r, vong), f"lời sửa ở vòng {vong} hỏng: {e}")
+
+
 def narration_step(r: "Run"):
-    """1b: write -> lint -> style filter -> Neon C0 (≤ 3 rounds) -> narration.md -> STOP (9) until Sếp locks the narration.
+    """1b: write -> lint -> style filter -> Neon C0 (≤ 3 rounds) -> cổng người xem (≤ 3 vòng) -> narration.md -> STOP (9) until Sếp locks the narration.
     Returns only when the current narration is locked (narration.lock.json sha == narration sha)."""
     base = {"usd": r.s.get("opus_cost_usd", 0.0), "opus": r.s["ai_calls"]["opus"], "neon": r.s["ai_calls"]["neon"], "t": time.time()}
     nar = nr.load(r.ep_dir)
@@ -2340,6 +2525,7 @@ def narration_step(r: "Run"):
         nar, changed = nr.adopt_md(r.ep_dir, nar)
         if changed:
             nr.save(r.ep_dir, nar)
+            NX.dot_moi(r.ep_dir)
             print("[MAKE] lấy lời đã sửa tay trong narration.md -> lọc văn phong + C0 lại")
         ky = dat_chu_ky(r, nar)
         if ky != nar:  # khuôn cu_ga: thiếu câu chữ ký hoặc vừa đổi bằng --chu-ky
@@ -2348,11 +2534,13 @@ def narration_step(r: "Run"):
     lk = nr.load_lock(r.ep_dir)
     if lk and nar and lk.get("sha") != nr.narration_sha(nar):
         dst = nr.void_lock(r.ep_dir)
+        NX.dot_moi(r.ep_dir)
         r.s.setdefault("narration_voids", []).append({"at": datetime.now().isoformat(timespec="seconds"), "old_sha": lk.get("sha"),
                                                       "kept": str(dst)})
         print(f"[MAKE] lời đã đổi sau khi khoá (sha {lk.get('sha')} -> {nr.narration_sha(nar)}): khoá cũ mất hiệu lực "
               f"({dst.name}) -> quay lại bước lời, Sếp duyệt lại")
     if nar and nr.lock_valid(r.ep_dir):
+        nguoi_xem_loi_khoa(r, nar)
         narration_export(r, nar, base, "ĐÃ KHOÁ — kịch bản chạy tự động")
         return
     def hard(n):
@@ -2367,57 +2555,74 @@ def narration_step(r: "Run"):
         nr.save(r.ep_dir, nar)
         r.step("1b lời thuyết minh (Opus)", time.time() - t0, f"{len(nr.sentences(nar))} câu, {len(nr.cac_ban(nar)) or 1} bản mở đầu")
 
-    def fix_lint(nar, name):
+    def fix_lint(nar, name, dung):
         errs = hard(nar)
+        if errs and nar.get(nr.GIU):
+            dung(2, "LỖI MÁY — lời Sếp dặn giữ nguyên văn, máy không sửa", "lời Sếp dặn giữ nguyên văn còn lỗi kiểm máy — báo Sếp", "\n".join(errs), errs, nar)
         if errs:
             t0 = time.time()
-            nar = opus_narration(r, "Lời còn lỗi kiểm máy, sửa hết (giữ ý, giữ số có nguồn):\n- " + "\n- ".join(errs), name, current=nar)
+            nar = opus_narration(r, "Lời còn lỗi kiểm máy, sửa hết (giữ ý, giữ số có nguồn):\n- " + "\n- ".join(errs) + "\n" + _da_che(r, nar), name, current=nar)
             nr.save(r.ep_dir, nar)
             r.step(f"1b Opus sửa lỗi máy trên lời ({name})", time.time() - t0)
             errs = hard(nar)
             rieng = loi_rieng_ban(errs)
             if errs and not (all(loi_rieng_ban([e]) for e in errs) and len(rieng) < len(nr.cac_ban(nar))):  # còn bản mở đầu sạch: lỗi riêng từng bản sửa tiếp trong các vòng soát
-                md = narration_export(r, nar, base, "LỖI MÁY — cần người sửa lời", errs)
-                stop(r, 2, "lời thuyết minh còn lỗi kiểm máy sau 1 lượt Opus sửa", "\n".join(errs) + f"\nSửa ở {md} rồi chạy lại --resume.")
+                dung(2, "LỖI MÁY — cần người sửa lời", "lời thuyết minh còn lỗi kiểm máy sau 1 lượt Opus sửa, sửa tay rồi chạy lại --resume", "\n".join(errs), errs, nar)
         return nar
 
-    nar = fix_lint(nar, "loi_sua_may")
-    for rnd in range(1, CAP_C0 + 1):
-        nar = narration_style(r, nar)
-        nr.save(r.ep_dir, nar)
-        r.cap_time()
-        nar, rv, sai = soat_loi(r, nar, rnd)
-        may = loi_rieng_ban(hard(nar))
-        if not sai and not may and rv["verdict"] == "QUA":
-            break
-        loi = "\n".join(x for x in ("\n".join(f"- kiểm máy, bản mở đầu {i}: {'; '.join(e)}" for i, e in may.items()), c0_issues(rv).strip() if rv["verdict"] != "QUA" else "", _viec_doi_chieu(sai)) if x)
-        duyet = nr.da_duyet(r.ep_dir, nar)
-        cua_sep = {nr.sentences(nar)[i - 1] for i in duyet}
-        if not may and (rv["verdict"] == "QUA" or c0_loi_o_cau_duyet(rv, duyet)) and all(x["chu"] in cua_sep for x in sai):
-            md = narration_export(r, nar, base, "CHẶN Ở CÂU SẾP ĐÃ DUYỆT — báo Sếp, máy không tự viết lại")
-            stop(r, 3, f"C0 hoặc đối chiếu chặn ở câu Sếp đã duyệt — báo Sếp, không tự viết lại ({md})", loi)
-        if rnd == CAP_C0:
-            rv = thoi_doc_lai(thoi_cu_hua(rv))
-            nr.paths(r.ep_dir)["review"].write_text(json.dumps(rv, ensure_ascii=False, indent=1), encoding="utf-8")
+    def dung_that(ma, trang_thai, bao, loi, errs, nar):
+        md = narration_export(r, nar, base, trang_thai, errs)
+        stop(r, ma, f"{bao} ({md})", loi)
+
+    def dung_lui(ma, trang_thai, bao, loi, errs, nar):
+        raise LoiMoiHong(bao)
+
+    def qua_soat(nar, ten, duoi="", dung=dung_that):
+        """kiểm máy, rồi các vòng lọc văn AI + C0 + đối chiếu tới khi đạt. duoi: phân biệt tên file khi soát lại sau người xem; dung(): dừng hẳn, hay lui về lời trước"""
+        nar = fix_lint(nar, ten, dung)
+        for rnd in range(1, CAP_C0 + 1):
+            nar = narration_style(r, nar)
+            nr.save(r.ep_dir, nar)
+            r.cap_time()
+            nar, rv, sai = soat_loi(r, nar, f"{rnd}{duoi}")
+            may = loi_rieng_ban(hard(nar))
             if not sai and not may and rv["verdict"] == "QUA":
-                break
-            nar, con = giu_ban_dat(r, nar, rv, sai, may)
-            if con:
-                break
-            md = narration_export(r, nar, base, f"C0 HOẶC ĐỐI CHIẾU TRƯỢT {CAP_C0} VÒNG — báo Sếp")
-            stop(r, 3, f"C0 và đối chiếu trên lời vẫn trượt sau {CAP_C0} vòng — báo Sếp ({md})", loi)
-        t0 = time.time()
-        nar = opus_narration(r, "Người soát độc lập (C0) và người đối chiếu nguồn báo các lỗi dưới đây. Sửa đúng câu bị nêu (giữ nguyên câu ok, giữ nguyên bản mở đầu không bị nêu); "
-                                "thiếu nguồn thì bỏ / đổi khẳng định cho khớp research.json, cập nhật \"nguon\":\n" + loi, f"loi_c0_sua{rnd}", current=nar)
-        nr.save(r.ep_dir, nar)
-        r.step(f"1b Opus sửa lời theo C0 và đối chiếu, vòng {rnd}", time.time() - t0)
-        nar = fix_lint(nar, f"loi_c0_sua{rnd}_may")
-    md = narration_export(r, nar, base, "CHỜ SẾP DUYỆT")
+                return nar
+            loi = "\n".join(x for x in ("\n".join(f"- kiểm máy, bản mở đầu {i}: {'; '.join(e)}" for i, e in may.items()), c0_issues(rv).strip() if rv["verdict"] != "QUA" else "", _viec_doi_chieu(sai)) if x)
+            duyet = nr.da_duyet(r.ep_dir, nar)
+            cua_sep = {nr.sentences(nar)[i - 1] for i in duyet}
+            if nar.get(nr.GIU) or not may and (rv["verdict"] == "QUA" or c0_loi_o_cau_duyet(rv, duyet)) and all(x["chu"] in cua_sep for x in sai):
+                dung(3, "CHẶN Ở CÂU SẾP ĐÃ DUYỆT — báo Sếp, máy không tự viết lại", "C0 hoặc đối chiếu chặn ở câu Sếp đã duyệt — báo Sếp, không tự viết lại", loi, None, nar)
+            if rnd == CAP_C0:
+                rv = thoi_doc_lai(thoi_cu_hua(rv))
+                nr.paths(r.ep_dir)["review"].write_text(json.dumps(rv, ensure_ascii=False, indent=1), encoding="utf-8")
+                if not sai and not may and rv["verdict"] == "QUA":
+                    return nar
+                nar, con = giu_ban_dat(r, nar, rv, sai, may)
+                if con:
+                    return nar
+                dung(3, f"C0 HOẶC ĐỐI CHIẾU TRƯỢT {CAP_C0} VÒNG — báo Sếp", f"C0 và đối chiếu trên lời vẫn trượt sau {CAP_C0} vòng — báo Sếp", loi, None, nar)
+            t0 = time.time()
+            nar = opus_narration(r, "Người soát độc lập (C0) và người đối chiếu nguồn báo các lỗi dưới đây. Sửa đúng câu bị nêu (giữ nguyên câu ok, giữ nguyên bản mở đầu không bị nêu); "
+                                    "thiếu nguồn thì bỏ / đổi khẳng định cho khớp research.json, cập nhật \"nguon\":\n" + loi + "\n" + _da_che(r, nar), f"loi_c0_sua{rnd}{duoi}", current=nar)
+            nr.save(r.ep_dir, nar)
+            r.step(f"1b Opus sửa lời theo C0 và đối chiếu, vòng {rnd}", time.time() - t0)
+            nar = fix_lint(nar, f"loi_c0_sua{rnd}{duoi}_may", dung)
+
+    truoc = NX.vong_nay(NX.doc(r.ep_dir))  # chạy lại giữa chừng lúc đang sửa theo người xem: lời dở dang mà hỏng thì lui về lời đã chấm
+    dang_do = truoc[-1]["vong"] if truoc and _ban_luu(r, truoc[-1]["vong"]).exists() and None in NX.tra_cuu(r.ep_dir, nar).values() else 0
+    try:
+        nar = qua_soat(nar, "loi_sua_may", f"_nx{dang_do}" if dang_do else "", dung_lui if dang_do else dung_that)
+    except LoiMoiHong as e:
+        nar = lui_ve(r, dang_do)
+        NX.ket(r.ep_dir, nar, f"lời sửa ở vòng {dang_do} hỏng: {e}")
+    nar, trang_thai = cong_nguoi_xem(r, nar, base, lambda n, vong: qua_soat(n, f"loi_nguoi_xem_sua{vong}_may", f"_nx{vong}", dung_lui))
+    md = narration_export(r, nar, base, trang_thai)
     c = narration_cmds(r.id)
     if nr.cac_ban(nar):
         c["cmd_approve"] += f"\n  (thêm --hook {'|'.join(map(str, nr.chon_duoc(nar)))} để chọn câu mở đầu; không ghi thì lấy bản {nr.khuyen_dung(nar)})"
     stop(r, 9, f"chờ Sếp duyệt lời thuyết minh — {md}",
-         f"Sếp đồng ý:\n  {c['cmd_approve']}\n  {c['cmd_resume']}\nMuốn sửa: sửa khối lời trong {md.name} rồi chạy lại --resume "
+         "\n".join(f"Người xem thử, {'bản ' + str(k) if nr.cac_ban(nar) else 'lời'}: {NX.ket_luan(r.ep_dir, nar, k)}" for k in nr.chon_duoc(nar) or [1]) + f"\nSếp đồng ý:\n  {c['cmd_approve']}\n  {c['cmd_resume']}\nMuốn sửa: sửa khối lời trong {md.name} rồi chạy lại --resume "
          "(lọc văn phong + C0 + đối chiếu lại, rồi duyệt lại).")
 
 
@@ -2692,6 +2897,8 @@ def write_report(r: Run, stopped: str = ""):
         if any("số liệu" in str(x.get("loi")) or "bản quyền" in str(x.get("loi")) for x in best["issues"]):
             L.append("\n**KHÔNG ĐĂNG** — còn lỗi số liệu / bản quyền.")
     L += nghe_lai_md(r)
+    nx = NX.muc_md(r.ep_dir, nar, (nar["mo_dau"]["chon"] if nr.cac_ban(nar) else 1) if nr.lock_valid(r.ep_dir) else None) if nar is not None else []
+    L += ["", *nx] if nx else []
     L += DM.bang_md(r.so) if isinstance(getattr(r, "so", None), DM.So) else []
     L += ["", "## Các lần QC"] + [f"- lần {q['round']} ({q.get('nguoi_cham', 'Neon')}): {q['diem']} điểm, {q.get('ket_luan')}, cổng máy {'qua' if q['gates_ok'] else 'trượt'}{', **BỎ PHIẾU** (' + q['bo'] + '), chấm lại, vẫn tính là 1 lần chấm' if q.get('bo') else ''}, "
                                   f"{q['sec']:.0f} s · file://{q['mp4']}" for q in qcs]
