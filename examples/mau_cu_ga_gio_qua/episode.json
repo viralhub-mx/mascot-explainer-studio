@@ -1,0 +1,58 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "cu_ga",
+ "id": "mau_cu_ga_gio_qua",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Hải Đăng",
+ "bgmFile": "",
+ "bgmBatDau": 0,
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "hookType": "ke_chuyen",
+ "validNumbers": ["1", "2", "100", "50", "30", "20", "15", "5", "95", "115"],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "phrases": [{"text": "Bạn bán giỏ quà đầu tiên, giá một trăm đô.", "hl": ["một trăm đô"]}, {"text": "Cầm trăm đô, bạn tưởng mình lãi to rồi.", "hl": ["lãi to"]}]
+  },
+  {
+   "id": "s01_tru",
+   "phrases": [
+    {"text": "Nhưng tiền bánh, tiền trái cây lấy ngay năm mươi.", "hl": ["năm mươi"]},
+    {"text": "Khoan, giỏ mây và công giao cũng tới đòi.", "hl": ["tới đòi"]},
+    {"text": "Hai khoản đó giật thêm ba mươi đô nữa.", "hl": ["ba mươi đô"]},
+    {"text": "Bạn đếm lại, trong tay còn hai mươi đô.", "hl": ["hai mươi đô"]}
+   ]
+  },
+  {
+   "id": "s02_quen",
+   "phrases": [
+    {"text": "Vậy mà vẫn còn một khoản bạn quên mất.", "hl": ["quên mất"]},
+    {"text": "Đó là mấy trái cây dập hỏng phải bỏ đi.", "hl": ["dập hỏng"]},
+    {"text": "Mỗi giỏ quà, đồ hỏng làm bay thêm mười lăm đô.", "hl": ["mười lăm đô"]},
+    {"text": "Cuối cùng, giỏ quà trăm đô còn đúng năm đô.", "hl": ["năm đô"]}
+   ]
+  },
+  {
+   "id": "s03_gia",
+   "phrases": [
+    {"text": "Cú luật sư hỏi: lúc đặt giá bạn cộng những gì?", "hl": ["cộng những gì"]},
+    {"text": "Cộng đủ tiền hàng, giỏ, công giao và đồ hỏng đã.", "hl": ["Cộng đủ"]},
+    {"text": "Ra chín mươi lăm đô, rồi mới thêm phần lãi.", "hl": ["phần lãi"]},
+    {"text": "Muốn lãi hai mươi đô thì bán trăm mười lăm đô.", "hl": ["trăm mười lăm"]}
+   ]
+  },
+  {"id": "s04_tom", "phrases": [{"text": "Nhớ nhé: cộng hết chi phí trước, đặt giá sau.", "hl": ["chi phí trước"]}]},
+  {
+   "id": "s05_moi",
+   "phrases": [
+    {"text": "Bán cả giỏ to lẫn giỏ nhỏ thì tính kiểu gì?", "hl": ["kiểu gì"]},
+    {"text": "Vào nhóm ở bình luận, có cao thủ tính cùng bạn.", "hl": ["Vào nhóm"]},
+    {"text": "Đúng là gà, có thế cũng không biết!", "hl": ["không biết"]}
+   ]
+  }
+ ]
+}

@@ -24,7 +24,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import nhac  # noqa: E402
-from bang_so import BS  # noqa: E402
+from bang_so import BS, ho_v6  # noqa: E402
 
 SR = nhac.SR
 FF = "ffmpeg"
@@ -141,7 +141,7 @@ def main():
     p = Path(a.episode).resolve()
     ep = json.loads(p.read_text(encoding="utf-8-sig"))
     active.use(ep["id"])
-    v6 = ep.get("khuon") == "v6"
+    v6 = ho_v6(ep)
     k = json.loads((active.src_dir(ep["id"]) / ("k6_mix.json" if v6 else "scene.json")).read_text(encoding="utf-8"))
     kk = json.loads(khuon6.tim_canh(p).read_text(encoding="utf-8")).get("khong_khi") if v6 else None
     r = cong(Path(a.video), ep, active.pub_dir(ep["id"]) / "voice.mp3", k["dur"] if v6 else k["durationSec"], k["music_cut"] if v6 else (), kk)

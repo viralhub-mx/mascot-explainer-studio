@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import ngoai_le  # noqa: E402
-from bang_so import BS  # noqa: E402
+from bang_so import BS, KHUON_CU_GA  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
@@ -37,6 +37,12 @@ class LoiCanh(Exception):
 
 def doc_kho(ten: str) -> dict:
     return json.loads((KHO / f"{ten}.json").read_text(encoding="utf-8"))
+
+
+def _cu_ga():
+    """khuôn cu_ga (docs/KHUON_CU_GA.md) dùng chung mốc, luồng và cổng với v6, chỉ khác phần ghép cảnh"""
+    import khuon_cu_ga
+    return khuon_cu_ga
 
 
 def _nm(x: str) -> str:
@@ -512,6 +518,8 @@ def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
 
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
+    if ep.get("khuon") == KHUON_CU_GA:  # cùng họ, bộ dựng riêng
+        return _cu_ga().ghep(ep, C, caps, dang_ao)
     kh = ngoai_le.khoang(ep)
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]
     kho_dang = {**{d: {"tip": v.get("tip", [0, 0]), "src": ""} for d, v in (dang_ao or {}).items()}, **kho_dang}  # dang_ao: dáng sẽ vẽ ở bước asset (chỉ để soát)
@@ -731,6 +739,8 @@ def phu_de_bua(cap: dict, dinh: list, tach: dict | None = None) -> dict:
 # ---------------------------------------------------------------- luật của khuôn
 def soat(k6: dict, mix: dict) -> list[str]:
     """luật Sếp chốt 22/12/2026 cho cú và nhịp: mỗi dòng = 1 lỗi"""
+    if k6.get("khuon") == KHUON_CU_GA:
+        return _cu_ga().soat(k6, mix)
     loi, tro, caps = [], k6["tro"], k6["caps"]
     cau = lambda t: max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= t), default=1)
     ds = [("gõ búa", -1)] * bool(k6["bua"].get("dau")) + [(e["ten"], cau(e["luc"])) for e in tro] + [("gõ búa", k6["bua"]["cau"])] * (not k6["bua"].get("dau"))
@@ -793,6 +803,8 @@ def _nhat(o, t: float, anh: list, chu: list):
 
 def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     """k6 -> scene.json kiểu cũ (beats, cards, sfx): anti_repeat, qa_safe đọc chung một dạng"""
+    if k6.get("khuon") == KHUON_CU_GA:
+        return _cu_ga().ban_do(ep, k6, mix)
     muc = [(s["id"], i) for s in ep["segments"] for i, _ in enumerate(s["phrases"])]
     beats = []
     dau = {}
@@ -829,6 +841,8 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
 
 def so_la(ep: dict, k6: dict) -> list[str]:
     """số vẽ trên thẻ mà episode.json "validNumbers" không có"""
+    if k6.get("khuon") == KHUON_CU_GA:
+        return _cu_ga().so_la(ep, k6)
     co = {re.sub(r"\D", "", str(v)) for v in ep.get("validNumbers", [])}
     chu: list = []
     _nhat([{k: v for k, v in c.items() if k != "muc"} for c in k6["canh"]], 0, [], chu)
@@ -873,7 +887,7 @@ def main():
     for x in loi:
         print("[KHUON6]", x)
     nang = [x for x in loi if not x.startswith("(nhắc)")]
-    print(f"[KHUON6] {k6['dur']:.2f} s · {len(k6['canh'])} cảnh · {len(k6['tro'])} trò + búa {k6['bua']['go']:.2f} s · {len(mix['cues'])} tiếng · {len(nang)} lỗi")
+    print(f"[KHUON6] {k6['dur']:.2f} s · {len(k6['canh'])} cảnh · {len(k6['tro'])} {'lượt cú' if k6.get('khuon') else 'trò'} + búa {k6['bua']['go']:.2f} s · {len(mix['cues'])} tiếng · {len(nang)} lỗi")
     sys.exit(3 if nang else 0)
 
 

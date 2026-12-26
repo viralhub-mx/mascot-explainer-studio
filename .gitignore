@@ -21,6 +21,8 @@ remotion-app/public/episodes/
 remotion-app/public/active_episode/
 remotion-app/src/active_episode/
 remotion-app/public/*_assets/
+# cảnh viết riêng của một tập (khuôn cu_ga): máy chép từ episodes/<id>/canh_rieng.tsx
+remotion-app/src/rieng/
 # lịch sử chống lặp ghi tay + danh mục ảnh của tập: anti_repetition_log.local.json, assets/LIBRARY.local.json (đã nằm trong *.local.json ở trên)
 # kết quả, vòng chấm, log, bộ đệm
 rounds/

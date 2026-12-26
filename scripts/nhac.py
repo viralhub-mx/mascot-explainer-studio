@@ -28,7 +28,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import khuon6  # noqa: E402
-from bang_so import BS  # noqa: E402
+from bang_so import BS, ho_v6  # noqa: E402
 import vh_paths  # noqa: E402
 
 SR = 48000
@@ -100,7 +100,7 @@ def loi_bai(ep: dict, khong_khi: str | None) -> list[str]:
 def chuan_bi(ep_path: Path, ep: dict) -> dict:
     """trước khi đọc giọng và trộn. Khuôn v6: bước asset đã chọn, chỉ điền đoạn nếu thiếu. Khuôn khác: máy chọn theo episode.json "khongKhi",
     giữ bài người viết ghi nếu bài đó đúng luật"""
-    if ep.get("khuon") != "v6":
+    if not ho_v6(ep):
         kk, truoc = ep.get("khongKhi"), da_dung(ep["id"])
         duoc = hop(kk, truoc)
         if not ep.get("bgmFile") or bai(ep["bgmFile"]) not in duoc:

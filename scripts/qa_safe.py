@@ -214,9 +214,16 @@ def nam_trong_anh(im: np.ndarray, L: dict) -> bool:
 DO_TIN_ROI = 0.35  # máy đọc chữ chỉ cho 0,3 / 0,5 / 1: tới mức này là "không chắc"
 
 
-def doc_tron(ds: list[dict], cau: list[str], v6: bool = False) -> bool:
+def cho_phu_de(v6) -> tuple[int, int]:
+    """dải y có phụ đề: khuôn cũ, v6, hoặc theo vùng khuôn tự khai trong dữ liệu cảnh (cu_ga: phụ đề nằm dưới cảnh)"""
+    vung = v6.get("vung") if isinstance(v6, dict) else None
+    return tuple(vung["phu_de"]) if vung else (940 if v6 else 985, 1300)
+
+
+def doc_tron(ds: list[dict], cau: list[str], v6: bool | dict = False) -> bool:
     """mọi dòng ở chỗ phụ đề ghép lại đúng NGUYÊN VĂN một phụ đề (đủ dấu, đủ câu, không thừa chữ nào)"""
-    ds = sorted((L for L in ds if (940 if v6 else 985) < L["y0"] < 1300), key=lambda L: L["y0"] + L["y1"])
+    a, b = cho_phu_de(v6)
+    ds = sorted((L for L in ds if a < L["y0"] < b), key=lambda L: L["y0"] + L["y1"])
     hang: list[list[dict]] = []
     for L in ds:  # các mảnh cùng dòng xếp trái sang phải
         if hang and (L["y0"] + L["y1"] - hang[-1][0]["y0"] - hang[-1][0]["y1"]) / 2 < 0.4 * (L["y1"] - L["y0"]):
@@ -227,7 +234,7 @@ def doc_tron(ds: list[dict], cau: list[str], v6: bool = False) -> bool:
     return bool(ds) and lien("".join(L["text"] for h in hang for L in sorted(h, key=lambda L: L["x0"]))) in {lien(x) for x in cau}
 
 
-def chu_de(fs: list[Path], chu_tho: list[list[dict]], caps: list[dict], v6: bool, soi: Path) -> list[tuple[float, list[str]]]:
+def chu_de(fs: list[Path], chu_tho: list[list[dict]], caps: list[dict], v6: bool | dict, soi: Path) -> list[tuple[float, list[str]]]:
     """S7: hai lớp chữ đè lên nhau = chỗ phụ đề đọc ra chữ rối (độ tin thấp) ở 2 mẫu liền nhau.
     Độ tin thấp một mình chưa đủ kết luận: có câu sạch mà máy vẫn chấm 0,3. Chỉ tha khi ĐỦ CẢ HAI: đọc ra trọn đúng nguyên văn phụ đề
     đang hiện, và cắt riêng dòng đó phóng to 2 lần đọc lại vẫn đúng chữ với độ tin cao hơn. Chữ đè thật trượt ít nhất một điều."""
@@ -243,10 +250,10 @@ def chu_de(fs: list[Path], chu_tho: list[list[dict]], caps: list[dict], v6: bool
         lai, goc = doc_chu([f])[0], re.sub(r"\s", "", L["text"])
         return any(x["conf"] > DO_TIN_ROI and re.sub(r"\s", "", x["text"]) == goc for x in lai)
 
-    de, truoc = [], None
+    (y_a, y_b), de, truoc = cho_phu_de(v6), [], None
     for i, ds in enumerate(chu_tho):
         t = round((i + 0.5) / FPS_OCR, 2)
-        roi = [L for L in ds if L["conf"] <= DO_TIN_ROI and len(re.findall(r"[^\W\d_]", L["text"])) >= 12 and (940 if v6 else 985) < L["y0"] < 1300 and L["y1"] - L["y0"] < 110]
+        roi = [L for L in ds if L["conf"] <= DO_TIN_ROI and len(re.findall(r"[^\W\d_]", L["text"])) >= 12 and y_a < L["y0"] < y_b and L["y1"] - L["y0"] < 110]
         roi = [L for L in roi if not sach(i, t, L)]
         if roi and truoc is not None and i - truoc == 1 and not any(abs(t - x[0]) < 1.1 for x in de):
             de.append((t, ["chữ đè chữ:", roi[0]["text"][:28]]))
@@ -409,7 +416,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         a, b = max(trong_, key=lambda r: r[1] - r[0])
         khung_loi.append(((a + b) / 2, "S6 thẻ gần trống"))
     if v6:  # mảng phẳng một màu không phải nội dung: tìm khoảng trống lớn nhất đứng yên suốt khung_giay giây
-        tr = khoang_trong(px[:, y(269):y(953), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
+        the_a, the_b = (v6.get("vung") or {}).get("the", (269, 953))
+        tr = khoang_trong(px[:, y(the_a):y(the_b), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
         doan = [d for d in tr["doan"](BS["the"]["trong_dung_yen_toi_da"])]
         dat("S6", "thẻ có nội dung thật", tg <= 0.1 * dur and not doan,
             f"khoảng trống đứng yên {BS['the']['trong_dung_yen_giay']:g} s lớn nhất {tr['max']:.0%} vùng thẻ (trần {BS['the']['trong_dung_yen_toi_da']:.0%})" + (f"; {len(doan)} đoạn: {doan[:5]}" if doan else ""),
@@ -455,7 +463,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
             lien.append((t, thieu))
     lien.sort()
     # hai lớp chữ đè lên nhau quanh lúc đổi câu
-    lien += chu_de(fs, chu_tho, caps, bool(v6), out / "soi") if caps else []
+    lien += chu_de(fs, chu_tho, caps, v6 or False, out / "soi") if caps else []
     dat("S7", "không che phụ đề", (not lien) if caps else None, f"{len(lien)} chỗ phụ đề mất chữ > {BS['cu']['che_chu_toi_da_giay']} s {[(t, w[:4]) for t, w in lien[:4]]}" if caps else "không có lời để đối chiếu",
         cho=[t for t, _ in lien])
     if lien:
@@ -475,9 +483,9 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         r = ar.check(ar.fingerprint_from(ep, scene, made_at=old.get("made_at"), hook_type=ep.get("hookType") or old.get("hook_type")))
         lap_cuoi = not r["rules"]["R8_end_frame"]["pass"]
         ten = {"R1_hook": "thiếu hookType", "R2_bgm": "bài nhạc", "R3_body_overlap": "loại thẻ", "R4_media_reuse": "ảnh dùng lại", "R5_transition_runs": "chuyển cảnh liền nhau",
-               "R6_transitions": "kiểu chuyển cảnh", "R7_poses": "dáng cú", "R8_end_frame": "khung cuối", "R9_displays_fx": "kiểu hiển thị / hiệu ứng"}
+               "R6_transitions": "kiểu chuyển cảnh", "R7_poses": "dáng cú", "R8_end_frame": "khung cuối", "R9_displays_fx": "kiểu hiển thị / hiệu ứng", "R11_tro": "bộ trò cú"}
         dat("S9", "không lặp tập trước", r["pass"] and bool(r["compared_with"]) if r["compared_with"] else None,
-            (f"lặp: {', '.join(ten[k] for k in r['fails'])}" if r["fails"] else "không lặp") + f" (so với {len(r['compared_with'])} tập)", fails=r["fails"], so_voi=r["compared_with"][:5])
+            (f"lặp: {', '.join(ten.get(k, k) for k in r['fails'])}" if r["fails"] else "không lặp") + f" (so với {len(r['compared_with'])} tập)", fails=r["fails"], so_voi=r["compared_with"][:5])
     dat("S10", "khung cuối", not bang and not lap_cuoi, ("bảng 'Đến lượt bạn!' ở khung cuối" if bang else "") + (" · cùng kiểu khung cuối với tập trước" if lap_cuoi else "") or "ổn")
     if bang or lap_cuoi:
         khung_loi.append((max(0, dur - 1.2), "S10 khung cuối lặp"))
@@ -512,7 +520,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         C, bs = BS["cu"], scene["beats"]
         if v6:
             C = {**C, "tuong_tac_toi_da": 8}
-        n, lap = (len(v6["tro"]) + 1, sorted({t for t in v6["tro"] if v6["tro"].count(t) > 1})) if v6 else khuon.viec_lap(bs)
+        n, lap = ((v6.get("vung") or {}).get("so_tro", len(v6["tro"])) + 1, sorted({t for t in v6["tro"] if v6["tro"].count(t) > 1})) if v6 else khuon.viec_lap(bs)
         ps = [b["caption"].get("pose") or "pointing" for b in bs]
         lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]
         nhieu = Counter(ps).most_common(1)[0]
@@ -525,7 +533,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         loi = khuon.loi_bua(bs) if not v6 else [x for x in v6["loi"] if "búa" in x and not x.startswith("(nhắc)")]
         dau = (v6 or {}).get("bua_dau")
         if dau:  # búa mở màn: chưa đọc thì chưa có phụ đề, đọc trên khung hình thật
-            som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.05 and L["y0"] > 953 and L["y1"] < 1120]
+            pd_a, pd_b = (v6.get("vung") or {}).get("phu_de", (953, 1120))
+            som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.05 and L["y0"] > pd_a and L["y1"] < pd_b]
             loi += [f"phụ đề hiện trước khi đọc: {som[0]}"] if som else []
         dat("S14", "búa gõ 1 phát mở màn, câu 1 bắt đầu trong 1,5 s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 

@@ -121,9 +121,18 @@ def nhac_lui_da_chon(ep: dict, voice: Path, mix: dict, work: Path) -> float:
     return x.get("lui", 0) if x["dau"] == _dau_nhac(ep, voice, mix) else 0
 
 
+def loi_vao(props: Path) -> tuple[str, str]:
+    """(file Remotion, tên phim) theo khuôn ghi trong props: v6 hoặc cu_ga. Tập cu_ga có cảnh viết riêng thì có lối vào riêng"""
+    d = json.loads(Path(props).read_text(encoding="utf-8"))
+    if d["k6"].get("khuon") != "cu_ga":
+        return "src/khuon6/index.tsx", "Khuon6"
+    import khuon_cu_ga
+    return khuon_cu_ga.loi_vao(ROOT / "episodes" / d["activeEp"] / "episode.json"), "CuGa"
+
+
 def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = None) -> None:
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
-    subprocess.run(["npx", "remotion", "render", "src/khuon6/index.tsx", "Khuon6", str(out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
+    subprocess.run(["npx", "remotion", "render", *loi_vao(props), str(out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
                     f"--props={props}", *(them or [])], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
 
 
@@ -132,14 +141,14 @@ def anh_tinh(props: Path, k6: dict, out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     ts = [round((c["start"] * .35 + c["end"] * .65) * 30) for c in k6["caps"]] + [round(k6["bua"]["go"] * 30) + 1]
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
-    goi = out / "_goi"
-    subprocess.run(["npx", "remotion", "bundle", "src/khuon6/index.tsx", f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
+    goi, (vao, phim) = out / "_goi", loi_vao(props)
+    subprocess.run(["npx", "remotion", "bundle", vao, f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
     from concurrent.futures import ThreadPoolExecutor
 
     def mot(it):
         i, f = it
         p = out / f"{i + 1:02d}.jpg"
-        subprocess.run(["npx", "remotion", "still", str(goi), "Khuon6", str(p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
+        subprocess.run(["npx", "remotion", "still", str(goi), phim, str(p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
                        cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
         return p
     with ThreadPoolExecutor(5) as ex:
@@ -164,6 +173,12 @@ def dung(ep_path: Path, a) -> int:
     ep_id = ep["id"]
     active.use(ep_id)
     src, pub = active.src_dir(ep_id), active.pub_dir(ep_id)
+    if ep.get("khuon") == "cu_ga" and not (a.qa_only or a.stills or a.audio_only):  # tiếng có giấy phép cấm phát lại nguyên file nằm ngoài git
+        import khuon_cu_ga
+        thieu = khuon_cu_ga.thieu_tieng()
+        if thieu:
+            print("[TIẾNG] DỪNG:", *thieu, "Nạp: python scripts/khuon_cu_ga.py tieng --tu <thư mục có các file trên>", sep="\n  ")
+            return ASSET_TRUOT
     od = vh_paths.out_root() / ep_id
     work = od / "_work"
     for d in (src, pub, work):

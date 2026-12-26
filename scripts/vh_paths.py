@@ -9,7 +9,7 @@ in ra), không ghi vào repo. Trước đây mọi script ghi `outputs/<id>/` tr
                     deliver()    -> $VH_JOB_DIR/v<N>/  (FINAL.mp4 + BAO_CAO + kịch bản)  và  $VH_JOB_DIR/qc/  (báo cáo kiểm)
   VH_JOB_DIR không có -> outputs/ trong repo như cũ (lệnh lẻ, test, máy khác chưa có init-job).
 
-Biến thêm (chỉ để test / máy khác): VH_OUT_ROOT (ghi đè out_root), VH_CACHE_DIR (ghi đè cache_dir), VH_NHAC_DIR (kho mp3 nhạc nền).
+Biến thêm (chỉ để test / máy khác): VH_OUT_ROOT (ghi đè out_root), VH_CACHE_DIR (ghi đè cache_dir), VH_NHAC_DIR (kho mp3 nhạc nền), VH_TIENG_DIR (kho tiếng động ngoài git).
 VH_MODE=edit: init-job đã cấp VH_JOB_DIR trong data/_sandbox/ — script không cần biết thêm gì.
 """
 from __future__ import annotations
@@ -50,6 +50,13 @@ def nhac_dir() -> Path:
     if os.environ.get("VH_NHAC_DIR"):
         return Path(os.environ["VH_NHAC_DIR"]).expanduser().resolve()
     return Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data" / "kien-thuc-ecom" / "_nhac"
+
+
+def tieng_dir() -> Path:
+    """kho tiếng động có giấy phép cấm phát lại nguyên file, ngoài git (scripts/khuon_cu_ga.py tieng)"""
+    if os.environ.get("VH_TIENG_DIR"):
+        return Path(os.environ["VH_TIENG_DIR"]).expanduser().resolve()
+    return Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data" / "kien-thuc-ecom" / "_tieng"
 
 
 def version_tag() -> str:

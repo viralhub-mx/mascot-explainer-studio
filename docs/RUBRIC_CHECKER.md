@@ -69,6 +69,12 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 - "3 giây", "hình chính vào sau giây 1,5" và mốc giây 2–3 tính **từ lúc bắt đầu đọc câu 1**;
 - quá 1,5 giây mới đọc câu 1, gõ quá 1 phát, hoặc phụ đề hiện khi chưa đọc: ghi vào lỗi cần sửa.
 
+**Khuôn cu_ga** (`docs/KHUON_CU_GA.md`; người chấm được báo khi tập dùng khuôn này): video kể chuyện bằng hình vẽ, gà là người xem, cú luật sư chốt. Không trừ điểm vì:
+- không có thẻ đề mục, không có ảnh chụp, cú không có mặt ở mọi câu;
+- cảnh mở màn, cảnh mời nhóm và cảnh cuối (cú cốc đầu gà đúng chữ cuối câu chữ ký) giống tập trước: đó là phần cố định. Cú cốc đầu không phải nhát búa thứ hai;
+- câu chữ ký trêu gà ở cuối bài: Sếp đã duyệt.
+Vẫn tính lỗi như thường: hình không khớp câu, gà mọc lại lông, số minh hoạ thiếu nhãn VÍ DỤ, chuyện minh hoạ nói như chuyện có thật.
+
 **Phần 10: nhịp giữa bài (0–5).** Ghi giây của câu giữ người xem.
 
 | Điểm | Khi nào |
