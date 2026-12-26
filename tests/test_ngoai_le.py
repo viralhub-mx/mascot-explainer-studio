@@ -107,6 +107,63 @@ class CongLoi(unittest.TestCase):
             self.assertFalse(NL.dong_bo(p / "episode.json"))
 
 
+class DungKhuonCuaTap(unittest.TestCase):
+    """lỗi 26/12/2026: tập khai ngoaiLe bị gán cứng khuôn v6, canh.json của cu_ga / cu_ke bị quét thô, mốc "S15+1.3" thành số trên màn hình"""
+    MAU = {"v6": "mau_v6_dong_goi", "cu_ga": "mau_cu_ga_gio_qua", "cu_ke": "mau_cu_ke_quay_banh"}
+    KHAI = {"thoiLuong": [45, 120], "lyDo": "cắt nữa thì người xem làm sai bước"}
+
+    def tap(self, d, khuon, nl, co_ep=True, sua=None):
+        """r + lời của tập ví dụ. co_ep=False: mới có lời và cảnh, khuôn chỉ nằm ở state"""
+        ep, C = (json.loads((ROOT / "examples" / self.MAU[khuon] / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+        if khuon != "v6":  # mốc có hai chữ số, như tập thật
+            next(c for c in C["canh"] if c.get("cau") == 15)["lop"].append({"hoi": "?", "x": 900, "y": 640, "luc": "S15+1.3"})
+        if sua:
+            sua(C)
+        d = Path(d)
+        for f, o in (("canh.json", C), ("research.json", {"facts": []}), *([("episode.json", ep)] if co_ep else [])):
+            (d / f).write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
+        cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
+        cuoi = len(ep["segments"][-1]["phrases"])
+        nar = {"id": ep["id"], "parts": [{"part": "hook", "cau": cau[:2]}, {"part": "than", "cau": cau[2:-cuoi]}, {"part": "cta", "cau": cau[-cuoi:]}], **({"ngoaiLe": nl} if nl else {})}
+        (d / "narration.json").write_text(json.dumps(nar, ensure_ascii=False), encoding="utf-8")
+        r = types.SimpleNamespace(id="zz", v6=True, cu_ga=khuon == "cu_ga", cu_ke=khuon == "cu_ke", s={"khuon": khuon}, mk=d, ep_dir=d, ep_json=d / "episode.json")
+        return r, nar
+
+    def moi_truong_hop(self, kiem):
+        """chạy kiem(khuon, nl, r, nar) trên 3 khuôn × không khai, người viết khai, Sếp cho phép × có và chưa có episode.json"""
+        for khuon in self.MAU:
+            for nl in (None, self.KHAI, NLE):
+                for co_ep in (True, False):
+                    with self.subTest(khuon=khuon, ngoaiLe=nl and sorted(nl), co_episode_json=co_ep), tempfile.TemporaryDirectory() as d:
+                        kiem(khuon, nl, *self.tap(d, khuon, nl, co_ep))
+
+    def test_kiem_loi_khong_nham_moc_thanh_so(self):
+        self.moi_truong_hop(lambda khuon, nl, r, nar: self.assertEqual([e for e in ME._lint_mot_loi(r, nar) if "số trên màn" in e], []))
+
+    def test_so_khong_nguon_van_bi_chan(self):
+        """sửa nhầm khuôn không được làm mất cổng: số thật trên cảnh, không nguồn, không VÍ DỤ thì vẫn báo"""
+        def so_la(C):
+            c = next(c for c in C["canh"] if c.get("cau") == 3)
+            c.pop("viDu", None)
+            c["lop"].append({"the": "Phí 77 đô", "x": 540, "y": 600})
+        for khuon in ("cu_ga", "cu_ke"):
+            with self.subTest(khuon=khuon), tempfile.TemporaryDirectory() as d:
+                r, nar = self.tap(d, khuon, self.KHAI, sua=so_la)
+                self.assertTrue([e for e in ME._lint_mot_loi(r, nar) if "Phí 77 đô" in e and "«77»" in e])
+
+    def test_loc_van_phong_ghi_dung_khuon(self):
+        def kiem(khuon, nl, r, nar):
+            thay = {}
+
+            def chay(pf, *a, **k):
+                thay.update(json.loads(Path(pf).read_text(encoding="utf-8")))
+                raise InterruptedError  # chỉ cần file đưa vào bước lọc
+            with mock.patch.object(ai_style, "run", side_effect=chay), mock.patch.dict(os.environ, VH_WRITER=""), self.assertRaises(InterruptedError):
+                ME.narration_style(r, nar)
+            self.assertEqual((thay.get("khuon"), thay.get("ngoaiLe")), (khuon, nl) if nl else (None, None))
+        self.moi_truong_hop(kiem)
+
+
 class LoiNhac(unittest.TestCase):
     CU = r"7–12 (từ|TỪ)|45–60 (giây|s)\b|~50 (giây|s)\b|15–20 câu|cuối ≤ 14"
 

@@ -41,8 +41,8 @@ def bua_to_nhat(mp4: Path, go: float) -> dict:
 def cap_mo(k6: dict) -> dict:
     from PIL import Image
     from mascot_pair_qc import check_pair
-    cu_ga = k6.get("khuon") == "cu_ga"
-    dung = {n for n in k6["cu"] if not n.startswith("bua_")} if cu_ga else {d["p"] for d in k6["dang"]} | {e["dang"] for e in k6["tro"]}
+    from bang_so import ke_chuyen
+    dung = {n for n in k6["cu"] if not n.startswith("bua_")} if ke_chuyen(k6) else {d["p"] for d in k6["dang"]} | {e["dang"] for e in k6["tro"]}
     loi, khong = [], []
     for n in sorted(dung):
         d = k6["cu"][n]
@@ -72,7 +72,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     import anti_repeat as AR
     import khuon6
     import run_qa as RQ
-    from bang_so import BS
+    from bang_so import BS, ke_chuyen
     from qa_safe import kiem as safe
     from qa_v38 import g5b_lipsync
     qc = od / "qc"
@@ -111,7 +111,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
             G["V6_bua_mo_man"] = {"pass": mix["hit"] < t1 <= BS["cu"]["bua_dau"]["cau_1_toi_da"], "go_luc": round(mix["hit"], 2), "cau_1_luc": t1, "toi_da": BS["cu"]["bua_dau"]["cau_1_toi_da"]}
         G["G23_nhac_va_giong"] = f_nhac.result()
         G["G5_beak_pairs"] = f_mo.result()
-        if k6.get("khuon") == "cu_ga":  # vai phụ, đồ vật vẽ riêng cho tập cũng phải rõ nguồn
+        if ke_chuyen(k6):  # vai phụ, đồ vật vẽ riêng cho tập cũng phải rõ nguồn
             import asset_tap
             import khuon_cu_ga
             G["CG_nguon_hinh"] = khuon_cu_ga.cong_nguon_hinh(k6, asset_tap._credits(ep_path))

@@ -15,6 +15,7 @@ bước 4; bước 5 thay bằng luật khuôn v6 soát ngay lúc dựng. Đổi
 Lô nhiều tập (`make_batch.py --khuon v6`): sau khi duyệt lời, cả lô chạy thẳng tới FINAL; tập nào trượt cổng máy thì tập đó dừng.
 
 Khuôn kể chuyện `--khuon cu_ga` (Sếp duyệt 25/12/2026) đi đúng luồng này, thêm `--chu-ky` cho câu chữ ký: `docs/KHUON_CU_GA.md`.
+Khuôn một mình cú luật sư kể chuyện `--khuon cu_ke` (Sếp chốt 25/12/2026) cũng đi luồng này, không có câu chữ ký: `docs/KHUON_CU_KE.md`.
 
 ## Đợt 3 (Sếp duyệt 20/12/2026) — chủ đề → duyệt → kịch bản → duyệt → dựng
 

@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import ngoai_le  # noqa: E402
-from bang_so import BS, KHUON_CU_GA  # noqa: E402
+from bang_so import BS, KE_CHUYEN  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
@@ -40,7 +40,7 @@ def doc_kho(ten: str) -> dict:
 
 
 def _cu_ga():
-    """khuôn cu_ga (docs/KHUON_CU_GA.md) dùng chung mốc, luồng và cổng với v6, chỉ khác phần ghép cảnh"""
+    """khuôn cu_ga, cu_ke (docs/KHUON_CU_GA.md, docs/KHUON_CU_KE.md) dùng chung mốc, luồng và cổng với v6, chỉ khác phần ghép cảnh"""
     import khuon_cu_ga
     return khuon_cu_ga
 
@@ -518,7 +518,7 @@ def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
 
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
-    if ep.get("khuon") == KHUON_CU_GA:  # cùng họ, bộ dựng riêng
+    if ep.get("khuon") in KE_CHUYEN:  # cùng họ, bộ dựng riêng
         return _cu_ga().ghep(ep, C, caps, dang_ao)
     kh = ngoai_le.khoang(ep)
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]
@@ -739,7 +739,7 @@ def phu_de_bua(cap: dict, dinh: list, tach: dict | None = None) -> dict:
 # ---------------------------------------------------------------- luật của khuôn
 def soat(k6: dict, mix: dict) -> list[str]:
     """luật Sếp chốt 22/12/2026 cho cú và nhịp: mỗi dòng = 1 lỗi"""
-    if k6.get("khuon") == KHUON_CU_GA:
+    if k6.get("khuon") in KE_CHUYEN:
         return _cu_ga().soat(k6, mix)
     loi, tro, caps = [], k6["tro"], k6["caps"]
     cau = lambda t: max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= t), default=1)
@@ -803,7 +803,7 @@ def _nhat(o, t: float, anh: list, chu: list):
 
 def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     """k6 -> scene.json kiểu cũ (beats, cards, sfx): anti_repeat, qa_safe đọc chung một dạng"""
-    if k6.get("khuon") == KHUON_CU_GA:
+    if k6.get("khuon") in KE_CHUYEN:
         return _cu_ga().ban_do(ep, k6, mix)
     muc = [(s["id"], i) for s in ep["segments"] for i, _ in enumerate(s["phrases"])]
     beats = []
@@ -841,7 +841,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
 
 def so_la(ep: dict, k6: dict) -> list[str]:
     """số vẽ trên thẻ mà episode.json "validNumbers" không có"""
-    if k6.get("khuon") == KHUON_CU_GA:
+    if k6.get("khuon") in KE_CHUYEN:
         return _cu_ga().so_la(ep, k6)
     co = {re.sub(r"\D", "", str(v)) for v in ep.get("validNumbers", [])}
     chu: list = []

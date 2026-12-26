@@ -35,7 +35,7 @@ import active  # noqa: E402
 import anti_repeat as AR  # noqa: E402
 import khuon6  # noqa: E402
 import khuon_cu_ga  # noqa: E402
-from bang_so import KHUON_CU_GA  # noqa: E402
+from bang_so import ke_chuyen  # noqa: E402
 import nhac  # noqa: E402
 import vh_paths  # noqa: E402
 
@@ -110,7 +110,7 @@ def _tim_kho(spec: dict, ep_id: str, da: set) -> dict | None:
 
 # ---------------------------------------------------------------- 1. bảng asset theo câu
 def lap(ep: dict, C: dict) -> dict:
-    if ep.get("khuon") == KHUON_CU_GA:
+    if ke_chuyen(ep):
         return khuon_cu_ga.lap(ep, C)
     kho_tro, kho_dang = khuon6.doc_kho("tro")["tro"], khuon6.doc_kho("dang")["dang"]
     loi = [p["text"] for s in ep["segments"] for p in s["phrases"]]
@@ -240,7 +240,7 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     f_as = ep_path.parent / "asset.json"
     chi = float((_doc(f_as) if f_as.exists() else {}).get("chi_phi_usd") or 0.0)
     anh = C.get("anh", {})
-    vai = khuon_cu_ga.loi_vai(C, _credits(ep_path)) if ep.get("khuon") == KHUON_CU_GA else []
+    vai = khuon_cu_ga.loi_vai(C, _credits(ep_path)) if ke_chuyen(ep) else []
     if vai:  # vai phụ vẽ riêng cho tập (ngoài git): máy không tự vẽ, báo rõ còn thiếu gì
         for x in vai:
             print("[ASSET] LỖI", x)
@@ -418,7 +418,7 @@ def kiem(ep_path: Path) -> list[str]:
         k6, mix = khuon6.ghep(ep, C, _caps(ep, C)[0])
     except khuon6.LoiCanh as e:
         return [str(e)]
-    if ep.get("khuon") == KHUON_CU_GA:
+    if ke_chuyen(ep):
         loi += khuon_cu_ga.loi_vai(C, _credits(ep_path))
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]
     cr = _credits(ep_path)
@@ -460,7 +460,7 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
     ep, C, B = _doc(ep_path), _canh(ep_path), _doc(ep_path.parent / "asset.json")
     ft = lambda s, k="Bold": ImageFont.truetype(str(PUB / "fonts" / f"BeVietnamPro-{k}.ttf"), s)  # noqa: E731
     W, LE = 1800, 50
-    kho_dang = khuon_cu_ga.kho_cu() if ep.get("khuon") == KHUON_CU_GA else khuon6.doc_kho("dang")["dang"]
+    kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
     cau_anh = [(c, a) for c in B["cau"] for a in c["anh"]]
     moi = set(B.get("dang_moi") or [])
     cu_ds = sorted({d["ten"] for d in B["dang"]}, key=lambda d: (d not in moi, d))
@@ -535,7 +535,7 @@ def dau(ep_path: Path) -> str:
     B = lap(ep, C)
     h = hashlib.sha1()
     h.update(json.dumps([[c["anh"], c["logo"], c["the"]] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")], ensure_ascii=False).encode())
-    kho_dang = khuon_cu_ga.kho_cu() if ep.get("khuon") == KHUON_CU_GA else khuon6.doc_kho("dang")["dang"]
+    kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
     for f in [PUB / a for c in B["cau"] for a in c["anh"]] + [khuon_cu_ga.file_cu(kho_dang[d["ten"]]) for d in B["dang"] if d["ten"] in kho_dang] + [PUB / C["vai"][v].get("src", "") for v in B.get("vai", [])]:
         h.update(f.read_bytes() if f.exists() else b"-")
     return h.hexdigest()

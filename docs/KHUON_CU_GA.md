@@ -42,7 +42,7 @@ Ví dụ bịa, đủ một bài: `examples/mau_cu_ga_gio_qua/`. Bảng tra đ�
 - Khoảng trống đứng yên 3 giây quá trần thì cổng S6 chặn: cho chữ hiện sớm hơn, dời nhân vật, thêm vật, hoặc tách cảnh.
 
 - `dan`: dàn nhân vật, **không khai** thì là gà và cảnh cốc đầu. `{"chinh": …, "ket": …}`: `chinh` là `"ga"`, tên một vai của tập, hoặc `null` (chỉ có cú).
-  Khác gà thì mở màn và lời mời tự đổi theo, cảnh kết là `"canh"`: tập tự khai cảnh cho câu cuối. Chỉ khai khi Sếp giao; luật lông và cảnh cốc đầu chỉ áp khi có gà.
+  Muốn làm video một mình cú thì dùng khuôn `cu_ke` (`docs/KHUON_CU_KE.md`), đừng khai ở đây. Khác gà thì mở màn và lời mời tự đổi theo, cảnh kết là `"canh"`: tập tự khai cảnh cho câu cuối. Chỉ khai khi Sếp giao; luật lông và cảnh cốc đầu chỉ áp khi có gà.
   Thêm kiểu kết mới dùng chung: `KET` trong `scripts/khuon_cu_ga.py` và `remotion-app/src/cu_ga/co_dinh.tsx`.
 
 **Cảnh viết riêng bằng mã**, chỉ khi dữ liệu không diễn được: `episodes/<id>/canh_rieng.tsx` (ngoài git), xuất `CANH = { ten: ({ s, c }) => … }`, dùng lại hình ở

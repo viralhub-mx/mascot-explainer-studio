@@ -525,7 +525,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]
         nhieu = Counter(ps).most_common(1)[0]
         don_ = len(ps) >= 6 and nhieu[1] / len(ps) > BS["chong_lap"]["dang_cu_toi_da"]
-        loi = ([f"lên thẻ {n} lần (> {C['tuong_tac_toi_da']})"] if n > C["tuong_tac_toi_da"] else []) + ([f"lặp động tác {lap}"] if lap else []) + \
+        dan_ = bool(v6 and (v6.get("vung") or {}).get("cu_dan"))  # khuôn cu_ke: cú là nhân vật chính, cảnh nào cũng có mặt nên không đếm lượt; các ý còn lại vẫn soát
+        loi = ([f"lên thẻ {n} lần (> {C['tuong_tac_toi_da']})"] if n > C["tuong_tac_toi_da"] and not dan_ else []) + ([f"lặp động tác {lap}"] if lap else []) + \
             ([f"{len(lien_)} lần hai câu liền cùng dáng {sorted(set(lien_))}"] if lien_ else []) + ([f"dáng {nhieu[0]} chiếm {nhieu[1]}/{len(ps)} câu"] if don_ else [])
         dat("S13", "cú vừa phải, không lặp", not loi, "; ".join(loi) or f"lên thẻ {n} lần, {len(set(ps))} dáng khác nhau", so_lan=n, dang=dict(Counter(ps)))
 
