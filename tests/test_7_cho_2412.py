@@ -297,6 +297,36 @@ class LuongLoi(Nen):
         self.viet = [tho(d)]
         self.assertEqual((self.dung(), self.opus.call_count), (9, 2))
 
+    # ---- chọn ý chính trước khi viết
+    def nhieu_su_that(self):
+        (self.r.ep_dir / "research.json").write_text(json.dumps({"facts": [{"ma": f"R{i}", "su_that": f"điều số {i}."} for i in range(1, 10)]}, ensure_ascii=False), encoding="utf-8")
+
+    def test_chon_y_roi_moi_viet_viet_lai_giu_bo_cu(self):
+        self.nhieu_su_that()
+        self.viet[:] = [json.dumps({"chon": ["R1", "R3"], "di_kem": {"R3": ["R4"]}}), tho(loi_mau())]
+        self.soat[:] = [tra_c0(loi=[{"loai": "kho_hieu", "cau": [2], "ly_do": "x"}]), tra_c0()]
+        self.assertEqual(self.dung(), 9)
+        self.assertEqual(self.buoc(), ["chon_y", "loi_viet", "loi_viet_doc_lai", "loi_viet_lai1", "loi_viet_lai1_doc_lai"])
+        de = self.opus.call_args_list[1][0][1]
+        self.assertEqual([i for i in range(1, 10) if f"điều số {i}." in de], [1, 3, 4])
+        self.assertEqual(self.opus.call_args_list[3][0][1], de)
+        self.assertIn("điều số 9.", self.c0.call_args[0][2])                    # người soát vẫn thấy đủ
+        self.assertIn("(3/9 sự thật):** R1 điều số 1.; R3", self.md())
+        self.assertIn("để lại: R2 điều số 2.; R5", self.md())
+
+    def test_chon_hong_thi_van_viet_voi_du_su_that(self):
+        self.nhieu_su_that()
+        self.viet[:] = ["mình chịu", tho(loi_mau())]
+        self.assertEqual(self.dung(), 9)
+        self.assertIn("điều số 9.", self.opus.call_args_list[1][0][1])
+        self.assertNotIn("Ý chính đưa cho người viết", self.md())
+
+    def test_loi_nap_san_khong_qua_khau_chon(self):
+        self.nhieu_su_that()
+        self.nap(tho(loi_mau()))
+        self.assertEqual((self.dung(), self.opus.call_count, self.cau()), (9, 0, MO + THAN + CTA))
+        self.assertNotIn("Ý chính đưa cho người viết", self.md())
+
     # ---- hỏng cách viết: viết lại cả bài; sai dữ kiện: chỉ sửa đúng câu
     def test_hong_cach_viet_thi_viet_lai_ca_bai(self):
         for loai in ("kho_hieu", "mo_dau"):
