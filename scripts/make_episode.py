@@ -276,6 +276,9 @@ def validate_v6(ep_path: Path) -> list[str]:
             k6, mix = khuon6.ghep(ep, C, khuon6._caps_gia(ep, C), dang_ao=C.get("dang_moi"))  # dáng sắp vẽ ở bước asset: coi như có
             errs += [("cảnh báo: " if x.startswith("(nhắc)") or x.startswith("video ") else "") + x for x in khuon6.soat(k6, mix)]
             errs += [f"số trên màn hình chưa khai ở validNumbers: {x}" for x in khuon6.so_la(ep, k6)]
+            if any(ph.get("noi") for seg in ep.get("segments", []) for ph in seg.get("phrases", [])):  # câu dài chia cụm: một cụm thường chưa đủ 2,5 giây cho một ảnh
+                errs += [f"ảnh {a} chỉ hiện khoảng {s} giây, cần hơn {BS['anh']['hien_toi_thieu_giay']}: cho cảnh có ảnh kéo qua cả dòng kế, vd \"cau\": [7, 8]"
+                         for a, s in khuon6.anh_ngan(khuon6.ban_do(ep, k6, mix), them=0.2)[0].items()]
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
             errs += asset_tap.loi_khai_anh(C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)

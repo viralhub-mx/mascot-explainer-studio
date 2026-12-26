@@ -37,6 +37,7 @@ Ví dụ bịa, đủ một bài: `examples/mau_cu_ke_quay_banh/`. Bảng tra (k
 - Đồ vật phải nằm trên bàn (`{"ban": true}`), trên quầy, dưới đất hoặc trong tay, không lơ lửng. Tiền bay, tim bay đặt trước lớp cú để không che mặt.
 - `vai`: vai phụ, đồ vật riêng của tập, `{"<tên>": {"src": "episodes/<id>/….png", "mo_ta": …}}`: PNG hoặc WebP nguyên con, nền trong suốt, có dòng nguồn trong
   `episodes/<id>/credits.json` (mục `images`). Thiếu ảnh thì bước asset dừng và ghi cần vẽ gì.
+- Ảnh chụp phải hiện hơn 2,5 giây. Câu dài đã cắt cụm thì một cụm thường không đủ: cho cảnh có ảnh kéo qua hai cụm, `"cau": [7, 8]`, chữ đổi theo từng cụm.
 - Khoảng trống đứng yên 3 giây quá trần thì cổng S6 chặn: cho chữ hiện sớm hơn, thêm vật, hoặc tách cảnh.
 - Cảnh viết riêng bằng mã (`rieng`): như `docs/KHUON_CU_GA.md` mục 3, máy viết không dùng.
 

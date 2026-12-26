@@ -443,6 +443,28 @@ def bua_cuoi(ep: dict, C: dict | None = None) -> bool:
     return bool(((C or {}).get("bua") or {}).get("cau")) or any(p.get("goBua") for sg in ep.get("segments", []) for p in sg.get("phrases", []))
 
 
+def anh_ngan(scene: dict, them: float = 0) -> tuple[dict, dict]:
+    """ảnh hiện chưa đủ lâu trong scene.json: ({tên ảnh: số giây}, {ảnh: [từ, tới]}). them: chừa thêm khi mốc giọng còn là ước lượng. Cổng S4 và --validate dùng chung"""
+    span: dict[str, list] = {}
+
+    def di(o, b, t0):
+        if isinstance(o, dict):
+            t = o.get("t", t0)
+            if isinstance(o.get("src"), str) and re.search(r"\.(jpe?g|png|webp)$", o["src"]) and "logo" not in o["src"]:
+                s = span.setdefault(o["src"], [t, b["end"]])
+                s[0], s[1] = min(s[0], t), max(s[1], o.get("het") or b["end"])
+            for v in o.values():
+                di(v, b, t)
+        elif isinstance(o, list):
+            for v in o:
+                di(v, b, t0)
+    for b in scene["beats"]:
+        di(b["cards"], b, b["start"])
+    phu = {x["src"] for b in scene["beats"] for c in b["cards"] for x in c.get("items") or [] if isinstance(x, dict) and x.get("phu")}  # v6: ảnh phụ hiện thêm giữa thẻ
+    can = lambda k: BS["anh"]["hien_phu_toi_thieu_giay" if k in phu else "hien_toi_thieu_giay"] + them - 0.02  # noqa: E731
+    return {Path(k).name: round(v[1] - v[0], 2) for k, v in span.items() if v[1] - v[0] < can(k)}, span
+
+
 def _caps_gia(ep: dict, C: dict | None = None) -> list:
     """chưa có giọng: trải chữ đều 4,46 tiếng/s để soát mốc và thứ tự"""
     t, out = 0.18 if bua_cuoi(ep, C) else BD["cau_1"], []

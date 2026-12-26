@@ -230,5 +230,27 @@ class TuThu(unittest.TestCase):
         self.assertEqual([DC.ghep_ket_qua(m, tra, x)["k"][0]["ket_qua"] for x in (True, False)], ["tu_thu", "khong_xac_nhan"])
 
 
+class AnhNgan(unittest.TestCase):
+    """câu dài chia cụm: một cụm thường chưa đủ 2,5 giây cho một ảnh, máy phải báo trước khi dựng"""
+
+    def canh(self, *moc):
+        return {"beats": [{"start": a, "end": b, "cards": [{"src": src}]} for src, a, b in moc]}
+
+    def test_mot_cum_thi_ngan_hai_cum_thi_du(self):
+        import khuon6
+        self.assertEqual(khuon6.anh_ngan(self.canh(("a.jpg", 1, 3)))[0], {"a.jpg": 2})
+        self.assertEqual(khuon6.anh_ngan(self.canh(("a.jpg", 1, 3), ("a.jpg", 3, 5)))[0], {})
+
+    def test_moc_uoc_luong_thi_chua_them(self):
+        import khuon6
+        c = self.canh(("a.jpg", 0, 2.6))
+        self.assertEqual(khuon6.anh_ngan(c)[0], {})
+        self.assertIn("a.jpg", khuon6.anh_ngan(c, them=0.2)[0])
+
+    def test_khong_tach_hai_chu_noi_bang_hay(self):
+        import chia_cau
+        self.assertEqual(chia_cau.chia("Bán hàng mà kẹt chuyện thuế hay luật thì vào nhóm ở bình luận hỏi nha.")[0], "Bán hàng mà kẹt chuyện thuế hay luật")
+
+
 if __name__ == "__main__":
     unittest.main()

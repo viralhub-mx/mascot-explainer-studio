@@ -19,9 +19,10 @@ RONG, CO = 1720, 50           # px: 2 dòng × 972 px của khung phụ đề h�
 HET_CAU = re.compile(r"[.!?…]+[\"'”’»)\]]*$")
 VIET_TAT = re.compile(r"(?:^|\s)(?:TP|Tp|v\.v|Mr|Mrs|Dr|Co|Inc|No|[A-Z])\.$|^\d+\.$")
 NOI_Y = set("mà nhưng nên thì là để vì nếu khi rồi và hoặc hay còn chứ tức xong thế vậy do bởi tuy dù kiểu nghĩa cứ".split())   # xuống dòng trước các chữ này nghe thuận nhất
+DOI = {"và", "hoặc", "hay", "là"}   # thường nối hai chữ ngắn ("thuế hay luật"): còn chỗ khác thì đừng xuống dòng ở đây
 NHE = set("cho ở trong trên từ đến tới bằng theo về vào ra với của những các mỗi mọi đang đã sẽ không chưa cũng được bị này lúc sau trước tại như".split())
 DINH_SAU = set("của là thì mà những các một mỗi mọi cái con chiếc rất không chưa đừng đã đang sẽ và với để cho ở từ trong trên vì nếu khi hay hoặc nên bị được tới đến "
-               "vào bằng theo cỡ tầm hơn gần khoảng hai ba bốn năm sáu bảy tám chín mười mươi trăm nghìn ngàn triệu tỷ phần thứ số cả tự bao mấy quá càng cũng còn tức đúng ngay phải có cứ".split())
+               "vào bằng theo cỡ tầm hơn gần khoảng hai ba bốn năm sáu bảy tám chín mười mươi trăm nghìn ngàn triệu tỷ phần thứ số cả tự bao mấy quá càng cũng còn tức đúng ngay phải có thể cứ".split())
 
 
 def tach_cau(doan: str) -> list[str]:
@@ -49,7 +50,7 @@ def _gia(a: str, b: str) -> float:
         return 40
     if ta in DINH_SAU:
         return 30
-    return 4 if tb in NOI_Y else 9 if tb in NHE else 18
+    return 8 if tb in DOI else 4 if tb in NOI_Y else 9 if tb in NHE else 18
 
 
 def _rong(chu: str) -> float:
