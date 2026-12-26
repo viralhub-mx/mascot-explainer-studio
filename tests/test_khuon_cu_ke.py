@@ -20,6 +20,7 @@ import khuon6  # noqa: E402
 import khuon_cu_ga as CG  # noqa: E402
 import make_episode as ME  # noqa: E402
 import qa_safe  # noqa: E402
+import viet_loi as VL  # noqa: E402
 import qa_v6  # noqa: E402
 
 MAU = ROOT / "examples" / "mau_cu_ke_quay_banh"
@@ -45,7 +46,7 @@ class ViDu(unittest.TestCase):
     def test_vi_du_sach(self):
         ep, C = mau()
         k6, mix = ghep(ep, C)
-        self.assertEqual((nang(ep, C), khuon6.so_la(ep, k6), ME.thu_tu_cuoi(ep, C)), ([], [], []))
+        self.assertEqual((nang(ep, C), khuon6.so_la(ep, k6)), ([], []))
         self.assertEqual(k6["khuon"], "cu_ke")
         self.assertEqual(sum(c["n"] == "GÕ BÚA" for c in mix["cues"]), 1)
 
@@ -168,7 +169,7 @@ class NoiLuong(unittest.TestCase):
         self.assertFalse(bang_so.la_khuon_moi({"khuon": "cu_ke"}))
 
     def test_loi_nhac(self):
-        t = ME.narration_system_file(cu_ke=True).read_text(encoding="utf-8")
+        t = VL.de_viet(Path("/khong-co"), "x", "cu_ke")
         self.assertIn('xưng "mình"', t)
         self.assertNotIn(CG.chu_ky_mac_dinh(), t)
         w = ME.writer_system_file(True, cu_ke=True).read_text(encoding="utf-8")

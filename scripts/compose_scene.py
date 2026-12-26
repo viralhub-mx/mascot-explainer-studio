@@ -631,7 +631,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["t"] = round(max(card_last_time(stack[k - 1]), stack[k + 1]["t"]) + 0.15, 3)
                 c["_beat"] = bi
         beats.append({"id": f"b{bi:02d}_{seg['id']}_{i}", "segment": seg["id"], "start": round(start, 3),
-                      "caption": {k: cap[k] for k in ("text", "hl", "pose", "start", "end")} | {
+                      "caption": {k: cap[k] for k in ("text", "hl", "pose", "start", "end", "noi") if k in cap} | {
                           "words": [{"w": x["w"], "start": x["start"], "end": x["end"]} for x in words]},
                       "cards": [dict(c) for c in stack]})
         if moi:

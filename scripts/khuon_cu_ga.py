@@ -541,7 +541,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         t["t"] = round(max(0, t["hinh"] - t["off"]), 3)
     lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[0.0, round(RA + .22, 3)]]
     kh = ngoai_le.khoang(ep)
-    k6 = dict(khuon=G.ma, caps=[{k: c[k] for k in ("text", "hl", "start", "end")} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
+    k6 = dict(khuon=G.ma, caps=[{k: c[k] for k in ("text", "hl", "start", "end", "noi") if k in c} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
               dur=dur, canh=out, hinh=G.hinh, tro=sorted(tro, key=lambda e: e["luc"]), dang=[], bua=B, het=het, glue=C.get("dinh", []), cu=G.cu, vai=C.get("vai", {}))
     if kh.khai:
         k6["dai"] = list(kh.dai)

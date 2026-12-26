@@ -67,6 +67,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập đang dựng
 import ngoai_le as NL  # noqa: E402
+from chia_cau import gop_moc  # noqa: E402
 from bang_so import BS  # noqa: E402
 from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
 from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
@@ -288,10 +289,10 @@ def wer_gate(mp4: Path, timings: dict, chi: set | None = None):
     raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          stdout=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(raw, np.float32)
-    caps = [c for seg in timings["segments"] for c in seg["captions"]]
+    caps = gop_moc([c for seg in timings["segments"] for c in seg["captions"]])  # câu chia nhiều cụm phụ đề vẫn nghe trọn câu
     rows, last_end = [], 0.0
     for k, c in enumerate(caps):
-        if chi is not None and k not in chi:
+        if chi is not None and not set(c["cum"]) & set(chi):
             continue
         lo = max(0.0, c["start"] - 0.3) if k == 0 else (caps[k - 1]["end"] + c["start"]) / 2
         hi = c["end"] + 0.6 if k + 1 == len(caps) else (c["end"] + caps[k + 1]["start"]) / 2
@@ -307,7 +308,7 @@ def wer_gate(mp4: Path, timings: dict, chi: set | None = None):
         bw = both_wrong(c["text"], a["text"], b["text"], pron, accept) if b else []
         giong = cung_am(c["text"], a["text"], b["text"], pron) if b else []
         wer, ref, _ = wer_vs_script(c["text"], a["text"], pron)
-        rows.append({"n": k, "tu": round(lo, 2), "den": round(hi, 2), "cung_am": giong, "text": c["text"], "heard": a["text"], "heard_fw": b["text"] if b else None,
+        rows.append({"n": c["tu_cum"], "tu": round(lo, 2), "den": round(hi, 2), "cung_am": giong, "text": c["text"], "heard": a["text"], "heard_fw": b["text"] if b else None,
                      "wer": round(max(0.0, wer - len(giong) / max(1, len(ref))), 3),
                      "wer_fw": round(wer_vs_script(c["text"], b["text"], pron)[0], 3) if b else None,
                      "wrong_mlx": list(wm.values()),
@@ -337,7 +338,7 @@ def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0, voice: Pa
     n = len(pcm) // 160
     r = np.sqrt(np.mean(pcm[:n * 160].reshape(n, 160) ** 2, axis=1) + 1e-12)
     quiet = 20 * np.log10(r / r.max()) < rel_db
-    caps = [c for seg in timings["segments"] for c in seg["captions"]]
+    caps = gop_moc([c for seg in timings["segments"] for c in seg["captions"]])
     out = []
     for k in range(len(caps) - 1):
         i0, i1 = int((caps[k]["end"] - 0.25) * 100), int((caps[k + 1]["start"] + 0.25) * 100)

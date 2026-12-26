@@ -21,6 +21,7 @@ import khuon_cu_ga as CG  # noqa: E402
 import make_episode as ME  # noqa: E402
 import narration as nr  # noqa: E402
 import qa_safe  # noqa: E402
+import viet_loi as VL  # noqa: E402
 
 MAU = ROOT / "examples" / "mau_cu_ga_gio_qua"
 KY = CG.chu_ky_mac_dinh()
@@ -49,8 +50,6 @@ class ViDu(unittest.TestCase):
         self.assertEqual(nang(ep, C), [])
         self.assertEqual(khuon6.so_la(ep, k6), [])
         self.assertEqual(k6["khuon"], "cu_ga")
-        loi = [e for e in ME.thu_tu_cuoi(ep, C)]
-        self.assertEqual(loi, [])
 
     def test_bua_mot_lan_cau_1_trong_nguong(self):
         k6, mix = ghep(*mau())
@@ -278,21 +277,14 @@ class NoiLuong(unittest.TestCase):
         r = self.chay()
         r.cu_ga = False
         self.assertIs(ME.dat_chu_ky(r, self.NAR), self.NAR)
-        self.assertNotIn(KY, ME.narration_system_file().read_text(encoding="utf-8"))
+        self.assertNotIn(KY, VL.de_viet(r.ep_dir, "x", "v6"))
 
     def test_loi_nhac_nguoi_viet(self):
-        self.assertIn(KY, ME.narration_system_file(chu_ky=KY).read_text(encoding="utf-8"))
+        self.assertIn(KY, VL.de_viet(self.chay().ep_dir, "x", "cu_ga", KY))
         t = ME.writer_system_file(True, cu_ga=True).read_text(encoding="utf-8")
         for x in ("bua_mo", "vat_long", "BẢNG TRA KHUÔN cu_ga", "mau_cu_ga_gio_qua"):
             self.assertIn(x, t)
         self.assertIn('"khuon": "cu_ga"', ME.SCRIPT_TASK_CU_GA)
-
-    def test_loi_moi_khong_tinh_chu_ky(self):
-        r = self.chay()
-        two = {"parts": [*self.NAR["parts"][:2], {"part": "cta", "cau": ["Vào nhóm nhé.", "Có người chỉ thêm."]}]}
-        with mock.patch.object(ME, "_loi_moi_cu", return_value={"cu": [KY]}):
-            e = ME._lint_mot_loi(r, ME.dat_chu_ky(r, two))
-        self.assertFalse([x for x in e if "lời mời cuối" in x], e)
 
     def test_validate_ca_tap(self):
         """bước --validate trên đúng ví dụ: chỉ còn lỗi không thuộc file cảnh"""

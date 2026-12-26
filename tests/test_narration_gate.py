@@ -23,7 +23,6 @@ import make_episode as me  # noqa: E402
 import narration as nr  # noqa: E402
 
 LOI = {
-    "hookType": "cau_hoi",
     "parts": [
         {"part": "hook", "cau": ["Gửi hàng dễ vỡ đi xa thì ai chịu tiền vỡ?",
                                  "Tin vui là bạn gói kỹ thì ít vỡ luôn."]},
@@ -64,15 +63,15 @@ class FakeRun:
 def fake_c0(verdict="QUA"):
     def _c0(r, nar, rnd):
         nr.save(r.ep_dir, nar)
-        rv = {"narration_sha": nr.narration_sha(nar), "verdict": verdict, "reviewer": "neon (test)", "writer": "opus (test)",
-              "sentences": [], "bon_diem": {k: {"ok": verdict == "QUA"} for k in me.BON_DIEM}}
+        loi = [] if verdict == "QUA" else [{"loai": "mo_dau", "cau": [1], "ly_do": "úp mở", "de_xuat": ""}]
+        rv = {"narration_sha": nr.narration_sha(nar), "verdict": verdict, "reviewer": "người soát (test)", "writer": "opus (test)", "sentences": [], "loi": loi, "nhac": []}
         nr.paths(r.ep_dir)["review"].write_text(json.dumps(rv, ensure_ascii=False), encoding="utf-8")
         r.s["ai_calls"]["neon"] += 1
         return rv
     return _c0
 
 
-def fake_tra(nar, can, topic, mk, ten):
+def fake_tra(ep_dir, nar, can, topic, mk, ten):
     """Opus đối chiếu: câu nào cũng ổn"""
     return {m["khoa"]: [{"khang_dinh": "", "ket_qua": "khong_can", "thuc_te": "", "trich": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}
 
@@ -87,9 +86,8 @@ class NarrationBase(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.tmp = Path(self._tmp.name)
         self.r = FakeRun(self.tmp)
-        self.patches = [mock.patch.object(me, "opus_narration", side_effect=lambda r, task, name, current=None:
+        self.patches = [mock.patch.object(me, "viet_ca_bai", side_effect=lambda r, ten, them=(), cu=None:
                                           {**json.loads(json.dumps(LOI)), "id": r.id}),
-                        mock.patch.object(me, "narration_style", side_effect=lambda r, nar: nar),
                         mock.patch.object(me, "narration_c0", side_effect=fake_c0()),
                         mock.patch.object(me, "narration_lint", return_value=[]),
                         mock.patch.object(doi_chieu, "tra", side_effect=fake_tra),
@@ -129,7 +127,7 @@ class GateAfterNarration(NarrationBase):
     def test_c0_fail_three_rounds_stops_3_without_lock(self):
         with mock.patch.object(me, "narration_c0", side_effect=fake_c0("KHONG_QUA")):
             self.assertEqual(self.gate(), 3)
-        self.assertEqual(me.opus_narration.call_count, 1 + me.CAP_C0 - 1, "1 write + Opus fix between C0 rounds")
+        self.assertEqual(me.viet_ca_bai.call_count, me.CAP_C0, "1 write + 1 whole rewrite between C0 rounds")
         ok, msg = nr.approve(self.r.ep_dir, "Sếp")
         self.assertFalse(ok, "a narration without C0 QUA cannot be locked")
 
@@ -273,7 +271,7 @@ class BatchSkipsUnlocked(NarrationBase):
         self.gate()  # zz_loi: narration waiting for approval
         with mock.patch.object(mb, "ROOT", self.tmp):
             b = mb.Batch("zz_lo")
-            b.s["episodes"] = [{"id": "zz_loi", "topic": "t", "plan": {"hookType": "cau_hoi"}, "phase": "loi_khoa"}]
+            b.s["episodes"] = [{"id": "zz_loi", "topic": "t", "plan": {}, "phase": "loi_khoa"}]
             with mock.patch.object(mb, "build_one") as bo:
                 mb.phase_c(b, None, par=2)
                 bo.assert_not_called()
@@ -302,19 +300,14 @@ class Helpers(unittest.TestCase):
         self.assertTrue(nr.md_edited(md.replace("Tin vui", "Tin tốt")))
 
     def test_narration_lint_rules(self):
+        """máy chỉ chặn độ dài và chữ giọng không đọc được; số câu, số từ, số câu mời không còn là luật; số không nguồn để người soát bắt"""
         with tempfile.TemporaryDirectory() as t:
             r = FakeRun(Path(t))
-            bad = json.loads(json.dumps(LOI))
-            bad["parts"][2]["cau"] = ["Câu một mời bạn vào nhóm ở bình luận nhé.",
-                                      "Câu hai mời bạn vào nhóm ở bình luận nhé.",
-                                      "Câu ba mời bạn vào nhóm ở bình luận nhé."]
-            bad["nguon"] = [{"cau": 4, "so": "38%", "ma": "R9"}]
-            errs = me.narration_lint(r, bad)
-            self.assertTrue(any("lời mời cuối 3 câu" in e for e in errs), errs)
-            self.assertTrue(any("«38%»" in e for e in errs), errs)
-            self.assertTrue(any("mã «R9»" in e for e in errs), errs)
-            swapped = {**LOI, "parts": [LOI["parts"][1], LOI["parts"][0], LOI["parts"][2]]}
-            self.assertTrue(any("hook -> than -> cta" in e for e in me.narration_lint(r, swapped)))
+            bai = json.loads(json.dumps(LOI))
+            bai["parts"][1]["cau"] *= 5
+            bai["parts"][2]["cau"] = ["Vào nhóm ở bình luận nhé.", "Trong đó có người chỉ.", "Hỏi gì cũng được, cứ mang đúng cái đang vướng của bạn vào đó mà hỏi cho lẹ."]
+            self.assertEqual([e for e in me.narration_lint(r, bai) if not e.startswith("cảnh báo")], [])
+            self.assertTrue(any(e.startswith("độ dài ước lượng") for e in me.narration_lint(r, LOI)))
 
 
 if __name__ == "__main__":

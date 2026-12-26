@@ -98,24 +98,19 @@ class MocGiay(unittest.TestCase):
 
     def test_loi_uoc(self):
         for _, giay, kq in self.moi((None,)):
-            e = ME.kiem_uoc(giay, 30)
+            e = ME.kiem_uoc(giay)
             self.assertEqual([x.startswith("cảnh báo: ") for x in e], {"dat": [], "nhac": [True]}.get(kq, [False]), e)
             self.assertTrue(all(ME.is_word_error(x) for x in e if not x.startswith("cảnh báo: ")))
 
     def test_script_lint(self):
         """trên 60 giây: có nhắc mà không trừ điểm; quá trần: không đạt"""
         def bai(n):
-            return lint_script("\n".join([VUA.replace("Bạn mở", "Nhưng mở")] * n))  # có «nhưng» để không vướng luật giữ người xem
+            return lint_script("\n".join([VUA] * n))
         for n, dau, dat in ((18, None, True), (30, "(nhac)", True), (45, "(nhac)", True), (47, "Qua dai", False)):
             r = bai(n)
             dai = [x for x in r["issues"] if x.startswith(("(nhac)", "Qua "))]
             self.assertEqual([x.split(" (")[0].startswith(dau) for x in dai] if dau else dai, [True] if dau else [], r)
             self.assertEqual(r["verdict"] == "PASS", dat, r)
-
-
-class SoCau(unittest.TestCase):
-    def test_tang_theo_do_dai(self):
-        self.assertEqual([NL.so_cau(x) for x in (None, 45, 60, 75, 90, 120)], [(15, 20), (15, 20), (15, 20), (21, 26), (27, 32), (39, 44)])
 
 
 class LoiNhac(unittest.TestCase):
@@ -131,11 +126,6 @@ class LoiNhac(unittest.TestCase):
         for f in ("compose_scene", "dry_check", "run_qa", "qa_safe", "khuon6", "khuon_cu_ga", "script_lint", "make_episode"):
             s = (ROOT / "scripts" / f"{f}.py").read_text(encoding="utf-8")
             self.assertFalse(re.search(r"target_m(in|ax)_sec|\(45, 6[02]\)|dai_max\"\]", s), f)
-
-    def test_cho_phep_rieng_so_tu_van_nham_45_60(self):
-        k = NL.khoang({"khuon": "v6", "ngoaiLe": {"tiengMoiCau": [5, 25], "choPhep": {"nguoi": "Sếp", "ngay": "2026-12-26", "nguyenVan": "được"}}})
-        t = NL.theo("45–60 giây, 15–20 câu, 7–12 từ", k)
-        self.assertTrue(t.startswith("45–60 giây, 15–20 câu, 5–25 từ"), t)
 
 
 class LuongQuaTran(unittest.TestCase):

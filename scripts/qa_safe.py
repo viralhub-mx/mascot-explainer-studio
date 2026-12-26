@@ -270,7 +270,7 @@ def khung_dai(ep: dict | None) -> tuple:
 def toc_do(caps: list, voice: dict | None = None) -> tuple[list, str, float]:
     """cổng S3 -> (các câu quá trần [(tiếng/giây, đầu câu, giây, số thứ tự)], chi tiết, tốc độ trung bình). Trần theo giọng ghi trong voice_report"""
     # ưu tiên số đo thẳng trên tiếng (voice_report); chỉ có mốc chữ thì bù 0,12 s (mốc máy nghe ngắn hơn tiếng thật chừng đó)
-    do_tieng = [p.get("tieng_giay") for p in (voice or {}).get("phrases", [])]
+    do_tieng = [p.get("tieng_giay") for p in (voice or {}).get("phrases", []) for _ in range(p.get("so_cum", 1))]  # câu chia cụm: cả câu một tốc độ
     co_do = len(do_tieng) == len(caps) and all(do_tieng)
     giong = ((voice or {}).get("summary") or {}).get("giong") or {}
     tran = tran_toc_do(giong.get("khoa", "vieneu"))
@@ -347,7 +347,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         if nhanh:
             khung_loi.append((max(nhanh)[2] + 0.8, f"S3 {max(nhanh)[0]} tiếng/s"))
         if caps[0].get("muc") and not caps[0].get("uoc"):
-            trong = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] == b["muc"]]
+            trong = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] == b["muc"] and not b.get("noi")]
             sang = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] != b["muc"]]
             if trong and sang:
                 d = float(np.median(sang) - np.median(trong))

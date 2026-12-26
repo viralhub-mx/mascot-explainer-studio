@@ -443,21 +443,18 @@ def bua_cuoi(ep: dict, C: dict | None = None) -> bool:
     return bool(((C or {}).get("bua") or {}).get("cau")) or any(p.get("goBua") for sg in ep.get("segments", []) for p in sg.get("phrases", []))
 
 
-def cau_tom(ep: dict) -> int:
-    """số thứ tự câu tóm ý: câu cuối của phần đứng ngay trước phần mời (phần cuối = câu gợi + lời mời). 0 = bài chỉ có một phần"""
-    return sum(len(sg["phrases"]) for sg in ep["segments"][:-1])
-
-
 def _caps_gia(ep: dict, C: dict | None = None) -> list:
     """chưa có giọng: trải chữ đều 4,46 tiếng/s để soát mốc và thứ tự"""
     t, out = 0.18 if bua_cuoi(ep, C) else BD["cau_1"], []
     for sg in ep["segments"]:
         for p in sg["phrases"]:
+            if p.get("noi") and out:
+                t -= 0.24  # cụm nối tiếp trong cùng câu: đọc liền
             ws, a = [], t
             for w in p["text"].split():
                 ws.append({"w": w, "start": round(t, 3), "end": round(t + 0.224, 3)})
                 t += 0.224
-            out.append({"text": p["text"], "hl": p.get("hl") or [], "start": a, "end": round(t, 3), "words": ws})
+            out.append({"text": p["text"], "hl": p.get("hl") or [], "start": round(a, 3), "end": round(t, 3), "words": ws, **({"noi": True} if p.get("noi") else {})})
             t += 1.25 if p.get("goBua") else 0.24  # câu gõ búa có khoảng lặng cho nhát búa
         t += 0.3
     return out
@@ -503,7 +500,7 @@ def loi_vao_muon(dau: float) -> str:
 
 
 def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
-    """luật Sếp chốt 24/12/2026, sửa 26/12/2026: đúng 1 phát ở đầu, gõ xong mới đọc, từ giây 0 tới câu 1 không quá 1 giây (bang_so.json), câu tóm ý có trò cú khác"""
+    """luật Sếp chốt 24/12/2026, sửa 26/12/2026: đúng 1 phát ở đầu, gõ xong mới đọc, từ giây 0 tới câu 1 không quá 1 giây (bang_so.json)"""
     B, dau, loi = k6["bua"], k6["caps"][0]["start"], []
     if dau > BD["cau_1_toi_da"]:
         loi.append(loi_vao_muon(dau))
@@ -514,9 +511,6 @@ def loi_bua_dau(k6: dict, mix: dict) -> list[str]:
         loi.append(f"tiếng búa vang {len(go)} lần, chỉ được đúng 1")
     if k6["tro"] and k6["tro"][0]["luc"] + k6["tro"][0]["truoc"] < B["ra"] + 0.1:
         loi.append(f"trò {k6['tro'][0]['ten']} bắt đầu khi cú chưa gõ búa xong")
-    tom, caps = k6.get("tom"), k6["caps"]
-    if tom and not any(max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= e["luc"]), default=1) == tom for e in k6["tro"]):
-        loi.append(f"câu tóm ý (câu {tom}) chưa có trò của cú: búa đã lên đầu video, đặt một trò khác vào câu này")
     return loi
 
 
@@ -677,13 +671,12 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if not (PUB / t["sfx"]).exists():
             raise LoiCanh(f"không có tiếng {t['sfx']}")
     lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[0.0 if B.get("dau") else round(B["gio"] - .02, 3), round(B["ra"] + .22, 3)]]
-    k6 = dict(caps=[{k: c[k] for k in ("text", "hl", "start", "end")} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
+    k6 = dict(caps=[{k: c[k] for k in ("text", "hl", "start", "end", "noi") if k in c} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
               dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)})
     if kh.khai:
         k6["dai"] = list(kh.dai)
     mix = dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"])
     if B.get("dau"):
-        k6["tom"] = cau_tom(ep)
         mix["bua_dau"] = True
     return k6, mix
 

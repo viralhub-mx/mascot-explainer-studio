@@ -11,7 +11,7 @@ Bộ kiến thức series (đọc trước, đưa cho Neon để khỏi tra lạ
   + episodes/<series>NN_*/BRIEF.md, NGUON_GOC*.md  (các tập trước của series)
 Ra:
   episodes/<id>/research.json   thẻ nghiên cứu (facts[] kèm trích nguyên văn + điều khoản + link, hieu_lam[],
-                                goc_mo_dau[], vi_du_so[], khong_duoc_noi[], thieu[])
+                                vi_du_so[], khong_duoc_noi[], thieu[])
   episodes/<id>/BRIEF.md        bản đọc được của thẻ (C0 và Neon K5 dùng)
   episodes/_series/<series>/KIEN_THUC.md   nối thêm các sự thật MỚI (mã nguồn R<tập>-<n>)
 KIỂM NGUỒN THẬT (Sếp duyệt 24/12/2026, scripts/kiem_nguon.py): máy mở từng link, tìm đoạn trích nguyên văn trên trang. Không khớp hoặc chỉ trỏ
@@ -32,7 +32,6 @@ import kiem_nguon as KN  # noqa: E402
 import doi_model as DM  # noqa: E402
 import neon  # noqa: E402
 import ngoai_le as NL  # noqa: E402
-from bang_so import BS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = json.loads((ROOT / "config" / "chu_de.json").read_text(encoding="utf-8"))  # khán giả, ví dụ, lời mời: dùng chung với topics.py
@@ -58,9 +57,7 @@ Việc của bạn:
    đoạn ngắn chứa số liệu/điều kiện (≤ 60 từ; bảng thì chép đúng một dòng), số hiệu văn bản + Điều/khoản/điểm. "link" trỏ thẳng trang hoặc file
    có đoạn đó, KHÔNG phải trang chủ. Máy sẽ mở từng link và tìm đúng đoạn trích: không thấy là sự thật đó bị loại.
    Không chắc / không tìm được văn bản gốc -> đưa vào "thieu" hoặc "khong_duoc_noi", TUYỆT ĐỐI không bịa.
-4. Nêu hiểu lầm phổ biến của người bán về chủ đề, 4 góc mở đầu KHÁC KIỂU nhau (chọn trong: {kieu}) — mỗi góc đủ mạnh làm hook
-   1–2 câu đầu, không giật gân, không hứa điều nguồn không có; và ví dụ số minh hoạ
-   theo sàn, tiền của đúng khán giả chủ đề (ghi rõ là VÍ DỤ, phép tính đúng).
+4. Nêu hiểu lầm phổ biến của người bán về chủ đề và ví dụ số minh hoạ theo sàn, tiền của đúng khán giả chủ đề (ghi rõ là VÍ DỤ, phép tính đúng).
 5. Viết đời thường: người mới phải hiểu — mỗi thuật ngữ kèm 1 câu giải thích ("thuat_ngu"). Không khuyên lách thuế.
 
 Trả về JSON đúng dạng:
@@ -69,7 +66,6 @@ Trả về JSON đúng dạng:
  "facts": [{{"ma": "R1", "su_that": "...", "trich_nguyen_van": "...", "van_ban": "IRS Pub ... / Amazon policy ... / Thông tư .../TT-BTC", "dieu_khoan": "mục / Điều .. khoản ..",
             "link": "https://...", "loai": "van_ban_goc|thong_bao_nen_tang|thu_cap", "hieu_luc": "...", "da_co": ""}}],
  "hieu_lam": [{{"hieu_lam": "...", "su_that": "...", "ma": ["R1"]}}],
- "goc_mo_dau": [{{"don": "{ma_kieu}", "cau_mo": "...", "ma": ["R1"]}}],
  "vi_du_so": [{{"mo_ta": "...", "phep_tinh": "...", "ket_qua": "...", "ma": ["R1"]}}],
  "thuat_ngu": [{{"tu": "1099-K", "giai_thich": "1 câu đời thường"}}],
  "khong_duoc_noi": ["điều chưa đủ căn cứ, KHÔNG đưa vào kịch bản"],
@@ -79,8 +75,7 @@ Trả về JSON đúng dạng:
 
 def build_prompt(topic: str, series: str, ctx: str) -> str:
     return PROMPT.format(do_dai=NL.do_dai_chu(), topic=topic, series=series, series_ctx=ctx, today=date.today().strftime("%d/%m/%Y"), audience=CFG["khan_gia"],
-                         vi_du=CFG["vi_du_theo_khan_gia"][0].upper() + CFG["vi_du_theo_khan_gia"][1:], loi_moi=CFG["loi_moi"], ma_kieu="|".join(BS["mo_dau"]["kieu"]),
-                         kieu="; ".join(f"{k} = {v}" for k, v in BS["mo_dau"]["kieu"].items()))
+                         vi_du=CFG["vi_du_theo_khan_gia"][0].upper() + CFG["vi_du_theo_khan_gia"][1:], loi_moi=CFG["loi_moi"])
 
 
 TRA_LAI = """Bạn là NGƯỜI NGHIÊN CỨU cho kênh video ngắn "Kiến thức Ecom". Hôm nay {today}. Chủ đề: {topic}
@@ -196,7 +191,6 @@ def brief_md(card: dict, ep_id: str, topic: str, series: str) -> str:
                  f"{KN.TEN.get((f.get('kiem_nguon') or {}).get('kq'), 'chưa kiểm')} |")
     L += ["", "## Thuật ngữ (giải thích cho người mới)"] + [f"- {t.get('tu')}: {t.get('giai_thich')}" for t in card.get("thuat_ngu", [])]
     L += ["", "## Hiểu lầm phổ biến"] + [f"- {h.get('hieu_lam')} → {h.get('su_that')} ({', '.join(h.get('ma', []))})" for h in card.get("hieu_lam", [])]
-    L += ["", "## Góc mở đầu"] + [f"- [{g.get('don')}] {g.get('cau_mo')}" for g in card.get("goc_mo_dau", [])]
     L += ["", "## Ví dụ số (trên hình ghi VÍ DỤ)"] + [f"- {v.get('mo_ta')}: {v.get('phep_tinh')} = {v.get('ket_qua')}" for v in card.get("vi_du_so", [])]
     L += ["", "## KHÔNG được nói (chưa đủ căn cứ)"] + [f"- {x}" for x in card.get("khong_duoc_noi", [])]
     L += ["", "## Còn thiếu (TODO Sếp)"] + [f"- TODO(Sếp): {x}" for x in card.get("thieu", [])]

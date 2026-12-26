@@ -400,18 +400,18 @@ class TrongLuong(Nen):
         self.addCleanup(p.stop)
 
     def test_viet_loi_het_opus_sang_opus55_roi_dung(self):
-        sysf = self.tmp / "s.md"
-        sysf.write_text("luật", encoding="utf-8")
         goi = []
-        self.gia(hoi=lambda m, p, *a, **k: goi.append((m.khoa, p)) or {"text": '{"parts": []}', "sec": 1, "usd": None, "id_that": "claude-opus-5-5"})
-        with mock.patch.object(ME, "_claude_viet", side_effect=D.LoiModel(D.HET, "hết")):
-            ok, chu = ME.call_opus(self.r, "viết", "loi_viet", system_file=sysf, no_tools=True, prefix="TẬP")
-            self.assertEqual((ok, chu, goi[0][0]), (True, '{"parts": []}', "opus55"))
-            self.assertTrue(goi[0][1].startswith("luật") and "TẬP" in goi[0][1] and "viết" in goi[0][1])
-            self.gia(hoi=lambda m, *a, **k: het(m))
-            ok, chu = ME.call_opus(self.r, "viết", "loi_viet", system_file=sysf, no_tools=True, prefix="TẬP")
-        self.assertFalse(ok)
-        self.assertIn("bước 5 (Viết lời", chu)
+
+        def hoi(m, p, *a, **k):
+            goi.append((m.khoa, p))
+            return het(m) if m.khoa == "opus" or len(goi) > 2 else {"text": "Lời đọc.", "sec": 1, "usd": None, "id_that": "claude-opus-5-5"}
+        self.gia(hoi=hoi)
+        self.assertEqual(ME.hoi_viet(self.r, "ĐỀ", "loi_viet")["text"], "Lời đọc.")
+        self.assertEqual(goi, [("opus", "ĐỀ"), ("opus55", "ĐỀ")])               # model dự phòng nhận đúng đề đó, không kèm gì thêm
+        with mock.patch.object(ME, "stop", side_effect=SystemExit(2)) as st, self.assertRaises(SystemExit):
+            ME.hoi_viet(self.r, "ĐỀ", "loi_viet")
+        self.assertIn("bước 5 (Viết lời", st.call_args[0][2])
+        self.assertIn("--loi", st.call_args[0][3])
 
     def test_model_du_phong_chi_ghi_duoc_file_trong_danh_sach(self):
         tra = [{"files": {"episode.json": {"id": "moi", "segments": []}, "../../x.py": "phá", "make.py": "phá"}}, {"files": {"canh.json": {"a": 1}}}]
