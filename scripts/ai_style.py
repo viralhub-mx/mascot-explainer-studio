@@ -5,7 +5,8 @@ ai_style.py — LỌC VĂN PHONG AI trước khi chốt kịch bản (Sếp ch�
 Chạy sau mỗi lần Opus viết / sửa lời và TRƯỚC C0 (và trước khi trình Sếp duyệt); lời chỉ khoá sau bước này.
   Lớp máy   mẫu cấm trong config/ai_style_patterns.json (thêm mẫu = thêm 1 dòng): mở câu "Bước một:", "Ví dụ:",
             "Thực tế,", "Hãy cùng", "Bạn có biết"; "Không chỉ… mà còn"; "Điều quan trọng là"; "Tóm lại"; câu định nghĩa
-            "X là hệ thống/nền tảng…"; liệt kê kiểu thẻ; từ sáo "vô cùng", "cực kỳ quan trọng", "hành trình", "bí quyết", "chìa khoá".
+            "X là hệ thống/nền tảng…"; liệt kê kiểu thẻ; từ sáo; từ ra vẻ thú nhận, hé lộ (Sếp chốt 26/12/2026). Ba mức ("muc"): trống = bước lọc
+            phải viết lại; "nhac" = chỉ nhắc, nghĩa thường thì giữ; "chan" = lời chưa duyệt còn cụm này thì không trình (make_episode.py).
   Lớp model (bước "viet_loi" trong config/model_buoc.json, chính là Opus 5.6 Med; không công cụ) đọc toàn kịch bản như người Việt nói chuyện
             với bạn, đánh dấu câu/từ văn AI và viết lại tự nhiên (khẩu ngữ: nhé, luôn, cỡ, tầm; xưng "bạn"), giữ nguyên ý,
             số liệu, 7–12 từ/câu (câu cuối ≤ 14). Ví dụ giọng chuẩn: mẫu trung tính trong file config.
@@ -14,6 +15,7 @@ Chạy sau mỗi lần Opus viết / sửa lời và TRƯỚC C0 (và trước k
   Báo cáo: <out>/LOC_VAN_PHONG.md + .json — mẫu máy bắt được, câu nào sửa (trước/sau/lý do), câu bị từ chối, mẫu còn lại.
 
   python scripts/ai_style.py episodes/<id>/episode.json [--scan-only] [--out outputs/<id>/_make]
+  python scripts/ai_style.py outputs/<id>/PUBLISH.md          soát caption, gói đăng bài (.md, .txt): chỉ lớp máy, không sửa file
 """
 from __future__ import annotations
 
@@ -46,7 +48,7 @@ def _norm(s: str) -> str:
 
 
 def scan(lines: list[str], cfg: dict | None = None) -> list[dict]:
-    """machine layer: every banned pattern hit -> {cau (1-based), id, match, why}"""
+    """machine layer: every pattern hit -> {cau (1-based), id, match, why, muc}; muc: "sua" | "nhac" | "chan" """
     cfg = cfg or load_cfg()
     out = []
     for i, line in enumerate(lines, 1):
@@ -65,8 +67,40 @@ def scan(lines: list[str], cfg: dict | None = None) -> list[dict]:
                 mm = re.search(pat, t, re.IGNORECASE)
                 m = mm.group(0) if mm else None
             if m:
-                out.append({"cau": i, "id": p["id"], "match": m, "why": p["why"]})
+                muc = p.get("muc", "sua")
+                if muc == "chan" and re.search(p.get("tru") or r"(?!)", " ".join(map(_norm, lines[max(0, i - 2):i + 1])), re.IGNORECASE):
+                    muc = "nhac"  # câu đó hoặc câu sát bên cho thấy đang nói nghĩa thường (khai thuế)
+                out.append({"cau": i, "id": p["id"], "match": m.strip(" ,;:"), "why": p["why"], "muc": muc})
     return out
+
+
+CACH_THU = ('đọc to từng câu rồi hỏi "ngồi cà phê kể cho bạn thì có nói y vậy không?". Từ nào làm ra vẻ thú nhận, hé lộ hay gây kịch tính mà bỏ đi câu vẫn đủ ý '
+            "thì bỏ; dùng động từ thường: kể, nói, chỉ, quên.")
+# điều phải hiểu nghĩa mới thấy, máy không dò từ được (Sếp chốt 26/12/2026). Lời và caption dùng chung; NGHIA_LOI chỉ có ở lời
+NGHIA = ("Úp mở giả: hẹn kể sau, hay nói thiếu, quên, vấp \"một thứ\" mà không nói là gì. Nói luôn đó là việc gì.",
+         "Câu chốt đối xứng quá đẹp, hai vế cân như câu đối. Nói lệch, tự nhiên như đang dặn bạn.",
+         "Gượng, cố dễ thương: tả đồ vật, file, phần mềm bằng chữ trẻ con. Nói đúng việc đã xảy ra.",
+         "Ném tên công cụ lạ ra trước khi nói nó làm được gì. Nói việc nó làm giúp mình trước, tên để sau.")
+NGHIA_LOI = ("Câu hỏi cuối nhảy sang chuyện khác để kéo vào nhóm. Hỏi một trường hợp riêng của đúng chuyện vừa kể.",
+             "Một câu nhồi hai ý. Mỗi câu một ý; đọc riêng từng câu ở mở đầu, người chưa biết gì phải hiểu đang nói việc gì.")
+
+
+def _ten(p: dict) -> str:
+    return p.get("hien") or p["pattern"]
+
+
+def la_cau_hen(cau: str, cfg: dict | None = None) -> bool:
+    """câu chỉ để hẹn kể sau hoặc giục xem tiếp (nhom "hen" trong config)"""
+    cfg = cfg or load_cfg()
+    return bool(scan([cau], {"patterns": [p for p in cfg["patterns"] if p.get("nhom") == "hen"]}))
+
+
+def luat_viet(cfg: dict | None = None, loi: bool = False) -> str:
+    """đoạn luật văn AI cho lời dặn người viết lời và caption; danh sách từ lấy thẳng từ file config. loi: thêm các ý chỉ áp cho lời đọc"""
+    ps = (cfg or load_cfg())["patterns"]
+    tu = lambda muc: ", ".join(f"«{_ten(p)}»" for p in ps if p.get("muc") == muc)  # noqa: E731
+    return (f"CÁCH THỬ VĂN AI (Sếp chốt 26/12/2026): {CACH_THU}\nKHÔNG viết: {tu('chan')}. Tránh khi chỉ để gây kịch tính, úp mở hay cố dễ thương: {tu('nhac')}. "
+            "Từ dùng đúng nghĩa thường (khai thuế, không tiết lộ mật khẩu) thì cứ viết.\nMáy không dò được, tự soát từng câu:\n" + "\n".join(f"- {x}" for x in (*NGHIA, *(NGHIA_LOI if loi else ()))))
 
 
 def n_words(s: str) -> int:
@@ -112,7 +146,11 @@ LUẬT BẮT BUỘC:
 - Giữ nguyên tên riêng, tên sàn, thuật ngữ mà câu sau dùng lại; không thêm khẳng định mới.
 - Cụm trong [giữ: …] là chỗ thẻ hình bám vào: câu mới PHẢI còn nguyên văn cụm đó.
 - Câu nào có "ttsText" (bản viết riêng cho giọng máy đọc đúng) mà bạn sửa: phải kèm "tts" mới theo đúng kiểu viết của ttsText cũ.
-- Máy đã đánh dấu các mẫu cấm bên dưới: các câu đó BẮT BUỘC viết lại cho hết mẫu (trừ khi bỏ mẫu sẽ sai ý — khi đó nói rõ trong ly_do).
+- CÁCH THỬ: {cach_thu}
+- Tìm cả các lỗi phải hiểu nghĩa mới thấy, sửa theo cách ghi kèm; chỉ dùng việc đã có trong kịch bản, không bịa thêm:
+{nghia}
+- Máy đã đánh dấu các mẫu bên dưới. Câu ghi [phải sửa]: BẮT BUỘC viết lại cho hết mẫu (trừ khi bỏ mẫu sẽ sai ý — khi đó nói rõ trong ly_do).
+  Câu ghi [nhắc]: tự áp cách thử; từ mang nghĩa thường (khai thuế, không tiết lộ mật khẩu, lời trích) thì ĐỂ YÊN câu đó, nghe diễn thì viết lại.
 
 MẪU CẤM (lớp máy, config/ai_style_patterns.json):
 {patterns}
@@ -134,12 +172,12 @@ Không có câu nào cần sửa -> "sua": [].""")
 
 def build_prompt(lines: list[str], tts: dict, hits: list[dict], cfg: dict, keep: dict | None = None) -> str:
     ex = cfg.get("good_example") or {}
-    pats = "\n".join(f"- {p['pattern']}  ({p['why']})" for p in cfg["patterns"])
-    hits_t = "\n".join(f"- câu {h['cau']}: «{h['match']}» — {h['why']}" for h in hits) or "(không có)"
+    pats = "\n".join(f"- {_ten(p)}  ({p['why']}{', chỉ nhắc' if p.get('muc') == 'nhac' else ''})" for p in cfg["patterns"])
+    hits_t = "\n".join(f"- [{'nhắc' if h['muc'] == 'nhac' else 'phải sửa'}] câu {h['cau']}: «{h['match']}» — {h['why']}" for h in hits) or "(không có)"
     keep = keep or {}
     script = "\n".join(f"{i}. {t}" + (f"   [ttsText: {tts[i]}]" if tts.get(i) else "")
                        + (f"   [giữ: {' | '.join(keep[i])}]" if keep.get(i) else "") for i, t in enumerate(lines, 1))
-    return PROMPT.format(patterns=pats, ex_id=ex.get("id", "-"), example="\n".join(f"{i}. {t}" for i, t in enumerate(ex.get("lines", []), 1)),
+    return PROMPT.format(cach_thu=CACH_THU, nghia="\n".join(f"  + {x}" for x in (*NGHIA, *NGHIA_LOI)), patterns=pats, ex_id=ex.get("id", "-"), example="\n".join(f"{i}. {t}" for i, t in enumerate(ex.get("lines", []), 1)),
                          hits=hits_t, script=script) + humanizer_excerpt()
 
 
@@ -277,15 +315,19 @@ def write_report(rep: dict, out_dir: Path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("episode_json")
+    ap.add_argument("episode_json", help="episode.json, hoặc file chữ .md / .txt (caption, gói đăng bài)")
     ap.add_argument("--scan-only", action="store_true", help="chỉ lớp máy, không gọi Opus, không sửa file")
     ap.add_argument("--out", help="thư mục báo cáo (mặc định outputs/<id>/_make)")
     a = ap.parse_args()
     ep_path = Path(a.episode_json).resolve()
+    if ep_path.suffix in (".md", ".txt"):
+        hits = scan(ep_path.read_text(encoding="utf-8-sig").splitlines())
+        print("\n".join(f"[{'nhắc' if h['muc'] == 'nhac' else 'phải sửa'}] dòng {h['cau']}: «{h['match']}» — {h['why']}" for h in hits) or "không thấy từ văn AI nào")
+        sys.exit(1 if any(h["muc"] != "nhac" for h in hits) else 0)
     out = Path(a.out) if a.out else vh_paths.out_root() / ep_path.parent.name / "_make"
     rep = run(ep_path, out, scan_only=a.scan_only)
     print((out / "LOC_VAN_PHONG.md").read_text(encoding="utf-8"))
-    sys.exit(0 if not rep["hits_after"] else 1)
+    sys.exit(1 if any(h["muc"] != "nhac" for h in rep["hits_after"]) else 0)
 
 
 if __name__ == "__main__":

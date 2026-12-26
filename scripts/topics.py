@@ -108,8 +108,9 @@ LUAT_CAPTION = """LUẬT CAPTION (máy kiểm từng điều):
 - Dòng 2 trống. Dòng 3: đúng 5 hashtag khác nhau, 4 tag đúng chủ đề và luôn có #kienthucecom.
 - Không CTA (vào nhóm, bình luận, theo dõi…), không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI, không nêu điều
   hay con số chưa có trong nguồn, không "hot / trending / viral".
+- [[VAN_AI]]
 - Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔"
-- Khung câu: "<việc đang làm>: <điều đã đủ>, <điều đã đủ>, sao vẫn <kết quả ngược ý>? 🤔\""""
+- Khung câu: "<việc đang làm>: <điều đã đủ>, <điều đã đủ>, sao vẫn <kết quả ngược ý>? 🤔\"""".replace("[[VAN_AI]]", ai_style.luat_viet())
 
 CHAM_PROMPT = """Bạn là BIÊN TẬP chọn chủ đề cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels {do_dai}). Thước đo chính: người xem
 xong muốn vào nhóm hỏi tiếp. Khán giả: {audience}.
@@ -343,6 +344,9 @@ def so_trong(s: str) -> set[str]:
     return {re.sub(r"\D", "", x) for x in re.findall(r"\d[\d.,]*", s)} - {""}
 
 
+NHAC = "(nhắc, nghĩa thường thì giữ) "
+
+
 def caption_issues(cap: str, du_lieu: str | None = None) -> list[str]:
     """Luật Caption (Sếp chốt 22/12/2026). du_lieu: chữ nguồn, để bắt con số không có trong nguồn"""
     cap = (cap or "").strip()
@@ -370,7 +374,7 @@ def caption_issues(cap: str, du_lieu: str | None = None) -> list[str]:
         out.append("xưng «mình»")
     if re.search(r"\b(hot|trending|viral)\b|gây bão", cap, re.I):
         out.append("có chữ hot / trending / viral / gây bão")
-    out += [f"văn phong AI: {h['why']}" for h in ai_style.scan([cau]) if h["id"] != "liet_ke_the"]  # khung câu cho phép liệt kê
+    out += [f"{NHAC if h['muc'] == 'nhac' else ''}văn phong AI «{h['match']}»: {h['why']}" for h in ai_style.scan([cau]) if h["id"] != "liet_ke_the"]  # khung câu cho phép liệt kê
     if du_lieu is not None and (la := so_trong(cau) - so_trong(du_lieu)):
         out.append(f"số không có trong nguồn: {', '.join(sorted(la))}")
     return out
@@ -712,7 +716,7 @@ def main():
 
     for p, eid in zip(P, next_ids(a.series, len(P))):
         p["id"] = f"{eid}_{slug(p['chu_de'])}"
-        p["canh_bao"] = [f"Caption chưa đạt luật: {x}" for x in caption_issues(p["caption"], du_lieu[p["stt"]])]
+        p["canh_bao"] = [x.replace(NHAC, "Caption nên đọc lại: ") if x.startswith(NHAC) else f"Caption chưa đạt luật: {x}" for x in caption_issues(p["caption"], du_lieu[p["stt"]])]
         la = so_trong(p["vi_sao_nong"] + " " + p["tom_tat"]) - so_trong(du_lieu[p["stt"]])
         p["canh_bao"] += [f"Số chưa thấy trong dữ liệu, cần kiểm lại: {', '.join(sorted(la))}"] if la else []
     txt = out_dir / "topics.txt"

@@ -36,7 +36,7 @@ Luật chung: câu 1 nghe riêng là hiểu; câu 2 trả lời hoặc lật ý;
    - *"Còn đúng [số có nguồn] ngày là hết hạn. Việc cần làm chỉ mất một lần mở máy thôi."*
 4. **Tình huống** (`tinh_huong`): một lúc cụ thể người xem hay gặp, nói thẳng với «bạn».
    - *"Bạn mở máy buổi sáng, gian hàng bị khoá. Việc đầu tiên không phải là gửi đơn kháng ngay."*
-   - *"Đơn vừa giao xong thì khách nhắn đòi hoàn tiền. Lúc này bạn cần đúng một thứ trong máy."*
+   - *"Đơn vừa giao xong thì khách nhắn đòi hoàn tiền. Bạn mở lại tấm ảnh chụp lúc gói hàng ngay nhé."*
 5. **So sánh** (`so_sanh`): hai vế cùng loại, khác đúng một điều; hợp bố cục 2 thẻ.
    - *"Cùng một cái áo, hai shop bán cùng giá. Shop này có lãi, shop kia bán càng nhiều càng lỗ."*
    - *"Tự gói hàng ở nhà hay gửi kho ngoài? Chọn sai thì tiền lời mỗi đơn bay mất."*
@@ -47,7 +47,7 @@ Luật chung: câu 1 nghe riêng là hiểu; câu 2 trả lời hoặc lật ý;
    - *"Nhiều người đặt giá bán trước rồi mới tính phí. Làm ngược vậy nên đơn nào cũng thiếu tiền."*
    - *"Đừng xoá bài đăng cũ khi vừa đổi giá. Khách cũ mất luôn đường quay lại chỗ bạn."*
 8. **Kết quả trước** (`ket_qua_truoc`): nói thứ người xem cầm được, rồi mới kể cách làm.
-   - *"Cuối bài này bạn tự tính được tiền lời mỗi đơn. Bắt đầu từ khoản nhiều người hay quên nhất."*
+   - *"Cuối bài này bạn tự tính được tiền lời mỗi đơn. Bắt đầu từ phí giao hàng, khoản nhiều người hay quên."*
    - *"Một trang giấy là đủ nhìn ra đơn nào lỗ. Kẻ ba cột như thế này là xong."*
 
 ---
@@ -56,10 +56,10 @@ Luật chung: câu 1 nghe riêng là hiểu; câu 2 trả lời hoặc lật ý;
 
 Mọi kịch bản trước khi đưa vào `episode.json` **BẮT BUỘC** lọc qua 5 luật sau (và kiểm bằng `python scripts/script_lint.py`):
 
-1. **Xóa sạch cụm từ sáo rỗng của AI:** Cấm dùng *"trong thời đại số"*, *"trong bối cảnh hiện nay"*, *"chìa khóa thành công"*, *"hãy cùng tìm hiểu"*, *"đột phá vượt bậc"*, *"tối ưu hóa trải nghiệm"*, *"tóm lại là"*, *"trên hành trình"*.
+1. **Bỏ cụm từ sáo và từ ra vẻ hé lộ, thú nhận:** cách thử và mức báo ở `docs/DNA.md` luật 16; danh sách từ ở `config/ai_style_patterns.json`.
 2. **Cấm cấu trúc lặp "Không chỉ X mà còn Y":** Đổi sang câu nói trực diện ngắn gọn (ví dụ thay *"không chỉ tiết kiệm vốn mà còn bán toàn quốc"* → *"vốn 0 đồng, bán khắp cả nước"*).
 3. **Viết để ĐỌC BẰNG MIỆNG, không viết để đọc mắt:**
    - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu` (bài 45–60 giây; dài hơn thì thêm câu, `docs/LUONG_MOT_LENH.md`).
    - Ưu tiên động từ đời thường sắc nét: *chôn vốn, trừ sạch, ôm kho, đứng đơn, mổ xẻ, kéo khách* thay vì từ văn bản hành chính (*vốn khởi điểm, tối ưu chuyển đổi, đo lường phản hồi*).
-4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem ở lại. Video 45–60 giây bắt buộc có 1 câu như vậy quanh giây 20–25, bài dài hơn thì cứ 20–25 giây một câu; câu đó phải mang tin mới hoặc lật ý, không phải câu đệm (cổng G5, G7). Đây là luật của **lời**; nhịp đổi **hình** là số riêng: quá 12 giây không đổi cảnh thì cổng G21 cảnh báo (`config/bang_so.json`, `video.hinh_dung_toi_da_giay`).
+4. **Cài nhịp giữ chân (Re-hook) mỗi 20–25 giây:** Dùng các từ chuyển mạch tự nhiên (*"Nhưng sao..."*, *"Nhưng khoan..."*, *"Sai lầm nằm ở..."*) để kéo người xem ở lại. Video 45–60 giây bắt buộc có 1 câu như vậy quanh giây 20–25, bài dài hơn thì cứ 20–25 giây một câu; câu đó phải mang tin mới hoặc lật ý, không phải câu đệm hay câu úp mở (cổng G5, G7). Đây là luật của **lời**; nhịp đổi **hình** là số riêng: quá 12 giây không đổi cảnh thì cổng G21 cảnh báo (`config/bang_so.json`, `video.hinh_dung_toi_da_giay`).
 5. **Kết bài theo đúng thứ tự:** câu tóm ý → câu gợi một trường hợp riêng để người xem muốn hỏi → lời mời vào nhóm ở bình luận (tối đa 2 câu). **Không** kết bằng gõ số hay gõ từ khoá.

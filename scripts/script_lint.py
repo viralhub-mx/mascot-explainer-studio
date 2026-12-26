@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ai_style  # noqa: E402
 import ngoai_le as NL  # noqa: E402
 from bang_so import nhip_uoc  # noqa: E402
 from vi_text import dem_ai  # noqa: E402
@@ -39,13 +40,6 @@ def hard_word_hits(text: str) -> list[dict]:
                              "context": line.strip()[:90]})
     return hits
 
-AI_CLICHES_VI = [
-    "trong thời đại", "trong bối cảnh", "không chỉ", "mà còn",
-    "chìa khóa thành công", "hãy cùng tìm hiểu", "hãy cùng khám phá",
-    "tóm lại là", "nhìn chung", "tối ưu hóa", "đột phá vượt bậc",
-    "bứt phá ngoạn mục", "cơn sốt", "bí mật ít ai biết", "bạn có biết rằng",
-    "trên hành trình", "mang lại giá trị", "đừng bỏ lỡ cơ hội",
-]
 HOOK_BANNED = ["xin chào", "chào các bạn", "hello", "hôm nay mình", "hôm nay tôi", "trong video này"]
 CONTRAST_MARKERS = ["nhưng", "tuy nhiên", "ngược lại", "sai lầm", "sự thật", "vậy thì", "nhưng khoan", "tại sao", "?"]
 
@@ -97,7 +91,8 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
     hook_text = sentences[0] if sentences else ""
     hook_words = sent_lens[0] if sent_lens else 0
     hook_banned_hits = [b for b in HOOK_BANNED if b in hook_text.lower()]
-    cliche_hits = [c for c in AI_CLICHES_VI if c in cleaned.lower()]
+    ai_hits = ai_style.scan(sentences)  # danh sách chung config/ai_style_patterns.json; mức "nhac" không trừ điểm
+    cliche_hits, ai_nhac = ([h for h in ai_hits if (h["muc"] == "nhac") == n] for n in (False, True))
     hard_hits = hard_word_hits(cleaned)
     rehooks = sum(1 for s in sentences[1:] if any(m in s.lower() for m in CONTRAST_MARKERS))
     expected_rehooks = max(2, int(est_sec // NL.LOI["dai"]["giu_nguoi_xem_giay"][1]))  # cứ 20–25 giây một câu giữ người xem
@@ -120,7 +115,9 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
         issues.append(f"Co {len(long_sents)} cau dai > {kh.tieng[1]:g} tu (cau cuoi {kh.cuoi:g}).")
     if cliche_hits:
         score -= min(25, len(cliche_hits) * 8)
-        issues.append(f"Mui van AI: {cliche_hits}")
+        issues.append("Mui van AI: " + ", ".join(f"cau {h['cau']} «{h['match']}»" for h in cliche_hits))
+    if ai_nhac:
+        issues.append("Tu hay mang van AI (chi nhac, nghia thuong thi giu): " + ", ".join(f"cau {h['cau']} «{h['match']}»" for h in ai_nhac))
     if rehooks < expected_rehooks:
         score -= 10
         issues.append(f"It nhip giu chan ({rehooks} < {expected_rehooks}).")
@@ -138,7 +135,8 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
         "word_range": [target_min, target_max],
         "avg_words_per_sentence": round(sum(sent_lens) / len(sent_lens), 1) if sent_lens else 0.0,
         "hook_words": hook_words,
-        "ai_cliche_hits": cliche_hits,
+        "ai_cliche_hits": [h["match"] for h in cliche_hits],
+        "ai_nhac": [{"cau": h["cau"], "match": h["match"]} for h in ai_nhac],
         "rehook_beats": rehooks,
         "long_sentences": long_sents,
         "vieneu_hard_words": hard_hits,

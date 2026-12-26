@@ -46,9 +46,14 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
 11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 12. Tin, luật, chính sách: nói rõ đang là đề xuất hay đã áp dụng, và từ ngày nào.
-13. Thứ tự cuối bài: **câu tóm ý** (khuôn v6: cú có một trò ở câu này; búa đã gõ ở đầu video) → **câu gợi một trường hợp riêng** để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?" → **lời mời** vào nhóm. Không kết bằng gõ số hay gõ từ khoá.
-14. **Giữ người xem:** quanh giây 20–25 bắt buộc có 1 câu mang tin mới hoặc lật ý (bài dài thì cứ 20–25 giây một câu). Không phải câu đệm. Người viết khai ở `giu`, máy ước mốc giây, C0 chấm ở cổng G7.
+13. Thứ tự cuối bài: **câu tóm ý** (khuôn v6: cú có một trò ở câu này; búa đã gõ ở đầu video) → **câu gợi một trường hợp riêng** của đúng chuyện vừa nói để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?" → **lời mời** vào nhóm. Không kết bằng gõ số hay gõ từ khoá.
+14. **Giữ người xem:** quanh giây 20–25 bắt buộc có 1 câu mang tin mới hoặc lật ý (bài dài thì cứ 20–25 giây một câu). Không phải câu đệm, không úp mở giả ("còn thiếu một thứ"). Người viết khai ở `giu`, máy ước mốc giây, C0 chấm ở cổng G7.
 15. **Hứa thì trả lời:** điều câu mở đầu hỏi, hứa hay úp mở phải được trả lời rõ trong thân bài (cổng G8).
+16. **Không văn AI, cả lời lẫn caption** (mọi khuôn, Sếp chốt 26/12/2026). Cách thử: đọc to từng câu, hỏi "ngồi cà phê kể cho bạn thì có nói y vậy không?". Từ nào làm ra vẻ thú nhận,
+    hé lộ, gây kịch tính mà bỏ đi câu vẫn đủ ý thì bỏ; dùng động từ thường: kể, nói, chỉ, quên. Danh sách từ chỉ nằm ở `config/ai_style_patterns.json`, thêm từ = thêm 1 dòng.
+    Điều phải hiểu nghĩa mới thấy (úp mở giả, câu chốt đối xứng quá đẹp, gượng dễ thương, tên công cụ lạ ném ra trước, câu hỏi cuối nhảy chuyện khác, câu nhồi hai ý) là lời dặn cho
+    người viết và bước lọc, ghi ở `scripts/ai_style.py` (`NGHIA`, `NGHIA_LOI`). Mức `nhac` chỉ nhắc, bước lọc quyết theo nghĩa; mức `chan` thì lời chưa duyệt không được trình khi còn cụm đó, trừ khi câu đang nói nghĩa thường (khai thuế). Lời Sếp đã duyệt
+    thì chỉ nhắc, máy không tự đổi chữ. Soát gói đăng bài: `python scripts/ai_style.py outputs/<id>/PUBLISH.md`.
 
 C0 đánh **trượt** câu vi phạm luật 1, 6, 8, 10, 14, 15, câu nói đề xuất như thể đã áp dụng (luật 12), và hạn chót hay ngưỡng luật nói lệch nguồn (luật 5).
 Câu Sếp đã duyệt thì C0 không đề nghị viết lại; nếu câu đó phạm lỗi chặn thì luồng dừng báo Sếp. Vi phạm luật 2–4, 7, 13 và phần còn lại của 5, 12 chỉ được ghi vào `issues` để sửa, không đánh trượt.
