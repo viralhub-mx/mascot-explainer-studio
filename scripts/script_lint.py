@@ -3,9 +3,8 @@
 script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45 s to under 120 s; 45-60 s is preferred, longer is only a reminder) from the MEASURED reading speed of the voice in
 config/voice_profile.json mục "giong_doc" (Quoc Thinh 4.4 từ/s, số tạm; Hải Đăng 4.46 + average pause per sentence + end hold),
-no greetings in the hook, sentence length (<= 12w, last one <= 14w, config/bang_so.json "loi"), one re-hook every 20-25 s,
-Vietnamese AI cliches,
-and WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
+no greetings in the hook. No rule on words per sentence, number of sentences or wording (Sếp 26/12/2026, docs/VIET_LOI.md).
+WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
 Accepts a .txt/.md script or an episode.json (lints the spoken phrases).
 This is only an estimate: build_episode.py / compose_scene.py measure the real length after TTS and stop
 from 120 s on. All numbers: config/bang_so.json, read through scripts/ngoai_le.py.
@@ -19,7 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ngoai_le as NL  # noqa: E402
 from bang_so import nhip_uoc  # noqa: E402
-from vi_text import dem_ai  # noqa: E402
+from vi_text import dem_ai, tieng_so  # noqa: E402
 
 PROFILE_PATH = Path(__file__).resolve().parent.parent / "config" / "voice_profile.json"
 PROFILE = json.loads(PROFILE_PATH.read_text(encoding="utf-8")) if PROFILE_PATH.exists() else {}
@@ -39,15 +38,7 @@ def hard_word_hits(text: str) -> list[dict]:
                              "context": line.strip()[:90]})
     return hits
 
-AI_CLICHES_VI = [
-    "trong thời đại", "trong bối cảnh", "không chỉ", "mà còn",
-    "chìa khóa thành công", "hãy cùng tìm hiểu", "hãy cùng khám phá",
-    "tóm lại là", "nhìn chung", "tối ưu hóa", "đột phá vượt bậc",
-    "bứt phá ngoạn mục", "cơn sốt", "bí mật ít ai biết", "bạn có biết rằng",
-    "trên hành trình", "mang lại giá trị", "đừng bỏ lỡ cơ hội",
-]
 HOOK_BANNED = ["xin chào", "chào các bạn", "hello", "hôm nay mình", "hôm nay tôi", "trong video này"]
-CONTRAST_MARKERS = ["nhưng", "tuy nhiên", "ngược lại", "sai lầm", "sự thật", "vậy thì", "nhưng khoan", "tại sao", "?"]
 
 
 def clean_spoken_text(raw: str) -> str:
@@ -64,19 +55,8 @@ def clean_spoken_text(raw: str) -> str:
     return "\n".join(lines)
 
 
-def moc_cau(lines: list[str], wps: float | None = None) -> list[tuple[float, float]]:
-    """giây bắt đầu, kết thúc ƯỚC của từng câu, cùng tốc độ với lint_script"""
-    nhip, nghi = nhip_uoc()
-    wps, t, out = wps or nhip, float(PROFILE.get("lead_sec", 0.18)), []
-    for c in lines:
-        het = t + (len(re.findall(r"\b\w+\b", c, flags=re.UNICODE)) + dem_ai(c)) / wps
-        out.append((round(t, 1), round(het, 1)))
-        t = het + nghi
-    return out
-
-
 def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: dict | None = None) -> dict:
-    """kh = ngưỡng của tập (độ dài, số từ mỗi câu); ep = tập khai giọng nào thì ước theo giọng đó;
+    """kh = ngưỡng của tập (độ dài); ep = tập khai giọng nào thì ước theo giọng đó;
     bỏ trống = luật chung, giọng chính"""
     nhip, pause = nhip_uoc(ep)
     wps = wps or nhip
@@ -86,21 +66,16 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
     words = re.findall(r"\b\w+\b", cleaned, flags=re.UNICODE)
     total_words = len(words)
     sentences = [p.strip() for p in re.split(r"(?<=[.!?…])\s+|\n+", cleaned) if len(p.strip()) > 1]
-    est_sec = round((total_words + sum(map(dem_ai, sentences))) / wps + len(sentences) * pause + tail, 1) if total_words else 0.0
+    est_sec = round((total_words + sum(map(dem_ai, sentences)) + tieng_so(cleaned)) / wps + len(sentences) * pause + tail, 1) if total_words else 0.0
     # word range that fits the allowed length with this many sentences (for the message only)
     target_min = int((lo_sec - len(sentences) * pause - tail) * wps)
     target_max = int((hi_sec - len(sentences) * pause - tail) * wps)
     sent_lens = [len(re.findall(r"\b\w+\b", s, flags=re.UNICODE)) for s in sentences]
-    long_sents = [{"index": i + 1, "words": w, "text": sentences[i]} for i, w in enumerate(sent_lens)
-                  if w > (kh.cuoi if i == len(sent_lens) - 1 else kh.tieng[1])]
 
     hook_text = sentences[0] if sentences else ""
     hook_words = sent_lens[0] if sent_lens else 0
     hook_banned_hits = [b for b in HOOK_BANNED if b in hook_text.lower()]
-    cliche_hits = [c for c in AI_CLICHES_VI if c in cleaned.lower()]
     hard_hits = hard_word_hits(cleaned)
-    rehooks = sum(1 for s in sentences[1:] if any(m in s.lower() for m in CONTRAST_MARKERS))
-    expected_rehooks = max(2, int(est_sec // NL.LOI["dai"]["giu_nguoi_xem_giay"][1]))  # cứ 20–25 giây một câu giữ người xem
 
     score = 100
     issues = []
@@ -115,16 +90,6 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
     if hook_banned_hits:
         score -= 20
         issues.append(f"Mo dau rao don: {hook_banned_hits}")
-    if long_sents:
-        score -= min(20, len(long_sents) * 6)
-        issues.append(f"Co {len(long_sents)} cau dai > {kh.tieng[1]:g} tu (cau cuoi {kh.cuoi:g}).")
-    if cliche_hits:
-        score -= min(25, len(cliche_hits) * 8)
-        issues.append(f"Mui van AI: {cliche_hits}")
-    if rehooks < expected_rehooks:
-        score -= 10
-        issues.append(f"It nhip giu chan ({rehooks} < {expected_rehooks}).")
-
     if hard_hits:
         issues.append(f"Tu VieNeu hay doc sai ({len(hard_hits)}): " + ", ".join(
             f"'{h['word']}' -> {' / '.join(h['use_instead'])}" for h in hard_hits[:8]) + " (xem docs/VIENEU_TU_KHO.md)")
@@ -138,9 +103,6 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
         "word_range": [target_min, target_max],
         "avg_words_per_sentence": round(sum(sent_lens) / len(sent_lens), 1) if sent_lens else 0.0,
         "hook_words": hook_words,
-        "ai_cliche_hits": cliche_hits,
-        "rehook_beats": rehooks,
-        "long_sentences": long_sents,
         "vieneu_hard_words": hard_hits,
         "issues": issues,
     }

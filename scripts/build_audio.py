@@ -43,6 +43,7 @@ import nhac  # noqa: E402  đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from chia_cau import gop_cau  # noqa: E402
 import doi_model  # noqa: E402  sổ ghi giọng, credit của tập
 from vi_text import (align_caption, apply_alias, apply_pronunciation, both_wrong, cer_vs_script, dem_ai, doc_ai, expand_numbers,  # noqa: E402
                      load_pron, loi_doc_ai, loi_vieneu, norm_display, timed_hyp, tokenize, wer_vs_script, wrong_words)
@@ -440,6 +441,19 @@ def nhip_cau(ffmpeg: str, best: dict, text: str, spoken: str, keys: list, pron: 
     return kq
 
 
+def chia_moc(cum: list[dict], words: list[dict], goc: float, pose: str) -> list[dict]:
+    """mốc từng chữ của một câu trọn -> phụ đề của từng cụm trong câu; cụm sau bắt đầu ngay khi đọc tới chữ đầu của nó"""
+    ra, i = [], 0
+    for k, p in enumerate(cum):
+        w = words[i:i + len(p["text"].split())]
+        i += len(w)
+        dau = goc + (max(0.0, w[0]["start"] - 0.03))
+        ra.append({"text": p["text"], "hl": p.get("hl", []), "pose": p.get("pose", pose), **({"noi": True} if k else {}),
+                   "start": round(max(dau, ra[-1]["end"]) if ra else dau, 3), "end": round(goc + w[-1]["end"], 3),
+                   "words": [{**x, "start": round(goc + x["start"], 3), "end": round(goc + x["end"], 3)} for x in w]})
+    return ra
+
+
 def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
     """lặng sau 1 câu. Nhịp chung: ~0,22 s trong mục, ~0,52 s khi sang mục. Tập cũ khai voiceTempo: như lúc dựng."""
     het_doan = idx + 1 >= len(seg["phrases"])
@@ -700,7 +714,8 @@ def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict 
     nen_nhac(ffmpeg, episode_json, ep)  # nhạc lỗi thì dừng ở đây, chưa tốn credit
     cau, nhip = [], {k: v for k, v in ep.items() if k != "voiceTempo"}  # voiceTempo là hệ số của giọng VieNeu ở tập cũ
     for seg in ep["segments"]:
-        for idx, ph in enumerate(seg["phrases"]):
+        for ph, vt in gop_cau(seg["phrases"]):  # câu dài chia nhiều cụm phụ đề: giọng vẫn đọc nguyên câu
+            idx = vt[-1]
             cau.append({"text": ph["text"], "tts": GE.loi_gui(ph), "keys": sentence_keys(ph["text"], ph, pron), "nghi": khoang_nghi(nhip, prof, seg, ph, idx)})
 
     def kiem(wav: Path, c: dict) -> dict:  # cùng phép nghe lại với bản đọc VieNeu 1 bản/câu
@@ -779,7 +794,9 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     whole_mode, sentence_mode = mode == "whole" and not ca_bai, mode == "sentence" or bool(ca_bai)
     if whole_mode and not prof.get("allow_whole_read"):
         raise SystemExit("voice_mode 'whole' (the whole script in one breath) is forbidden by v3.8 — use 'sentence'")
-    all_phr = [(seg["id"], i) for seg in ep["segments"] for i in range(len(seg["phrases"]))]
+    if not sentence_mode and any(p.get("noi") for s in ep["segments"] for p in s["phrases"]):
+        raise SystemExit("câu dài chia cụm chỉ chạy với voice_mode 'sentence'")
+    all_phr = [(seg["id"], vt[0]) for seg in ep["segments"] for _, vt in gop_cau(seg["phrases"])]
     clips: dict[tuple[str, int], dict] = {}
     if whole_mode:
         clips = split_whole(ep, vx, pron, audio_parts, ffmpeg)
@@ -790,7 +807,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
         from concurrent.futures import ThreadPoolExecutor
         pool = ThreadPoolExecutor(max_workers=1)
         for seg in ep["segments"]:
-            for i, ph in enumerate(seg["phrases"]):
+            for ph, (i, *_) in gop_cau(seg["phrases"]):
                 pre[(seg["id"], i)] = pool.submit(vx.synth, loi_vieneu(ph, pron), 0,
                                                   seg.get("boost_db", 0.3))
         vx.pool = pool
@@ -800,7 +817,8 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
         seg_start = cursor
         captions = []
         boost_db = seg.get("boost_db", 0.3)
-        for idx, ph in enumerate(seg["phrases"]):
+        for ph, vt in gop_cau(seg["phrases"]):
+            idx = vt[0]
             text = ph["text"]
             tts_text = loi_vieneu(ph, pron)
             cands = []
@@ -825,7 +843,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                 print(f"  [{seg['id']}#{idx}] takes={[(c['take'], c['wrong'], c['wrong2']) + ((c['music_both'],) if c['music_both'] else ()) for c in cands]} -> take {best['take']} {flag}"
                       f"\n      script: {text}\n      mlx   : {best['hyp']}\n      fw    : {best['hyp2']}")
                 report.append({
-                    "segment": seg["id"], "phrase": idx, "text": text, "tts_text": tts_text, "keys": info["keys"],
+                    "segment": seg["id"], "phrase": idx, "so_cum": len(vt), "text": text, "tts_text": tts_text, "keys": info["keys"],
                     "takes": [{"take": c["take"], "wer": c["wer"], "wer2": c["wer2"], "cer": c["cer"], "hyp": c["hyp"], "hyp2": c["hyp2"],
                                "wrong_mlx": c["wrong"], "wrong_fw": c["wrong2"], "both_wrong": c["both"],
                                "missing_keys_mlx": c["miss"], "missing_keys_fw": c["miss2"], "dur": round(c["dur"], 3)} for c in cands],
@@ -835,11 +853,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                     "n_takes": len(cands), "odd": best.get("odd", []), "music_both": best.get("music_both", []),
                     "note": info.get("note", ""), "clip": str(best["wav"]),
                 })
-                captions.append({
-                    "text": text, "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose", "pointing")),
-                    "start": round(cursor + max(0.0, words[0]["start"] - 0.03), 3), "end": round(cursor + words[-1]["end"], 3),
-                    "words": [{**w, "start": round(cursor + w["start"], 3), "end": round(cursor + w["end"], 3)} for w in words],
-                })
+                captions += chia_moc([seg["phrases"][i] for i in vt], words, cursor, seg.get("pose", "pointing"))
                 parts.append(best["wav"])
                 cursor += best["dur"]
                 last = (seg["id"], idx) == all_phr[-1]
@@ -853,7 +867,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                 if last:
                     gap = float(prof.get("final_pause_sec", 0.3))
                 else:
-                    gap = khoang_nghi(ep, prof, seg, ph, idx)
+                    gap = khoang_nghi(ep, prof, seg, ph, vt[-1])
                 gap -= 0.13  # the trimmed clips keep 0.05 s before + 0.08 s after the speech
                 gap_p = audio_parts / f"_gap_{gap:.3f}.wav"
                 make_silence(ffmpeg, gap_p, gap)

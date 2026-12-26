@@ -22,7 +22,7 @@ Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước 
 ## 2. Lời
 
 - Cả bài là một câu chuyện liền mạch của "bạn". Trong lời không gọi người xem là gà; chỉ câu chữ ký mới nói.
-- Cuối bài: câu tóm ý → câu gợi trường hợp riêng → lời mời nhóm (tối đa 2 câu) → **câu chữ ký**. Phần cuối của `segments` gồm ba thứ sau.
+- Cách viết lời: `docs/VIET_LOI.md`. Phần cuối của `segments` gồm lời mời nhóm rồi tới **câu chữ ký**.
 - Máy tự thêm câu chữ ký khi viết lời; nó nằm trong lời Sếp duyệt và khoá, tính vào độ dài video, không tính là câu mời. Đổi riêng một tập: `--chu-ky`,
   hoặc sửa thẳng câu cuối trong `narration.md`. Bảng ở cảnh cuối lấy vế trước dấu phẩy đầu tiên của câu này, nên vế đó phải ngắn.
 
@@ -39,6 +39,7 @@ Ví dụ bịa, đủ một bài: `examples/mau_cu_ga_gio_qua/`. Bảng tra đ�
 - `vai`: vai phụ, đồ vật riêng của tập, `{"<tên>": {"src": "episodes/<id>/….png", "mo_ta": …}}`: PNG hoặc WebP nguyên con, nền trong suốt, có dòng nguồn trong
   `episodes/<id>/credits.json` (mục `images`). Thiếu ảnh thì bước asset dừng và ghi cần vẽ gì. Máy không tự vẽ vai phụ.
 - `tieng_bo`: tên tiếng tự động muốn bỏ ở một chỗ; `lang_nhac`: đoạn cho nhạc lặng.
+- Ảnh chụp phải hiện hơn 2,5 giây. Câu dài đã cắt cụm thì một cụm thường không đủ: cho cảnh có ảnh kéo qua hai cụm, `"cau": [7, 8]`, chữ đổi theo từng cụm.
 - Khoảng trống đứng yên 3 giây quá trần thì cổng S6 chặn: cho chữ hiện sớm hơn, dời nhân vật, thêm vật, hoặc tách cảnh.
 
 - `dan`: dàn nhân vật, **không khai** thì là gà và cảnh cốc đầu. `{"chinh": …, "ket": …}`: `chinh` là `"ga"`, tên một vai của tập, hoặc `null` (chỉ có cú).

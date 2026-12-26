@@ -7,7 +7,9 @@ Luật:
   hết hạn mức      chuyển ngay sang model kế
   lỗi mạng         thử lại đúng 1 lần, vẫn lỗi mới chuyển
   lỗi đăng nhập    dừng, báo Sếp (không lách); riêng bước khai "thieu_khoa_thi_chuyen" (giọng) thì chuyển
+  tài khoản bị khoá  công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi công cụ đó nữa
   lỗi lạ, quá giờ  dừng, báo; không tự chuyển
+  VH_TAT_CONG_CU=agy  tắt hẳn một công cụ (nhiều công cụ cách nhau dấu phẩy): mọi bước đi thẳng sang dự phòng, không một lệnh nào của nó được chạy
   model tuy_chon   (Grok) là phần thêm: không gọi được vì bất cứ lý do gì thì bỏ qua, ghi một dòng, không dừng vì nó
   điểm trượt       là KẾT QUẢ, không phải lỗi: không bao giờ đổi người chấm
   người viết không tự soát bài mình, trừ bước khai "cho_tu_soat" trong cấu hình
@@ -45,8 +47,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "model_buoc.json"
 VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
 ROUTER = "http://127.0.0.1:20128/v1/chat/completions"
-HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat"
-TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
+HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT, BI_KHOA = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat", "tai_khoan_bi_khoa"
+TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm", BI_KHOA: "tài khoản bị khoá"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
 CACH_KHAC = "cach_khac"  # không phải model: bước tự xoay cách khác (tìm ảnh thật, dùng dáng có sẵn)
 
 
@@ -138,6 +140,7 @@ _NHAP = {
     "grok": r"not logged in|not signed in|not_signed_in|unauthenticated",
     "9router": r"invalid api key|unauthorized|missing api key",
 }
+_KHOA_TK = {"agy": r"disabled in this account|violation of (the )?terms of service|account (has been |is )?(disabled|suspended)"}
 _MANG = (r"overloaded|connection (error|refused|reset|closed)|unable to connect|ECONNRE|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|no such host|dial tcp|network (error|is unreachable)|"
          r"error sending request|temporarily unavailable|service unavailable|bad gateway|gateway timeout|internal server error|no capacity available|exhausted your capacity|"
          r"\bUNAVAILABLE\b|route_rate_limit_exceeded|rate limit exceeded|remote end closed|timed out while connecting|stream (error|closed)")
@@ -147,6 +150,8 @@ def phan_loai(cong_cu: str, chu: str, http: int | None = None) -> str:
     """phần báo lỗi của công cụ -> loại lỗi. 9router trả HTTP 503 cả khi hết hạn mức lẫn khi nghẽn, nên đọc chữ trước rồi mới nhìn mã"""
     cc = cong_cu.removesuffix("_anh")
     chu = (chu or "").replace("’", "'")
+    if re.search(_KHOA_TK.get(cc, "(?!)"), chu, re.I):
+        return BI_KHOA
     if re.search(_HET.get(cc, "$^"), chu, re.I):
         return HET
     if re.search(_NHAP.get(cc, "$^"), chu, re.I) or http == 401:
@@ -159,6 +164,32 @@ def phan_loai(cong_cu: str, chu: str, http: int | None = None) -> str:
 
 
 # ---------------------------------------------------------------- mức đã dùng (lệnh có sẵn của công cụ, không tốn lượt gọi model)
+_BI_KHOA: dict = {}  # công cụ có tài khoản bị khoá trong tiến trình này -> lời báo
+
+
+def cong_cu_goc(m: Model) -> str:
+    return m.cong_cu.removesuffix("_anh")
+
+
+def da_tat(cong_cu: str) -> bool:
+    return cong_cu.removesuffix("_anh") in {x.strip() for x in os.environ.get("VH_TAT_CONG_CU", "").split(",")}
+
+
+def _chan_da_tat(cong_cu: str):
+    if da_tat(cong_cu):
+        raise LoiModel(BI_KHOA, f"{cong_cu} đang bị tắt bằng VH_TAT_CONG_CU")
+
+
+def khong_goi(m: Model, so: "So") -> str | None:
+    """lý do không được gọi model này nữa: người chạy đã tắt công cụ, hoặc tài khoản của công cụ đã báo bị khoá (tiến trình này hay bước trước của tập)"""
+    cc = cong_cu_goc(m)
+    if da_tat(cc):
+        return f"{cc} đang bị tắt bằng VH_TAT_CONG_CU"
+    if cc in _BI_KHOA or any(x["viec"] == "goi" and x["ket"] == BI_KHOA and cong_cu_goc(model(x["model"])) == cc for x in so.doc()):
+        return f"tài khoản {cc} đã báo bị khoá, không gọi lại"
+    return None
+
+
 _NHO: dict = {}
 _KHOA = threading.Lock()
 NHO_GIAY = 300
@@ -185,6 +216,8 @@ def quen_muc_dung():
 
 def da_dung_agy(nhom: str) -> dict[str, float] | None:
     """{"weekly": 0..1, "5h": 0..1} phần ĐÃ dùng của một nhóm hạn mức Antigravity; None = không đọc được (không đoán)"""
+    if da_tat("agy") or "agy" in _BI_KHOA:
+        return None
     d = _lenh_json(["agy", "usage", "--json"])
     try:
         g = next(x for x in d["command"]["data"]["groups"] if x["name"] == nhom)
@@ -338,6 +371,10 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
         if b.get("soat_bai_cua") and m.khoa in viet and m.khoa not in b.get("cho_tu_soat", {}):
             loi.append((m["ten"], "bỏ qua, chính model này đã viết bài"))
             continue
+        chan = khong_goi(m, so)
+        if chan:
+            loi.append((m["ten"], chan))
+            continue
         nhuong = can_nhuong(buoc, m)
         if nhuong:
             loi.append((m["ten"], nhuong))
@@ -355,7 +392,9 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
                     continue
                 loi.append((m["ten"], str(e)))
                 truot = truot or e.loai == KHONG_DAT
-                if e.loai in (HET, MANG, KHONG_DAT) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen"):
+                if e.loai == BI_KHOA:
+                    _BI_KHOA[cong_cu_goc(m)] = e.chi_tiet[:300]
+                if e.loai in (HET, MANG, KHONG_DAT, BI_KHOA) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen"):
                     break
                 dung = DungModel(buoc, loi, e.loai)
                 so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung), ten=ten)
@@ -494,6 +533,7 @@ def loi_agy(m: Model, chu: str) -> LoiModel:
 
 def goi_agy(m: Model, prompt: str, cwd: Path, timeout: int = 1500) -> dict:
     _cam_goi()
+    _chan_da_tat("agy")
     from proc_slot import slot
     cmd = ["agy", "--model", m["id"], "--add-dir", str(cwd), "--print-timeout", f"{timeout}s", "--output-format", "json", f"--print={prompt}"]
     with slot("neon"):  # ≤ VH_NEON_MAX lượt agy cùng lúc trên máy
@@ -736,7 +776,7 @@ def main():
     elif a[:1] == ["muc-dung"]:
         for n in sorted({m["nhom"] for m in cfg()["model"].values() if m.get("nhom")}):
             d = da_dung_agy(n)
-            print(f"Antigravity, {n}: " + (", ".join(f"{w} đã dùng {v:.0%}" for w, v in d.items()) if d else "KHÔNG ĐỌC ĐƯỢC"))
+            print(f"Antigravity, {n}: " + ("đang tắt (VH_TAT_CONG_CU), không hỏi" if da_tat("agy") else ", ".join(f"{w} đã dùng {v:.0%}" for w, v in d.items()) if d else "KHÔNG ĐỌC ĐƯỢC"))
         g = da_dung_grok()
         print("Grok, gói tuần: " + (f"đã dùng {g:.0%}" if g is not None else "KHÔNG ĐỌC ĐƯỢC"))
     elif len(a) == 2 and a[0] == "tap":

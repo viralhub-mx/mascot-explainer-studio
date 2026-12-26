@@ -24,18 +24,17 @@
   "video": { "dai_min": 45, "dai_max": 60, "dai_tran": 120, "hieu_ung_lon": [2, 3], "nhac_db_duoi_giong": -14,
     "nhac_lui_thu": [0.3, 0.6, 0.9, 1.4, 2.0],
     "_nhac_lui": "nhac_lui_thu: số giây lùi thêm lúc nhạc vào, tính từ lúc hết chỗ lặng của búa mở màn (tập cũ: từ đầu video), máy tự thử khi trộn xong mới nghe sai chữ mà giọng khô vẫn đúng. Chỉ lùi, không vào sớm hơn (scripts/dung_v6.py, 24/12/2026).", "do_to_lufs": -14.5, "do_to_sai_so": 1.0, "hinh_dung_toi_da_giay": 12,
-    "_doc": "Độ dài video, mọi khuôn (Sếp chốt 26/12/2026): dai_min–dai_max giây là mức ƯU TIÊN, người viết nhắm vào đó. Trên dai_max thì máy chỉ nhắc. Từ dai_tran giây trở lên thì chặn (video phải DƯỚI dai_tran). Dưới dai_min như cũ. Máy đọc qua scripts/ngoai_le.py. hinh_dung_toi_da_giay: nhịp HÌNH, quá số giây này không đổi cảnh thì cổng G21 cảnh báo, không chặn. Không liên quan loi.dai.giu_nguoi_xem_giay (câu giữ người xem trong LỜI)." },
+    "_doc": "Độ dài video, mọi khuôn (Sếp chốt 26/12/2026): dai_min–dai_max giây là mức ƯU TIÊN, người viết nhắm vào đó. Trên dai_max thì máy chỉ nhắc. Từ dai_tran giây trở lên thì chặn (video phải DƯỚI dai_tran). Dưới dai_min như cũ. Máy đọc qua scripts/ngoai_le.py. hinh_dung_toi_da_giay: nhịp HÌNH, quá số giây này không đổi cảnh thì cổng G21 cảnh báo, không chặn." },
   "nhac": {
     "_doc": "LUẬT NHẠC CHUNG, mọi tập mọi khuôn (Sếp chốt 24/12/2026; docs/PRODUCTION_RULES.md mục 7). Giọng là mốc: riêng giọng đạt video.do_to_lufs, nhạc = 20 % giọng = video.nhac_db_duoi_giong. Bài chỉ lấy trong assets/kho/nhac.json, khác khac_tap_truoc tập gần nhất. sai_so_db: nhạc lệch mức tối đa. deu_db: từng cua_so_giay giây nhạc không to hay nhỏ hơn mức chung quá số này. dinh_dbtp: đỉnh thật tối đa của bản cuối. nho_dan_giay: nhỏ dần cuối bài. noi_len_giay: nổi lên sau chỗ lặng của nhát búa. Cổng máy: scripts/qa_nhac.py.",
     "khac_tap_truoc": 3, "sai_so_db": 0.5, "deu_db": 2.0, "cua_so_giay": 5, "dinh_dbtp": -2.0, "nho_dan_giay": 1.2, "noi_len_giay": 0.2 },
   "loi": {
-    "_doc": "Độ dài lời (Sếp chốt 23/12/2026, sửa 26/12/2026). so_cau: cho bài tới video.dai_max giây; dài hơn thì mỗi giây thêm them_cau_moi_giay câu vào cả hai đầu (90 giây: 27–32 câu, gần 120 giây: 39–44 câu), chỉ nhắc, không chặn. dai.uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc cắt bớt, vì giọng thật có thể vượt video.dai_tran. Mốc: tập 3 đã duyệt có 20 câu, 200 tiếng, 55 giây.",
-    "so_cau": [15, 20], "them_cau_moi_giay": 0.4, "tu_moi_cau": [7, 12], "tu_cau_cuoi": 14, "tu_trung_binh": [10, 12], "loi_moi_toi_da_cau": 2,
-    "dai": { "uoc_nen_duoi": 115, "giu_nguoi_xem_giay": [20, 25] }
+    "_doc": "Lời thuyết minh (Sếp chốt 26/12/2026): KHÔNG có số từ mỗi câu, số câu, câu giữ người xem hay thứ tự kết bài. Cách viết: docs/VIET_LOI.md. uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc, vì giọng thật có thể vượt video.dai_tran.",
+    "uoc_nen_duoi": 115
   },
   "mo_dau": {
-    "_doc": "Câu mở đầu (Sếp duyệt 24/12/2026). so_ban bản mở đầu cho 1 thân bài, mỗi bản đúng so_cau câu, khác kiểu với nhau; trùng kiểu với tập trước thì được (Sếp bỏ luật khác 3 tập gần nhất, 24/12/2026). kieu: danh sách DUY NHẤT các hookType, mọi script và lời nhắc đọc ở đây.",
-    "so_ban": 3, "so_cau": 2,
+    "_doc": "Nhãn kiểu mở đầu (hookType), CHỈ để ghi sổ và so số liệu sau đăng; người làm cảnh gắn nhãn sau khi lời đã duyệt. Không đưa vào đề viết lời, không bắt phải khác kiểu. so_cau: phần mở đầu là mấy câu đầu.",
+    "so_cau": 2,
     "kieu": {
       "cau_hoi": "câu hỏi đúng nỗi lo của người xem",
       "hieu_lam": "điều nhiều người đang tưởng, câu 2 lật lại",

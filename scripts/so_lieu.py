@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-so_lieu.py — SỐ LIỆU SAU KHI ĐĂNG (Sếp duyệt 24/12/2026): người đăng ghi tay số 48 giờ của 1 tập, máy đưa bản tóm tắt vào lời dặn người viết
-lời và người chấm chủ đề. Script KHÔNG vào Facebook, chỉ nhận số người dùng gõ.
+so_lieu.py — SỐ LIỆU SAU KHI ĐĂNG (Sếp duyệt 24/12/2026): người đăng ghi tay số 48 giờ của 1 tập, máy đưa bản tóm tắt cho người
+chấm chủ đề (scripts/topics.py). Script KHÔNG vào Facebook, chỉ nhận số người dùng gõ.
 
   VH_MODE=run python scripts/so_lieu.py ghi <id> --xem-qua-3s 41.5 --xem-trung-binh 19 --luot-xem 5200 --binh-luan 14 --chia-se 6 --luu 30 --vao-nhom 9
   VH_MODE=run python scripts/so_lieu.py xem

@@ -13,7 +13,6 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 os.environ.setdefault("VH_MODE", "edit")
-import ai_style  # noqa: E402
 import khuon6 as K  # noqa: E402
 import make_episode as ME  # noqa: E402
 import narration as nr  # noqa: E402
@@ -33,12 +32,12 @@ def mau():
 class Khai(unittest.TestCase):
     def test_khong_khai_la_so_cu(self):
         for d in (None, {}, {"khuon": "v6"}):
-            self.assertEqual(NL.khoang(d), ((45, 120), (7, 12), 14, None, False))
+            self.assertEqual(NL.khoang(d), ((45, 120), False))
         self.assertEqual(NL.nhac({"khuon": "v6"}), [])
 
     def test_khai_du(self):
         k = NL.khoang({"khuon": "v6", "ngoaiLe": NLE})
-        self.assertEqual(k, ((45, 125), (5, 25), 25, (30, 30), True))
+        self.assertEqual(k, ((45, 125), True))
         self.assertIn("nếu cần", NL.nhac({"khuon": "v6", "ngoaiLe": NLE})[0])
 
     def test_thieu_hoac_sai_thi_coi_nhu_khong_khai(self):
@@ -60,7 +59,7 @@ class Khai(unittest.TestCase):
 
     def test_khai_mot_khoang_thi_khoang_khac_giu_nguyen(self):
         k = NL.khoang({"khuon": "v6", "ngoaiLe": {"thoiLuong": [45, 90], "choPhep": NLE["choPhep"]}})
-        self.assertEqual(k, ((45, 120), (7, 12), 14, None, True))  # [45, 90] nằm trong luật chung: không siết
+        self.assertEqual(k, ((45, 120), True))  # [45, 90] nằm trong luật chung: không siết
 
 
 class CongLoi(unittest.TestCase):
@@ -69,42 +68,31 @@ class CongLoi(unittest.TestCase):
             nar = {"parts": [{"part": "hook", "cau": cau[:2]}, {"part": "than", "cau": cau[2:-1]}, {"part": "cta", "cau": cau[-1:]}], **({"ngoaiLe": nl} if nl else {})}
             return [e for e in ME.narration_lint(types.SimpleNamespace(id="zz", v6=v6, ep_dir=Path(d)), nar)]
 
-    def test_30_cau_dai(self):
-        cau = [DAI, *[VUA] * 28, VUA]
-        self.assertFalse([e for e in self.lint(cau, NLE) if not e.startswith("cảnh báo")])
-        self.assertFalse(any("chuẩn" in e for e in self.lint(cau, NLE)))
-        for nl, v6 in ((None, True), ({**NLE, "choPhep": {}}, True), (NLE, False)):
-            t = " | ".join(self.lint(cau, nl, v6))
-            self.assertRegex(t, r"câu ngoài 7–12 từ: câu 1 \(25 từ\)")
-            self.assertRegex(t, r"cảnh báo: lời ước 7\d\.\d s, dài hơn mức ưu tiên 45–60 s")
-            self.assertRegex(t, r"cảnh báo: 30 câu \(chuẩn 2\d–2\d\)")
-
     def test_ngoai_le_van_co_tran(self):
-        t = " | ".join(self.lint([DAI + " Hết.", *[DAI] * 28, VUA], NLE))
-        self.assertIn("câu ngoài 5–25 từ: câu 1 (26 từ)", t)
-        self.assertIn("ngoài khung 45–125 s", t)
-        self.assertTrue(ME.is_word_error("câu ngoài 5–25 từ: câu 1 (26 từ)") and ME.is_word_error("câu ngoài 7–12 từ: câu 1 (26 từ)"))
+        dai = [DAI + " Hết.", *[DAI] * 20, VUA]
+        self.assertIn("ngoài khung 45–125 s", " | ".join(self.lint(dai, NLE)))
+        self.assertIn("ngoài khung từ 45 tới dưới 120 s", " | ".join(self.lint(dai)))
 
-    def test_khong_noi_tu_kho(self):
-        self.assertTrue(any("«đều»" in e and not e.startswith("cảnh báo") for e in self.lint(["Bạn nhớ đăng video đều mỗi tuần nhé.", *[VUA] * 29], NLE)))
+    def test_so_tu_so_cau_khong_con_la_luat(self):
+        cau = [DAI, *[VUA] * 28, VUA]
+        for nl, v6 in ((None, True), (NLE, True), ({**NLE, "choPhep": {}}, True), (NLE, False)):
+            self.assertFalse([e for e in self.lint(cau, nl, v6) if "câu ngoài" in e or "chuẩn" in e or not e.startswith("cảnh báo")], nl)
 
-    def test_validate_theo_narration_json(self):
+
+class HieuLuc(unittest.TestCase):
+    def test_theo_narration_json(self):
         """episode.json tự khai mà narration.json không khai thì không có hiệu lực, và ngược lại"""
         with tempfile.TemporaryDirectory() as d:
-            ep, C = mau()
-            p = Path(d) / ep["id"]
-            p.mkdir()
-            ep["segments"][0]["phrases"][1]["text"] = DAI
-            def loi(ep_nl, nar_nl):
-                for f, o in (("episode.json", {**ep, **({"ngoaiLe": ep_nl} if ep_nl else {})}), ("canh.json", C), ("narration.json", {"parts": [], **({"ngoaiLe": nar_nl} if nar_nl else {})})):
-                    (p / f).write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
-                return any("câu ngoài" in e for e in ME.validate(p / "episode.json"))
-            self.assertTrue(loi(None, None))
-            self.assertTrue(loi(NLE, None))
-            self.assertFalse(loi(None, NLE))
-            self.assertTrue(NL.dong_bo(p / "episode.json"))
-            self.assertEqual(json.loads((p / "episode.json").read_text())["ngoaiLe"], NLE)
-            self.assertFalse(NL.dong_bo(p / "episode.json"))
+            p = Path(d) / "episode.json"
+
+            def dai(ep_nl, nar_nl):
+                for f, nl in (("episode.json", ep_nl), ("narration.json", nar_nl)):
+                    (Path(d) / f).write_text(json.dumps({"khuon": "v6", "parts": [], **({"ngoaiLe": nl} if nl else {})}), encoding="utf-8")
+                return NL.khoang(NL.theo_loi(json.loads(p.read_text(encoding="utf-8")), Path(d))).dai
+            self.assertEqual([dai(None, None), dai(NLE, None), dai(None, NLE)], [(45, 120), (45, 120), (45, 125)])
+            self.assertTrue(NL.dong_bo(p))
+            self.assertEqual(json.loads(p.read_text())["ngoaiLe"], NLE)
+            self.assertFalse(NL.dong_bo(p))
 
 
 class DungKhuonCuaTap(unittest.TestCase):
@@ -112,33 +100,23 @@ class DungKhuonCuaTap(unittest.TestCase):
     MAU = {"v6": "mau_v6_dong_goi", "cu_ga": "mau_cu_ga_gio_qua", "cu_ke": "mau_cu_ke_quay_banh"}
     KHAI = {"thoiLuong": [45, 120], "lyDo": "cắt nữa thì người xem làm sai bước"}
 
-    def tap(self, d, khuon, nl, co_ep=True, sua=None):
-        """r + lời của tập ví dụ. co_ep=False: mới có lời và cảnh, khuôn chỉ nằm ở state"""
+    def tap(self, d, khuon, nl, sua=None):
+        """file của tập ví dụ đặt trong thư mục tạm -> số lạ trên màn hình"""
         ep, C = (json.loads((ROOT / "examples" / self.MAU[khuon] / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
         if khuon != "v6":  # mốc có hai chữ số, như tập thật
             next(c for c in C["canh"] if c.get("cau") == 15)["lop"].append({"hoi": "?", "x": 900, "y": 640, "luc": "S15+1.3"})
         if sua:
             sua(C)
-        d = Path(d)
-        for f, o in (("canh.json", C), ("research.json", {"facts": []}), *([("episode.json", ep)] if co_ep else [])):
-            (d / f).write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
-        cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
-        cuoi = len(ep["segments"][-1]["phrases"])
-        nar = {"id": ep["id"], "parts": [{"part": "hook", "cau": cau[:2]}, {"part": "than", "cau": cau[2:-cuoi]}, {"part": "cta", "cau": cau[-cuoi:]}], **({"ngoaiLe": nl} if nl else {})}
-        (d / "narration.json").write_text(json.dumps(nar, ensure_ascii=False), encoding="utf-8")
-        r = types.SimpleNamespace(id="zz", v6=True, cu_ga=khuon == "cu_ga", cu_ke=khuon == "cu_ke", s={"khuon": khuon}, mk=d, ep_dir=d, ep_json=d / "episode.json")
-        return r, nar
-
-    def moi_truong_hop(self, kiem):
-        """chạy kiem(khuon, nl, r, nar) trên 3 khuôn × không khai, khai kiểu cũ (lyDo), Sếp cho phép × có và chưa có episode.json"""
-        for khuon in self.MAU:
-            for nl in (None, self.KHAI, NLE):
-                for co_ep in (True, False):
-                    with self.subTest(khuon=khuon, ngoaiLe=nl and sorted(nl), co_episode_json=co_ep), tempfile.TemporaryDirectory() as d:
-                        kiem(khuon, nl, *self.tap(d, khuon, nl, co_ep))
+        for f, o in (("canh.json", C), ("research.json", {"facts": []}), ("narration.json", {"parts": [], **({"ngoaiLe": nl} if nl else {})})):
+            (Path(d) / f).write_text(json.dumps(o, ensure_ascii=False), encoding="utf-8")
+        return [e for e in ME.lint_numbers(NL.theo_loi(ep, Path(d)), Path(d)) if "số trên màn" in e]
 
     def test_kiem_loi_khong_nham_moc_thanh_so(self):
-        self.moi_truong_hop(lambda khuon, nl, r, nar: self.assertEqual([e for e in ME._lint_mot_loi(r, nar) if "số trên màn" in e], []))
+        """3 khuôn × không khai, khai kiểu cũ (lyDo), Sếp cho phép"""
+        for khuon in self.MAU:
+            for nl in (None, self.KHAI, NLE):
+                with self.subTest(khuon=khuon, ngoaiLe=nl and sorted(nl)), tempfile.TemporaryDirectory() as d:
+                    self.assertEqual(self.tap(d, khuon, nl), [])
 
     def test_so_khong_nguon_van_bi_chan(self):
         """sửa nhầm khuôn không được làm mất cổng: số thật trên cảnh, không nguồn, không VÍ DỤ thì vẫn báo"""
@@ -148,56 +126,25 @@ class DungKhuonCuaTap(unittest.TestCase):
             c["lop"].append({"the": "Phí 77 đô", "x": 540, "y": 600})
         for khuon in ("cu_ga", "cu_ke"):
             with self.subTest(khuon=khuon), tempfile.TemporaryDirectory() as d:
-                r, nar = self.tap(d, khuon, NLE, sua=so_la)
-                self.assertTrue([e for e in ME._lint_mot_loi(r, nar) if "Phí 77 đô" in e and "«77»" in e])
-
-    def test_loc_van_phong_ghi_dung_khuon(self):
-        def kiem(khuon, nl, r, nar):
-            thay = {}
-
-            def chay(pf, *a, **k):
-                thay.update(json.loads(Path(pf).read_text(encoding="utf-8")))
-                raise InterruptedError  # chỉ cần file đưa vào bước lọc
-            with mock.patch.object(ai_style, "run", side_effect=chay), mock.patch.dict(os.environ, VH_WRITER=""), self.assertRaises(InterruptedError):
-                ME.narration_style(r, nar)
-            self.assertEqual((thay.get("khuon"), thay.get("ngoaiLe")), (khuon, nl) if nl is NLE else (None, None))  # khai kiểu cũ (lyDo): theo luật chung như tập không khai
-        self.moi_truong_hop(kiem)
+                self.assertTrue([e for e in self.tap(d, khuon, NLE, sua=so_la) if "Phí 77 đô" in e and "«77»" in e])
 
 
 class LoiNhac(unittest.TestCase):
-    CU = r"7–12 (từ|TỪ)|45–60 (giây|s)\b|~50 (giây|s)\b|15–20 câu|cuối ≤ 14"
-
-    def test_moi_loi_nhac_theo_ngoai_le(self):
-        k = NL.khoang(NARR := {"ngoaiLe": NLE}, True)
-        for f in (lambda x: ME.writer_system_file(True, x), ME.narration_system_file):
-            cu, moi = f(NL.CU).read_text(encoding="utf-8"), f(k).read_text(encoding="utf-8")
-            self.assertRegex(cu, self.CU)
-            self.assertNotRegex(moi, self.CU)
-            self.assertIn("KHÔNG rút ngắn", moi)
-            self.assertNotIn("NGOẠI LỆ CỦA TẬP", cu)
+    def test_khong_tap_thi_luat_chung(self):
         self.assertEqual(ME.khoang_tap(types.SimpleNamespace(v6=True, ep_dir=Path("/khong/co"), ep_json=Path("/khong/co/e.json"))), NL.CU)
-        self.assertEqual(NL.theo("7–12 từ", NL.CU), "7–12 từ")
-        self.assertTrue(NARR)
 
-    def test_loc_van_phong(self):
-        k = NL.khoang({"khuon": "v6", "ngoaiLe": NLE})
-        moi = DAI.replace("có thể", "sẽ được")
-        self.assertIsNone(ai_style.check_edit(1, 30, DAI, moi, False, None, k))
-        self.assertIn("cần 7–12", ai_style.check_edit(1, 30, VUA, moi, False, None) or "")
-
-    def test_opus_khong_tu_khai_va_khong_lam_mat(self):
+    def test_viet_lai_khong_lam_mat_ngoai_le(self):
         with tempfile.TemporaryDirectory() as d:
             r = types.SimpleNamespace(id="zz", v6=True, ep_dir=Path(d), ep_json=Path(d) / "episode.json", s={"topic": "x"})
-            tra = json.dumps({"parts": [{"part": "hook", "cau": [VUA]}], "ngoaiLe": {**NLE, "thoiLuong": [1, 999]}}, ensure_ascii=False)
-            with mock.patch.object(ME, "call_opus", return_value=(True, tra)):
-                self.assertNotIn("ngoaiLe", ME.opus_narration(r, "t", "n"))
-                self.assertEqual(ME.opus_narration(r, "t", "n", current={"parts": [], "ngoaiLe": NLE})["ngoaiLe"], NLE)
+            with mock.patch.object(ME, "hoi_viet", return_value={"text": " ".join([VUA] * 8)}):
+                self.assertNotIn("ngoaiLe", ME.viet_ca_bai(r, "n"))
+                self.assertEqual(ME.viet_ca_bai(r, "n", cu={"parts": [], "ngoaiLe": NLE})["ngoaiLe"], NLE)
 
     def test_narration_md(self):
         nar = {"id": "zz", "parts": [{"part": "hook", "cau": [VUA]}], "ngoaiLe": NLE}
-        self.assertIn("5–25 từ, câu cuối ≤ 25", nr.to_md(nar, {"v6": True}))
+        self.assertIn("video 45–125 s", nr.to_md(nar, {"v6": True}))
         nar.pop("ngoaiLe")
-        self.assertIn("7–12 từ, câu cuối ≤ 14", nr.to_md(nar, {"v6": True}))
+        self.assertNotIn("NGOẠI LỆ", nr.to_md(nar, {"v6": True}))
 
 
 class Dung(unittest.TestCase):

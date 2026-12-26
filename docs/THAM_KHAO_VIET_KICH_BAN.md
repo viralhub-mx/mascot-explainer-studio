@@ -1,6 +1,6 @@
 # Tham khảo khi viết kịch bản
 
-Đây là tài liệu tham khảo, không phải cổng chặn hay tiêu chí chấm điểm. Khi khác với luật của kênh hoặc lời Sếp chốt cho từng tập, theo luật và lời Sếp. Chọn ý hợp với bài, không cần dùng hết.
+Trang này để **người** đọc thêm khi nghĩ góc kể. **Máy không đưa trang này vào đề viết lời**, không chấm theo nó. Cách viết lời của kênh chỉ nằm ở [`docs/VIET_LOI.md`](VIET_LOI.md); hai trang khác nhau thì theo trang đó và lời Sếp. Chọn ý hợp với bài, không cần dùng hết.
 
 ## Trước khi viết
 1. **Tin sai rồi lật.** Chọn một điều người xem đang tin sai, cho sự việc đập vỡ nó.

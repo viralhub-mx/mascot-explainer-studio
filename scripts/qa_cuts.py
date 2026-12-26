@@ -5,7 +5,7 @@ với G1–G20, kết quả nằm trong CÙNG qa_report.json.
 
   G21 nhịp cắt (CẢNH BÁO)  PySceneDetect (ContentDetector) tìm mọi lần đổi cảnh trên video thật. Đoạn dài nhất không có
                             lần đổi cảnh nào > HINH_DUNG_TOI_DA (12 s, bang_so.json video.hinh_dung_toi_da_giay) ->
-                            cảnh báo, ghi giây. Đây là nhịp HÌNH, khác luật câu giữ người xem mỗi 20–25 giây trong LỜI.
+                            cảnh báo, ghi giây. Đây là nhịp HÌNH, không phải luật về lời.
   G22 hướng chuyển (CHẶN)  2 lần chuyển cảnh LIỀN NHAU không được cùng hướng chuyển động (tài liệu Sếp: "không dùng 2 cảnh
                             liên tiếp chuyển cùng hướng"). Hướng lấy từ scene.json (beat.enter.anim — đúng thứ Remotion vẽ);
                             PySceneDetect xác nhận lần chuyển có thật trên video (chỉ ghi chú, không chặn).

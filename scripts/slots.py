@@ -74,7 +74,7 @@ def fake_timings(ep: dict) -> dict:
             dur = max(0.6, (len(toks) + dem_ai(ph["text"])) / wps)
             hyp = [(w, round(i * dur / len(toks), 3), round((i + 1) * dur / len(toks), 3)) for i, w in enumerate(toks)]
             words, _ = align_caption(ph["text"], hyp, dur, pron)
-            caps.append({"text": ph["text"], "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose")),
+            caps.append({**({"noi": True} if ph.get("noi") else {}), "text": ph["text"], "hl": ph.get("hl", []), "pose": ph.get("pose", seg.get("pose")),
                          "start": round(cur, 3), "end": round(cur + dur, 3),
                          "words": [{**w, "start": round(cur + w["start"], 3), "end": round(cur + w["end"], 3)} for w in words]})
             cur += dur + float(ph.get("pauseAfter", 0))

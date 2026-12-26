@@ -245,6 +245,16 @@ def number_variants(tok: str) -> list[list[str]] | None:
     return out
 
 
+def tieng_so(text: str) -> int:
+    """số viết bằng chữ số đọc lên nhiều tiếng hơn một từ ("100" = 2 tiếng, "15%" = 4 tiếng): số tiếng phải cộng thêm khi ước độ dài"""
+    them = 0
+    for tok in re.findall(r"\d[\d.,]*%?", text):
+        tok = tok.rstrip(".,")
+        v = number_variants(tok)
+        them += max(0, (min(map(len, v)) if v else sum(c.isdigit() for c in tok)) - len(re.findall(r"\b\w+\b", tok)))
+    return them
+
+
 def tokenize(text: str) -> list[str]:
     """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole. "AI" (lời hay bản máy chép) thành 2 tiếng "ây ai", nên khác "ai" tiếng Việt."""
     t = doc_ai(text).lower()

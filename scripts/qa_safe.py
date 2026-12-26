@@ -270,7 +270,7 @@ def khung_dai(ep: dict | None) -> tuple:
 def toc_do(caps: list, voice: dict | None = None) -> tuple[list, str, float]:
     """cổng S3 -> (các câu quá trần [(tiếng/giây, đầu câu, giây, số thứ tự)], chi tiết, tốc độ trung bình). Trần theo giọng ghi trong voice_report"""
     # ưu tiên số đo thẳng trên tiếng (voice_report); chỉ có mốc chữ thì bù 0,12 s (mốc máy nghe ngắn hơn tiếng thật chừng đó)
-    do_tieng = [p.get("tieng_giay") for p in (voice or {}).get("phrases", [])]
+    do_tieng = [p.get("tieng_giay") for p in (voice or {}).get("phrases", []) for _ in range(p.get("so_cum", 1))]  # câu chia cụm: cả câu một tốc độ
     co_do = len(do_tieng) == len(caps) and all(do_tieng)
     giong = ((voice or {}).get("summary") or {}).get("giong") or {}
     tran = tran_toc_do(giong.get("khoa", "vieneu"))
@@ -347,7 +347,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         if nhanh:
             khung_loi.append((max(nhanh)[2] + 0.8, f"S3 {max(nhanh)[0]} tiếng/s"))
         if caps[0].get("muc") and not caps[0].get("uoc"):
-            trong = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] == b["muc"]]
+            trong = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] == b["muc"] and not b.get("noi")]
             sang = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] != b["muc"]]
             if trong and sang:
                 d = float(np.median(sang) - np.median(trong))
@@ -355,23 +355,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
     # S4 ảnh đủ lâu (scene) · S4b đổi hình dồn (điểm ảnh)
     if scene and scene.get("beats"):
-        span: dict[str, list] = {}
-
-        def di(o, b, t0):
-            if isinstance(o, dict):
-                t = o.get("t", t0)
-                if isinstance(o.get("src"), str) and re.search(r"\.(jpe?g|png|webp)$", o["src"]) and "logo" not in o["src"]:
-                    s = span.setdefault(o["src"], [t, b["end"]])
-                    s[0], s[1] = min(s[0], t), max(s[1], o.get("het") or b["end"])
-                for v in o.values():
-                    di(v, b, t)
-            elif isinstance(o, list):
-                for v in o:
-                    di(v, b, t0)
-        for b in scene["beats"]:
-            di(b["cards"], b, b["start"])
-        phu = {x["src"] for b in scene["beats"] for c in b["cards"] for x in c.get("items") or [] if isinstance(x, dict) and x.get("phu")}  # v6: ảnh phụ hiện thêm giữa thẻ
-        ngan = {Path(k).name: round(v[1] - v[0], 2) for k, v in span.items() if v[1] - v[0] < BS["anh"]["hien_phu_toi_thieu_giay" if k in phu else "hien_toi_thieu_giay"] - 0.02}
+        from khuon6 import anh_ngan
+        ngan, span = anh_ngan(scene)
         dat("S4", "ảnh hiện đủ lâu", not ngan, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
         if ngan:
             khung_loi.append((min(v[0] for k, v in span.items() if Path(k).name in ngan) + 0.6, "S4 ảnh ngắn"))
