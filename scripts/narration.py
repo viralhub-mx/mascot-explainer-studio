@@ -382,7 +382,7 @@ def to_md(nar: dict, info: dict) -> str:
     ch = rv.get("cu_hua") or {}
     if ch:
         L.append("- **Cú hứa đầu video:** " + " · ".join(f"{ten} {'✓' if (ch.get(k) or {}).get('dat') else '✗'}" + (f" (câu {', '.join(map(str, ch[k]['cau']))})" if (ch.get(k) or {}).get("cau") else "")
-                                                         for k, ten in (("hua", "hứa"), ("nhac", "nhắc"), ("tra_loi", "trả lời"))))
+                                                         for k, ten in (("hua", "chuyện bỏ ngỏ"), ("mot_cho", "chỉ một chỗ"), ("nhac", "nhắc"), ("tra_loi", "trả lời")) if k in ch))
         L += [f"  - **⚠ {x}**" for x in rv.get("cu_hua_thieu") or []]
     if info.get("doi_chieu") is not None:
         dc = info["doi_chieu"]

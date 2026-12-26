@@ -40,10 +40,10 @@ Không dịch nguyên văn, không chép ví dụ tiếng Anh; số trong ví d�
 ## Năm kiểu kênh tự viết (không có trong skill gốc)
 | Kiểu | Công thức | Ví dụ (minh hoạ, không chép) |
 |---|---|---|
-| `tinh_huong` | Bạn đang [làm việc cụ thể] thì [chuyện xảy ra]. [Việc cần làm hoặc điều ít ai ngờ.] | Đơn vừa giao xong thì khách nhắn đòi hoàn tiền. Lúc này bạn cần đúng một thứ trong máy. |
+| `tinh_huong` | Bạn đang [làm việc cụ thể] thì [chuyện xảy ra]. [Việc cần làm, nói thẳng là việc gì.] | Đơn vừa giao xong thì khách nhắn đòi hoàn tiền. Bạn mở lại tấm ảnh chụp lúc gói hàng ngay nhé. |
 | `so_sanh` | Cùng [điểm chung], [bên A] thì…, [bên B] thì…. Hai vế phải cùng loại, khác đúng một điều. | Cùng một cái áo, hai shop bán cùng giá. Shop này có lãi, shop kia bán càng nhiều càng lỗ. |
 | `ke_chuyen` | Thử tưởng tượng [một người], [một khoảnh khắc]. Nói rõ là ví dụ, không nói là chuyện có thật. | Thử tưởng tượng chị Lan bán nến thơm ở nhà. Đơn đầu tiên đi Mỹ, hộp nến tới nơi vỡ. |
 | `sai_lam` | Nhiều người [làm việc cụ thể]. [Vì sao sai, hậu quả nhìn thấy được.] | Nhiều người đặt giá bán trước rồi mới tính phí. Làm ngược vậy nên đơn nào cũng thiếu tiền. |
-| `ket_qua_truoc` | [Kết quả người xem cầm được cuối bài]. [Bước đầu tiên để tới đó.] | Cuối bài này bạn tự tính được tiền lời mỗi đơn. Bắt đầu từ khoản nhiều người hay quên nhất. |
+| `ket_qua_truoc` | [Kết quả người xem cầm được cuối bài]. [Bước đầu tiên để tới đó.] | Cuối bài này bạn tự tính được tiền lời mỗi đơn. Bắt đầu từ phí giao hàng, khoản nhiều người hay quên. |
 
 Mẹo: mở đầu mạnh nhất thường ghép 1 nhóm DỪNG LƯỚT (câu hỏi / đập hiểu lầm / con số) với 1 nhịp GIỮ XEM ở câu 2.

@@ -76,18 +76,31 @@ def scan(lines: list[str], cfg: dict | None = None) -> list[dict]:
 
 CACH_THU = ('đọc to từng câu rồi hỏi "ngồi cà phê kể cho bạn thì có nói y vậy không?". Từ nào làm ra vẻ thú nhận, hé lộ hay gây kịch tính mà bỏ đi câu vẫn đủ ý '
             "thì bỏ; dùng động từ thường: kể, nói, chỉ, quên.")
+# điều phải hiểu nghĩa mới thấy, máy không dò từ được (Sếp chốt 26/12/2026). Lời và caption dùng chung; NGHIA_LOI chỉ có ở lời
+NGHIA = ("Úp mở giả: hẹn kể sau, hay nói thiếu, quên, vấp \"một thứ\" mà không nói là gì. Nói luôn đó là việc gì.",
+         "Câu chốt đối xứng quá đẹp, hai vế cân như câu đối. Nói lệch, tự nhiên như đang dặn bạn.",
+         "Gượng, cố dễ thương: tả đồ vật, file, phần mềm bằng chữ trẻ con. Nói đúng việc đã xảy ra.",
+         "Ném tên công cụ lạ ra trước khi nói nó làm được gì. Nói việc nó làm giúp mình trước, tên để sau.")
+NGHIA_LOI = ("Câu hỏi cuối nhảy sang chuyện khác để kéo vào nhóm. Hỏi một trường hợp riêng của đúng chuyện vừa kể.",
+             "Một câu nhồi hai ý. Mỗi câu một ý; đọc riêng từng câu ở mở đầu, người chưa biết gì phải hiểu đang nói việc gì.")
 
 
 def _ten(p: dict) -> str:
     return p.get("hien") or p["pattern"]
 
 
-def luat_viet(cfg: dict | None = None) -> str:
-    """đoạn luật văn AI cho lời dặn người viết lời và caption; danh sách từ lấy thẳng từ file config"""
+def la_cau_hen(cau: str, cfg: dict | None = None) -> bool:
+    """câu chỉ để hẹn kể sau hoặc giục xem tiếp (nhom "hen" trong config)"""
+    cfg = cfg or load_cfg()
+    return bool(scan([cau], {"patterns": [p for p in cfg["patterns"] if p.get("nhom") == "hen"]}))
+
+
+def luat_viet(cfg: dict | None = None, loi: bool = False) -> str:
+    """đoạn luật văn AI cho lời dặn người viết lời và caption; danh sách từ lấy thẳng từ file config. loi: thêm các ý chỉ áp cho lời đọc"""
     ps = (cfg or load_cfg())["patterns"]
     tu = lambda muc: ", ".join(f"«{_ten(p)}»" for p in ps if p.get("muc") == muc)  # noqa: E731
-    return (f"CÁCH THỬ VĂN AI (Sếp chốt 26/12/2026): {CACH_THU}\nKHÔNG viết: {tu('chan')}. Tránh khi chỉ để gây kịch tính: {tu('nhac')}. "
-            "Từ dùng đúng nghĩa thường (khai thuế, không tiết lộ mật khẩu) thì cứ viết.")
+    return (f"CÁCH THỬ VĂN AI (Sếp chốt 26/12/2026): {CACH_THU}\nKHÔNG viết: {tu('chan')}. Tránh khi chỉ để gây kịch tính, úp mở hay cố dễ thương: {tu('nhac')}. "
+            "Từ dùng đúng nghĩa thường (khai thuế, không tiết lộ mật khẩu) thì cứ viết.\nMáy không dò được, tự soát từng câu:\n" + "\n".join(f"- {x}" for x in (*NGHIA, *(NGHIA_LOI if loi else ()))))
 
 
 def n_words(s: str) -> int:
@@ -134,6 +147,8 @@ LUẬT BẮT BUỘC:
 - Cụm trong [giữ: …] là chỗ thẻ hình bám vào: câu mới PHẢI còn nguyên văn cụm đó.
 - Câu nào có "ttsText" (bản viết riêng cho giọng máy đọc đúng) mà bạn sửa: phải kèm "tts" mới theo đúng kiểu viết của ttsText cũ.
 - CÁCH THỬ: {cach_thu}
+- Tìm cả các lỗi phải hiểu nghĩa mới thấy, sửa theo cách ghi kèm; chỉ dùng việc đã có trong kịch bản, không bịa thêm:
+{nghia}
 - Máy đã đánh dấu các mẫu bên dưới. Câu ghi [phải sửa]: BẮT BUỘC viết lại cho hết mẫu (trừ khi bỏ mẫu sẽ sai ý — khi đó nói rõ trong ly_do).
   Câu ghi [nhắc]: tự áp cách thử; từ mang nghĩa thường (khai thuế, không tiết lộ mật khẩu, lời trích) thì ĐỂ YÊN câu đó, nghe diễn thì viết lại.
 
@@ -162,7 +177,7 @@ def build_prompt(lines: list[str], tts: dict, hits: list[dict], cfg: dict, keep:
     keep = keep or {}
     script = "\n".join(f"{i}. {t}" + (f"   [ttsText: {tts[i]}]" if tts.get(i) else "")
                        + (f"   [giữ: {' | '.join(keep[i])}]" if keep.get(i) else "") for i, t in enumerate(lines, 1))
-    return PROMPT.format(cach_thu=CACH_THU, patterns=pats, ex_id=ex.get("id", "-"), example="\n".join(f"{i}. {t}" for i, t in enumerate(ex.get("lines", []), 1)),
+    return PROMPT.format(cach_thu=CACH_THU, nghia="\n".join(f"  + {x}" for x in (*NGHIA, *NGHIA_LOI)), patterns=pats, ex_id=ex.get("id", "-"), example="\n".join(f"{i}. {t}" for i, t in enumerate(ex.get("lines", []), 1)),
                          hits=hits_t, script=script) + humanizer_excerpt()
 
 

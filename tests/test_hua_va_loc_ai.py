@@ -23,7 +23,7 @@ import topics  # noqa: E402
 from script_lint import lint_script  # noqa: E402
 from test_narration_gate import LOI, FakeRun  # noqa: E402
 
-DU = {"hua": {"dat": True, "cau": [3]}, "nhac": {"dat": True, "cau": [4]}, "tra_loi": {"dat": True, "cau": [5]}}
+DU = {"hua": {"dat": True, "cau": [3]}, "mot_cho": {"dat": True, "cau": []}, "nhac": {"dat": True, "cau": [4]}, "tra_loi": {"dat": True, "cau": [5]}}
 
 
 def loi(**thay) -> dict:
@@ -88,7 +88,8 @@ class LoiDan(Nen):
 
     def test_cu_ke_du_tam_y(self):
         t = self.gui()
-        for x in ("trong 3 câu đầu", "điều CỤ THỂ", "xem đến cuối nhé", "quanh giây 20–25", "không viết thêm câu thứ hai", "trước câu gợi và lời mời", "Mỗi tập hứa một kiểu",
+        for x in ("trong 3 câu đầu", "nằm trong CHÍNH CHUYỆN KỂ", "sự việc hay hậu quả CỤ THỂ", "KHÔNG viết câu hẹn", "xem đến cuối nhé", "chỉ MỘT chỗ bỏ ngỏ", "quanh giây 20–25", "không viết thêm câu thứ hai",
+                  "không được úp mở giả", "đáp đúng chuyện đó", "trước câu gợi và lời mời", "Mỗi tập vào chuyện một kiểu",
                   "Giữa bài vẫn phải có ý hay", "bớt câu khác ở thân bài", "45–60 giây", "đúng nguồn, không thổi phồng"):
             self.assertIn(x, t)
         self.assertNotIn("<<", t)
@@ -103,11 +104,12 @@ class LoiDan(Nen):
     def test_van_ai_o_moi_khuon_va_caption(self):
         ds = [ME.narration_system_file(**k).read_text(encoding="utf-8") for k in ({}, {"chu_ky": "Câu chữ ký thử."}, {"cu_ke": True})]
         for t in (*ds, topics.LUAT_CAPTION, topics.SUA_CAPTION.format(la_du_lieu="", luat_caption=topics.LUAT_CAPTION, items="")):
-            for x in ("ngồi cà phê kể cho bạn", "«khai thật»", "«bật mí»", "«đừng bỏ lỡ»"):
+            for x in ("ngồi cà phê kể cho bạn", "«khai thật»", "«bật mí»", "«đừng bỏ lỡ»", "«lát nữa mình kể»", *ai_style.NGHIA):
                 self.assertIn(x, t)
+            self.assertEqual([x in t for x in ai_style.NGHIA_LOI], [t in ds] * len(ai_style.NGHIA_LOI))  # câu hỏi cuối, câu nhồi hai ý: chỉ lời đọc
             self.assertNotIn("[[", t)
         loc = ai_style.build_prompt(["Mình bật mí cho bạn."], {}, ai_style.scan(["Mình bật mí cho bạn."]), ai_style.load_cfg())
-        for x in ("ngồi cà phê kể cho bạn", "[nhắc] câu 1: «bật mí»", "ĐỂ YÊN"):
+        for x in ("ngồi cà phê kể cho bạn", "[nhắc] câu 1: «bật mí»", "ĐỂ YÊN", *ai_style.NGHIA, *ai_style.NGHIA_LOI):
             self.assertIn(x, loc)
 
     def test_them_tu_chi_o_mot_cho(self):
@@ -123,10 +125,10 @@ class LoiDan(Nen):
             d.mkdir()
             nr.save(d, loi())
             nr.paths(d)["review"].write_text(json.dumps({"cu_hua": DU}), encoding="utf-8")
-            self.assertIn("CÂU HỨA CỦA CÁC TẬP TRƯỚC", ME.narration_context(self.r))
+            self.assertIn("CHUYỆN BỎ NGỎ CỦA CÁC TẬP TRƯỚC", ME.narration_context(self.r))
             self.assertEqual(ME.cau_hua_cu(self.r.id), [nr.sentences(loi())[2]])
             self.r.cu_ke = False
-            self.assertNotIn("CÂU HỨA", ME.narration_context(self.r))
+            self.assertNotIn("CHUYỆN BỎ NGỎ", ME.narration_context(self.r))
 
 
 class SoatCuHua(Nen):
@@ -134,7 +136,21 @@ class SoatCuHua(Nen):
         rv = self.c0(phieu())
         self.assertEqual((rv["verdict"], rv["cu_hua_thieu"]), ("QUA", []))
         self.assertIn('"tra_loi"', self.neon.call_args[0][2])
-        self.assertIn("nói THẲNG ra điều đã hứa", self.neon.call_args[0][2])
+        for x in ("nói THẲNG vì sao ra chuyện đã kể ở đầu", 'KHÔNG đòi câu hẹn "lát nữa mình kể"', "Chỉ có câu hẹn, câu giục xem", "cả bài chỉ một chuyện bỏ ngỏ", "úp mở giả thì KHÔNG đạt"):
+            self.assertIn(x, self.neon.call_args[0][2])
+        self.assertNotIn("Cú hứa", ME.C0_FORMAT)
+
+    def test_su_viec_bo_ngo_khong_can_cau_hen(self):
+        self.assertFalse(ai_style.la_cau_hen("Khay hàng của mình về tới nơi thì vỡ quá nửa."))
+        self.assertEqual(self.c0(phieu(), nar=loi(c3="Khay hàng của mình về tới nơi thì vỡ quá nửa."))["verdict"], "QUA")
+
+    def test_chi_co_cau_hen_thi_khong_dat_du_nguoi_soat_cho_qua(self):
+        for c in ("Chuyện gì xảy ra thì lát nữa mình kể.", "Cái khay vỡ thì để mình nói chuyện đó sau.", "Bạn nhớ xem đến cuối nhé, hay lắm đó."):
+            rv = self.c0(phieu(), nar=loi(c3=c))
+            self.assertEqual((rv["verdict"], len(rv["cu_hua_thieu"])), ("KHONG_QUA", 1), c)
+            self.assertIn("chỉ hẹn kể sau", rv["cu_hua_thieu"][0])
+        rv = self.c0(phieu(hua={"dat": True, "cau": [2, 3]}), nar=loi(c3="Chuyện gì xảy ra thì lát nữa mình kể."))
+        self.assertTrue(rv["cu_hua"]["hua"]["dat"])  # câu 2 đã kể sự việc; câu hẹn đi kèm do mục mot_cho lo
 
     def test_thieu_cho_nao_bao_dung_cho_do(self):
         for k, ten in ME.CU_HUA_TEN.items():
@@ -154,7 +170,10 @@ class SoatCuHua(Nen):
         thieu = phieu()
         thieu.pop("cu_hua")
         self.assertEqual((self.c0(thieu, phieu())["verdict"], self.neon.call_count), ("QUA", 2))
-        self.assertEqual(len(self.c0(thieu, thieu)["cu_hua_thieu"]), 3)
+        self.assertEqual(len(self.c0(thieu, thieu)["cu_hua_thieu"]), 4)
+        sot = phieu()
+        sot["cu_hua"].pop("mot_cho")
+        self.assertEqual((self.c0(sot, phieu())["verdict"], self.neon.call_count), ("QUA", 2))
 
     def test_khuon_khac_khong_bi_doi(self):
         self.r.cu_ke = False
@@ -186,6 +205,19 @@ class TuVanAI(Nen):
         self.assertEqual(muc("Hôm đó quên gì, mình khai đây."), [(1, "mình khai đây", "chan")])
         for t in ("thú thật", "nói thật là", "sự thật là", "bật mí", "tiết lộ", "bí mật nằm ở", "điều bất ngờ là", "chỗ đau nhất", "cú lừa", "đúng một bước", "hãy cùng", "đừng bỏ lỡ"):
             self.assertEqual(muc(f"Chuyện này {t} cái hộp."), [(1, t, "nhac")])
+
+    def test_up_mo_va_guong_chi_nhac(self):
+        for c, ten in (("Vì sao thì lát nữa mình kể nhé.", "hen_ke_sau"), ("Cuối video mình chỉ cho bạn cách gói.", "hen_ke_sau"), ("Chuyện cái hộp thì mình kể sau.", "de_noi_sau"), ("Để mình nói phần này sau nhé.", "de_noi_sau"),
+                       ("Bạn nhớ xem tới cuối nha.", "xem_toi_cuoi"), ("Gói xong mà vẫn thiếu mất một thứ.", "thieu_mot_thu"), ("Phần mềm này là đồ miễn phí.", "do_mien_phi"), ("Chữ thì còn, ảnh rớt lại hết.", "rot_lai_het")):
+            self.assertEqual([(h["id"], h["muc"]) for h in ai_style.scan([c])], [(ten, "nhac")], c)
+        for c in ("Khách nói trả tiền sau.", "Bạn còn thiếu một tờ khai hải quan.", "Cuối bài này bạn tự tính được tiền lời.", "Lát nữa shipper tới lấy hàng.", "Khách xem hàng tới cuối tuần."):
+            self.assertEqual([h["id"] for h in ai_style.scan([c]) if h["id"] in ("hen_ke_sau", "de_noi_sau", "xem_toi_cuoi", "thieu_mot_thu")], [], c)
+
+    def test_loi_dan_khong_tu_day_up_mo(self):
+        """câu mẫu trong lời dặn viết không được phạm chính danh sách từ"""
+        for f in (ROOT / "config/skills/hooks_excerpt.md", ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md"):
+            for x in ("đúng một thứ", "Bắt đầu từ khoản nhiều người hay quên nhất"):
+                self.assertNotIn(x, f.read_text(encoding="utf-8"))
 
     def test_nghia_thuong_khong_chan(self):
         for c in (["Bạn nhớ không tiết lộ mật khẩu cho ai."], ["Shop phải khai thuế mỗi quý."], ["Bạn cứ khai thật thu nhập là yên tâm."], ["Khách viết: sự thật là hộp bị móp."],

@@ -590,10 +590,10 @@ LUẬT VIẾT KỊCH BẢN — DNA của kênh (Sếp duyệt 20/12/2026, sửa 
    người xem. Không phải khai gì. Ôm nhiều ý thì tách tập, đừng viết dài.
 10. KHÔNG hướng dẫn lách (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
 12. Tin, luật, chính sách: nói rõ đang là đề xuất hay đã áp dụng, và từ ngày nào. Cấm nói đề xuất như thể đã áp dụng.
-13. Thứ tự cuối bài: câu tóm ý của cả bài -> câu gợi một trường hợp riêng để người xem muốn hỏi (vd "Vừa bán Shopee vừa nhận tiền nước ngoài
+13. Thứ tự cuối bài: câu tóm ý của cả bài -> câu gợi một trường hợp riêng của ĐÚNG chuyện vừa nói để người xem muốn hỏi (vd "Vừa bán Shopee vừa nhận tiền nước ngoài
     thì tính thế nào?") -> lời mời vào nhóm. KHÔNG kết bằng gõ số hay gõ từ khoá.
-14. Giữ người xem: quanh giây <<giu>> phải có một câu mang TIN MỚI hoặc LẬT Ý khiến người ta muốn nghe tiếp (vd "Nhưng khoản này mới là chỗ
-    nhiều người mất tiền."). Bài trên <<dai_max>> giây thì cứ <<giu>> giây một câu nữa. Không phải câu đệm kiểu "xem tiếp nhé".
+14. Giữ người xem: quanh giây <<giu>> phải có một câu mang TIN MỚI hoặc LẬT Ý khiến người ta muốn nghe tiếp (vd "Nhưng phí hoàn hàng mới là chỗ
+    nhiều người mất tiền."), không úp mở giả. Bài trên <<dai_max>> giây thì cứ <<giu>> giây một câu nữa. Không phải câu đệm kiểu "xem tiếp nhé".
 15. Điều câu mở đầu hứa, hỏi hay úp mở thì thân bài phải trả lời rõ. Không trả lời được thì đừng hứa.
 (Luật 11 là luật caption, làm ở khâu bàn giao.)
 
@@ -609,7 +609,7 @@ KHÁN GIẢ, HOOK, NGƯỜI MỚI, CTA (Sếp duyệt 20/12/2026, sửa 23/12/20
 
 TỪ GIỌNG KHÔNG ĐỌC ĐƯỢC / HAY ĐỌC SAI (đo thật; `--validate` chặn các từ "CẤM"):
 {lexicon}
-""").replace("[[VAN_AI]]", ai_style.luat_viet())
+""").replace("[[VAN_AI]]", ai_style.luat_viet(loi=True))
 
 WRITER_TAIL = NL.dien("""
 Tự kiểm: `.venv/bin/python scripts/make_episode.py --validate episodes/<id>/episode.json` — sửa tới khi không còn lỗi (dòng
@@ -1138,11 +1138,12 @@ def thoi_doc_lai(rv: dict) -> dict:
             "ghi_chu_doc_lai": f"hết {CAP_C0} vòng soát vẫn còn {len(rv['doc_lai'])} câu người mới phải đọc lại"}
 
 
-CU_HUA_TEN = {"hua": "HỨA trong 3 câu đầu", "nhac": "NHẮC giữa bài", "tra_loi": "TRẢ LỜI trước lời mời"}
+CU_HUA_TEN = {"hua": "thiếu SỰ VIỆC CÒN BỎ NGỎ trong 3 câu đầu", "mot_cho": "phải CHỈ MỘT CHỖ BỎ NGỎ, không câu hẹn hay úp mở giả", "nhac": "thiếu câu NHẮC giữa bài",
+              "tra_loi": "thiếu câu TRẢ LỜI trước lời mời"}
 
 
-def xet_cu_hua(rv: dict, v: dict, cta: int, bat_buoc: bool) -> dict:
-    """khuôn cu_ke: ba chỗ hứa, nhắc, trả lời trong cùng phiếu C0. Máy chỉ soát thêm vị trí. cta = số thứ tự câu đầu của lời mời.
+def xet_cu_hua(rv: dict, v: dict, lines: list[str], cta: int, bat_buoc: bool) -> dict:
+    """khuôn cu_ke: cú hứa đầu video trong cùng phiếu C0. Máy chỉ soát thêm vị trí, và câu người soát chỉ ra có phải toàn câu hẹn không. cta = số thứ tự câu đầu của lời mời.
     bat_buoc: lời viết mới thì thiếu là KHÔNG QUA để viết lại; lời có từ trước hoặc có câu Sếp đã duyệt thì chỉ nhắc"""
     ch, ra, thieu = v.get("cu_hua") if isinstance(v.get("cu_hua"), dict) else {}, {}, []
     for k, ten in CU_HUA_TEN.items():
@@ -1151,12 +1152,14 @@ def xet_cu_hua(rv: dict, v: dict, cta: int, bat_buoc: bool) -> dict:
         cau = [i for i in cau if isinstance(i, int) and not isinstance(i, bool)]
         dat, ly_do = x.get("dat") is True, str(x.get("ly_do") or ("-" if x else "người soát không chấm mục này"))
         if dat and k == "hua" and cau and min(cau) > 3:
-            dat, ly_do = False, f"lời hứa tới câu {min(cau)} mới có"
+            dat, ly_do = False, f"sự việc tới câu {min(cau)} mới có"
+        if dat and k == "hua" and cau and all(ai_style.la_cau_hen(lines[i - 1]) for i in cau if 0 < i <= len(lines)):
+            dat, ly_do = False, f"câu {', '.join(map(str, cau))} chỉ hẹn kể sau, chưa kể việc gì đã xảy ra"
         if dat and k == "tra_loi" and cau and min(cau) >= cta:
             dat, ly_do = False, f"câu trả lời ở câu {min(cau)}, đã sang phần lời mời"
         ra[k] = {"dat": dat, "cau": cau, "ly_do": ly_do}
         if not dat:
-            thieu.append(f"thiếu chỗ {ten}: {ly_do}")
+            thieu.append(f"{ten}: {ly_do}")
     rv = {**rv, "cu_hua": ra, "cu_hua_thieu": thieu, "cu_hua_bat_buoc": bat_buoc}
     if thieu and bat_buoc:
         rv.update(qua_tru_cu_hua=rv["verdict"], verdict="KHONG_QUA")
@@ -1733,32 +1736,40 @@ Cú luật sư (nhân vật hoạt hình) kể một chuyện minh hoạ của c
 Vẫn là lỗi nếu chuyện bị nói như chuyện có thật của một người hay một shop có thật, hoặc số minh hoạ nghe như số liệu thật.
 """
 CU_HUA = """
-CÚ HỨA ĐẦU VIDEO, bắt buộc với khuôn cu_ke (Sếp chốt 26/12/2026), để người xem có lý do ở lại tới cuối:
-- HỨA, trong 3 câu đầu: cú nói hậu quả hoặc kết quả mình đã gặp, rồi hứa lát nữa kể một điều CỤ THỂ (nguyên do, việc đã quên, chỗ đã sai). Bản mở đầu nào ghép vào
-  cũng phải có đủ lời hứa đó và hứa CÙNG một điều; cách chắc nhất là hai câu mở đầu nói hậu quả, câu 3 (câu đầu thân bài, dùng chung) nói lời hứa.
-  KHÔNG nói "xem đến cuối nhé" hay câu nào chỉ giục xem mà không hứa gì. Câu 2 vẫn phải lật ý hoặc có tin mới, không chỉ để giục.
-- NHẮC, quanh giây <<giu>>: một câu nhắc nhẹ là còn chuyện đáng nghe hơn. Đây CHÍNH LÀ câu giữ người xem của luật 14 (khai ở "giu"), không viết thêm câu thứ hai.
-- TRẢ LỜI, ở cuối thân bài, trước câu gợi và lời mời: một câu nói thẳng đúng điều đã hứa (việc đã quên là việc gì, vì sao hỏng), không nói sang điều khác, không để người xem tự suy ra. Trước đó đừng để lộ câu trả lời.
+CÚ HỨA ĐẦU VIDEO, bắt buộc với khuôn cu_ke (Sếp chốt 26/12/2026), để người xem có lý do ở lại tới cuối. Lời hứa nằm trong CHÍNH CHUYỆN KỂ:
+- BỎ NGỎ, trong 3 câu đầu: kể thẳng một sự việc hay hậu quả CỤ THỂ cú đã gặp mà chưa nói vì sao; người nghe tự muốn biết, cú không cần hẹn. KHÔNG viết câu hẹn
+  ("lát nữa mình kể", "chuyện đó nói sau", "xem đến cuối nhé"), cũng không nói trống "thiếu một thứ", "vấp một lần". Bản mở đầu nào cũng bỏ ngỏ CÙNG một chuyện;
+  câu 3 (dùng chung) kể tiếp vào chuyện đó, không phải chỗ để hẹn. Người chưa biết gì, đọc riêng từng câu mở đầu, phải hiểu cú đang nói về việc gì.
+- Cả bài chỉ MỘT chỗ bỏ ngỏ, và nguyên do của nó cũng là điều bài muốn dạy: không mở thêm chuyện treo thứ hai, không rẽ sang chủ đề khác. Chuyện phải đáng để thắc mắc:
+  hậu quả xứng với nguyên do.
+- NHẮC, quanh giây <<giu>>: một câu kể việc MỚI xảy ra hoặc lật ý, cho thấy chuyện ở đầu bài vẫn chưa gỡ được. Đây CHÍNH LÀ câu giữ người xem của luật 14 (khai ở
+  "giu"), không viết thêm câu thứ hai, và cũng không được úp mở giả.
+- TRẢ LỜI, ở cuối thân bài, trước câu gợi và lời mời: một câu nói thẳng vì sao ra chuyện đã kể ở đầu, đáp đúng chuyện đó, không nói sang điều khác, không để người xem tự
+  suy ra. Trước đó đừng để lộ câu trả lời rồi lại tỏ ra bất ngờ.
 - Giữa bài vẫn phải có ý hay, người xem dùng được ngay; không dồn hết xuống cuối.
 - Ba chỗ này KHÔNG làm bài dài thêm: bớt câu khác ở thân bài để vẫn trong <<dai>> giây, <<cau>> câu.
-- Mỗi tập hứa một kiểu; có mục CÂU HỨA CỦA CÁC TẬP TRƯỚC thì đừng lặp cách nói ở đó.
-- Lời hứa và câu trả lời phải đúng nguồn, không thổi phồng hậu quả.
+- Mỗi tập vào chuyện một kiểu; có mục CHUYỆN BỎ NGỎ CỦA CÁC TẬP TRƯỚC thì đừng lặp cách nói ở đó.
+- Sự việc và câu trả lời phải đúng nguồn, không thổi phồng hậu quả.
 """
 CU_HUA_C0 = """
 ## Cú hứa đầu video (khuôn cu_ke)
-Bài phải có đủ ba chỗ. Đọc theo NGHĨA, không dò từ:
-- "hua": trong câu 1–3, cú hứa sẽ kể một điều CỤ THỂ. Chỉ giục xem ("xem đến cuối nhé") hoặc chỉ nêu hậu quả mà không hứa kể gì thì KHÔNG đạt. Có nhiều bản mở đầu thì
-  bản nào ghép với câu 3 cũng phải có lời hứa, và hứa cùng một điều; bản nào thiếu thì ghi số bản vào "ly_do".
-- "nhac": quanh giây <<giu>> có một câu nhắc rằng còn chuyện đáng nghe hơn, hoặc lật ý làm người ta chờ điều đã hứa (cùng là câu của G7).
-- "tra_loi": trước câu gợi và lời mời, có câu nói THẲNG ra điều đã hứa, nghe riêng câu đó là biết nó đáp lại lời hứa: hứa kể việc đã quên thì phải có câu nói việc đã quên là việc
-  gì, hứa kể nguyên do thì phải có câu nói vì sao. Cú chỉ làm lại cho đúng, hay câu tóm ý khuyên cách làm, để người xem tự suy ra, thì CHƯA phải trả lời: KHÔNG đạt.
-  Trả lời sang điều khác cũng KHÔNG đạt. "ly_do" chép nguyên văn câu trả lời.
-"cau" là số các câu làm việc đó, đếm như danh sách câu ở trên; không có thì []. Để dành câu trả lời tới cuối là ĐÚNG khuôn: không vì thế mà đánh trượt G2, G5 hay G8.
-Mục này KHÔNG tính vào "verdict". Thêm vào JSON: "cu_hua": {"hua": {"dat": true|false, "cau": [..], "ly_do": "<1 câu>"}, "nhac": {…}, "tra_loi": {…}}
+Lời hứa của khuôn này nằm trong chính chuyện kể, không phải một câu hẹn. Đọc theo NGHĨA, không dò từ, chấm đủ bốn mục:
+- "hua": trong câu 1–3 có một sự việc hay hậu quả CỤ THỂ cú đã gặp, còn bỏ ngỏ vì sao. Có là ĐẠT, KHÔNG đòi câu hẹn "lát nữa mình kể". Chỉ có câu hẹn, câu giục xem, hay
+  câu nói trống ("vấp một lần", "thiếu một thứ") mà không kể việc gì đã xảy ra thì KHÔNG đạt. Có nhiều bản mở đầu thì bản nào ghép với câu 3 cũng phải có, và cùng một
+  chuyện; bản nào thiếu thì ghi số bản vào "ly_do".
+- "mot_cho": cả bài chỉ một chuyện bỏ ngỏ, và không có câu úp mở giả nào: hẹn kể sau, hay nói thiếu, quên, vấp mà không nói là gì. Có thì KHÔNG đạt, "cau" ghi các câu đó.
+  Câu hỏi gợi ở cuối bài không tính là chỗ bỏ ngỏ.
+- "nhac": quanh giây <<giu>> có một câu kể việc mới hoặc lật ý, cho thấy chuyện ở đầu vẫn chưa gỡ được (cùng là câu của G7). Câu đó úp mở giả thì KHÔNG đạt.
+- "tra_loi": trước câu gợi và lời mời, có câu nói THẲNG vì sao ra chuyện đã kể ở đầu, nghe riêng câu đó là biết nguyên do. Cú chỉ làm lại cho đúng, hay câu tóm ý khuyên
+  cách làm, để người xem tự suy ra, thì CHƯA phải trả lời: KHÔNG đạt. Trả lời sang chuyện khác cũng KHÔNG đạt. "ly_do" chép nguyên văn câu trả lời.
+"cau" là số các câu làm việc đó, đếm như danh sách câu ở trên; không có thì []. Để dành câu trả lời tới cuối là ĐÚNG khuôn: không vì thế mà đánh trượt G2, G5 hay G8, cũng không ghi vào "doc_lai"
+chỉ vì chưa nói nguyên do.
+Mục này KHÔNG tính vào "verdict". Thêm vào JSON: "cu_hua": {"hua": {"dat": true|false, "cau": [..], "ly_do": "<1 câu>"}, "mot_cho": {…}, "nhac": {…}, "tra_loi": {…}}
 """
 CU_KE_VAN_PHONG = """
 
 LƯU Ý KHUÔN: đây là lời cú luật sư tự kể chuyện của cú. Phần kể xưng "mình" là đúng, KHÔNG đổi "mình" thành "bạn"; "bạn" chỉ là người xem ở mấy câu cuối.
+Đầu bài kể một sự việc còn bỏ ngỏ, cuối thân bài mới nói vì sao: đừng trả lời sớm, đừng thêm câu hẹn kể sau, đừng làm mất câu trả lời.
 """
 CHU_KY_C0 = """
 ## Khuôn kể chuyện
@@ -1768,7 +1779,7 @@ không chấm là chê người xem, không đòi đổi. Lời mời vào nhóm
 
 
 def cau_hua_cu(ep_id: str) -> list[str]:
-    """câu hứa của các tập cu_ke khác trên máy, tập mới trước: lấy theo số câu người soát ghi trong phiếu"""
+    """câu kể chuyện bỏ ngỏ đầu bài của các tập cu_ke khác trên máy, tập mới trước: lấy theo số câu người soát ghi trong phiếu"""
     ra = []
     for p in sorted((ROOT / "episodes").glob("*/narration_review.json"), key=lambda q: q.stat().st_mtime, reverse=True):
         try:
@@ -1870,7 +1881,7 @@ def narration_context(r: "Run") -> str:
         out.append("LỜI MỜI CỦA CÁC TẬP TRƯỚC (viết câu khác hẳn): " + json.dumps(moi, ensure_ascii=False))
     hua = cau_hua_cu(r.id) if getattr(r, "cu_ke", False) and r.s.get("cu_hua") else []
     if hua:
-        out.append("CÂU HỨA CỦA CÁC TẬP TRƯỚC (hứa kiểu khác hẳn): " + json.dumps(hua, ensure_ascii=False))
+        out.append("CHUYỆN BỎ NGỎ CỦA CÁC TẬP TRƯỚC (vào chuyện kiểu khác hẳn): " + json.dumps(hua, ensure_ascii=False))
     for name in ("BRIEF.md", "research.json"):
         p = r.ep_dir / name
         if p.exists():
@@ -2211,7 +2222,7 @@ def narration_c0(r: "Run", nar: dict, rnd: int) -> dict:
     v, cua_sep = res["parsed"] or {}, {nr.sentences(nar)[i - 1] for i in nr.da_duyet(r.ep_dir, nar)} | {nr.co_dinh_cuoi(nar)}
     if nr.cac_ban(nar):
         review = xet_ban(nar, review, v)
-    thieu = [k for k, kieu in (("doc_lai", list), *((("cu_hua", dict),) if cu_ke else ())) if not isinstance(v.get(k), kieu)]
+    thieu = [k for k, kieu in (("doc_lai", list), *((("cu_hua", dict),) if cu_ke else ())) if not isinstance(v.get(k), kieu) or k == "cu_hua" and not all(isinstance(v[k].get(x), dict) for x in CU_HUA_TEN)]
     if thieu:  # thiếu lượt đọc như người mới hay mục cú hứa: hỏi lại đúng 1 lần, vẫn trong vòng này, chỉ lấy phần còn thiếu
         ten = ", ".join(f'"{k}"' for k in thieu)
         lai = neon_call(r, f"c0_loi{rnd}_doc_lai", prompt + f"\n\nPhiếu vừa rồi THIẾU mục {ten}. Trả đủ JSON.", files, timeout=900, step="c0")["parsed"] or {}
@@ -2219,7 +2230,7 @@ def narration_c0(r: "Run", nar: dict, rnd: int) -> dict:
     review = xet_doc_lai(review, v, nr.sentences(nar), cua_sep, nr.cac_ban(nar))
     if cu_ke:
         cta = n - sum(len(p["cau"]) for p in nar["parts"] if p["part"] == "cta") + 1
-        review = xet_cu_hua(review, v, cta, bool(r.s.get("cu_hua")) and not nr.da_duyet(r.ep_dir, nar))
+        review = xet_cu_hua(review, v, nr.sentences(nar), cta, bool(r.s.get("cu_hua")) and not nr.da_duyet(r.ep_dir, nar))
     nr.paths(r.ep_dir)["review"].write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
     return review
 
