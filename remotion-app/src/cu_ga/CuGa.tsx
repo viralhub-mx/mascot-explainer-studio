@@ -21,7 +21,7 @@ const Dien: React.FC<{ s: number; c: Canh; Rieng?: React.FC<{ s: number; c: Canh
 };
 
 const PhuDe: React.FC<{ s: number }> = ({ s }) => {
-  const c = [...V.caps].reverse().find((x) => s >= x.start - 0.1);
+  const c = [...V.caps].reverse().find((x) => s >= x.start - (x === V.caps[0] ? 0 : 0.1)); // câu 1 đi ngay sau búa: chưa đọc thì chưa có phụ đề
   if (!c) return null;
   const toks = c.text.split(' '), pos: number[] = [], thap = c.text.toLowerCase();
   toks.reduce((p, k) => { pos.push(p); return p + k.length + 1; }, 0);

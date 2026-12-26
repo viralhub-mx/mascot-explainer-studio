@@ -31,36 +31,54 @@ ASSET_TRUOT = 3
 
 def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, chi_tieng: bool = False) -> Path:
     """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; riêng giọng đạt độ to ở bang_so.json (−14,5 LUFS).
-    Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video.
+    Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng). Búa mở màn: đúng 120 % giọng (bang_so.json, cu.bua_dau); tiếng động nào to hơn búa thì hạ
+    tiếng đó. Tập cũ ghi búa cuối: búa to hơn chỗ to nhất còn lại ít nhất 0,8 dB, như lúc dựng.
     Lúc nhạc vào nằm sẵn trong mix["music_cut"]. chi_tieng: chỉ ra file wav để nghe thử, không nén hình. -> file đã ghi"""
+    import build_audio as BA
     import build_episode as BE
     bgm, chain = BE.loc_nhac(ffmpeg, ep, voice, mix["dur"], mix["music_cut"])
     pub = APP / "public"
     cues = [c for c in mix["cues"] if c["n"] != "GÕ BÚA"]
     bua = next(c for c in mix["cues"] if c["n"] == "GÕ BÚA")
     inp = ["-i", str(raw), "-i", str(bgm)]
-    fc = [f"[1:a]{chain}[bgm]"]
+    dau = [f"[1:a]{chain}[bgm]"]
     for i, c in enumerate(cues):
         inp += ["-i", str(pub / c["sfx"])]
-        ms = int(c["t"] * 1000)
-        fc.append(f"[{i + 2}:a]aresample=48000,aformat=channel_layouts=stereo,volume={c['vol']},adelay={ms}|{ms}[s{i}]")
-    fc.append("[0:a]aresample=48000,aformat=channel_layouts=stereo[v]")
-    pre = ";".join(fc) + f";[v][bgm]{''.join(f'[s{i}]' for i in range(len(cues)))}amix=inputs={len(cues) + 2}:duration=first:normalize=0"
+    vol, dai = [c["vol"] for c in cues], [BA.get_duration(ffmpeg, pub / c["sfx"]) for c in cues]
+
+    def truoc() -> str:
+        fc = dau + [f"[{i + 2}:a]aresample=48000,aformat=channel_layouts=stereo,volume={vol[i]:.4g},adelay={int(c['t'] * 1000)}|{int(c['t'] * 1000)}[s{i}]" for i, c in enumerate(cues)]
+        return ";".join([*fc, "[0:a]aresample=48000,aformat=channel_layouts=stereo[v]"]) + f";[v][bgm]{''.join(f'[s{i}]' for i in range(len(cues)))}amix=inputs={len(cues) + 2}:duration=first:normalize=0"
     ln = BE.muc_giong(ffmpeg, voice, LUFS)
     nb, ms = 2 + len(cues), int(bua["t"] * 1000)
     inp += ["-i", str(pub / bua["sfx"])]
     import qa_v6
     wav, k = out.with_name(out.stem + "_tieng.wav"), 0.875 * bua["vol"]
-    for lan in range(4):  # búa phải to hơn chỗ to nhất còn lại ít nhất 0,8 dB, ở mọi tập (giọng mỗi tập đỉnh khác nhau)
+    mo_man, ha = bool(mix.get("bua_dau")), {}
+    for lan in range(8 if mo_man else 4):
         subprocess.run([ffmpeg, "-loglevel", "error", "-y", *inp, "-filter_complex",
-                        f"{pre},{ln},aresample=48000[ma];[{nb}:a]aresample=48000,aformat=channel_layouts=stereo,volume={k:.4f},alimiter=limit=0.94:level=0,adelay={ms}|{ms}[bu];"
+                        f"{truoc()},{ln},aresample=48000[ma];[{nb}:a]aresample=48000,aformat=channel_layouts=stereo,volume={k:.4f},alimiter=limit=0.94:level=0,adelay={ms}|{ms}[bu];"
                         f"[ma][bu]amix=inputs=2:duration=first:normalize=0,{BE.LIMIT}[aout]", "-map", "[aout]", "-c:a", "pcm_s16le", str(wav)], check=True, stdin=subprocess.DEVNULL)
+        if mo_man:
+            d = qa_v6.muc_bua(wav, mix["hit"], voice, ln)
+            if abs(d["lech_db"]) > 0.1:
+                k *= 10 ** (-d["lech_db"] / 20)
+                continue
+            to = {i: max(v) - d["bua_db"] + 0.5 for i, c in enumerate(cues) if (v := [x for t, x in d["to_hon"] if c["t"] - 0.03 <= t <= c["t"] + dai[i] + 0.03])}
+            if not to:
+                break
+            for i, x in to.items():
+                vol[i] *= 10 ** (-x / 20)
+                ha[cues[i]["n"]] = ha.get(cues[i]["n"], 0) + x
+            continue
         d = qa_v6.bua_to_nhat(wav, mix["hit"])
         thieu = d["con_lai_db"] + 0.9 - d["bua_db"]
         if thieu <= 0.1:
             break
         k *= 10 ** ((thieu + 0.3) / 20)
-    print(f"[TRỘN] búa {d['bua_db']} dB, chỗ to nhất còn lại {d['con_lai_db']} dB (sau {lan + 1} lượt)")
+    if ha:
+        print("[TRỘN] hạ tiếng to hơn búa:", ", ".join(f"{n} −{x:.1f} dB" for n, x in ha.items()))
+    print(f"[TRỘN] búa {d['bua_db']} dB" + (f" = {d['bang_giong']:.0%} giọng ({d['giong_db']} dB)" if mo_man else "") + f", chỗ to nhất còn lại {d['con_lai_db']} dB (sau {lan + 1} lượt)")
     if chi_tieng:
         return wav
     subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(raw), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",

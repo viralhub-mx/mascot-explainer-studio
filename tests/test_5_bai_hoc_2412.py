@@ -340,15 +340,16 @@ class BuaMoMan(unittest.TestCase):
             k6, mix = self.ghep(*mau(ten))
             b, d = k6["bua"], k6["caps"][0]["start"]
             self.assertTrue(b["dau"])
-            self.assertTrue(0 < b["nang"] < b["gio"] < b["go"] < b["ra"] < d <= 1.5, ten)  # giơ trước, gõ, bàn rút, rồi mới đọc
+            self.assertTrue(0 < b["nang"] < b["gio"] < b["go"] < b["ra"] < d <= 1.0, ten)  # giơ trước, gõ, bàn rút, rồi mới đọc
             self.assertEqual([c["n"] for c in mix["cues"]].count("GÕ BÚA"), 1)
             self.assertLess(mix["hit"], d)
+            self.assertTrue(mix["bua_dau"])
             self.assertEqual(self.loi(k6, mix), [], ten)
             self.assertEqual(K.ban_do(mau(ten)[0], k6, mix)["v6"]["bua_dau"], d)
 
-    def test_qua_1_giay_5_la_chan(self):
-        self.assertEqual(self.loi(*self.ghep(*mau(MAU[1]), som=0.1)), [])
-        self.assertTrue([x for x in self.loi(*self.ghep(*mau(MAU[1]), som=0.2)) if "tối đa 1.5 s" in x])
+    def test_qua_1_giay_la_chan(self):
+        self.assertEqual(self.loi(*self.ghep(*mau(MAU[1]), som=0.05)), [])
+        self.assertTrue([x for x in self.loi(*self.ghep(*mau(MAU[1]), som=0.1)) if "tối đa 1.0 s" in x])
 
     def test_giong_chua_chua_cho_thi_khong_ghep(self):
         with self.assertRaises(K.LoiCanh):
@@ -369,7 +370,7 @@ class BuaMoMan(unittest.TestCase):
             ep, C = ve_bua_cuoi(*mau(ten))
             k6, mix = self.ghep(ep, C)
             n = C["bua"]["cau"]
-            self.assertFalse(k6["bua"].get("dau"))
+            self.assertFalse(k6["bua"].get("dau") or mix.get("bua_dau"))
             self.assertGreater(k6["bua"]["go"], k6["caps"][n - 1]["end"])
             self.assertLess(k6["bua"]["go"], k6["caps"][n]["start"])
             self.assertLess(k6["caps"][0]["start"], 0.5)          # vào lời ngay như lúc dựng
@@ -416,7 +417,7 @@ class BuaTapMoi(Nen):
         self.assertNotIn("MỞ MÀN", ME.ghi_chu_bua(r))
 
     def test_do_tren_bai_giong_that(self):
-        for cho in (1.38, 1.7):
+        for cho in (0.92, 1.38):
             f = self.tmp / f"g{cho}.wav"
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "sine=220:duration=1", "-af", f"adelay={int(cho * 1000)}:all=1", str(f)], check=True, stdin=subprocess.DEVNULL)
             self.assertAlmostEqual(qa_v6.tu_dau_toi_loi(f), cho, delta=0.03)

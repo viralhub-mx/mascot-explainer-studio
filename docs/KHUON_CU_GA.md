@@ -13,7 +13,7 @@ Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước 
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Mở màn: cú gõ búa đúng 1 phát, gà nhảy dựng, một vật rơi xuống; câu 1 trong 1,5 giây | vật rơi xuống (`roi`), dáng gà lúc đầu |
+| Mở màn: cú gõ búa đúng 1 phát, gà nhảy dựng, một vật rơi xuống; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng | vật rơi xuống (`roi`), dáng gà lúc đầu |
 | Cảnh cuối: cú cốc đầu gà đúng **chữ cuối** của câu chữ ký | câu chữ ký (mặc định ở `assets/kho/cu_ga.json`) |
 | Cảnh mời vào nhóm | câu mời |
 | Gà trắng, khăn xanh, mào là cảm xúc; con cú duy nhất là cú luật sư | dáng, vai phụ, đồ vật, nền |

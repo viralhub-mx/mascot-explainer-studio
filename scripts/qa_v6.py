@@ -2,8 +2,8 @@
 """qa_v6.py — cổng QA của khuôn v6 (dung_v6.py gọi sau khi trộn). Dùng lại máy đo có sẵn của run_qa / qa_safe / anti_repeat;
 bỏ các cổng chỉ đo được thẻ khuôn cũ. Báo cáo: outputs/<id>/qc/qa_report.json (cùng dạng với run_qa).
 
-Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa to nhất · nhạc và mức giọng (qa_nhac.py) · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
-      luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát mở màn, câu 1 trong 1,5 s; tập cũ: búa trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
+Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa mở màn = 120 % giọng (tập cũ búa cuối: to nhất) · nhạc và mức giọng (qa_nhac.py) · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
+      luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát mở màn, câu 1 trong 1 s; tập cũ: búa trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ PUB = ROOT / "remotion-app" / "public"
 
 
 def bua_to_nhat(mp4: Path, go: float) -> dict:
-    """đỉnh 50 ms của nhát búa so với đỉnh 50 ms của phần còn lại"""
+    """tập cũ ghi búa cuối: đỉnh 50 ms của nhát búa so với đỉnh 50 ms của phần còn lại"""
     a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], stdout=subprocess.PIPE,
                                      stdin=subprocess.DEVNULL, check=True).stdout, np.float32)
     n = len(a) // 800
@@ -36,6 +36,34 @@ def bua_to_nhat(mp4: Path, go: float) -> dict:
     trong = (t > go - .06) & (t < go + .35)
     b, k = float(r[trong].max()), float(r[~trong].max())
     return dict(**{"pass": b >= k}, bua_db=round(b, 1), con_lai_db=round(k, 1), con_lai_luc=round(float(t[~trong][r[~trong].argmax()]), 2))
+
+
+def _dinh_50(a: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(giây giữa cửa sổ, dB) của cửa sổ 50 ms trượt từng 5 ms (tiếng 16 kHz). Trượt để số đo không phụ thuộc nhát búa rơi vào đâu trong lưới 50 ms"""
+    c = np.concatenate([[0.0], np.cumsum(np.square(a, dtype=np.float64))])
+    i = np.arange(0, len(a) - 800, 80)
+    return (i + 400) / 16000, 10 * np.log10((c[i + 800] - c[i]) / 800 + 1e-12)
+
+
+def muc_bua(tieng: Path, go: float, voice: Path, loc_giong: str | None = None) -> dict:
+    """búa mở màn so với RIÊNG giọng trong bản đã trộn (Sếp chốt 26/12/2026: búa = 120 % giọng). Mức giọng lấy bằng cách chiếu tiếng của bản trộn lên
+    giọng sạch đã qua đúng bộ lọc lúc trộn, nên nhạc và tiếng động không lẫn vào. to_hon: các chỗ ngoài nhát búa mà lại to hơn búa [(giây, dB)]"""
+    import build_episode as BE
+    from bang_so import BS
+
+    def nghe(p: Path, af: str) -> np.ndarray:
+        return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-vn", "-af", f"{af},aresample=16000", "-ac", "1", "-f", "f32le", "-"], stdout=subprocess.PIPE,
+                                            stdin=subprocess.DEVNULL, check=True).stdout, np.float32)
+    x, v = nghe(tieng, "anull"), nghe(voice, loc_giong or BE.muc_giong("ffmpeg", voice))
+    v = qa_nhac._dich(v, qa_nhac._tre(x, v, 1600), len(x))
+    giong = float(_dinh_50(v)[1].max() + 20 * np.log10(max(float(x @ v / (v @ v)), 1e-6)))
+    t, r = _dinh_50(x)
+    trong = (t > go - .06) & (t < go + .15)  # hết 0,15 s tiếng búa đã xuống hơn 10 dB; sau đó là tiếng khác (vật rơi ở khuôn kể chuyện)
+    bua, con, B = float(r[trong].max()), np.where(trong, -120.0, r), BS["cu"]["bua_dau"]
+    lech = bua - giong - 20 * np.log10(B["to_bang_giong"])
+    return dict(**{"pass": bool(abs(lech) <= B["to_sai_so_db"] and con.max() <= bua)}, bua_db=round(bua, 2), giong_db=round(giong, 2), bang_giong=round(10 ** ((bua - giong) / 20), 2),
+                can=B["to_bang_giong"], lech_db=round(float(lech), 2), con_lai_db=round(float(con.max()), 2), con_lai_luc=round(float(t[con.argmax()]), 2),
+                to_hon=[(round(float(a), 2), round(float(b), 2)) for a, b in zip(t[con > bua], con[con > bua])])
 
 
 def cap_mo(k6: dict) -> dict:
@@ -87,7 +115,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     with ThreadPoolExecutor(5) as ex:
         f_loi = ex.submit(RQ.wer_gate, mp4, timings) if chep_loi else None
         f_safe = ex.submit(safe, mp4, scene, ep, None, voice, PUB, qc / "qa_safe")
-        f_lufs, f_bua = ex.submit(RQ.loudness, mp4), ex.submit(bua_to_nhat, mp4, mix["hit"])
+        f_lufs, f_bua = ex.submit(RQ.loudness, mp4), ex.submit(muc_bua, mp4, mix["hit"], pub / "voice.mp3") if k6["bua"].get("dau") else ex.submit(bua_to_nhat, mp4, mix["hit"])
         f_mo = ex.submit(cap_mo, k6)
         f_nhac = ex.submit(qa_nhac.cong, mp4, ep, pub / "voice.mp3", mix["dur"], mix["music_cut"], json.loads(khuon6.tim_canh(ep_path).read_text(encoding="utf-8")).get("khong_khi"))
         info = RQ.probe(mp4)
@@ -106,7 +134,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
         lufs = f_lufs.result()
         G["G7_loudness"] = {"pass": abs(lufs - BS["video"]["do_to_lufs"]) <= BS["video"]["do_to_sai_so"], "lufs": lufs, "dich": BS["video"]["do_to_lufs"]}
         G["V6_bua_to_nhat"] = f_bua.result()
-        if k6["bua"].get("dau"):  # Sếp chốt 24/12/2026: từ giây 0 tới câu 1 tối đa 1,5 s
+        if k6["bua"].get("dau"):  # Sếp chốt 26/12/2026: màn gõ búa gói trong 1 giây đầu
             t1 = tu_dau_toi_loi(pub / "voice.mp3")
             G["V6_bua_mo_man"] = {"pass": mix["hit"] < t1 <= BS["cu"]["bua_dau"]["cau_1_toi_da"], "go_luc": round(mix["hit"], 2), "cau_1_luc": t1, "toi_da": BS["cu"]["bua_dau"]["cau_1_toi_da"]}
         G["G23_nhac_va_giong"] = f_nhac.result()

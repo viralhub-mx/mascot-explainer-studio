@@ -57,6 +57,10 @@ class ViDu(unittest.TestCase):
         self.assertEqual(sum(c["n"] == "GÕ BÚA" for c in mix["cues"]), 1)
         self.assertLessEqual(k6["caps"][0]["start"], khuon6.BD["cau_1_toi_da"])
         self.assertGreaterEqual(mix["music_cut"][-1][1], mix["hit"])  # nhạc chỉ vào sau nhát búa
+        b, dau = k6["bua"], k6["caps"][0]["start"]
+        self.assertTrue(0 < b["nang"] < b["gio"] < b["go"] < b["roi"] < b["ra"] < mix["music_cut"][-1][1] < dau <= 1.0)  # gói trong giây đầu (26/12/2026)
+        self.assertLess(b["roi"] + 0.2, k6["canh"][1]["t"])  # vật rơi xong còn đứng yên cho kịp nhìn
+        self.assertTrue(mix["bua_dau"])
 
     def test_coc_dau_dung_chu_cuoi(self):
         k6, mix = ghep(*mau())
