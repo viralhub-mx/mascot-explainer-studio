@@ -252,5 +252,39 @@ class AnhNgan(unittest.TestCase):
         self.assertEqual(chia_cau.chia("Bán hàng mà kẹt chuyện thuế hay luật thì vào nhóm ở bình luận hỏi nha.")[0], "Bán hàng mà kẹt chuyện thuế hay luật")
 
 
+class ChonY(unittest.TestCase):
+    """chọn ý chính trước khi viết: đầu vào ít hơn, không phải cổng chặn"""
+
+    def tap(self, n):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        (Path(d.name) / "research.json").write_text(json.dumps({"facts": [{"ma": f"R{i}", "su_that": f"điều số {i}."} for i in range(1, n + 1)]}, ensure_ascii=False), encoding="utf-8")
+        return Path(d.name)
+
+    def test_it_su_that_hoac_brief_tay_thi_khong_chon(self):
+        self.assertEqual(VL.de_chon_y(self.tap(6), "x"), "")
+        self.assertEqual(VL.de_chon_y(self.tap(0), "x"), "")
+        self.assertIn("- R7: điều số 7.", VL.de_chon_y(self.tap(7), "x"))
+
+    def test_dieu_kien_di_kem_duoc_keo_vao(self):
+        d = self.tap(9)
+        self.assertEqual(VL.y_da_chon({"chon": ["R5", "R2", "LA"], "di_kem": {"R5": ["R4"], "R4": ["R9", "LA"], "R7": ["R8"]}}, d), ["R2", "R4", "R5", "R9"])
+
+    def test_tra_loi_hong_thi_dua_du(self):
+        d = self.tap(9)
+        for v in (None, [], {}, {"chon": "R1"}, {"chon": ["LA"]}):
+            self.assertEqual(VL.y_da_chon(v, d), [])
+        self.assertIn("điều số 9.", VL.de_viet(d, "x", chon=[]))
+        self.assertEqual(VL.y_da_chon({"chon": ["R1"], "di_kem": "hỏng"}, d), ["R1"])
+
+    def test_nguoi_viet_chi_thay_y_da_chon_nguoi_soat_thay_het(self):
+        d = self.tap(9)
+        de = VL.de_viet(d, "x", chon=["R2"])
+        self.assertTrue(de.startswith(VL.DE_VIET))
+        self.assertIn("điều số 2.", de)
+        self.assertNotIn("điều số 3.", de)
+        self.assertTrue(all(f"R{i}: điều số {i}." in VL.de_soat(["a"], d, "x", "1/1") for i in range(1, 10)))
+
+
 if __name__ == "__main__":
     unittest.main()

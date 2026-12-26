@@ -29,8 +29,8 @@
     "_doc": "LUẬT NHẠC CHUNG, mọi tập mọi khuôn (Sếp chốt 24/12/2026; docs/PRODUCTION_RULES.md mục 7). Giọng là mốc: riêng giọng đạt video.do_to_lufs, nhạc = 20 % giọng = video.nhac_db_duoi_giong. Bài chỉ lấy trong assets/kho/nhac.json, khác khac_tap_truoc tập gần nhất. sai_so_db: nhạc lệch mức tối đa. deu_db: từng cua_so_giay giây nhạc không to hay nhỏ hơn mức chung quá số này. dinh_dbtp: đỉnh thật tối đa của bản cuối. nho_dan_giay: nhỏ dần cuối bài. noi_len_giay: nổi lên sau chỗ lặng của nhát búa. Cổng máy: scripts/qa_nhac.py.",
     "khac_tap_truoc": 3, "sai_so_db": 0.5, "deu_db": 2.0, "cua_so_giay": 5, "dinh_dbtp": -2.0, "nho_dan_giay": 1.2, "noi_len_giay": 0.2 },
   "loi": {
-    "_doc": "Lời thuyết minh (Sếp chốt 26/12/2026): KHÔNG có số từ mỗi câu, số câu, câu giữ người xem hay thứ tự kết bài. Cách viết: docs/VIET_LOI.md. uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc, vì giọng thật có thể vượt video.dai_tran.",
-    "uoc_nen_duoi": 115
+    "_doc": "Lời thuyết minh (Sếp chốt 26/12/2026): KHÔNG có số từ mỗi câu, số câu, câu giữ người xem hay thứ tự kết bài. Cách viết: docs/VIET_LOI.md. uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc, vì giọng thật có thể vượt video.dai_tran. y_chinh: chừng bao nhiêu sự thật chính đưa cho người viết (Sếp chốt 26/12/2026), không phải cổng chặn.",
+    "uoc_nen_duoi": 115, "y_chinh": [6, 8]
   },
   "mo_dau": {
     "_doc": "Nhãn kiểu mở đầu (hookType), CHỈ để ghi sổ và so số liệu sau đăng; người làm cảnh gắn nhãn sau khi lời đã duyệt. Không đưa vào đề viết lời, không bắt phải khác kiểu. so_cau: phần mở đầu là mấy câu đầu.",

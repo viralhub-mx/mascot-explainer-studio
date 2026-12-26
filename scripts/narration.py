@@ -305,6 +305,10 @@ def to_md(nar: dict, info: dict) -> str:
         L.append(f"- **Soát lời (C0, {rv.get('reviewer', '?')}):** {rv.get('verdict')}" + (f" · {rv['summary']}" if rv.get("summary") else ""))
         L += [f"  - **CHẶN** câu {', '.join(map(str, x.get('cau') or [])) or '(cả bài)'}: {x.get('ly_do')}" for x in rv.get("loi") or []]
         L += [f"  - để Sếp biết, không chặn: {x}" for x in rv.get("nhac") or []]
+    if info.get("y_chinh"):
+        y, gon = info["y_chinh"], lambda ds: "; ".join(x if len(x) <= 80 else x[:80].rsplit(" ", 1)[0] + "…" for x in ds) or "(không có)"  # noqa: E731
+        L.append(f"- **Ý chính đưa cho người viết ({len(y['dung'])}/{len(y['dung']) + len(y['de_lai'])} sự thật):** {gon(y['dung'])}")
+        L.append(f"  - để lại: {gon(y['de_lai'])}")
     if info.get("doi_chieu") is not None:
         dc = info["doi_chieu"]
         L.append(f"- **Đối chiếu độc lập (Opus tự tra nguồn gốc, không xem kết luận của Neon):** {'ĐẠT' if not dc['chua_dat'] else 'CHƯA ĐẠT'} · "

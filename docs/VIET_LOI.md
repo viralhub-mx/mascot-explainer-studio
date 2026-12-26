@@ -4,7 +4,7 @@ Trang duy nhất về cách viết lời (Sếp chốt 26/12/2026). Trang nào k
 
 ## Đề cho người viết
 
-Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn), chủ đề, người nghe, sự thật đã có nguồn, lời của reel mẫu nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
+Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn), chủ đề, người nghe, chừng 6–8 sự thật chính đã có nguồn, lời của reel mẫu nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
 
 > Kể cho một người bạn nghe điều này, như đang nói chuyện, không phải đọc bài.
 > Hai câu đầu nói thẳng vấn đề của người nghe hoặc kết quả họ được, nghe xong là muốn nghe tiếp. Không rào đón, không úp mở, không giới thiệu.
@@ -26,12 +26,13 @@ Không có luật về số từ mỗi câu, số câu, câu giữ người xem 
 
 ## Máy làm gì
 
-1. Viết liền một mạch, rồi đọc lại cả bài đúng một lượt: câu nào không ai nói ngoài đời thì nói lại. Danh sách `config/ai_style_patterns.json` chỉ để nhắc ở lượt này, không chặn.
-2. Đo độ dài và tìm chữ giọng không đọc được.
-3. Người soát (C0) và người tra nguồn (Opus tự tra web) làm cùng lúc. C0 chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có.
-4. Hỏng cách viết hoặc quá dài thì viết lại cả bài. Sai dữ kiện thì chỉ sửa đúng câu đó. Tối đa 3 vòng, vẫn hỏng thì dừng báo.
-5. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi chỗ khó theo và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
-6. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
+1. Chọn chừng 6–8 sự thật chính trong `research.json` (số ở `config/bang_so.json`, `loi.y_chinh`): thứ người nghe cần nhất để hiểu và làm theo, cùng một mạch. Sự thật chỉ đúng khi kèm điều kiện hay ngoại lệ thì lấy cả hai hoặc bỏ cả hai. Chỉ các ý này vào đề viết. Đây là khâu chọn đầu vào, không chặn: chọn hỏng thì đưa đủ. Người soát vẫn đối chiếu với toàn bộ sự thật; bảng trình Sếp ghi ý đã dùng và ý để lại. Lời nạp sẵn và tập dùng `BRIEF.md` viết tay không qua khâu này.
+2. Viết liền một mạch, rồi đọc lại cả bài đúng một lượt: câu nào không ai nói ngoài đời thì nói lại. Danh sách `config/ai_style_patterns.json` chỉ để nhắc ở lượt này, không chặn.
+3. Đo độ dài và tìm chữ giọng không đọc được.
+4. Người soát (C0) và người tra nguồn (Opus tự tra web) làm cùng lúc. C0 chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có.
+5. Hỏng cách viết hoặc quá dài thì viết lại cả bài. Sai dữ kiện thì chỉ sửa đúng câu đó. Tối đa 3 vòng, vẫn hỏng thì dừng báo.
+6. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi chỗ khó theo và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
+7. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
 
 Sếp chỉ duyệt một bản:
 

@@ -1464,16 +1464,33 @@ def chu_de(r: "Run", nar: dict | None = None) -> str:
     return r.s.get("topic") or (nar or {}).get("topic") or "(xem sự thật)"
 
 
+def chon_y(r: "Run", cu: dict | None = None) -> list[str]:
+    """chọn chừng 6–8 sự thật chính cho người viết; viết lại thì dùng đúng bộ đã chọn. Không chọn được thì đưa đủ, không dừng luồng"""
+    co = VL.bang_y(r.ep_dir)
+    if cu and "yChinh" in cu and all(m in co for m in cu["yChinh"]):
+        return cu["yChinh"]
+    de = "" if os.environ.get("VH_WRITER") == "manual" else VL.de_chon_y(r.ep_dir, chu_de(r, cu))
+    if not de:
+        return []
+    from neon import extract_json
+    t0 = time.time()
+    v = extract_json(hoi_viet(r, de, "chon_y")["text"])
+    chon = VL.y_da_chon(v, r.ep_dir)
+    r.step("1b chọn ý chính", time.time() - t0, f"{len(chon)}/{len(co)} sự thật" if chon else f"không chọn được, đưa đủ {len(co)} sự thật")
+    return chon
+
+
 def viet_ca_bai(r: "Run", ten: str, them: list[str] = (), cu: dict | None = None) -> dict:
     """viết liền một mạch cả bài từ đầu, rồi đọc lại đúng một lượt. cu: chỉ giữ các mục của tập (ngoại lệ, câu chữ ký), không đưa lời cũ cho người viết"""
-    nar = VL.tu_chu(hoi_viet(r, VL.de_viet(r.ep_dir, chu_de(r, cu), khuon_ho(r), chu_ky_tap(r, cu), them), ten)["text"])
+    chon = chon_y(r, cu)
+    nar = VL.tu_chu(hoi_viet(r, VL.de_viet(r.ep_dir, chu_de(r, cu), khuon_ho(r), chu_ky_tap(r, cu), them, chon), ten)["text"])
     if len(nr.sentences(nar)) < 4:
         stop(r, 2, f"người viết không trả ra lời đọc — bước {ten}", f"Xem {r.mk / f'opus_{ten}.txt'}, rồi chạy lại --resume.")
     lai = VL.tu_chu(hoi_viet(r, VL.de_doc_lai(nar), ten + "_doc_lai")["text"])
     a, b = (len(" ".join(nr.sentences(x))) for x in (nar, lai))
     if 0.6 * a <= b <= 1.5 * a:  # ngoài khoảng này là trả lời lạc đề, giữ bản viết
         nar = lai
-    nar.update({"id": r.id, "topic": chu_de(r, cu), "nguon": [], "writer": f"{ten_viet(r)} (make_episode.py {ten})", "model_viet": sorted(nguoi_viet(r, "viet_loi")),
+    nar.update({"id": r.id, "topic": chu_de(r, cu), "nguon": [], "writer": f"{ten_viet(r)} (make_episode.py {ten})", "model_viet": sorted(nguoi_viet(r, "viet_loi")), "yChinh": chon,
                 **{k: cu[k] for k in (NL.KHOA, "chuKy", "edits") if (cu or {}).get(k)}})
     return dat_chu_ky(r, nar)
 
@@ -1584,7 +1601,7 @@ def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list 
     nx = json.loads(fx.read_text(encoding="utf-8")) if fx.exists() else {}
     info = {"status": status, "nguoi_xem": nx if nx.get("sha") == nr.narration_sha(nar) else None, "est_sec": lint_script("\n".join(lines)).get("estimated_duration_sec"),
             "words": sum(len(t.split()) for t in lines), "review": rv, "errors": errors, "lock": nr.lock_valid(r.ep_dir),
-            "cum_nhac": [f"câu {h['cau']} «{h['match']}»" for h in scan(lines)], "v6": bool(getattr(r, "v6", False)),
+            "y_chinh": VL.y_dung_y_de(r.ep_dir, nar), "cum_nhac": [f"câu {h['cau']} «{h['match']}»" for h in scan(lines)], "v6": bool(getattr(r, "v6", False)),
             "doi_chieu": {"dong": doi_chieu.bang(r.ep_dir, nar), "chua_dat": doi_chieu.chua_dat(r.ep_dir, nar), "ten": doi_chieu.TEN} if (r.ep_dir / "doi_chieu.json").exists() else None,
             "cost": (f"{nar.get('writer') or ten_viet(r)} · Claude ~${acc.get('usd', 0):.2f} ({acc.get('opus', 0)} lượt) · Neon {acc.get('neon', 0)} lượt · "
                      f"{acc.get('sec', 0) / 60:.1f} phút"), **narration_cmds(r.id)}

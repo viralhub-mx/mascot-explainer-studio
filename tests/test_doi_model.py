@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 os.environ["VH_CAM_GOI_MODEL"], os.environ["VH_THU_LAI_CHO"] = "1", "0"
 os.environ.setdefault("VH_MODE", "edit")
+os.environ.pop("VH_TAT_CONG_CU", None)  # máy đang tắt agy thì test vẫn chạy như thường; test nào cần thì tự đặt
 import doi_model as D  # noqa: E402
 import make_episode as ME  # noqa: E402
 import neon  # noqa: E402
