@@ -27,6 +27,7 @@ import dung_v6 as D  # noqa: E402
 import khuon6 as K  # noqa: E402
 import kho_nhac_gia as G  # noqa: E402
 import nhac  # noqa: E402
+import qa_v6  # noqa: E402
 import qa_nhac as Q  # noqa: E402
 from bang_so import BS  # noqa: E402
 
@@ -313,6 +314,86 @@ class Tron(CoAmThanh):
         self.assertEqual(len(re.findall(r"BE\.loc_nhac\(", ma["dung_v6.py"])), 1)
         for f in (ROOT / "scripts").glob("*.py"):
             self.assertNotRegex(f.read_text(encoding="utf-8"), r"public.{0,12}bgm|get\(\"bgmFile\",", f.name)
+
+
+class BuaBang120PhanTramGiong(CoAmThanh):
+    """Sếp chốt 26/12/2026: búa mở màn = 120 % giọng; tiếng khác to hơn búa thì hạ tiếng đó"""
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        x = np.repeat(G.giong(DAI)[:, None], 2, 1)
+        x[:SR] = 0  # chừa 1 giây đầu cho búa
+        cls.giong = G.ghi(cls.d / "voice_bua.wav", x)
+
+    def tron(self, ten, tieng=(), dau=True):
+        mix = dict(dur=DAI, music_cut=[[0.0, 0.82]], hit=0.4, cues=[*tieng, dict(n="GÕ BÚA", sfx="sfx/v6/bua.wav", vol=1.0, t=0.4)], **({"bua_dau": True} if dau else {}))
+        w, o = im(D.tron, FF, self.giong, self.d / f"{ten}.mp4", self.ep, self.giong, mix, chi_tieng=True)
+        return w, o, mix
+
+    def test_bua_dung_muc_va_nhac_van_dat(self):
+        w, _, mix = self.tron("thuong", [dict(n="trò", sfx="sfx/v6/pop-small-out.wav", vol=.3, t=8.0)])
+        r = qa_v6.muc_bua(w, 0.4, self.giong)
+        self.assertTrue(r["pass"], r)
+        self.assertAlmostEqual(r["bua_db"] - r["giong_db"], 20 * np.log10(BS["cu"]["bua_dau"]["to_bang_giong"]), delta=0.15)
+        self.assertEqual(im(Q.cong, w, self.ep, self.giong, DAI, mix["music_cut"], NHE)[0]["loi"], [])
+
+    def test_tieng_to_hon_bua_thi_ha_tieng_do(self):
+        to = dict(n="trò to", sfx="sfx/v6/bua.wav", vol=3.0, t=8.0)
+        w, o, _ = self.tron("to", [to])
+        r = qa_v6.muc_bua(w, 0.4, self.giong)
+        self.assertTrue(r["pass"], r)
+        self.assertIn("trò to −", o)
+        self.assertEqual(to["vol"], 3.0)  # chỉ hạ trong bản trộn, không sửa dữ liệu của tập
+
+    def test_cong_bat_bua_sai_muc_va_tieng_khac_to_hon(self):
+        w, _, _ = self.tron("goc")
+        r = qa_v6.muc_bua(w, 0.4, self.giong)
+        for bang in (1.0, 1.4):  # cùng bản trộn, đòi mức khác quá 0,5 dB
+            with mock.patch.dict(BS["cu"]["bua_dau"], {"to_bang_giong": bang}):
+                self.assertFalse(qa_v6.muc_bua(w, 0.4, self.giong)["pass"])
+        x = self.nghe(w).copy()
+        x[10 * SR:int(10.2 * SR)] = 0.9
+        k = qa_v6.muc_bua(G.ghi(self.d / "chen.wav", x), 0.4, self.giong)
+        self.assertFalse(k["pass"])
+        self.assertAlmostEqual(k["con_lai_luc"], 10.1, delta=0.15)
+        self.assertAlmostEqual(k["lech_db"], r["lech_db"], delta=0.3)  # mức búa vẫn đúng, trượt vì tiếng khác
+
+    def test_tap_cu_bua_cuoi_van_to_nhat(self):
+        w, o, _ = self.tron("cu", dau=False)
+        self.assertNotIn("giọng (", o)
+        d = qa_v6.bua_to_nhat(w, 0.4)
+        self.assertGreaterEqual(d["bua_db"], d["con_lai_db"] + 0.7)
+
+
+class LuiNhacVao(CoAmThanh):
+    """chỗ ghép: tự lùi lúc nhạc vào (dung_v6) với chỗ lặng của búa, mức 20 % và cổng qa_nhac. Trộn thật bằng ffmpeg."""
+    def tron(self, cut, go, lui):
+        mix = D.lui_nhac_vao(dict(dur=DAI, music_cut=cut, hit=go, cues=[dict(n="GÕ BÚA", sfx="sfx/v6/bua.wav", vol=1.0, t=go)]), lui)
+        return im(D.tron, FF, self.raw, self.d / f"lui{lui}.mp4", self.ep, self.giong, mix, chi_tieng=True)[0], mix["music_cut"]
+
+    def test_lui_nhac_van_dung_20_phan_tram_va_qua_cong(self):
+        for cut, go in (([[0.0, 1.26]], 0.6), ([[10.0, 11.6]], 10.6)):  # búa mở màn, tập cũ búa cuối
+            for lui in (BS["video"]["nhac_lui_thu"][0], BS["video"]["nhac_lui_thu"][-1]):
+                with self.subTest(cut=cut, lui=lui):
+                    w, moi = self.tron(cut, go, lui)
+                    r = im(Q.cong, w, self.ep, self.giong, DAI, moi, NHE)[0]
+                    self.assertEqual(r["loi"], [], r)
+                    self.assertLessEqual(abs(r["nhac_so_giong_db"] - BS["video"]["nhac_db_duoi_giong"]), BS["nhac"]["sai_so_db"])
+
+    def test_nhac_im_toi_dung_luc_vao_roi_vao_tu_dau_doan(self):
+        w, moi = self.tron([[0.0, 1.26]], 0.6, 2.0)
+        vao = nhac.lang(moi)[0]
+        self.assertEqual(vao, 3.26)
+        f, chain = im(BE.loc_nhac, FF, self.ep, self.giong, DAI, moi)[0]
+        x, nguon = self.nghe(f, chain).mean(1), self.nghe(f, BE.BGM_CHAIN).mean(1)
+        self.assertEqual(np.abs(x[:int((vao - 0.01) * SR)]).max(), 0)
+        self.assertLessEqual(abs(Q._tre(x[int((vao + 1) * SR):int((vao + 5) * SR)], nguon[SR:5 * SR])), 48)
+        self.assertEqual(im(Q.cong, w, self.ep, self.giong, DAI, moi, NHE)[0]["con_trong_cho_lang"], 0)
+
+    def test_cong_biet_khi_ban_tron_va_moc_ghi_lai_lech_nhau(self):
+        """nhạc đã lùi mà k6_mix.json còn mốc cũ thì cổng phải chặn: hai bên luôn dùng chung music_cut"""
+        w, _ = self.tron([[0.0, 1.26]], 0.6, 2.0)
+        self.assertTrue(im(Q.cong, w, self.ep, self.giong, DAI, [[0.0, 1.26]], NHE)[0]["loi"])
 
 
 class LuatChung(unittest.TestCase):

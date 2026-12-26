@@ -13,7 +13,8 @@
   "ve_grok": {"ten": "công cụ vẽ của Grok", "cong_cu": "grok_anh", "id": "grok-4.7", "tuy_chon": true},
   "anh_that": {"ten": "tìm ảnh thật khác", "cong_cu": "cach_khac", "id": "-"},
   "dang_san": {"ten": "dùng lại dáng cú có sẵn", "cong_cu": "cach_khac", "id": "-"},
-  "vieneu": {"ten": "VieNeu", "cong_cu": "tren_may", "id": "vieneu"},
+  "eleven": {"ten": "Quoc Thinh (ElevenLabs)", "cong_cu": "elevenlabs", "id": "eleven_v4"},
+  "vieneu": {"ten": "Hải Đăng (VieNeu)", "cong_cu": "tren_may", "id": "vieneu"},
   "whisper": {"ten": "Whisper", "cong_cu": "tren_may", "id": "whisper"}
  },
  "buoc": {
@@ -21,17 +22,18 @@
   "gom_chu_de": {"so": "2", "ten": "Gom chủ đề", "thu_tu": ["neon", "opus", "grok"]},
   "chon_chu_de": {"so": "3", "ten": "Chọn chủ đề", "thu_tu": ["opus", "opus55", "grok"]},
   "nghien_cuu": {"so": "4", "ten": "Nghiên cứu số liệu", "thu_tu": ["neon", "opus", "grok"]},
-  "viet_loi": {"so": "5", "ten": "Viết lời, lọc văn AI", "thu_tu": ["opus", "opus55"]},
+  "viet_loi": {"so": "5", "ten": "Viết lời", "thu_tu": ["opus", "opus55"]},
   "soat_loi": {"so": "6", "ten": "Soát lời", "thu_tu": ["neon", "opus", "sol", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: soát khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
   "doi_chieu": {"so": "6b", "ten": "Đối chiếu nguồn", "thu_tu": ["opus"], "soat_bai_cua": ["viet_loi"], "cho_tu_soat": {"opus": "Bước này Sếp duyệt 24/12/2026: Opus tự tra web, phiên mới, không thấy kết luận của bên khác."}, "ghi_chu": "Sếp chốt không có dự phòng: hết hạn mức thì dừng, báo Sếp."},
   "viet_kich_ban": {"so": "7", "ten": "Viết kịch bản", "thu_tu": ["opus", "opus55", "grok"]},
   "kiem_anh": {"so": "8", "ten": "Kiểm ảnh", "thu_tu": ["neon", "opus"], "soat_bai_cua": ["viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: nhìn ảnh khi Gemini hết hoặc cần để dành, phiên mới, chấm mù, báo cáo ghi rõ."}, "ghi_chu": "Hết cả hai thì dừng, báo Sếp. Không dùng Grok và Sol ở bước này (thử thật: Grok sai 1/3, Sol để lọt cả 2 ảnh sai)."},
   "ve_anh": {"so": "9", "ten": "Vẽ ảnh", "thu_tu": ["sunburst", "ve_agy", "anh_that"]},
   "ve_dang": {"so": "10", "ten": "Vẽ dáng cú", "thu_tu": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "du_phong_tu_dong": true, "khi_tat": "dang_san", "ghi_chu": "Sếp xem ảnh thử và duyệt bật 24/12/2026. Dáng của máy nào cũng qua cùng các bước kiểm (scripts/ve_dang.py kiem_dang); trượt thì sang máy kế, cuối cùng dùng lại dáng có sẵn."},
-  "giong": {"so": "11", "ten": "Giọng", "thu_tu": ["vieneu"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần, không đổi giọng; vẫn lỗi thì dừng, báo Sếp."},
+  "giong": {"so": "11", "ten": "Giọng", "thu_tu": ["eleven", "vieneu"], "thieu_khoa_thi_chuyen": true, "ghi_chu": "Sếp chốt 26/12/2026: Quoc Thinh là giọng chính, Hải Đăng chỉ dùng khi KHÔNG TẠO ĐƯỢC giọng (thiếu khoá, mất kết nối, hết credit, dịch vụ lỗi). Máy nghe lại thấy sai chữ thì đọc lại cả bài, không đổi giọng. Đã chuyển thì đọc lại cả bài bằng Hải Đăng. Hải Đăng lỗi: chạy lại đúng 1 lần, vẫn lỗi thì dừng. Chi tiết: docs/GIONG_DOC.md."},
   "nghe_lai": {"so": "12", "ten": "Nghe lại giọng", "thu_tu": ["whisper"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần; vẫn lỗi thì dừng, báo Sếp."},
   "sua_dung": {"so": "13", "ten": "Sửa lỗi dựng", "thu_tu": ["opus", "opus55", "grok"]},
   "cham_video": {"so": "14", "ten": "Chấm video cuối", "thu_tu": ["neon", "opus", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: chấm khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
+  "doi_chieu_cham": {"so": "14b", "ten": "Đối chiếu nhận xét chấm", "thu_tu": ["opus", "neon"], "soat_bai_cua": ["cham_video"], "ghi_chu": "Nhìn khung hình xem người chấm tả có đúng không. Model vừa chấm thì bị bỏ qua. Hết cả hai thì giữ nguyên nhận xét, báo cáo ghi chưa đối chiếu được; không dừng luồng."},
   "caption": {"so": "15", "ten": "Caption", "thu_tu": ["opus", "opus55", "neon"]}
  }
 }

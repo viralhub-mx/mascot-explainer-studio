@@ -78,6 +78,7 @@ def vo_agy(so: str) -> dict:
 def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 1500,
         schema: str | None = None, add_json_tail: bool = True, model: str | None = None) -> tuple[int, dict]:
     DM._cam_goi()
+    DM._chan_da_tat("agy")
     model = model or MODEL
     ep_id = Path(ep_id).name  # accept episodes/<id> too
     ts = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -123,7 +124,7 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
         chu = f"{se or ''}\n{(raw.get('error') or '') if isinstance(raw, dict) else so or ''}".strip()
         meta["error_verbatim"] = chu[-4000:]
         meta["loai_loi"] = DM.QUA_GIO if rc == 124 else DM.loi_agy(DM.model("neon"), chu).loai
-        code = 4 if meta["loai_loi"] in (DM.HET, DM.DANG_NHAP) else 5
+        code = 4 if meta["loai_loi"] in (DM.HET, DM.DANG_NHAP, DM.BI_KHOA) else 5
     else:
         code = 3
     meta["exit"] = code

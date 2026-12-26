@@ -145,7 +145,6 @@ class NoHitCache(unittest.TestCase):
 # ------------------------------------------------------------------------------------------------ 2. locked words
 class WordErrorClassifiers(unittest.TestCase):
     def test_validate_word_errors(self):
-        self.assertTrue(me.is_word_error("câu ngoài 7–12 từ: câu 16 (13 từ)"))
         self.assertTrue(me.is_word_error("từ VieNeu hay đọc sai «đều» (docs/VIENEU_TU_KHO.md) — dùng: cùng"))
         self.assertTrue(me.is_word_error("độ dài ước lượng 62.0 s ngoài 45–60 s (17 câu)"))
         self.assertTrue(me.is_word_error("câu 4: giọng không đọc được «xyz» (config/tts_lexicon.json) — đổi lời: abc"))
@@ -198,7 +197,7 @@ class LockedFixSteps(unittest.TestCase):
     def test_writer_fix_pass_not_spent_on_locked_words(self):
         r = FakeRun(self.t, locked=True)
         calls = []
-        errs = ["câu ngoài 7–12 từ: câu 16 (13 từ)", "từ VieNeu hay đọc sai «đều» — dùng: cùng", "cảnh báo: x"]
+        errs = ["độ dài ước lượng 121.0 s ngoài khung", "từ VieNeu hay đọc sai «đều» — dùng: cùng", "cảnh báo: x"]
         with mock.patch.object(me, "call_opus", side_effect=lambda r_, task, name, model=None: calls.append(name) or (True, "")), \
                 mock.patch.object(me, "validate", return_value=errs), mock.patch.object(me, "enforce_lock"):
             me.writer(r, "sửa bố cục", "qc_fix1")
@@ -209,12 +208,12 @@ class LockedFixSteps(unittest.TestCase):
         r = FakeRun(self.t, locked=True)
         calls = []
         with mock.patch.object(me, "call_opus", side_effect=lambda r_, task, name, model=None: calls.append((name, task)) or (True, "")), \
-                mock.patch.object(me, "validate", return_value=["ghép cảnh lỗi: KeyError", "câu ngoài 7–12 từ: câu 16 (13 từ)"]), \
+                mock.patch.object(me, "validate", return_value=["ghép cảnh lỗi: KeyError", "độ dài ước lượng 121.0 s ngoài khung"]), \
                 mock.patch.object(me, "enforce_lock"):
             me.writer(r, "sửa bố cục", "dry_fix1")
         self.assertEqual([c[0] for c in calls], ["dry_fix1", "dry_fix1_fix"])
         self.assertIn("ghép cảnh lỗi", calls[1][1])
-        self.assertNotIn("câu ngoài", calls[1][1], "the locked-word error is not sent to the fixer")
+        self.assertNotIn("độ dài", calls[1][1], "the locked-word error is not sent to the fixer")
 
     def test_qc_fix_only_word_issues_spends_nothing(self):
         r = FakeRun(self.t, locked=True)

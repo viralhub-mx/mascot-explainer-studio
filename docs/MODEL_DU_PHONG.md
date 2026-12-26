@@ -13,17 +13,18 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 2. Gom chủ đề | Gemini Neon | Opus 5.6 | *Grok* | dừng |
 | 3. Chọn chủ đề | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 4. Nghiên cứu số liệu | Gemini Neon | Opus 5.6 | *Grok* | dừng |
-| 5. Viết lời, lọc văn AI | Opus 5.6 | Opus 5.5 | không | dừng |
+| 5. Viết lời | Opus 5.6 | Opus 5.5 | không | dừng |
 | 6. Soát lời | Gemini Neon | Opus 5.6 | GPT-6.2 Sol, rồi *Grok* | dừng |
 | 6b. Đối chiếu nguồn | Opus 5.6 | không | không | dừng, báo Sếp |
 | 7. Viết kịch bản | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 8. Kiểm ảnh | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
 | 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
-| 11. Giọng | VieNeu | chạy lại 1 lần, không đổi giọng | không | dừng |
+| 11. Giọng ([`GIONG_DOC.md`](GIONG_DOC.md)) | Quoc Thinh (ElevenLabs) | Hải Đăng (VieNeu), đọc lại cả bài | không | dừng |
 | 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 14. Chấm video cuối | Gemini Neon | Opus 5.6 | *Grok* | dừng |
+| 14b. Đối chiếu nhận xét về hình | Opus 5.6 | Gemini Neon | không | giữ nguyên nhận xét, báo cáo ghi "chưa đối chiếu đủ" |
 | 15. Caption | Opus 5.6 | Opus 5.5 | Gemini Neon | dừng |
 
 *Grok* là phần thêm (`tuy_chon` trong cấu hình): lúc có lúc không, luôn đứng cuối. Không có lệnh, chưa đăng nhập hay hết hạn mức thì máy bỏ qua và ghi một dòng.
@@ -42,15 +43,18 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 |---|---|
 | Hết hạn mức | Chuyển ngay sang model kế |
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
-| Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách |
+| Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách. Riêng bước giọng: thiếu khoá thì chuyển sang Hải Đăng (`thieu_khoa_thi_chuyen`) |
+| Tài khoản bị khoá (agy báo `disabled in this account…`, `violation of Terms of Service`) | Công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi lại |
 | Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
+| Máy nghe lại giọng thấy sai chữ | Đọc lại cả bài, tối đa 3 lượt, rồi dừng. **Không đổi giọng** |
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
 - Đã sang dự phòng thì bước đó dùng luôn model ấy tới hết tập. **Tập sau tự quay về model chính.** Riêng bước vẽ: đã hết máy vẽ thì lần chạy sau thử lại từ đầu.
 - **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14: phiên mới, không thấy kết luận của
   bên khác, báo cáo ghi rõ. Bước không khai mà model đó đã viết bài thì máy bỏ qua, sang model kế.
+- **Người chấm không tự đối chiếu nhận xét của mình:** bước 14b bỏ qua model vừa chấm ở bước 14 và sang model kế.
 - **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus. Các bước khác vẫn dùng Gemini.
 - **Không tự tốn thêm tiền:** tài khoản Grok có thể bật trả thêm theo lượng dùng, nên máy đọc mức trước mỗi lượt. Đã 100 % hoặc không đọc được thì không gọi Grok.
 
@@ -103,9 +107,9 @@ Chỉ ghi được `episode.json`, `canh.json`, `CAN_DOI_LOI.md`, `LOI_KY_THUAT.
 |---|---:|---|
 | `make_episode.py` | 2 | hết model viết, hoặc lọc văn chưa chạy được |
 | | 6 | hết model nghiên cứu, người soát, người chấm, hoặc hết Opus đối chiếu |
-| | 7 | bước dựng dừng: hết máy nhìn ảnh, giọng hay Whisper lỗi cả 2 lần |
+| | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
 | `build_episode.py` | 4 | hết máy nhìn ảnh |
-| | 9 | giọng hoặc Whisper lỗi cả 2 lần |
+| | 9 | không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
 
 Sau khi hạn mức mở lại, chạy tiếp bằng `--resume`.
 
@@ -119,5 +123,7 @@ và `docs/QUY_TRINH_CHUAN.md`, sau đó `--resume` tập đang dở.
 | Biến | Việc |
 |---|---|
 | `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
+| `VH_TAT_CONG_CU=agy` | tắt hẳn Antigravity: mọi bước Gemini, Opus 5.5 và máy vẽ của nó đi thẳng sang dự phòng, máy không chạy lệnh `agy` nào, kể cả `agy usage`. Nhiều công cụ thì cách nhau dấu phẩy. Mặc định không tắt gì |
 | `VH_CAM_GOI_MODEL=1` | chặn các lượt gọi model đi qua `doi_model.py` và `neon.py`, dùng khi chạy test |
+| `ELEVENLABS_API_KEY`, `VH_ELEVEN_URL` | khoá giọng chính; máy chủ giả để thử (`GIONG_DOC.md` mục 6) |
 | `VH_THU_LAI_CHO` | số giây chờ trước khi thử lại lỗi mạng (mặc định 8) |

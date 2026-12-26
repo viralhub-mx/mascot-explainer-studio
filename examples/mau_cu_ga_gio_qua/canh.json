@@ -1,0 +1,115 @@
+{
+ "_doc": "Ví dụ bịa để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ.",
+ "chu_de": "Tính giá bán cho khỏi lỗ",
+ "khong_khi": "tò mò",
+ "tieng_bo": ["bot: nhãn nhỏ chữ trắng"],
+ "dinh": ["trăm đô", "mười lăm", "năm đô", "năm mươi"],
+ "canh": [
+  {"id": "mo", "kieu": "bua_mo", "ga": "dac_y", "roi": {"bang": "100 đô"}, "viDu": true},
+  {
+   "id": "ban",
+   "cau": 1,
+   "viDu": true,
+   "nen": "vui",
+   "lop": [{"tien": 3, "x": 800, "rong": 270}, {"ga": ["dac_y", ["vui", "1:giá"]], "x": 360, "dong": [["nhay", "1:giá"]]}, {"so": "100 đô", "mau": "xanh_la", "luc": "1:một"}]
+  },
+  {
+   "id": "tuong",
+   "cau": 2,
+   "lop": [{"tien": 3, "x": 790, "rong": 270}, {"ga": [["mua", null], ["dac_y", "2:lãi"]], "x": 360, "dong": "lac"}, {"tim": 6, "x": 800, "y": 900}, {"bang": "Lãi to rồi!", "luc": "2:lãi", "mau": "xanh_la"}]
+  },
+  {
+   "id": "bot",
+   "kieu": "vat_long",
+   "cach": "duoi",
+   "cau": 3,
+   "vat": "3:lấy",
+   "viDu": true,
+   "lop": [{"so": "−50 đô", "luc": "3:năm", "mau": "do"}, {"the": "Bánh, trái cây", "x": 540, "y": 560, "luc": "3:lấy"}]
+  },
+  {
+   "id": "doi",
+   "cau": 4,
+   "nen": "cang",
+   "lop": [
+    {"ga": [["lo_1", null], ["ho_1", "4:giao"]], "x": 330, "dong": [["run", "4:giỏ"]]},
+    {"cu": [["warning", null]], "x": 800, "cao": 600, "dong": ["vao_phai"]},
+    {"bang": ["Giỏ mây,", "công giao"], "luc": "4:giỏ", "mau": "do"}
+   ]
+  },
+  {"id": "giat", "kieu": "vat_long", "cach": "nguc", "cau": 5, "vat": "5:giật", "viDu": true, "lop": [{"so": "−30 đô", "luc": "5:ba", "mau": "do"}]},
+  {
+   "id": "dem",
+   "cau": 6,
+   "viDu": true,
+   "lop": [{"tien": 1, "x": 800, "rong": 270}, {"ga": [["dem_2", null], ["hut_2", "6:còn"]], "x": 370}, {"hoi": "?", "x": 800, "y": 800, "co": 230}, {"so": "20 đô", "luc": "6:hai"}]
+  },
+  {
+   "id": "quen",
+   "cau": 7,
+   "lop": [
+    {"ga": [["dac_2", null], ["nup_2", "7:quên"]], "x": 400, "dong": [["run", "7:quên"]]},
+    {"hoi": "?", "x": 790, "y": 760, "co": 260, "luc": "7:một"},
+    {"bang": "Còn quên gì?", "luc": "7:khoản", "mau": "xanh"}
+   ]
+  },
+  {
+   "id": "hong",
+   "cau": 8,
+   "lop": [{"do": "thung_rac", "x": 770, "y": 1200, "rong": 370}, {"ga": [["ke_2", null], ["xin_2", "8:phải"]], "x": 330}, {"bang": "Trái cây dập", "luc": "8:trái", "mau": "do"}]
+  },
+  {"id": "bay", "kieu": "vat_long", "cach": "rung", "cau": 9, "vat": "9:bay", "viDu": true, "lop": [{"so": "−15 đô", "luc": "9:mười", "mau": "do"}]},
+  {
+   "id": "con",
+   "cau": 10,
+   "viDu": true,
+   "lop": [{"ga": [["met_3", null], ["lo_3", "10:còn"]], "x": 540, "dong": "lac"}, {"so": "Còn 5 đô", "luc": "10:còn"}]
+  },
+  {
+   "id": "hoi",
+   "cau": 11,
+   "lop": [{"ga": "nhun_3", "x": 300}, {"cu": "nhin", "x": 790, "cao": 620, "lat": true, "dong": ["vao_phai"]}, {"bang": ["Đặt giá,", "cộng gì?"], "luc": "11:đặt", "mau": "xanh"}]
+  },
+  {
+   "id": "cong",
+   "cau": 12,
+   "viDu": true,
+   "lop": [
+    {"cu": "go_bang", "x": 790, "cao": 520, "y": 1384},
+    {"ga": "lo_3", "x": 300, "cao": 560},
+    {"tru": [["50 đô", "tiền hàng", "12:đủ"], ["30 đô", "giỏ, công giao", "12:giỏ"], ["15 đô", "đồ hỏng", "12:đồ"]]}
+   ]
+  },
+  {
+   "id": "von",
+   "cau": 13,
+   "viDu": true,
+   "nen": "vui",
+   "lop": [{"cu": "thumbsup", "x": 790, "cao": 600}, {"ga": "met_3", "x": 330}, {"so": "Vốn 95 đô", "luc": "13:chín", "mau": "cam"}]
+  },
+  {
+   "id": "gia",
+   "cau": 14,
+   "viDu": true,
+   "nen": "vui",
+   "lop": [
+    {"cu": "may_tinh_vui", "x": 800, "cao": 600},
+    {"ga": "voi_3", "x": 360},
+    {"so": "115 đô", "luc": "14:trăm", "mau": "xanh_la"},
+    {"the": "Lãi 20 đô", "y": 560, "luc": "14:hai", "mau": "xanh"}
+   ]
+  },
+  {
+   "id": "nho",
+   "cau": 15,
+   "lop": [{"cu": "book", "x": 780, "cao": 640}, {"ga": "nhun_3", "x": 300}, {"bang": ["1. Cộng chi phí", "2. Đặt giá"], "luc": "15:cộng", "mau": "cam"}],
+   "nguon": "thứ tự hai bước, không phải số liệu"
+  },
+  {
+   "id": "kho",
+   "cau": 16,
+   "lop": [{"ga": [["met_3", null], ["nhun_3", "16:tính"]], "x": 540}, {"bang": "Giỏ to, giỏ nhỏ?", "luc": "16:giỏ", "mau": "xanh"}, {"hoi": "?", "x": 850, "y": 780, "co": 230, "luc": "16:tính"}]
+  },
+  {"id": "moi", "kieu": "moi_nhom", "cau": 17}
+ ]
+}

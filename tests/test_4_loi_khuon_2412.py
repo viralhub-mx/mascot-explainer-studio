@@ -10,9 +10,10 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import khuon6 as K  # noqa: E402
+from mau_bua_cuoi import ve_bua_cuoi  # noqa: E402
 import vi_text as VT  # noqa: E402
 
 V6 = ROOT / "remotion-app" / "src" / "khuon6"
@@ -26,12 +27,12 @@ def mau():
 
 
 def bua(cau):
-    ep, C = mau()
+    ep, C = ve_bua_cuoi(*mau())  # luật phụ đề này của tập ghi búa ở cuối
     p = next(p for s in ep["segments"] for p in s["phrases"] if p.get("goBua"))
     p.update(text=cau, hl=["bọc riêng"])
     C["bua"].update(dat="15:lót", lay="15:bọc", nang="15:thùng" if cau == BUA_DAI else "15:rồi", gio="15:dán")
     next(c for c in C["canh"] if c["id"] == "tom")["m"]["o"] = ["15:lót", "15:bọc", "15:dán"]
-    return K.ghep(ep, C, K._caps_gia(ep))
+    return K.ghep(ep, C, K._caps_gia(ep, C))
 
 
 def dinh_bua() -> float:

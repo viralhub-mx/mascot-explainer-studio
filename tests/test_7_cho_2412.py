@@ -1,5 +1,4 @@
-"""Test 8 việc Sếp duyệt 24/12/2026: kiểm nguồn thật, đối chiếu độc lập, 3 bản mở đầu, 8 kiểu mở đầu, thang chấm mới, câu giữ người xem,
-số liệu sau đăng, bỏ trần tiền. Không mạng, không gọi Opus / Neon. Nội dung bịa, trung tính, không phải tập nào."""
+"""Test các việc Sếp duyệt 24/12/2026: kiểm nguồn thật, đối chiếu độc lập, thang chấm mới, số liệu sau đăng, bỏ trần tiền; cộng luồng lời một bản mở đầu (26/12/2026). Không mạng, không gọi Opus / Neon. Nội dung bịa, trung tính, không phải tập nào."""
 import contextlib
 import io
 import json
@@ -21,15 +20,12 @@ import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
 import doi_chieu as DC  # noqa: E402
 import kiem_nguon as KN  # noqa: E402
-import make_batch as MB  # noqa: E402
 import make_episode as ME  # noqa: E402
 import narration as nr  # noqa: E402
-import ngoai_le as NL  # noqa: E402
 import research  # noqa: E402
 import so_lieu as SL  # noqa: E402
 import topics  # noqa: E402
 from bang_so import BS  # noqa: E402
-from script_lint import moc_cau  # noqa: E402
 
 THAN = ["Đầu tiên, bạn lấy một chiếc hộp vừa với chậu cây.", "Hộp rộng quá thì cây lắc suốt cả đường đi.", "Lót một lớp giấy vò dưới đáy hộp trước nhé.",
         "Đất trong chậu phải ẩm nhẹ, không để ướt sũng.", "Bọc kín mặt chậu lại để đất không đổ ra ngoài.", "Nhưng chỗ hay gãy nhất lại là ngọn cây đấy.",
@@ -37,22 +33,23 @@ THAN = ["Đầu tiên, bạn lấy một chiếc hộp vừa với chậu cây."
         "Dán chữ cây sống lên hai mặt hộp cho dễ thấy.", "Người giao hàng nhìn thấy sẽ nhẹ tay hơn hẳn.", "Gửi đầu tuần để hộp không nằm kho cuối tuần.", "Tóm lại hộp vừa, chậu chặt, ngọn buộc là cây sống.",
         "Cây có gai hay cây mọng nước thì gói kiểu gì?"]
 CTA = ["Mỗi loại một kiểu, vào nhóm ở bình luận hỏi nhé."]
-BAN = [{"hookType": "cau_hoi", "cau": ["Gửi chậu cây đi xa mà không gãy được không?", "Được, chỉ cần gói đúng ba chỗ này thôi."], "nguon": [], "vi_sao": "đúng nỗi lo"},
-       {"hookType": "sai_lam", "cau": ["Nhiều người gửi cây trong hộp rộng cho thoáng.", "Làm vậy thì cây lắc gãy trước khi tới nơi."], "nguon": [], "vi_sao": "ai cũng từng làm"},
-       {"hookType": "ke_chuyen", "cau": ["Thử tưởng tượng chị Mai gửi chậu cây đầu tiên.", "Khách mở hộp ra, ngọn cây gãy làm đôi."], "nguon": [], "vi_sao": "thấy ngay cảnh đó"}]
+MO = ["Gửi chậu cây đi xa mà không gãy được không?", "Được, chỉ cần gói đúng ba chỗ này thôi."]
 
 
-def loi3(**kw) -> dict:
-    d = {"id": "zz_cay", "parts": [{"part": "than", "cau": list(THAN)}, {"part": "cta", "cau": list(CTA)}], "nguon": [], "giu": [8],
-         "mo_dau": {"khuyen_dung": 1, "chon": 1, "ban": json.loads(json.dumps(BAN))}, **kw}
-    return nr.ghep(d, d["mo_dau"]["chon"])
+def loi_mau(**kw) -> dict:
+    return {"id": "zz_cay", "topic": "gói chậu cây", "parts": [{"part": "hook", "cau": list(MO)}, {"part": "than", "cau": list(THAN)}, {"part": "cta", "cau": list(CTA)}], "nguon": [], **kw}
+
+
+def tho(nar) -> str:
+    """lời trơn như người viết trả về"""
+    return "\n\n".join(" ".join(p["cau"]) for p in nar["parts"])
 
 
 class Tap:
     """thư mục tập tạm + phần của make_episode.Run mà bước lời dùng"""
 
     def __init__(self, tmp: Path, ma="zz_cay"):
-        self.id, self.v6 = ma, True
+        self.id, self.v6, self.so = ma, True, None
         self.ep_dir, self.out = tmp / "episodes" / ma, tmp / "outputs" / ma
         self.ep_json, self.mk = self.ep_dir / "episode.json", self.out / "_make"
         self.mk.mkdir(parents=True)
@@ -168,28 +165,26 @@ class KiemNguon(unittest.TestCase):
 # ---------------------------------------------------------------- 2. đối chiếu độc lập
 class DoiChieu(Nen):
     def tra(self, tra_loi, nar=None, lan2=None):
-        nar = nar or loi3()
+        nar = nar or loi_mau()
         ds = [({"cau": tra_loi}, {"sec": 1, "usd": 0.1}), ({"cau": lan2 or []}, {"sec": 1, "usd": 0.1})]
         self.goi = self.va(DC, "goi_opus", side_effect=ds)
-        return DC.tra(nar, DC.muc(nar), "gói cây", self.tmp, "t")
+        return DC.tra(self.tmp, nar, DC.muc(nar), "gói cây", self.tmp, "t")
 
     def du(self, nar=None, **rieng):
         """câu nào cũng khong_can, trừ các mã nêu riêng"""
-        return [{"ma": m["ma"], "ket_qua": "khong_can", **rieng.get(m["ma"].replace(".", "_"), {})} for m in DC.muc(nar or loi3())]
+        return [{"ma": m["ma"], "ket_qua": "khong_can", **rieng.get(m["ma"], {})} for m in DC.muc(nar or loi_mau())]
 
-    def test_muc_du_ca_3_ban_va_danh_so_theo_bai(self):
-        ma = [m["ma"] for m in DC.muc(loi3())]
-        self.assertEqual(ma[:7], ["B1.1", "B1.2", "B2.1", "B2.2", "B3.1", "B3.2", "C3"])
-        self.assertEqual(DC.muc({"parts": loi3()["parts"]})[0]["ma"], "C1")
+    def test_muc_danh_so_theo_bai(self):
+        self.assertEqual([m["ma"] for m in DC.muc(loi_mau())], [f"C{i}" for i in range(1, 18)])
 
     def test_may_khong_tin_suong(self):
         kq, info = self.tra(self.du(C3={"ket_qua": "dung", "link": "https://vd.example/"}, C4={"ket_qua": "dung", "link": "https://vd.example/a"}, C5={"ket_qua": "la"}))
-        theo = {m["ma"]: kq[m["khoa"]][0]["ket_qua"] for m in DC.muc(loi3())}
+        theo = {m["ma"]: kq[m["khoa"]][0]["ket_qua"] for m in DC.muc(loi_mau())}
         self.assertEqual((theo["C3"], theo["C4"], theo["C5"], theo["C6"]), ("khong_xac_nhan", "dung", "khong_xac_nhan", "khong_can"))
 
     def test_bo_sot_thi_hoi_lai_1_lan(self):
         kq, info = self.tra(self.du()[:-1], lan2=[])
-        self.assertEqual((self.goi.call_count, kq[DC.muc(loi3())[-1]["khoa"]][0]["ket_qua"], round(info["usd"], 1)), (2, "khong_xac_nhan", 0.2))
+        self.assertEqual((self.goi.call_count, kq[DC.muc(loi_mau())[-1]["khoa"]][0]["ket_qua"], round(info["usd"], 1)), (2, "khong_xac_nhan", 0.2))
 
     def test_cau_co_so_phai_neu_ly_do(self):
         self.assertTrue(DC.co_so("Phí là ba mươi nghìn đồng mỗi hộp."))
@@ -200,17 +195,17 @@ class DoiChieu(Nen):
         self.assertEqual(DC.ghep_ket_qua(m, [{"ma": "C1", "ket_qua": "khong_can", "thuc_te": "số do người xem tự điền"}])["k"][0]["ket_qua"], "khong_can")
 
     def test_nho_theo_cau(self):
-        nar = loi3()
+        nar = loi_mau()
         self.tra(self.du())
-        with mock.patch.object(DC, "tra", wraps=lambda n, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can"}] for m in can}, {"sec": 1})) as t:
+        with mock.patch.object(DC, "tra", wraps=lambda d, n, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can"}] for m in can}, {"sec": 1})) as t:
             DC.chay(self.tmp, nar, "", self.tmp, "a")
             self.assertEqual(DC.chay(self.tmp, nar, "", self.tmp, "b"), {})        # mọi câu đã đạt: không gọi lại
             nar["parts"][1]["cau"][3] = "Đất trong chậu chỉ cần ẩm nhẹ thôi nhé."
             DC.chay(self.tmp, nar, "", self.tmp, "c")
-        self.assertEqual([m["ma"] for m in t.call_args[0][1]], ["C6", "C7"])       # câu đổi và câu đứng ngay sau nó
+        self.assertEqual([m["ma"] for m in t.call_args[0][2]], ["C6", "C7"])       # câu đổi và câu đứng ngay sau nó
 
     def test_loi_nhac_khong_lo_ket_luan_neon(self):
-        nar = loi3()
+        nar = loi_mau()
         nar["nguon"] = [{"cau": 3, "so": "BIMAT", "ma": "R1", "ghi_chu": "link cua neon"}]
         self.tra(self.du(), nar)
         p = self.goi.call_args[0][0]
@@ -227,33 +222,35 @@ class DoiChieu(Nen):
         self.assertEqual(g.call_args[1]["cwd"], self.tmp / "trong")
 
     def test_chua_dat_thi_khong_khoa_duoc(self):
-        nar, ep = loi3(), self.tmp / "episodes" / "zz_cay"
+        nar, ep = loi_mau(), self.tmp / "episodes" / "zz_cay"
         ep.mkdir(parents=True)
         nr.save(ep, nar)
         nr.paths(ep)["review"].write_text(json.dumps({"verdict": "QUA", "narration_sha": nr.narration_sha(nar)}), encoding="utf-8")
         self.assertIn("chưa được đối chiếu độc lập", nr.approve(ep, "Sếp")[1])
-        (ep / "doi_chieu.json").write_text(json.dumps({"cau": {m["khoa"]: [{"ket_qua": "sai" if m["ma"] == "B2.1" else "dung"}] for m in DC.muc(nar)}}), encoding="utf-8")
-        self.assertTrue(nr.approve(ep, "Sếp")[0])  # câu sai nằm ở bản không chọn
+        (ep / "doi_chieu.json").write_text(json.dumps({"cau": {m["khoa"]: [{"ket_qua": "dung"}] for m in DC.muc(nar)}}), encoding="utf-8")
+        self.assertTrue(nr.approve(ep, "Sếp")[0])
 
 
-# ---------------------------------------------------------------- 3 + 4 + 6. ba bản mở đầu, 8 kiểu, câu giữ người xem
-def tra_c0(nar, **sua):
-    """câu trả lời C0 của Neon, mọi mục đạt"""
-    v = {"verdict": "QUA", "sentences": [{"n": i, "text": c, "ok": True} for i, c in enumerate(nr.sentences(nar), 1)], "cong": {g: {"dat": True} for g in ME.LOI_GATES},
-         "bon_diem": {k: {"ok": True} for k in ME.BON_DIEM}, "mo_dau": [{"ban": i, **{k: True for k in ME.CHAM_BAN}} for i in (1, 2, 3)], "ban_nen_dung": 2}
-    v.update(sua)
-    return v
+# ---------------------------------------------------------------- 3. luồng lời: viết cả bài, đọc lại một lượt, soát, trình
+def tra_c0(**sua):
+    """câu trả lời của người soát, mặc định không lỗi"""
+    return {"loi": [], "nguon": [], "nhac": [], "tom_tat": "ổn", **sua}
 
 
-class BaBan(Nen):
+class LuongLoi(Nen):
+    """người viết giả: self.viet = các câu trả lời lần lượt; người soát giả: self.soat = các phiếu lần lượt (hết thì lấy cái cuối)"""
+
     def setUp(self):
         super().setUp()
         self.r = Tap(self.tmp)
         self.va(ME, "write_report")
-        self.va(ME, "narration_style", side_effect=lambda r, nar: nar)
-        self.va(DC, "tra", side_effect=lambda nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
-        self.opus = self.va(ME, "call_opus", side_effect=lambda *a, **k: (True, json.dumps(ME._de_sua(loi3()), ensure_ascii=False)))
-        self.c0 = self.va(ME, "neon_call", side_effect=lambda r, name, p, f, **k: {"parsed": tra_c0(nr.load(r.ep_dir)), "stem": str(self.tmp / name), "seconds": 1})
+        self.nguoi_xem = {"kho_hieu": [{"cau": 4, "vi_sao": "KHOHIEU4"}, {"cau": 99, "vi_sao": "x"}], "muon_luot": [], "nho_gi": "hộp phải vừa chậu"}
+        self.xem = self.va(ME.DM, "chay_buoc", side_effect=lambda buoc, lam, **k: {"text": json.dumps(self.nguoi_xem), "sec": 1, "usd": 0.05, "id_that": "claude-opus-5-6"})
+        self.tra = self.va(DC, "tra", side_effect=lambda d, nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
+        self.viet, self.soat = [tho(loi_mau())], [tra_c0()]
+        lay = lambda ds: ds.pop(0) if len(ds) > 1 else ds[0]  # noqa: E731
+        self.opus = self.va(ME, "hoi_viet", side_effect=lambda r, de, ten: {"text": lay(self.viet)})
+        self.c0 = self.va(ME, "neon_call", side_effect=lambda r, name, p, f, **k: {"parsed": lay(self.soat), "stem": str(self.tmp / name), "seconds": 1})
 
     def dung(self):
         with contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit) as cm:
@@ -263,199 +260,171 @@ class BaBan(Nen):
     def md(self):
         return (self.r.ep_dir / "narration.md").read_text(encoding="utf-8")
 
-    def test_loi_mau_qua_lint(self):
-        self.assertEqual([e for e in ME.narration_lint(self.r, loi3()) if not e.startswith("cảnh báo")], [])
+    def cau(self):
+        return nr.sentences(nr.load(self.r.ep_dir))
 
-    def test_trinh_ca_3_va_khuyen_dung(self):
+    def buoc(self):
+        return [c[0][2] for c in self.opus.call_args_list]
+
+    def nap(self, chu):
+        f = self.tmp / "loi.txt"
+        f.write_text(chu, encoding="utf-8")
+        self.r.loi_file = f
+
+    # ---- một bản mở đầu đi hết luồng
+    def test_mot_mo_dau_di_het_va_duyet_khong_can_hook(self):
         self.assertEqual(self.dung(), 9)
-        md = self.md()
-        for b in BAN:
-            self.assertIn(" ".join(b["cau"]), md)
-        self.assertRegex(md, r"\*\*Bản 2\*\* · `sai_lam`[^\n]*KHUYÊN DÙNG")   # theo người soát C0
-        self.assertIn("--hook 1|2|3", md)
-        self.assertEqual(self.c0.call_count, 1)                                # 1 lượt Neon cho cả 3 bản
+        self.assertEqual((self.cau(), self.buoc(), self.c0.call_count), (MO + THAN + CTA, ["loi_viet", "loi_viet_doc_lai"], 1))
+        self.assertNotIn("--hook", self.md())
+        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
+        self.assertEqual(nr.load_lock(self.r.ep_dir)["cau"], MO + THAN + CTA)
+        ME.narration_step(self.r)                                               # đã khoá: đi tiếp, không dừng
+        self.assertEqual(self.opus.call_count, 2)
 
-    def test_duyet_theo_hook_thi_khoa_dung_ban_da_ghep(self):
+    def test_ban_doc_lai_duoc_dung_con_tra_loi_lac_thi_bo(self):
+        lai = loi_mau()
+        lai["parts"][1]["cau"][0] = "Bạn lấy cái hộp nào vừa khít với chậu cây ấy."
+        self.viet = [tho(loi_mau()), tho(lai)]
         self.dung()
-        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp", 3)[0])
-        lk, nar = nr.load_lock(self.r.ep_dir), nr.load(self.r.ep_dir)
-        self.assertEqual((lk["cau"], lk["hook"], nar["hookType"]), (BAN[2]["cau"] + THAN + CTA, 3, "ke_chuyen"))
-        self.assertEqual(lk["sha"], nr.sha_of(BAN[2]["cau"] + THAN + CTA))
-        self.assertFalse(nr.md_edited(self.md()))
-        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])                   # duyệt lại không ghi số: giữ bản đã khoá
-        self.assertEqual(nr.load_lock(self.r.ep_dir)["hook"], 3)
+        self.assertIn("Bạn lấy cái hộp nào vừa khít với chậu cây ấy.", self.cau())
+        self.viet = [tho(loi_mau()), "Bài này nghe ổn rồi."]
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(nr.sentences(ME.viet_ca_bai(self.r, "x")), MO + THAN + CTA)
 
-    def test_khong_ghi_hook_thi_lay_ban_khuyen_dung(self):
+    def test_cau_dai_ngan_khong_bi_chan(self):
+        d = loi_mau()
+        d["parts"][1]["cau"][3:6] = ["Đất ẩm nhẹ.", "Nhưng mà bạn đừng tưới sũng nước ngay trước khi gửi, vì đất nặng thêm rồi nước ngấm ra làm mềm đáy hộp, tới tay khách thì cả hộp lẫn cây đều nát hết cả ra."]
+        self.viet = [tho(d)]
+        self.assertEqual((self.dung(), self.opus.call_count), (9, 2))
+
+    # ---- hỏng cách viết: viết lại cả bài; sai dữ kiện: chỉ sửa đúng câu
+    def test_hong_cach_viet_thi_viet_lai_ca_bai(self):
+        for loai in ("kho_hieu", "mo_dau"):
+            with self.subTest(loai):
+                r = self.r = Tap(self.tmp, "zz_" + loai)
+                self.opus.reset_mock()
+                self.soat[:] = [tra_c0(loi=[{"loai": loai, "cau": [2], "ly_do": "RIENGTU nghe không ra"}]), tra_c0()]
+                self.assertEqual(self.dung(), 9)
+                self.assertEqual(self.buoc(), ["loi_viet", "loi_viet_doc_lai", "loi_viet_lai1", "loi_viet_lai1_doc_lai"])
+                de = self.opus.call_args_list[2][0][1]
+                self.assertNotIn("RIENGTU", de)                                 # đề viết lại không kèm lời chê hay bản cũ
+                self.assertNotIn(THAN[0], de)
+                self.assertEqual(de, self.opus.call_args_list[0][0][1])
+                self.assertTrue((r.ep_dir / "narration.md").exists())
+
+    def test_sai_du_kien_chi_doi_dung_cau(self):
+        self.viet = [tho(loi_mau()), tho(loi_mau()), json.dumps({"sua": [{"cau": 5, "moi": "Lót lớp giấy mỏng dưới đáy hộp là được."}, {"cau": 1, "moi": "Câu này không được đổi."}]})]
+        self.soat = [tra_c0(loi=[{"loai": "nguon", "cau": [5], "ly_do": "nguồn nói lớp mỏng", "de_xuat": "lớp mỏng"}]), tra_c0()]
+        self.assertEqual(self.dung(), 9)
+        self.assertEqual(self.buoc()[2:], ["loi_sua1"])
+        self.assertEqual(self.cau(), [*MO, *THAN[:2], "Lót lớp giấy mỏng dưới đáy hộp là được.", *THAN[3:], *CTA])
+
+    def test_doi_chieu_sai_sua_trong_cung_so_vong(self):
+        self.tra.side_effect = lambda d, nar, can, *a: ({m["khoa"]: [{"ket_qua": "sai" if m["ma"] == "C5" else "khong_can", "khang_dinh": "k", "thuc_te": "nguồn nói khác", "link": "https://vd.example/a"}] for m in can}, {"sec": 1})
+        self.viet = [tho(loi_mau()), tho(loi_mau()), '{"sua": []}']
+        self.assertEqual(self.dung(), 3)
+        self.assertEqual((self.c0.call_count, self.opus.call_count), (1, 2 + ME.CAP_C0 - 1))   # chữ không đổi thì không tốn lượt soát nữa
+        self.assertIn("nguồn nói khác", self.opus.call_args[0][1])
+        self.assertFalse(nr.approve(self.r.ep_dir, "Sếp")[0])
+
+    def test_qua_3_vong_thi_dung_bao_sep(self):
+        self.soat = [tra_c0(loi=[{"loai": "mo_dau", "cau": [1, 2], "ly_do": "úp mở"}])]
+        self.assertEqual((self.dung(), self.c0.call_count), (3, ME.CAP_C0))
+        self.assertIn("úp mở", self.md())
+        self.assertFalse(nr.approve(self.r.ep_dir, "Sếp")[0])
+
+    def test_loai_la_va_lach_luat_chi_nhac(self):
+        self.soat = [tra_c0(loi=[{"loai": "van_phong", "cau": [4], "ly_do": "câu hơi dài"}], nhac=["có chỗ chỉ cách lách luật"])]
+        self.assertEqual((self.dung(), self.opus.call_count), (9, 2))
+        for x in ("câu hơi dài", "có chỗ chỉ cách lách luật"):
+            self.assertIn(x, self.md())
+
+    def test_tra_loi_hong_mau_hoi_lai_dung_1_lan(self):
+        self.soat = [None]
+        self.assertEqual((self.dung(), self.c0.call_count), (6, 2))
+
+    def test_qua_tran_do_dai_thi_viet_lai_ca_bai(self):
+        dai = loi_mau()
+        dai["parts"][1]["cau"] = THAN * 4
+        self.viet = [tho(dai), tho(dai), tho(loi_mau())]
+        self.assertEqual((self.dung(), self.buoc()[2:]), (9, ["loi_viet_lai1", "loi_viet_lai1_doc_lai"]))
+        self.assertIn("Bản viết trước: độ dài ước lượng", self.opus.call_args_list[2][0][1])
+
+    def test_opus_doi_chieu_loi_thi_khong_trinh(self):
+        self.tra.side_effect = lambda *a: (None, {"error": "mất mạng", "sec": 1})
+        self.assertEqual(self.dung(), 6)
+
+    # ---- người xem độc lập: chỉ ghi cho Sếp biết
+    def test_nguoi_xem_doc_1_luot_khong_chan_khong_va(self):
+        self.assertEqual((self.dung(), self.xem.call_count, self.opus.call_count), (9, 1, 2))
+        self.assertIn("khó hiểu ở câu 4: KHOHIEU4", self.md())
+        self.assertNotIn("câu 99", self.md())
+        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
+        nr.paths(self.r.ep_dir)["lock"].rename(self.tmp / "k")
         self.dung()
-        nr.approve(self.r.ep_dir, "Sếp")
-        self.assertEqual(nr.load_lock(self.r.ep_dir)["cau"][:2], BAN[1]["cau"])
+        self.assertEqual(self.xem.call_count, 1)                                # lời không đổi: không đọc lại
 
-    def test_sua_tay_cau_mo_dau_thi_con_1_ban(self):
+    def test_nguoi_xem_hong_thi_bo_qua(self):
+        self.xem.side_effect = ME.DM.DungModel("soat_loi", [("neon", "hết hạn mức")])
+        self.assertEqual(self.dung(), 9)
+        self.assertNotIn("Người xem thử", self.md())
+        self.xem.side_effect, self.nguoi_xem = lambda *a, **k: {"text": "ừ hay đấy", "sec": 1}, None
+        self.assertEqual(self.dung(), 9)
+
+    # ---- lời viết sẵn ở ngoài
+    def test_nap_loi_viet_san_giu_nguyen_tung_chu(self):
+        chu = "\ufeff" + tho(loi_mau()).replace("Hộp rộng quá", "Hộp  rộng quá") + "\n"
+        self.nap(chu)
+        self.assertEqual(self.dung(), 9)
+        self.assertEqual((self.opus.call_count, self.c0.call_count), (0, 1))
+        self.assertEqual(nr.squash("".join(self.cau())), nr.squash(chu.lstrip("\ufeff")))
+        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
+        with contextlib.redirect_stdout(io.StringIO()):
+            ME.narration_step(self.r)                                           # vẫn kèm --loi: không nạp lại, khoá còn nguyên
+        self.assertIsNotNone(nr.lock_valid(self.r.ep_dir))
+
+    def test_loi_viet_san_khong_bao_gio_bi_viet_lai(self):
+        self.nap(tho(loi_mau()))
+        self.soat = [tra_c0(loi=[{"loai": "kho_hieu", "cau": [3], "ly_do": "hơi khó"}])]
+        self.assertEqual((self.dung(), self.opus.call_count), (9, 0))           # cách viết: chỉ nhắc
+        self.assertIn("hơi khó", self.md())
+        self.r = Tap(self.tmp, "zz_hai")
+        self.nap(tho(loi_mau()))
+        self.soat = [tra_c0(loi=[{"loai": "nguon", "cau": [3], "ly_do": "không có nguồn"}])]
+        self.assertEqual((self.dung(), self.opus.call_count), (3, 0))           # dữ kiện: dừng báo, không tự sửa
+        self.assertEqual(self.cau(), MO + THAN + CTA)
+
+    def test_nap_file_moi_thay_ban_dang_co_va_giu_ban_cu(self):
+        self.dung()
+        self.nap(tho(loi_mau()).replace("Hộp rộng quá", "Hộp mà rộng quá"))
+        self.assertEqual(self.dung(), 9)
+        self.assertIn("Hộp mà rộng quá thì cây lắc suốt cả đường đi.", self.cau())
+        self.assertTrue(list(self.r.ep_dir.glob("narration.truoc-*.json")))
+
+    def test_file_khong_phai_loi_thi_tu_choi(self):
+        self.nap("Một câu thôi.")
+        self.assertEqual(self.dung(), 2)
+
+    def test_sua_tay_1_cau_thi_may_khong_viet_lai(self):
         self.dung()
         f = self.r.ep_dir / "narration.md"
         i = self.md().index(nr.MD_BEGIN)
-        f.write_text(self.md()[:i] + self.md()[i:].replace(BAN[1]["cau"][0], "Sếp tự viết câu mở đầu này cho dễ nghe."), encoding="utf-8")
-        self.c0.side_effect = lambda r, name, p, fs, **k: {"parsed": {k2: v for k2, v in tra_c0(nr.load(r.ep_dir)).items() if k2 != "mo_dau"}, "stem": str(self.tmp / name), "seconds": 1}
+        f.write_text(self.md()[:i] + self.md()[i:].replace(MO[0], "Sếp tự viết câu mở đầu này cho dễ nghe."), encoding="utf-8")
         n = self.opus.call_count
-        self.assertEqual(self.dung(), 9)
-        nar = nr.load(self.r.ep_dir)
-        self.assertEqual((nr.cac_ban(nar), nr.sentences(nar)[0], self.opus.call_count), ([], "Sếp tự viết câu mở đầu này cho dễ nghe.", n))
-        self.assertIn(1, nr.da_duyet(self.r.ep_dir, nar))
+        self.soat = [tra_c0(loi=[{"loai": "mo_dau", "cau": [1], "ly_do": "chưa thẳng"}])]
+        self.assertEqual((self.dung(), self.opus.call_count), (9, n))
+        self.assertEqual(self.cau()[0], "Sếp tự viết câu mở đầu này cho dễ nghe.")
+        self.assertIn(1, nr.da_duyet(self.r.ep_dir, nr.load(self.r.ep_dir)))
         self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
-
-    def test_ban_truot_khong_chon_duoc(self):
-        def c0(r, name, p, f, **k):
-            v = tra_c0(nr.load(r.ep_dir))
-            v["mo_dau"][2].update(xuoi=False, ly_do="câu 3 lặp ý")
-            return {"parsed": {**v, "verdict": "KHONG_QUA"}, "stem": str(self.tmp / name), "seconds": 1}
-        self.c0.side_effect = c0
-        self.assertEqual(self.dung(), 9)
-        self.assertEqual(self.c0.call_count, ME.CAP_C0)                        # đủ số vòng rồi mới trình phần đạt
-        self.assertRegex(self.md(), r"\*\*Bản 3\*\*[^\n]*KHÔNG CHỌN ĐƯỢC")
-        self.assertFalse(nr.approve(self.r.ep_dir, "Sếp", 3)[0])
-        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp", 1)[0])
-
-    def test_1_ban_con_loi_may_khong_lam_dung_ca_bai(self):
-        hong = loi3()
-        hong["mo_dau"]["ban"][2]["cau"][1] = "Khách mở hộp ra thì thấy ngọn cây đã gãy làm đôi từ lúc nào rồi."
-        self.opus.side_effect = lambda *a, **k: (True, json.dumps(ME._de_sua(hong), ensure_ascii=False))
-        self.assertEqual(self.dung(), 9)
-        self.assertRegex(self.md(), r"\*\*Bản 3\*\*[^\n]*KHÔNG CHỌN ĐƯỢC:\*\* kiểm máy: câu ngoài")
-        self.assertEqual((nr.chon_duoc(nr.load(self.r.ep_dir)), self.c0.call_count), ([1, 2], 1))
-        n = self.opus.call_count
-        self.assertEqual((self.dung(), self.opus.call_count), (9, n))          # chạy lại: bản đã loại thì thôi, không tốn thêm lượt
-        self.assertFalse(nr.approve(self.r.ep_dir, "Sếp", 3)[0])
-        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
-
-    def test_loi_may_o_than_thi_van_dung(self):
-        hong = loi3()
-        hong["parts"][1]["cau"][0] = "Hộp vừa."
-        self.opus.side_effect = lambda *a, **k: (True, json.dumps(ME._de_sua(hong), ensure_ascii=False))
-        self.assertEqual((self.dung(), self.c0.call_count), (2, 0))
-
-    def test_than_truot_thi_dung(self):
-        self.c0.side_effect = lambda r, name, p, f, **k: {"parsed": tra_c0(nr.load(r.ep_dir), cong={**{g: {"dat": True} for g in ME.LOI_GATES}, "G7": {"dat": False}}), "stem": str(self.tmp / name), "seconds": 1}
-        self.assertEqual(self.dung(), 3)
-        self.assertFalse(nr.approve(self.r.ep_dir, "Sếp")[0])
-
-    def test_doi_chieu_sai_thi_opus_sua_trong_cung_so_vong(self):
-        def sai(nar, can, *a):
-            return {m["khoa"]: [{"ket_qua": "sai" if m["ma"] == "C5" else "khong_can", "khang_dinh": "k", "thuc_te": "nguồn nói khác", "link": "https://vd.example/a"}] for m in can}, {"sec": 1}
-        DC.tra.side_effect = sai
-        self.assertEqual(self.dung(), 3)
-        self.assertEqual((self.c0.call_count, self.opus.call_count), (1, ME.CAP_C0))   # chữ không đổi thì không tốn lượt Neon nữa
-        self.assertIn("nguồn nói khác", self.opus.call_args[0][1])
-
-    def test_opus_doi_chieu_loi_thi_khong_trinh(self):
-        DC.tra.side_effect = lambda *a: (None, {"error": "mất mạng", "sec": 1})
-        self.assertEqual(self.dung(), 6)
-
-    def test_trung_kieu_voi_tap_vua_khoa_loi_van_duyet_duoc(self):
-        """Sếp bỏ luật kiểu mở đầu khác 3 tập gần nhất, 24/12/2026"""
-        khac = self.tmp / "episodes" / "zz_khac"
-        khac.mkdir()
-        (khac / "narration.json").write_text('{"hookType": "sai_lam"}', encoding="utf-8")
-        (khac / "narration.lock.json").write_text('{"approved_at": "2099-01-01"}', encoding="utf-8")
-        self.va(AR, "all_fingerprints", return_value=[{"id": f"t{i}", "hook_type": k, "made_at": "2026-01-01"} for i, k in enumerate(("cau_hoi", "sai_lam", "ke_chuyen"))])
-        self.assertEqual(self.dung(), 9)
-        self.assertFalse([e for e in ME.narration_lint(self.r, loi3()) if "tập gần nhất" in e])
-        ok, msg = nr.approve(self.r.ep_dir, "Sếp", 2)
-        self.assertTrue(ok, msg)
-        self.assertEqual(nr.load(self.r.ep_dir)["hookType"], "sai_lam")  # vẫn ghi kiểu đã dùng
-
-    def test_loi_dan_cho_dung_du_8_kieu(self):
-        self.va(AR, "all_fingerprints", return_value=[{"id": "t1", "hook_type": "sai_lam", "made_at": "2026-01-01"}])
-        t = ME.narration_context(self.r)
-        dong = next(x for x in t.splitlines() if x.startswith("KIỂU ĐƯỢC DÙNG"))
-        for k in BS["mo_dau"]["kieu"]:
-            self.assertIn(k, dong)
-        self.assertNotIn("KHÔNG lặp kiểu mở đầu", t)
-
-    def test_lint_cau_truc_ban(self):
-        d = loi3()
-        d["mo_dau"]["ban"][1]["hookType"] = "cau_hoi"
-        self.assertIn("khác kiểu", " ".join(ME.loi_mo_dau(d)))
-        d["mo_dau"]["ban"][1].update(hookType="giat_gan", cau=["Một câu thôi là đủ rồi bạn nhé."])
-        self.assertRegex(" ".join(ME.loi_mo_dau(d)), r"giat_gan.*đúng 2 câu")
-        d["mo_dau"]["ban"].pop()
-        self.assertIn("cần đúng 3 bản", ME.loi_mo_dau(d)[0])
-
-    def test_loi_cua_1_ban_chi_bao_cho_ban_do(self):
-        d = loi3()
-        d["mo_dau"]["ban"][1]["cau"][0] = "Hộp rộng quá."
-        e = [x for x in ME.narration_lint(self.r, d) if "câu ngoài" in x]
-        self.assertEqual(len(e), 1)
-        self.assertTrue(e[0].startswith("bản mở đầu 2:"))
-
-    def test_loc_van_phong_sua_dung_cho(self):
-        ME.narration_style.side_effect = None
-        import ai_style
-        def sua(pf, *a, **k):
-            d = json.loads(Path(pf).read_text(encoding="utf-8"))
-            self.assertEqual(len(d["segments"]), 5)
-            d["segments"][1]["phrases"][0]["text"] = "Nhiều người cứ gửi cây trong hộp thật rộng."
-            d["segments"][3]["phrases"][0]["text"] = "Trước hết, lấy một chiếc hộp vừa với chậu cây."
-            Path(pf).write_text(json.dumps(d), encoding="utf-8")
-            self.assertIn("THAY NHAU", k["ghi_chu"])
-            return {"applied": [1, 2], "rejected": [], "hits_before": [], "hits_after": [], "opus": {}}
-        with mock.patch.object(ai_style, "run", side_effect=sua), mock.patch.dict(os.environ, {"VH_WRITER": ""}):
-            nar = self.that_style(self.r, loi3())
-        self.assertEqual((nar["mo_dau"]["ban"][1]["cau"][0], nr.sentences(nar)[0], nr.sentences(nar)[2]),
-                         ("Nhiều người cứ gửi cây trong hộp thật rộng.", BAN[0]["cau"][0], "Trước hết, lấy một chiếc hộp vừa với chậu cây."))
-
-    that_style = staticmethod(ME.narration_style)
 
 
 class TamKieu(unittest.TestCase):
+    """kiểu mở đầu chỉ còn là nhãn để thống kê (máy chọn cảnh ghi), không còn là luật viết"""
+
     def test_mot_danh_sach(self):
         k = tuple(BS["mo_dau"]["kieu"])
         self.assertEqual(k, ("cau_hoi", "hieu_lam", "con_so", "tinh_huong", "so_sanh", "ke_chuyen", "sai_lam", "ket_qua_truoc"))
         self.assertEqual(AR.HOOK_TYPES, k)
-        for t in (ME.NARRATION_TAIL, ME.WRITING_RULES, research.build_prompt("x", "zz", ""), (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8"),
-                  (ROOT / "docs/CHONG_LAP_VA_KHO.md").read_text(encoding="utf-8"), (ROOT / "docs/DNA.md").read_text(encoding="utf-8")):
-            for x in k:
-                self.assertIn(x, t)
-
-    def test_khong_con_mau_giat_gan_va_so_khong_nguon(self):
-        t = (ROOT / "config/skills/hooks_excerpt.md").read_text(encoding="utf-8") + (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
-        self.assertNotRegex(t, r"\| (?:001|003|006|008|072|074|078|087) \||80% người mới|9 trên 10|70% khách|chết ngay|[Ss]ai lầm chết người|bóc trần")
-
-    def test_duyet_lo_chon_tung_tap(self):
-        self.assertEqual(MB.doc_hook("a=2, b=3"), {"a": "2", "b": "3"})
-        self.assertEqual(MB.doc_hook(None), {})
-        for x in ("a=4", "a", "a=2,b"):
-            with self.assertRaises(SystemExit):
-                MB.doc_hook(x)
-
-
-class GiuNguoiXem(unittest.TestCase):
-    def loi(self, n=20, **k):
-        c = ["Bạn mở hộp ra rồi lót thêm một lớp giấy."] * n
-        d = {"parts": [{"part": "hook", "cau": c[:2]}, {"part": "than", "cau": c[2:-1]}, {"part": "cta", "cau": c[-1:]}], **k}
-        if k.pop("may", True):
-            d["mo_dau"] = {"chon": 1, "ban": [{"hookType": "cau_hoi", "cau": c[:2]}]}
-        return ME.loi_giu(d, c, NL.CU)
-
-    def test_phai_roi_vao_giay_20_25(self):
-        moc = moc_cau(["Bạn mở hộp ra rồi lót thêm một lớp giấy."] * 20)
-        dung = next(i for i, (a, b) in enumerate(moc, 1) if a <= 22 <= b)
-        self.assertEqual(self.loi(giu=[dung]), [])
-        self.assertIn("chưa khai", self.loi()[0])
-        self.assertIn("không rơi vào giây 20–25", self.loi(giu=[4])[0])
-
-    def test_loi_sep_viet_chi_nhac(self):
-        self.assertTrue(self.loi(may=False)[0].startswith("cảnh báo"))
-
-    def test_bai_dai_cu_20_25_giay_1_cau(self):
-        self.assertIn("bài dài", self.loi(40, giu=[9])[0])
-        self.assertEqual(self.loi(40, giu=[9, 18, 27, 34]), [])
-
-    def test_luat_va_cong_moi(self):
-        self.assertEqual(ME.LOI_GATES[-2:], ("G7", "G8"))
-        for x in ("Giữ người xem", "20–25", "thân bài phải trả lời"):
-            self.assertIn(x, ME.WRITING_RULES)
-        for x in ('"G7"', '"G8"', "câu đệm"):
-            self.assertIn(x, ME.C0_FORMAT)
 
 
 # ---------------------------------------------------------------- 5. thang chấm
@@ -467,6 +436,10 @@ def phieu(mo=8, **sua):
 
 
 class ThangCham(Nen):
+    def setUp(self):
+        super().setUp()
+        self.va(ME.DCH, "doi_chieu", side_effect=lambda v, *a, **k: {"dong": [], "sai": 0, "da_xem": 0, "qua_nguong": False, "nguoi_xem": [], "loi": ""})  # có test riêng
+
     def cham(self, *phieu_, n=1, r=None):
         r = r or Tap(Path(tempfile.mkdtemp(dir=self.tmp)))
         r.s["locked_sha"] = "k"
@@ -523,23 +496,23 @@ class TruocDang(Nen):
     def chay(self, kq_nguon="khop", kq_cau="dung", truoc="khop"):
         ep = self.tmp / "episodes" / "zz_cay"
         ep.mkdir(parents=True, exist_ok=True)
-        nar = loi3(nguon=[{"cau": 3, "so": "1", "ma": "R1"}])
+        nar = loi_mau(nguon=[{"cau": 3, "so": "1", "ma": "R1"}])
         nr.save(ep, nar)
         nr.paths(ep)["lock"].write_text(json.dumps({"sha": nr.narration_sha(nar), "cau": nr.sentences(nar)}), encoding="utf-8")
         (ep / "research.json").write_text(json.dumps({"facts": [{"ma": "R1", "link": "https://vd.example/a", "trich_nguyen_van": "x", "kiem_nguon": {"kq": truoc}}]}), encoding="utf-8")
         ds = {p.name: p.read_bytes() for p in ep.iterdir() if p.is_file()}
-        def tra(n, can, *a):
+        def tra(d, n, can, *a):
             return (None, {"error": "x"}) if kq_cau is None else ({m["khoa"]: [{"ket_qua": kq_cau, "khang_dinh": "k", "thuc_te": "t", "link": "https://vd.example/a"}] for m in can}, {"sec": 1, "usd": 0.1})
         with mock.patch.object(ME, "ROOT", self.tmp), mock.patch.object(ME.vh_paths, "out_root", return_value=self.tmp / "o"), mock.patch.object(DC, "tra", side_effect=tra) as t, \
                 mock.patch.object(KN, "kiem", return_value={"kq": kq_nguon, "ly_do": "", "link": "https://vd.example/a"}), contextlib.redirect_stdout(io.StringIO()) as o:
             ma = ME.kiem_truoc_dang("zz_cay")
         self.assertEqual({p.name: p.read_bytes() for p in ep.iterdir() if p.is_file()}, ds)  # không sửa file nào của tập
-        self.cau = [m["ma"] for m in t.call_args[0][1]]
+        self.cau = [m["ma"] for m in t.call_args[0][2]]
         return ma, o.getvalue()
 
     def test_ket_luan(self):
         self.assertEqual(self.chay()[0], 0)
-        self.assertEqual(self.cau, [f"C{i}" for i in range(1, 18)])               # chỉ lời đã khoá, không xét bản mở đầu khác
+        self.assertEqual(self.cau, [f"C{i}" for i in range(1, 18)])             
         ma, o = self.chay(kq_cau="sai")
         self.assertEqual((ma, "CÓ THAY ĐỔI" in o), (13, True))
         self.assertEqual(self.chay(kq_nguon="khong_khop")[0], 13)
@@ -580,11 +553,13 @@ class SoLieu(Nen):
         with self.assertRaises(SystemExit):
             SL.ghi("../x", {"luu": 1})
 
-    def test_vao_loi_dan_nguoi_viet(self):
-        r = Tap(self.tmp)
-        self.assertNotIn("SỐ LIỆU SAU ĐĂNG", ME.narration_context(r))
+    def test_chi_nguoi_cham_chu_de_xem(self):
+        """người chấm chủ đề được xem số sau đăng; người viết lời thì không (đề viết chỉ có chủ đề, người nghe, sự thật)"""
+        import viet_loi
+        self.assertEqual(SL.tom_tat(), "")
         SL.ghi("zz1", {"xem_qua_3s": 40.5})
-        self.assertIn("xem qua 3 giây 40.5%", ME.narration_context(r))
+        self.assertIn("xem qua 3 giây 40.5%", SL.tom_tat())
+        self.assertNotIn("40.5", viet_loi.de_viet(Tap(self.tmp).ep_dir, "x"))
 
     def test_edit_ghi_sandbox(self):
         with mock.patch.dict(os.environ, {"VH_HOME": "/vh", "VH_MODE": "edit"}):

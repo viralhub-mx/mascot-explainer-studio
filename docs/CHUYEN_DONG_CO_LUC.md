@@ -6,7 +6,7 @@ Mục đích: vật trên hình có sức nặng, va vào nhau thì có phản �
 - Mặc định mượt, không rung giật. Cú va mạnh chỉ 1–2 lần mỗi video, đúng ý chốt. Cú gõ búa, kể cả rung màn hình của nó, **không tính** vào giới hạn này vì là dấu riêng của kênh (Sếp chốt 24/12/2026).
 - Số hiện đúng giá trị cuối từ khung đầu. Không bẹp, giãn hay làm nhoè số và chữ đang đọc.
 - Cú là một ảnh nguyên con: chỉ dời, xoay, co giãn cả con, chân làm gốc.
-- Cảnh gõ búa: giữ nguyên cách diễn theo `KHUON_V6.md`, tiếng gõ vẫn to nhất video. Sếp chốt 24/12/2026: các tập sau đặt búa ở **đầu** video, từ giây 0 tới lúc đọc câu 1 không quá 1,5 giây. Phần code do nhánh khác làm; khi chưa gộp thì vẫn khai búa theo `KHUON_V6.md`.
+- Cảnh gõ búa: giữ nguyên cách diễn theo `KHUON_V6.md`. Búa ở **đầu** video, gõ đúng 1 phát, cả màn gói trong 1 giây đầu rồi vào câu 1; tiếng búa bằng 120 % giọng đọc, không tiếng va nào to hơn (Sếp chốt 26/12/2026). Máy tự đặt búa, không khai trong `canh.json`.
 - 18 % đáy sạch: giữ nguyên.
 
 ## Khuôn v6 đã có, không làm lại

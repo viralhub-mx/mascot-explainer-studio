@@ -7,13 +7,16 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Giọng Hải Đăng, từng câu về 4,46 tiếng/giây, trần 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
-| 45–60 s (dài hơn: khai `ngoaiLe`, `docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
+| Giọng Quoc Thinh đọc cả bài một lượt; dự phòng Hải Đăng, từng câu về 4,46 tiếng/giây (`GIONG_DOC.md`); trần Quoc Thinh 5,2, Hải Đăng 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
+| ưu tiên 45–60 s, trần dưới 120 s (`docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
 | Thẻ kem, nền giấy kẻ ô, đề mục 01/02/03 màu #CC6B49, nhãn 4 màu | kiểu thẻ thân bài, thứ tự, chuyển động |
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |
 | Cú lên thẻ 6–8 lần (kể cả gõ búa), không hai câu liền nhau, giữa các trò cú đứng yên | bài nhạc theo không khí |
-| **Gõ búa cuối là signature**: bàn trượt lên, đặt đế, lấy búa, giơ cao, nhạc lặng, gõ 1 phát to nhất video. Thứ tự lời: câu tóm ý (cú gõ búa) → câu gợi trường hợp riêng → lời mời nhóm | |
+| **Gõ búa mở màn là signature** (Sếp chốt 24/12/2026, sửa 26/12/2026): giây 0 đã có bàn gỗ và cú cầm búa → giơ cao → gõ đúng 1 phát → bàn rút → đọc câu 1. Cả màn gói trong giây đầu: từ giây 0 tới câu 1 **tối đa 1 s**. Tiếng búa **= 120 % giọng đọc**, chưa đọc thì chưa có phụ đề | |
+
+Nhịp búa mở màn nằm ở `config/bang_so.json`, mục `cu.bua_dau` (riêng nhịp của cu_ga, cu_ke ở đầu `scripts/khuon_cu_ga.py`, cùng lúc vào câu 1); nhạc vào ngay khi hết chỗ lặng của nhát búa, sát trước câu 1. "Cú phá thẻ trong 3 s đầu" tính từ lúc bắt đầu đọc câu 1.
+**Tập cũ ghi búa ở cuối** (`"goBua": true` trong `episode.json`, `bua` có `cau` trong `canh.json`) mở lại vẫn dựng đúng kiểu cũ; đoạn dưới về phụ đề câu gõ búa chỉ áp cho các tập đó.
 
 **18 % đáy (y ≥ 1574) luôn sạch.** Thẻ thu còn 90 %, cú đứng chờ cỡ 79 % bản gốc, phụ đề giữ cỡ. Cảnh búa dùng bàn liền đáy (`"ban": "lien"`,
 mặc định): cú, búa, đế nằm trên vạch, dưới vạch chỉ có gỗ trơn. Phụ đề câu gõ búa dài quá 1 dòng thì máy tự tách 2 vế,
@@ -24,8 +27,8 @@ không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều 
 
 | File | Ai viết | Có gì |
 |---|---|---|
-| `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`), câu tóm ý có `"goBua": true` |
-| `canh.json` | máy viết | cảnh, trò, dáng, nhịp búa, danh sách ảnh và dáng mới cần có |
+| `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`); phần cuối của `segments` là lời mời (trò của cú ở câu ngay trước đó neo cách cuối câu ít nhất 2 chữ, sát quá thì đụng lúc đổi thẻ). Cách viết lời: `docs/VIET_LOI.md` |
+| `canh.json` | máy viết | cảnh, trò, dáng, danh sách ảnh và dáng mới cần có |
 | `asset.json` | `asset_tap.py` | bảng asset đã chốt |
 | `asset.lock.json` | `asset_tap.py`, khi máy tự kiểm đạt | ai khoá (thường là máy), lúc nào, dấu vân tay ảnh + trò + dáng + nhạc |
 
@@ -42,7 +45,7 @@ Va chạm và sức nặng của vật (lấy đà, chạm đúng chữ, vật b
   `"@s8.sap"` (mốc của cảnh khác). Không ghi số giây cứng.
 - `tro`: `{"ten": <trò trong kho>, "luc": <mốc>}`; chỉnh thêm được `x`, `y`, `H`, `giu`.
 - `dang`: dáng đứng chờ từng câu, `{"cau": 4, "p": "book", "x": 430}`.
-- `bua`: `{"cau": <câu tóm ý>, "dat": …, "lay": …, "nang": …, "gio": …}`. Nhát gõ máy tự đặt sau lời.
+- `bua`: **không khai**, máy tự đặt búa mở màn. Tập viết mới lỡ khai búa cuối thì máy gỡ. (Tập cũ: `{"cau": <câu tóm ý>, "dat": …, "lay": …, "nang": …, "gio": …}`, giữ nguyên.)
 - `anh`: từng ảnh `{"cau", "vat": <1 vật chính, tiếng Anh>, "tu_khoa": […], "y": …, "ti_le", "cam": […]}`.
 - `dang_moi`: chỉ khi kho thiếu dáng. Mỗi dáng `{"ve": <tả tiếng Anh>, "mo_ta": …, "tip": [ngang, cao]}`.
 - `khong_khi` (bắt buộc, một trong 5 không khí của kho nhạc) và `chu_de`: để chọn nhạc và ghi kho.
@@ -61,7 +64,7 @@ Va chạm và sức nặng của vật (lấy đà, chạm đúng chữ, vật b
 - Mở đầu có chữ hoa nhiều dấu ("VỠ HẾT"): máy tự dời dòng nhãn lên và chỉnh cỡ để dấu không đè dòng trên (`khuon6.cho_dau`). Số và chữ không dấu giữ nguyên.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`), cột giá (`phieu`),
   chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
-- Giọng luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
+- Hải Đăng (dự phòng) luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
 
 ## 3. Bước tạo asset theo tập (máy tự kiểm, không chờ duyệt)
@@ -144,7 +147,15 @@ dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`
 14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/PRODUCTION_RULES.md` mục 7.
 
 `scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
-`qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (búa to nhất video).
+`qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (tiếng búa). Búa mở màn: đỉnh 50 ms của búa phải bằng 120 % đỉnh 50 ms của riêng giọng trong bản đã trộn (cao hơn 1,6 dB, lệch tối đa 0,5 dB; `to_bang_giong`, `to_sai_so_db`), và không tiếng nào to hơn búa: lúc trộn máy tự hạ tiếng đó, không nâng búa. Tập cũ ghi búa cuối: búa to nhất video, như cũ. Tập có búa mở màn thêm `V6_bua_mo_man`: đo trên bài giọng thật, từ giây 0 tới tiếng nói
+đầu tiên quá 1 s là chặn. Giọng đọc từ trước 26/12/2026 chừa 1,38 s nên phải chạy lại bước giọng; S14 đọc chữ trên khung hình để chắc chưa đọc thì chưa có phụ đề.
+
+**Nghe lệch chỉ ở cặp r/d/gi hoặc tr/ch** (cả hai mô hình): giọng miền Bắc đọc giống nhau nên máy chỉ cảnh báo, cắt đoạn đó ra `outputs/<id>/qc/nghe_lai/cau_NN.mp3` để Sếp nghe.
+Lệch thêm bất cứ chỗ nào khác (dấu, vần, chữ khác, thiếu chữ) thì vẫn chặn.
+
+**Giọng khô đúng mà trộn nhạc xong máy nghe sai:** máy tự thử lùi lúc nhạc vào (`config/bang_so.json`, `video.nhac_lui_thu`), trộn lại phần tiếng rồi nghe lại, chưa tính là một
+lượt sửa. Lùi là kéo dài chỗ lặng ở đầu bài (`music_cut`), nên nhạc không vào trước khi búa gõ xong, vẫn vào từ đầu đoạn đã chọn và vẫn bằng 20 % giọng; mức nào trượt cổng nhạc thì bỏ.
+Đổi giọng, bài hay đoạn nhạc thì mức đã nhớ hết hiệu lực. Giọng khô cũng sai thì không thử, xử lý như cũ.
 
 Cổng S6 "thẻ có nội dung thật" của khuôn v6: mảng một màu phẳng (rèm, cột, nền thẻ) **không tính là nội dung**. Chỗ trống liền lớn nhất đứng yên suốt 3 s
 không được quá 16 % vùng thẻ (bản đạt đo được 10,6 %; bản bị chê thẻ trống 18–21 %). Trần nằm ở `config/bang_so.json`.

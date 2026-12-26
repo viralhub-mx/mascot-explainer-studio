@@ -11,11 +11,12 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
 import khuon6 as K  # noqa: E402
+from mau_bua_cuoi import ve_bua_cuoi  # noqa: E402
 from bang_so import BS  # noqa: E402
 
 PUB = ROOT / "remotion-app" / "public"
@@ -27,7 +28,7 @@ def mau(i):
 
 
 def ghep(ep, C):
-    return K.ghep(ep, C, K._caps_gia(ep))
+    return K.ghep(ep, C, K._caps_gia(ep, C))
 
 
 class Moc(unittest.TestCase):
@@ -64,7 +65,7 @@ class Luat(unittest.TestCase):
         self.assertIn("trong 3 s đầu", self.sai(lambda C: C.update(tro=C["tro"][1:])))
 
     def test_bua_phai_dung_thu_tu_va_truoc_loi_moi(self):
-        ep, C = mau(1)
+        ep, C = ve_bua_cuoi(*mau(1))
         a = copy.deepcopy(C)
         a["bua"]["dat"], a["bua"]["gio"] = a["bua"]["gio"], a["bua"]["dat"]
         with self.assertRaises(K.LoiCanh):
@@ -79,7 +80,7 @@ class Luat(unittest.TestCase):
                 self.assertIsNone(asset_tap._cu_nguyen_con(d), k)
 
     def test_de_go_cho_ban_dung_yen(self):
-        ep, C = mau(1)
+        ep, C = ve_bua_cuoi(*mau(1))
         C["bua"]["dat"] = f"S{C['bua']['cau']}"
         b = ghep(ep, C)[0]["bua"]
         self.assertGreaterEqual(b["dat"], b["s"] + 0.35 - 1e-6)
@@ -442,7 +443,7 @@ class MotLenh(unittest.TestCase):
         self.assertEqual(self.buoc_asset(5)[0], 5)  # quá trần tiền
 
     def test_loi_khoa_pham_luat_chu_thi_dung_truoc_khi_goi_opus(self):
-        """chạy thử 22/12: lời khoá còn từ giọng hay đọc sai, câu 13 từ; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
+        """chạy thử 22/12: lời khoá còn lỗi chỉ sửa được bằng đổi lời; lượt đầu tốn 2 lượt Opus mới biết, --resume thì lọt luôn"""
         import make_episode as ME
         class R:  # noqa: E306
             v6, id, ep_dir, ep_json, s = True, "x", Path("/khong_co"), ROOT / "examples/mau_v6_chup_anh/episode.json", {}
@@ -454,7 +455,7 @@ class MotLenh(unittest.TestCase):
                 ME.script_step(R())
         w.assert_not_called()
         self.assertNotIn("tập gần nhất", st.call_args[0][3])  # trùng kiểu mở đầu không còn là lỗi
-        self.assertIn("đều", st.call_args[0][3])
+        self.assertIn("độ dài ước lượng", st.call_args[0][3])
 
     def test_duyet_lai_loi_thi_go_khoa_cu(self):
         """chạy thử 22/12: duyệt lời mới xong luồng vẫn dựng lời cũ vì khoá của file cảnh còn nguyên"""
@@ -509,28 +510,13 @@ class MotLenh(unittest.TestCase):
 
 
 class CuoiBai(unittest.TestCase):
-    """câu tóm ý (gõ búa) -> câu gợi trường hợp riêng -> lời mời (Sếp chốt 23/12/2026)"""
-
-    def bai(self, *cau):
-        return {"segments": [{"phrases": [dict(text=t, **({"goBua": True} if b else {})) for t, b in cau]}]}
-
-    def test_thu_tu(self):
-        import make_episode as ME
-        than, tom, goi, moi = ("Thân.", 0), ("Tóm ý.", 1), ("Vừa bán sỉ vừa bán lẻ thì sao?", 0), ("Vào nhóm nhé.", 0)
-        self.assertEqual(ME.thu_tu_cuoi(self.bai(than, tom, goi, moi)), [])
-        self.assertEqual(ME.thu_tu_cuoi(self.bai(than, tom, goi, moi, moi)), [])
-        self.assertTrue(ME.thu_tu_cuoi(self.bai(than, tom, moi))[0].startswith("cảnh báo"))
-        x = ME.thu_tu_cuoi(self.bai(than, tom, than, goi, moi, moi))
-        self.assertEqual(len(x), 1)
-        self.assertFalse(x[0].startswith("cảnh báo"))
 
     def test_validate_hai_mau(self):
-        """chạy --validate thật, kho dấu vân tay rỗng: hai mẫu đều theo tóm ý -> gợi -> mời và phải qua"""
+        """chạy --validate thật, kho dấu vân tay rỗng: hai mẫu phải qua"""
         with tempfile.TemporaryDirectory() as d:
             for m in MAU:
-                n = len([1 for s in json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"] for _ in s["phrases"]])
-                cau = [p for s in json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"] for p in s["phrases"]]
-                self.assertEqual([i for i, p in enumerate(cau) if p.get("goBua")], [n - 3], m.name)
+                sg = json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"]
+                self.assertEqual((len(sg[-1]["phrases"]), [p for s in sg for p in s["phrases"] if p.get("goBua")]), (2, []), m.name)
                 p = subprocess.run([sys.executable, "scripts/make_episode.py", "--validate", str(m / "episode.json")], cwd=ROOT, capture_output=True, text=True,
                                    env=dict(os.environ, VH_MODE="edit", VH_FP_DIR=d))
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
@@ -616,28 +602,10 @@ class MotSo(unittest.TestCase):
         for f in ("dung_v6", "qa_v6", "run_qa", "build_episode", "build_audio"):
             self.assertNotRegex((ROOT / f"scripts/{f}.py").read_text(encoding="utf-8"), r"-14\.0\b|I=-14", f)
 
-    def test_cau_dai_theo_bang_so(self):
-        from script_lint import lint_script
-        def dai(n, sau=1):
-            t = " ".join(["bán"] * n) + "."
-            return lint_script("\n".join([t] + ["Bạn bán hàng."] * sau))["long_sentences"]
-        self.assertFalse(dai(12))
-        self.assertTrue(dai(13))
-        self.assertFalse(lint_script("Bạn bán hàng.\n" + " ".join(["bán"] * 14) + ".")["long_sentences"])
-        self.assertTrue(lint_script("Bạn bán hàng.\n" + " ".join(["bán"] * 15) + ".")["long_sentences"])
-
     def test_neon_muc_medium_ca_khi_goi_tay(self):
         """RUBRIC_CHECKER và QUY_TRINH_CHUAN 1c bảo gọi tay scripts/neon.py không kèm --model"""
         import neon
         self.assertEqual({neon.MODEL, *(v[1] for v in neon.STEP_MODELS.values())}, {"gemini-4-neon-medium"})
-
-    def test_vi_du_mo_dau_dung_7_12_tu(self):
-        import re
-        t = (ROOT / "docs/VIRAL_HOOKS_AND_HUMANIZER.md").read_text(encoding="utf-8")
-        vi_du = re.findall(r'- \*"(.+?)"\*', t[t.index("## PHẦN 1"):t.index("## PHẦN 2")])
-        self.assertEqual(len(vi_du), 16)  # 8 kiểu, mỗi kiểu 2 ví dụ
-        for cau in (c for v in vi_du for c in re.split(r"(?<=[.?!])\s+", v)):
-            self.assertTrue(7 <= len(cau.split()) <= 12, f"{len(cau.split())} từ: {cau}")
 
     def test_tai_lieu_khong_con_luat_cu(self):
         cu = {r"≤ ?22 từ|> 22 từ|`22 từ`|10–16 từ|145–175": "số từ cũ", r"mỗi 10–12 giây": "nhịp cũ", r"Đỏ: JNT duyệt|phải có JNT duyệt": "JNT duyệt",
@@ -651,7 +619,7 @@ class MotSo(unittest.TestCase):
 
 
 class NhipHinh(unittest.TestCase):
-    """G21: nhịp đổi HÌNH có số riêng, không đi theo luật câu giữ người xem trong LỜI"""
+    """G21: nhịp đổi HÌNH có số riêng, không đi theo số nào của LỜI"""
 
     def nap(self, sua):
         """nạp một bản qa_cuts riêng với bảng số đã sửa, không đụng bản đang dùng"""
@@ -666,7 +634,7 @@ class NhipHinh(unittest.TestCase):
         return m
 
     def test_doi_so_cua_loi_khong_doi_nguong_hinh(self):
-        m = self.nap(lambda bs: bs["loi"]["dai"].update(giu_nguoi_xem_giay=[40, 50]))
+        m = self.nap(lambda bs: bs["loi"].update(uoc_nen_duoi=50))
         self.assertEqual(m.g21_rhythm([], 5)["max_sec"], 12)
         m = self.nap(lambda bs: bs["video"].update(hinh_dung_toi_da_giay=9))  # số của hình thì phải ăn
         self.assertEqual(m.g21_rhythm([], 5)["max_sec"], 9)
@@ -674,7 +642,6 @@ class NhipHinh(unittest.TestCase):
     def test_g21_canh_bao_khi_qua_12_giay(self):
         import bang_so
         import qa_cuts
-        self.assertEqual(bang_so.BS["loi"]["dai"]["giu_nguoi_xem_giay"], [20, 25])
         qua, vua = qa_cuts.g21_rhythm([12.1], 20), qa_cuts.g21_rhythm([12.0], 20)
         self.assertFalse(qua["pass"])
         self.assertEqual(qua["longest_from_to"], [0.0, 12.1])

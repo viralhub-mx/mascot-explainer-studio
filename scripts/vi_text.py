@@ -34,6 +34,56 @@ def load_pron(path: Path = PRON_PATH) -> dict:
     return d
 
 
+# ---------------------------------------------------------------- "AI" đọc là "ây-ai" (Sếp dặn 26/12/2026), luật DUY NHẤT cho mọi giọng, mọi khuôn
+_AI = re.compile(r"(?<!\w)A\.?I(?!\w)")
+DOC_AI = ("ây-ai", "ai")
+
+
+def ai_mo_ho(text: str) -> bool:
+    """có "AI" mà nằm trong chuỗi từ 3 chữ viết hoa liền nhau, hoặc cả câu viết hoa: không biết là trí tuệ nhân tạo hay chữ "ai" tiếng Việt"""
+    ws = re.findall(r"[^\W\d_]+", nfc(text))
+    if "AI" not in ws or len(ws) < 2:
+        return False
+    day, nhom = [], []
+    for w in ws + ["x"]:
+        if w.isupper():
+            nhom.append(w)
+        else:
+            day, nhom = day + [nhom], []
+    return all(w.isupper() for w in ws) or any("AI" in n and len(n) >= 3 for n in day)
+
+
+def doc_ai(text: str, cach: str | None = None) -> str:
+    """chữ đưa cho máy đọc: từ riêng "AI" -> "ây-ai"; "ai" tiếng Việt và tên dính liền (OpenAI) giữ nguyên. Câu mơ hồ thì để nguyên, chờ người viết khai
+    "docAI" cho câu đó (cach)"""
+    text = nfc(text)
+    return text if not cach and ai_mo_ho(text) else _AI.sub(cach or DOC_AI[0], text)
+
+
+def dem_ai(text: str) -> int:
+    """số từ "AI" đọc thành hai tiếng"""
+    return 0 if ai_mo_ho(text) else len(_AI.findall(nfc(text)))
+
+
+def loi_doc_ai(ep: dict) -> list[str]:
+    """câu viết hoa có "AI" mà chưa khai cách đọc, hoặc khai sai"""
+    ra, n = [], 0
+    for ph in (p for sg in ep.get("segments", []) for p in sg.get("phrases", [])):
+        n += 1
+        c = ph.get("docAI")
+        if c is not None and c not in DOC_AI:
+            ra.append(f"câu {n}: \"docAI\" phải là {' hoặc '.join(DOC_AI)}, đang là {c!r}")
+        elif c is None and ai_mo_ho(ph.get("text", "")):
+            ra.append(f"câu {n}: «{ph['text'][:60]}» viết hoa nên không rõ «AI» đọc là «ây-ai» hay «ai»: viết thường câu đó, hoặc khai \"docAI\": \"ây-ai\" | \"ai\" cho câu trong episode.json")
+    return ra
+
+
+def loi_vieneu(ph: dict, pron: dict | None = None) -> str:
+    """chữ đưa cho VieNeu đọc một câu"""
+    c = ph.get("docAI")
+    return doc_ai(ph["ttsText"], c) if ph.get("ttsText") else apply_pronunciation(doc_ai(ph["text"], c), pron)
+
+
 LEXICON_PATH = ROOT / "config" / "tts_lexicon.json"
 
 
@@ -61,7 +111,7 @@ def _lex_apply(text: str, entries: list[dict], pick: int = 0) -> str:
 def apply_pronunciation(text: str, pron: dict | None = None) -> str:
     """Whole-word, case-insensitive rewrite of words VieNeu tends to misread (TTS input only)."""
     pron = pron or load_pron()
-    out = nfc(text)
+    out = doc_ai(text)
     for src, dst in sorted(pron.get("tts_rewrite", {}).items(), key=lambda kv: -len(kv[0])):
         if src.startswith("_"):
             continue
@@ -195,9 +245,19 @@ def number_variants(tok: str) -> list[list[str]] | None:
     return out
 
 
+def tieng_so(text: str) -> int:
+    """số viết bằng chữ số đọc lên nhiều tiếng hơn một từ ("100" = 2 tiếng, "15%" = 4 tiếng): số tiếng phải cộng thêm khi ước độ dài"""
+    them = 0
+    for tok in re.findall(r"\d[\d.,]*%?", text):
+        tok = tok.rstrip(".,")
+        v = number_variants(tok)
+        them += max(0, (min(map(len, v)) if v else sum(c.isdigit() for c in tok)) - len(re.findall(r"\b\w+\b", tok)))
+    return them
+
+
 def tokenize(text: str) -> list[str]:
-    """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole."""
-    t = nfc(text).lower()
+    """Lowercase tokens; digit groups like '3.000', '7,5%' kept whole. "AI" (lời hay bản máy chép) thành 2 tiếng "ây ai", nên khác "ai" tiếng Việt."""
+    t = doc_ai(text).lower()
     t = re.sub(r"(\d)\s+([.,]\d)", r"\1\2", t)  # ASR spacing "6 .6" -> "6.6"
 
     def _scaled(m):  # "6.6 nghìn" / "6,6 nghìn" -> "6.600" (spoken "sáu nghìn sáu"); same for triệu
@@ -389,4 +449,34 @@ def both_wrong(script: str, hyp_a: str, hyp_b: str, pron: dict | None = None, ac
     by the caller through asr_alias, here only whole-word ignores ({"word": "*"})."""
     wa, wb = wrong_words(script, hyp_a, pron), wrong_words(script, hyp_b, pron)
     ign = {k for k, v in (accept or {}).items() if v == "*"}
-    return [wa[i] for i in sorted(set(wa) & set(wb)) if wa[i] not in ign]
+    giong = {x["i"] for x in cung_am(script, hyp_a, hyp_b, pron)}
+    return [wa[i] for i in sorted(set(wa) & set(wb)) if wa[i] not in ign and i not in giong]
+
+
+def am_doc(w: str) -> str:
+    """khoá so âm: r, d, gi đọc như nhau; tr, ch đọc như nhau (Sếp duyệt 24/12/2026). Vần, thanh và mọi âm đầu khác giữ nguyên ("đ" khác "d")"""
+    w = nfc(w).lower()
+    if w.startswith("gi"):
+        sau = w[2:]
+        nguyen_am = unicodedata.normalize("NFD", sau[:1])[:1] in tuple("aeiouy")
+        w = "z" + ("i" + sau if unicodedata.normalize("NFD", sau[:1])[:2] == "e\u0302" else sau if nguyen_am else "i" + sau)  # giếng = d + iếng, gì = d + ì
+    elif w.startswith("gì") or (len(w) > 1 and w[0] == "g" and unicodedata.normalize("NFD", w[1])[0] == "i"):
+        w = "z" + w[1:]
+    elif w[:1] in ("r", "d"):
+        w = "z" + w[1:]
+    elif w[:2] in ("tr", "ch"):
+        w = "C" + w[2:]
+    return w
+
+
+def cung_am(script: str, hyp_a: str, hyp_b: str, pron: dict | None = None) -> list[dict]:
+    """chữ mà CẢ HAI mô hình chép khác kịch bản, nhưng khác đúng ở cặp r/d/gi hoặc tr/ch: chỉ cảnh báo, không tính là đọc sai.
+    Một mô hình chép ra âm khác hẳn, hoặc số chữ không khớp 1-1, thì không nằm ở đây (vẫn bị chặn như cũ).
+    -> [{"i": vị trí, "chu": chữ trong lời, "nghe": [máy 1, máy 2]}]"""
+    import difflib
+    ra = []
+    for hyp in (hyp_a, hyp_b):
+        _, ref, h = wer_vs_script(script, hyp, pron)
+        ra.append({i1 + k: (ref[i1 + k], h[j1 + k]) for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ref, h, autojunk=False).get_opcodes()
+                   if op == "replace" and i2 - i1 == j2 - j1 for k in range(i2 - i1) if am_doc(ref[i1 + k]) == am_doc(h[j1 + k])})
+    return [{"i": i, "chu": ra[0][i][0], "nghe": [ra[0][i][1], ra[1][i][1]]} for i in sorted(set(ra[0]) & set(ra[1]))]

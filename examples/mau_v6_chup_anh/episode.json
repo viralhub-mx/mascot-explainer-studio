@@ -6,7 +6,7 @@
  "channelName": "KIẾN THỨC ECOM",
  "channelHandle": "",
  "channelTagline": "Bán hàng thực chiến",
- "voice": "Hải Đăng",
+ "voice": "Quoc Thinh",
  "bgmFile": "motivational-music-576966.mp3",
  "bgmBatDau": 45.17,
  "signTextLines": [
@@ -151,8 +151,7 @@
      "hl": [
       "xem lại"
      ],
-     "pose": "gavel",
-     "goBua": true
+     "pose": "thumbsup"
     }
    ]
   },

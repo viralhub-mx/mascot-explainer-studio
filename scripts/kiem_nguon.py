@@ -8,6 +8,7 @@ Máy mở từng link trong "facts" của research.json và tìm đoạn "trich_
   trang_chu      link chỉ trỏ trang chủ: không tính là nguồn
   khong_mo_duoc  trang chặn máy đọc, cần đăng nhập hoặc cần JavaScript. KHÔNG coi là khớp, cũng không coi là sai: để bước đối chiếu độc lập
                  (scripts/doi_chieu.py) tra
+  tu_thu         kênh tự làm thử: fact ghi "tu_thu": true và "bang_chung": "<file có thật trên máy>" (người ghi tay, không phải model nghiên cứu)
 khong_khop và trang_chu: research.py cho nghiên cứu tra lại đúng 1 lượt; vẫn không được thì loại khỏi facts (ghi ở research_loai.json), lời không được dùng.
 
   python scripts/kiem_nguon.py episodes/<id>/research.json       chỉ in kết quả, không ghi gì
@@ -30,13 +31,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import topic_sources as nguon  # noqa: E402
 
 HONG = ("khong_khop", "trang_chu")
-TEN = {"khop": "khớp nguyên văn", "khong_khop": "KHÔNG khớp", "trang_chu": "chỉ trỏ trang chủ", "khong_mo_duoc": "máy chưa mở được trang"}
+TEN = {"khop": "khớp nguyên văn", "khong_khop": "KHÔNG khớp", "trang_chu": "chỉ trỏ trang chủ", "khong_mo_duoc": "máy chưa mở được trang", "tu_thu": "kênh tự thử, có bằng chứng"}
 TOI_DA = 25_000_000      # PDF luật thường 5–20 MB
 TIENG_TOI_THIEU = 4      # đoạn trích ngắn hơn thì trang nào cũng "có"
 TRANG_IT_CHU = 80        # trang ít tiếng hơn mức này mà không thấy đoạn trích: nhiều khả năng nội dung nạp bằng JavaScript
 CAN_JS = r"enable javascript|requires javascript|bật javascript|javascript is (?:disabled|required)|just a moment|access denied|verify you are (?:a )?human|are you a robot|captcha"
 DOC_PDF = """ObjC.import('Quartz');
 function run(a){const d=$.PDFDocument.alloc.initWithURL($.NSURL.fileURLWithPath(a[0]));return d.isNil()?'':ObjC.unwrap(d.string)}"""
+
+
+def co_bang_chung(f: dict) -> bool:
+    """điều kênh tự thử: chỉ tính khi file bằng chứng có thật"""
+    b = str(f.get("bang_chung") or "").strip()
+    return f.get("tu_thu") is True and bool(b) and (Path(__file__).resolve().parent.parent / b).is_file()
 
 
 def trang_chu(url: str) -> bool:
@@ -133,7 +140,7 @@ def kiem(link: str, trich: str, mo=_mo) -> dict:
 def kiem_facts(facts: list[dict], chu: dict | None = None) -> list[dict]:
     """kiểm song song, ghi kết quả vào từng fact["kiem_nguon"]. chu: nhận {link: chữ của trang} cho các trang mở được mà không khớp"""
     with ThreadPoolExecutor(8) as ex:
-        for f, k in zip(facts, ex.map(lambda f: kiem(f.get("link"), f.get("trich_nguyen_van")), facts)):
+        for f, k in zip(facts, ex.map(lambda f: {"kq": "tu_thu", "ly_do": "", "link": ""} if co_bang_chung(f) else kiem(f.get("link"), f.get("trich_nguyen_van")), facts)):
             trang = k.pop("_chu", None)
             if chu is not None and trang:
                 chu[k["link"]] = trang

@@ -13,7 +13,7 @@ Gates
                 renderer loads them with delayRender/cancelRender (no silent fallback to a system font).
   G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
                 a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
-  G3 length     45 s <= video <= 55 s, and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
+  G3 length     45 s <= video < 120 s (from 120 s on it BLOCKS; 60-120 s is only noted; under 45 s warns), and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
   G4 voice      vòng 6: each sentence cut from the final mix, transcribed by mlx turbo AND faster-whisper medium: BLOCKS on any word both mis-hear;
                 pause between sentences on voice.mp3 >= min_pause_gate_sec (0.30); plus WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
@@ -66,6 +66,8 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402  thư mục riêng của tập đang dựng
+import ngoai_le as NL  # noqa: E402
+from chia_cau import gop_moc  # noqa: E402
 from bang_so import BS  # noqa: E402
 from mascot_pair_qc import BASE_POSES, check_dir  # noqa: E402
 from qa_v38 import (duplicate_images, g2d_follow_strip, g5b_lipsync, g5c_pose, g12_transitions, g13_tail_audio,  # noqa: E402
@@ -115,6 +117,11 @@ def font(size: int):
         except OSError:
             pass
     return ImageFont.load_default()
+
+
+def g3_do_dai(dur: float) -> dict:
+    """khuôn cũ và v5 (không có ngoại lệ độ dài)"""
+    return {"pass": NL.trong(dur), "duration": round(dur, 2), "range": list(NL.CU.dai), "qua_tran": NL.qua_tran(dur), "nhac": NL.nhac_dai(dur)}
 
 
 def probe(mp4: Path) -> dict:
@@ -270,20 +277,23 @@ def loudness(mp4: Path) -> float:
     return float(m[-1]) if m else 0.0
 
 
-def wer_gate(mp4: Path, timings: dict):
+def wer_gate(mp4: Path, timings: dict, chi: set | None = None):
     """Vòng 6: every sentence is cut from the FINAL mix (window = middle of the pause before -> middle of the pause after)
     and transcribed by BOTH models (mlx large-v3-turbo + faster-whisper medium, like the checker's per-sentence pass).
-    A script word that both models mis-hear at the same position blocks (g4_accept in voice_profile = ignored words)."""
+    A script word that both models mis-hear at the same position blocks (g4_accept in voice_profile = ignored words).
+    r/d/gi, tr/ch (đọc như nhau) chỉ vào "cung_am" để cảnh báo. chi = chỉ nghe các câu có số thứ tự này (đếm từ 0)."""
     import asr  # cached by audio content + model
-    from vi_text import both_wrong, load_pron, wer_vs_script, wrong_words
+    from vi_text import both_wrong, cung_am, load_pron, wer_vs_script, wrong_words
     pron = load_pron()
     accept = PROFILE.get("g4_accept", {})
     raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          stdout=subprocess.PIPE, check=True).stdout
     audio = np.frombuffer(raw, np.float32)
-    caps = [c for seg in timings["segments"] for c in seg["captions"]]
+    caps = gop_moc([c for seg in timings["segments"] for c in seg["captions"]])  # câu chia nhiều cụm phụ đề vẫn nghe trọn câu
     rows, last_end = [], 0.0
     for k, c in enumerate(caps):
+        if chi is not None and not set(c["cum"]) & set(chi):
+            continue
         lo = max(0.0, c["start"] - 0.3) if k == 0 else (caps[k - 1]["end"] + c["start"]) / 2
         hi = c["end"] + 0.6 if k + 1 == len(caps) else (c["end"] + caps[k + 1]["start"]) / 2
         clip = audio[int(lo * 16000):int(hi * 16000)]
@@ -296,13 +306,27 @@ def wer_gate(mp4: Path, timings: dict):
         # Unchanged sentences of a re-mix hit the ASR cache (keyed by the audio samples) and cost nothing.
         b = asr.transcribe(clip, *asr.SECOND) if wm else None
         bw = both_wrong(c["text"], a["text"], b["text"], pron, accept) if b else []
-        rows.append({"text": c["text"], "heard": a["text"], "heard_fw": b["text"] if b else None,
-                     "wer": round(wer_vs_script(c["text"], a["text"], pron)[0], 3),
+        giong = cung_am(c["text"], a["text"], b["text"], pron) if b else []
+        wer, ref, _ = wer_vs_script(c["text"], a["text"], pron)
+        rows.append({"n": c["tu_cum"], "tu": round(lo, 2), "den": round(hi, 2), "cung_am": giong, "text": c["text"], "heard": a["text"], "heard_fw": b["text"] if b else None,
+                     "wer": round(max(0.0, wer - len(giong) / max(1, len(ref))), 3),
                      "wer_fw": round(wer_vs_script(c["text"], b["text"], pron)[0], 3) if b else None,
                      "wrong_mlx": list(wm.values()),
                      "wrong_fw": list(wrong_words(c["text"], b["text"], pron).values()) if b else [], "both_wrong": bw})
     wer_gate.last_word_end = last_end
     return rows
+
+
+def luu_doan_nghe(mp4: Path, rows: list[dict], qc: Path) -> list[dict]:
+    """câu chỉ lệch ở cặp r/d/gi, tr/ch: cắt đoạn tiếng trong bản cuối ra qc/nghe_lai/ để Sếp nghe thử -> dòng cảnh báo cho báo cáo"""
+    ra = []
+    for r in rows:
+        if r.get("cung_am") and not r["both_wrong"]:
+            f = qc / "nghe_lai" / f"cau_{r['n'] + 1:02d}.mp3"
+            f.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run([FFMPEG, "-v", "error", "-y", "-ss", str(r["tu"]), "-t", f"{r['den'] - r['tu']:.2f}", "-i", str(mp4), "-vn", "-b:a", "128k", str(f)], check=True, stdin=subprocess.DEVNULL)
+            ra.append({"cau": r["n"] + 1, "text": r["text"], "lech": [f"{x['chu']} → {' / '.join(x['nghe'])}" for x in r["cung_am"]], "doan_nghe": str(f)})
+    return ra
 
 
 def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0, voice: Path | None = None) -> dict:
@@ -314,7 +338,7 @@ def pause_gate(timings: dict, min_pause: float, rel_db: float = -38.0, voice: Pa
     n = len(pcm) // 160
     r = np.sqrt(np.mean(pcm[:n * 160].reshape(n, 160) ** 2, axis=1) + 1e-12)
     quiet = 20 * np.log10(r / r.max()) < rel_db
-    caps = [c for seg in timings["segments"] for c in seg["captions"]]
+    caps = gop_moc([c for seg in timings["segments"] for c in seg["captions"]])
     out = []
     for k in range(len(caps) - 1):
         i0, i1 = int((caps[k]["end"] - 0.25) * 100), int((caps[k + 1]["start"] + 0.25) * 100)
@@ -432,8 +456,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     ok, msg = font_gate()
     gates["G2_fonts"] = {"pass": ok, "detail": msg}
     # G3 length
-    lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
-    gates["G3_length"] = {"pass": lo <= dur <= hi, "duration": round(dur, 2), "range": [lo, hi]}
+    gates["G3_length"] = g3_do_dai(dur)
     total_frames = int(round(dur * fps))
 
     def sheets_job():
@@ -454,7 +477,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         bad = [{"text": r["text"], "both_wrong": r["both_wrong"], "mlx": r["heard"], "fw": r["heard_fw"]} for r in rows if r["both_wrong"]]
         pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)), voice=act_pub / "voice.mp3")
         gates["G4_voice_wer"] = {"pass": not bad and pz["pass"] and worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
-                                 "both_models_wrong": bad, "pauses": pz,
+                                 "both_models_wrong": bad, "pauses": pz, "cung_am": luu_doan_nghe(mp4, rows, qc),
                                  "one_model_wrong": [{"text": r["text"][:40], "mlx": r["wrong_mlx"], "fw": r["wrong_fw"]}
                                                      for r in rows if (r["wrong_mlx"] or r["wrong_fw"]) and not r["both_wrong"]],
                                  "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"],
@@ -593,6 +616,8 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
         g["blocking"] = any(k in grp for grp in CORE_GATES.values()) or bool(v5 and g.get("chan_v5"))
         if k in ("G16_dark_background", "G18_off_centre") and v5:
             g["blocking"] = False  # đo theo thẻ giấy kem của khuôn cũ: ảnh thật tối màu / cú và số lệch trái bị tính nhầm là lỗi
+        if k == "G3_length" and g["qua_tran"]:
+            g["blocking"] = True  # Sếp chốt 26/12/2026: từ 120 giây trở lên thì chặn, mọi khuôn
         if k == "G20_anti_repeat" and v5:
             g["blocking"] = bool(BS["chong_lap"]["chan"])  # khuôn v5 có thư viện kiểu đủ rộng -> lặp là chặn
         if k == "G22_transition_direction" and not v5:

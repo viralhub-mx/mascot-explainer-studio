@@ -34,6 +34,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import anti_repeat as AR  # noqa: E402
 import khuon6  # noqa: E402
+import khuon_cu_ga  # noqa: E402
+from bang_so import ke_chuyen  # noqa: E402
 import nhac  # noqa: E402
 import vh_paths  # noqa: E402
 
@@ -108,6 +110,8 @@ def _tim_kho(spec: dict, ep_id: str, da: set) -> dict | None:
 
 # ---------------------------------------------------------------- 1. bảng asset theo câu
 def lap(ep: dict, C: dict) -> dict:
+    if ke_chuyen(ep):
+        return khuon_cu_ga.lap(ep, C)
     kho_tro, kho_dang = khuon6.doc_kho("tro")["tro"], khuon6.doc_kho("dang")["dang"]
     loi = [p["text"] for s in ep["segments"] for p in s["phrases"]]
     cau = [dict(cau=i + 1, loi=t, the=[], anh=[], logo=[]) for i, t in enumerate(loi)]
@@ -125,30 +129,30 @@ def lap(ep: dict, C: dict) -> dict:
         tro.append(dict(ten=t["ten"], mo_ta=k.get("mo_ta", "?"), dang=[d for d in (t.get("dang") or k.get("dang"), k.get("dang2")) if d], tieng=[x[0] for x in k.get("tieng", [])]))
     dung = {d["p"] for d in C["dang"]} | {d for t in tro for d in t["dang"]}
     return dict(id=ep["id"], chu_de=C.get("chu_de", ""), cau=cau, tro=tro, dang=[dict(ten=d, trang_thai="có trong kho" if d in kho_dang else "cần vẽ") for d in sorted(dung)],
-                bua="gõ búa SIGNATURE (giữ y mọi tập)", nhac=None, chi_phi_usd=0.0)
+                bua=f"gõ búa SIGNATURE (giữ y mọi tập), {'ở câu tóm ý' if khuon6.bua_cuoi(ep, C) else 'mở màn ở đầu video'}", nhac=None, chi_phi_usd=0.0)
 
 
 def chon_nhac(ep: dict, C: dict) -> dict:
-    return nhac.chon_bai(C.get("khong_khi"), nhac.da_dung(ep["id"]))
+    return nhac.chon_bai(C.get("khong_khi"), nhac.da_dung(ep["id"]), dai_video(ep, C, du=False))
 
 
-def _caps(ep: dict) -> tuple[list, bool]:
-    """(mốc chữ, có phải giọng thật của đúng lời này không)"""
+def _caps(ep: dict, C: dict) -> tuple[list, bool]:
+    """(mốc chữ, có phải giọng thật của đúng lời này không). Giọng cũ chừa chỗ không đúng nhịp búa mở màn (thiếu, hoặc quá trần) thì coi như chưa có giọng"""
     tim = active.src_dir(ep["id"]) / "timings.json"
     if tim.exists():
         caps = [c for s in _doc(tim)["segments"] for c in s["captions"]]
-        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]]:
+        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or khuon6.BD["ra"] <= caps[0]["start"] <= khuon6.BD["cau_1_toi_da"]):
             return caps, True
-    return khuon6._caps_gia(ep), False
+    return khuon6._caps_gia(ep, C), False
 
 
-def dai_video(ep: dict, C: dict) -> float:
-    """độ dài video để chọn đoạn nhạc: theo giọng thật nếu đã có, chưa có thì ước lượng có dư"""
-    caps, that = _caps(ep)
+def dai_video(ep: dict, C: dict, du: bool = True) -> float:
+    """độ dài video để chọn bài và đoạn nhạc: theo giọng thật nếu đã có, chưa có thì ước lượng (du: có dư)"""
+    caps, that = _caps(ep, C)
     try:
-        return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep)
+        return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep, du)
     except khuon6.LoiCanh:
-        return nhac.uoc_dai(ep)
+        return nhac.uoc_dai(ep, du)
 
 
 def loi_chi_dinh_nhac(ep: dict, C: dict) -> list[str]:
@@ -236,6 +240,11 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     f_as = ep_path.parent / "asset.json"
     chi = float((_doc(f_as) if f_as.exists() else {}).get("chi_phi_usd") or 0.0)
     anh = C.get("anh", {})
+    vai = khuon_cu_ga.loi_vai(C, _credits(ep_path)) if ke_chuyen(ep) else []
+    if vai:  # vai phụ vẽ riêng cho tập (ngoài git): máy không tự vẽ, báo rõ còn thiếu gì
+        for x in vai:
+            print("[ASSET] LỖI", x)
+        return 2
     dung_anh = sorted({a for c in B["cau"] for a in c["anh"]})
     la = [a for a in dung_anh if a not in anh and not (PUB / a).exists()]
     if la:
@@ -383,7 +392,7 @@ def _cu_nguyen_con(d: dict) -> str | None:
     import cv2
     import numpy as np
     from PIL import Image
-    p = PUB / f"{d['src']}_closed.png"
+    p = khuon_cu_ga.file_cu(d)
     if not p.exists():
         return "thiếu file"
     a = np.array(Image.open(p).convert("RGBA"))[..., 3] > 40
@@ -406,9 +415,11 @@ def kiem(ep_path: Path) -> list[str]:
     loi: list[str] = []
     tim = active.src_dir(ep["id"]) / "timings.json"
     try:
-        k6, mix = khuon6.ghep(ep, C, _caps(ep)[0])
+        k6, mix = khuon6.ghep(ep, C, _caps(ep, C)[0])
     except khuon6.LoiCanh as e:
         return [str(e)]
+    if ke_chuyen(ep):
+        loi += khuon_cu_ga.loi_vai(C, _credits(ep_path))
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]
     cr = _credits(ep_path)
     B = lap(ep, C)
@@ -449,10 +460,10 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
     ep, C, B = _doc(ep_path), _canh(ep_path), _doc(ep_path.parent / "asset.json")
     ft = lambda s, k="Bold": ImageFont.truetype(str(PUB / "fonts" / f"BeVietnamPro-{k}.ttf"), s)  # noqa: E731
     W, LE = 1800, 50
-    kho_dang = khuon6.doc_kho("dang")["dang"]
+    kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
     cau_anh = [(c, a) for c in B["cau"] for a in c["anh"]]
     moi = set(B.get("dang_moi") or [])
-    cu_ds = sorted({d["p"] for d in C["dang"]} | {d for t in B["tro"] for d in t["dang"]}, key=lambda d: (d not in moi, d))
+    cu_ds = sorted({d["ten"] for d in B["dang"]}, key=lambda d: (d not in moi, d))
     c1, c2 = 5, 8
     h1 = -(-len(cau_anh) // c1) * 330
     h2 = -(-len(cu_ds) // c2) * 250
@@ -496,7 +507,7 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
         z = kho_dang.get(n)
         d.rounded_rectangle((x, yy, x + cw - 14, yy + 236), 18, fill="#FFFDF9", outline=dat if n in moi else "#D8CDBB", width=6 if n in moi else 2)
         if z:
-            q = Image.open(PUB / f"{z['src']}_closed.png").convert("RGBA")
+            q = Image.open(khuon_cu_ga.file_cu(z)).convert("RGBA")
             q = q.crop(q.getbbox())
             q.thumbnail((cw - 34, 186), Image.LANCZOS)
             im.paste(q, (x + (cw - 14 - q.width) // 2, yy + 8 + 186 - q.height), q)
@@ -524,8 +535,8 @@ def dau(ep_path: Path) -> str:
     B = lap(ep, C)
     h = hashlib.sha1()
     h.update(json.dumps([[c["anh"], c["logo"], c["the"]] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")], ensure_ascii=False).encode())
-    kho_dang = khuon6.doc_kho("dang")["dang"]
-    for f in [PUB / a for c in B["cau"] for a in c["anh"]] + [PUB / f"{kho_dang[d['ten']]['src']}_closed.png" for d in B["dang"] if d["ten"] in kho_dang]:
+    kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
+    for f in [PUB / a for c in B["cau"] for a in c["anh"]] + [khuon_cu_ga.file_cu(kho_dang[d["ten"]]) for d in B["dang"] if d["ten"] in kho_dang] + [PUB / C["vai"][v].get("src", "") for v in B.get("vai", [])]:
         h.update(f.read_bytes() if f.exists() else b"-")
     return h.hexdigest()
 

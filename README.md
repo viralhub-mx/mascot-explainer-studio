@@ -15,7 +15,7 @@ ngoài git.
 
 | Thư mục | Nội dung |
 |---|---|
-| `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` (VieNeu + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `doi_model.py` (chọn và chuyển model từng bước, bảng `config/model_buoc.json`), `ai_style.py` (lọc văn phong AI), … |
+| `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` + `giong_eleven.py` (giọng + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `doi_model.py` (chọn và chuyển model từng bước, bảng `config/model_buoc.json`), `viet_loi.py` (đề viết lời, `docs/VIET_LOI.md`), `chia_cau.py` (câu dài thành cụm phụ đề), … |
 | `remotion-app/` | Khung dựng: `src/MascotExplainer.tsx`, `design_tokens.json`, `public/mascot/` (cú, 24 ảnh mỏ), `public/fonts/` (Be Vietnam Pro, OFL), `public/logos/` (logo thật + `credits.json`), `public/sfx/` |
 | `config/` | `pronunciation_vi.json`, `tts_lexicon.json`, `vieneu_hard_words.json`, `voice_profile.json`, `ai_style_patterns.json` |
 | `docs/` | Luật, quy trình, rubric Neon (`RUBRIC_CHECKER.md`), bảng thẻ cảnh (`BANG_THE_CANH.md`), quy tắc hiệu ứng |
@@ -48,12 +48,13 @@ Dịch vụ ngoài:
 
 | Công cụ | Dùng cho | Cài |
 |---|---|---|
-| `claude` (Claude Code CLI) | Opus 5.6 Med: viết, lọc văn phong, mọi khâu sửa; thay Gemini khi hết hạn mức | `curl -fsSL https://claude.ai/install.sh \| bash`, rồi `claude` để đăng nhập |
+| `claude` (Claude Code CLI) | Opus 5.6 Med: viết, mọi khâu sửa; thay Gemini khi hết hạn mức | `curl -fsSL https://claude.ai/install.sh \| bash`, rồi `claude` để đăng nhập |
 | `agy` (Antigravity CLI) | Neon Med: nghiên cứu, C0, kiểm ảnh, chấm K5; Opus 5.5 và công cụ vẽ (dự phòng) | `TODO(Sếp)`: cách cài và tài khoản. `agy` cần Keychain của phiên macOS, nên chỉ chạy trong phiên đăng nhập (không qua SSH hay launchd) |
 | 9router | Vẽ ảnh AI (`gpt-image-2.6-sunburst`), soát lời dự phòng (`gpt-6.2-sol`) | `npm install -g 9router`, chạy `9router` (cổng 20128). `TODO(Sếp)`: tài khoản nhà cung cấp phía sau 9router. Khoá: `NR_KEY` (xem `.env.example`) |
 | `grok` (Grok CLI), **không bắt buộc** | Phần thêm, đứng cuối danh sách dự phòng. Không có thì máy bỏ qua | `TODO(Sếp)`: cách cài và tài khoản |
 | Pixabay / Pexels | Ảnh kho thật | Khoá miễn phí: `PIXABAY_API_KEY`, `PEXELS_API_KEY` (Pexels tuỳ chọn) |
-| VieNeu | Giọng "Hải Đăng", nhịp chuẩn (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
+| ElevenLabs | Giọng chính "Quoc Thinh", đọc cả bài một lượt ([`docs/GIONG_DOC.md`](docs/GIONG_DOC.md)) | Khoá `ELEVENLABS_API_KEY` trong biến môi trường hoặc `$VH_HOME/config/secrets.env`; thiếu thì máy dùng giọng dự phòng |
+| VieNeu | Giọng dự phòng "Hải Đăng", nhịp chuẩn (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
 | mlx-whisper + faster-whisper | Chép lời 2 mô hình (chọn bản đọc, cổng G4) | Trong `requirements.txt`; model tự tải lần đầu (`HF_TOKEN` cho nhanh hơn) |
 
 Kiểm nhanh sau khi cài:
@@ -72,11 +73,11 @@ export VH_MODE=run
 ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 # (tuỳ) tìm chủ đề: gom ~30 chuyện, qua 7 cửa, chấm 100, trình tối đa 5 -> Sếp chọn
 .venv/bin/python scripts/topics.py
-# 1. nghiên cứu, máy mở từng link kiểm trích dẫn -> 1 thân bài + 3 câu mở đầu (Opus) -> lọc văn phong AI -> C0 (Neon) cùng lúc Opus tự tra
-#    lại số liệu ở nguồn gốc -> episodes/<id>/narration.md
-#    rồi DỪNG (mã 9) chờ Sếp duyệt lời
+# 1. nghiên cứu, máy mở từng link kiểm trích dẫn -> viết lời một mạch (docs/VIET_LOI.md) -> C0 cùng lúc Opus tự tra lại số liệu ở nguồn gốc
+#    -> một lượt nghe thử như người xem -> episodes/<id>/narration.md, rồi DỪNG (mã 9) chờ Sếp duyệt lời
+#    có lời viết sẵn thì thêm --loi <file.txt>: nạp nguyên văn, không đổi chữ
 .venv/bin/python scripts/make_episode.py --topic '<chủ đề>' --series bh --id $ID --khuon v6
-.venv/bin/python scripts/make_episode.py --id $ID --approve-narration --hook 2 --by '<tên người duyệt>'   # bản mở đầu 1|2|3; bỏ --hook = bản khuyên dùng
+.venv/bin/python scripts/make_episode.py --id $ID --approve-narration --by '<tên người duyệt>'
 # 2. kịch bản cảnh từ lời đã khoá (máy so khớp chữ 100 %) -> TẠO ASSET, máy tự kiểm (tờ asset để xem lại: outputs/<id>/asset/to-asset.jpg)
 #    -> giọng -> dựng -> cổng máy -> Neon chấm -> FINAL. Không dừng chờ duyệt; cổng máy trượt thì mới dừng
 .venv/bin/python scripts/make_episode.py --id $ID --resume
@@ -88,9 +89,9 @@ ID=bh01_ten_ngan          # <mã series><số>_<tên ngắn>
 ```
 
 - Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026). Áp cho mọi tập, kể cả tập Đỏ.
-- **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có 3 câu mở đầu để chọn, lời đọc liền, từng câu, nguồn của
+- **Lời thuyết minh trước, kịch bản sau** (Sếp chốt 20/12/2026): `narration.md` có lời đọc liền, từng câu, nguồn của
   từng số liệu, kết quả đối chiếu kèm link, thời lượng ước tính, kết quả C0 và chi phí. Muốn sửa lời: sửa khối lời trong `narration.md` rồi `--resume`
-  (lời qua lọc văn phong + C0 + đối chiếu lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
+  (lời qua C0 + đối chiếu lại, Sếp duyệt lại). Sửa lời sau khi đã khoá cũng vậy: khoá cũ mất hiệu lực.
 - Kịch bản lệch lời khoá dù 1 chữ là luồng dừng (mã 11), không ai tự sửa lời. Đổi ảnh, trò, dáng, nhạc sau khi asset đã khoá thì máy tự kiểm và khoá lại.
 - Tuỳ chọn dừng thêm: `--until narration` (tới khi lời khoá), `--until c0` (sau kịch bản), `--until stills` (ảnh tĩnh + MP3).
 - Không có trần tiền (Sếp bỏ 24/12/2026), báo cáo ghi đủ chi phí từng bước. Muốn có trần thì đặt `VH_CAP_USD`.

@@ -3,8 +3,8 @@
 build_episode.py — one command from an APPROVED episode.json (schema v2) to a gated FINAL video.
 
   1. stage episode.json -> remotion-app/src/active_episode/
-  2. voice: VieNeu x3 takes/sentence + faster-whisper pick + word timings      (build_audio.py)
-  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length 45-60 s (compose_scene.py)
+  2. voice: Quoc Thinh (ElevenLabs) whole script, or VieNeu takes; Whisper check + word timings  (build_audio.py)
+  3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length under 120 s (compose_scene.py; 45-60 s preferred)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
   6. mix BGM at 20 % (-14 dB under voice), voice alone at -14.5 LUFS, bt709 -> _work/<id>-candidate.mp4
@@ -13,7 +13,7 @@ build_episode.py — one command from an APPROVED episode.json (schema v2) to a 
   0. GATE: episodes/<id>/script_review.json says QUA for this exact script (script_review.py; internal samples warn)
   (7. now also G9 numbers on screen, G10 picture says the sentence, G2b phone-size text — qa_extra.py)
 
-Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length outside 45-60 s · 4 image check failed · 1 QA gate failed
+Exit codes: 0 FINAL written · 2 compose/anchor error · 3 length from 120 s on (always) or under 45 s (VH_STRICT_RULES=1) · 4 image check failed · 1 QA gate failed
             · 6 script not reviewed (no QUA for this script)
   v3.8: --stills (soát ảnh tĩnh: still per sentence + voice/music MP3 + grid, < 60 s) · --preview (half-size draft,
         no gates) · --audio-only (re-mix music on the raw render, gates) · mix = one constant gain, voice as the reference
@@ -31,7 +31,7 @@ import sqlite3
 import subprocess
 import sys
 from pathlib import Path
-from bang_so import BS  # noqa: E402
+from bang_so import BS, ho_v6  # noqa: E402
 import nhac  # noqa: E402  kho nhạc nền, đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
@@ -47,11 +47,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 
-HET_GIONG = 9  # mã thoát: VieNeu hoặc Whisper lỗi cả 2 lần
+HET_GIONG = 9  # mã thoát: giọng hoặc Whisper dừng (lỗi cả 2 lần, hoặc đọc đủ trần số lượt mà máy vẫn nghe sai)
 
 
 def het_giong(e: DungModel) -> int:
-    print(f"[STOP] {e}. Không đổi giọng, báo Sếp.")
+    print(f"[STOP] {e}. Báo Sếp.")
     return HET_GIONG
 
 
@@ -299,10 +299,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
     ap.add_argument("--skip-tts", action="store_true", help="reuse voice/timings already in active_episode (same script only)")
-    ap.add_argument("--fresh-tts", action="store_true", help="re-roll every take (ignore take cache)")
+    ap.add_argument("--fresh-tts", action="store_true", help="đọc giọng mới hoàn toàn, thử lại từ giọng chính (tốn thêm credit ElevenLabs)")
     ap.add_argument("--redraw", type=int, default=0, help="let image_check redraw failed images up to N rounds")
     ap.add_argument("--concurrency", type=int, default=6, help="Remotion render threads (M4: 6 measured fastest)")
-    ap.add_argument("--no-cache", action="store_true", help="ignore every content cache (voice takes, ASR, image check, G10)")
+    ap.add_argument("--no-cache", action="store_true", help="ignore every content cache (voice takes, ASR, image check, G10); giọng đọc mới nên tốn thêm credit ElevenLabs")
     ap.add_argument("--preview", action="store_true",
                     help="fast draft: half-size render, no image check / gates -> _work/<id>-PREVIEW.mp4 (never FINAL)")
     ap.add_argument("--audio-only", action="store_true",
@@ -319,7 +319,7 @@ def main():
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
-    if ep.get("khuon") == "v6":  # khuôn v6 (docs/KHUON_V6.md): đường dựng riêng, khuôn cũ không đổi
+    if ho_v6(ep):  # khuôn v6 (docs/KHUON_V6.md) và cu_ga (docs/KHUON_CU_GA.md): đường dựng riêng, khuôn cũ không đổi
         import dung_v6
         try:
             sys.exit(dung_v6.dung(ep_path, a))

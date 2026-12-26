@@ -36,6 +36,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 import ai_style  # noqa: E402
 import doi_model as DM  # noqa: E402
 import neon  # noqa: E402
+import ngoai_le as NL  # noqa: E402
 import so_lieu  # noqa: E402
 import topic_sources as nguon  # noqa: E402
 
@@ -51,7 +52,7 @@ CUA = {1: "Còn điều muốn hỏi, có lý do vào group", 2: "Đúng khán g
        5: "Có ảnh thật, logo thật", 6: "Ít nhất 2 nguồn kèm ngày", 7: "Không lặp chủ đề đã làm hoặc đã bỏ"}
 THANG = {"group": 35, "nhieu_nguoi": 25, "hinh": 10}  # Opus chấm; độ nóng 30 do máy tính
 
-NEON_PROMPT = """Bạn là BIÊN TẬP VIÊN TIN cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels 45–60 giây, mỗi tập độc lập).
+NEON_PROMPT = """Bạn là BIÊN TẬP VIÊN TIN cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels {do_dai}, mỗi tập độc lập).
 Hôm nay: {today}. Khán giả: {audience}.
 {la_du_lieu}
 
@@ -79,7 +80,7 @@ Trả về JSON:
    "dong_ghi_chu": [], "trung_tap": ""}}]}}
 """
 
-CUA_PROMPT = """Bạn là BIÊN TẬP khó tính của kênh video ngắn "Kiến thức Ecom" (Facebook Reels 45–60 giây). Thước đo chính: người xem
+CUA_PROMPT = """Bạn là BIÊN TẬP khó tính của kênh video ngắn "Kiến thức Ecom" (Facebook Reels {do_dai}). Thước đo chính: người xem
 xong muốn vào nhóm hỏi tiếp. Khán giả: {audience}.
 {la_du_lieu}
 
@@ -110,7 +111,7 @@ LUAT_CAPTION = """LUẬT CAPTION (máy kiểm từng điều):
 - Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔"
 - Khung câu: "<việc đang làm>: <điều đã đủ>, <điều đã đủ>, sao vẫn <kết quả ngược ý>? 🤔\""""
 
-CHAM_PROMPT = """Bạn là BIÊN TẬP chọn chủ đề cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels 45–60 giây). Thước đo chính: người xem
+CHAM_PROMPT = """Bạn là BIÊN TẬP chọn chủ đề cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels {do_dai}). Thước đo chính: người xem
 xong muốn vào nhóm hỏi tiếp. Khán giả: {audience}.
 {la_du_lieu}
 
@@ -441,7 +442,7 @@ def doc_ghi_chu(p: Path | None) -> list[str]:
 
 def gom_neon(files: list[Path], today: str, moi_nhom: int, so=None) -> tuple[list[dict], list[dict]]:
     def mot(n):
-        prompt = NEON_PROMPT.format(today=today, audience=CFG["khan_gia"], la_du_lieu=LA_DU_LIEU, nhom=n["ten"], goi_y=n["goi_y"], moi_nhom=moi_nhom)
+        prompt = NEON_PROMPT.format(do_dai=NL.do_dai_chu(), today=today, audience=CFG["khan_gia"], la_du_lieu=LA_DU_LIEU, nhom=n["ten"], goi_y=n["goi_y"], moi_nhom=moi_nhom)
         code = 0
         try:
             r = neon.hoi_buoc("topics", "_topics", f"topics_{n['ma']}", prompt, files, timeout=1200, so=so)
@@ -637,7 +638,7 @@ def main():
                 t["trends"] = nguon.trends(rong)
     try:
         with ThreadPoolExecutor(3) as ex:
-            f_cua = ex.submit(vi.opus, CUA_PROMPT.format(audience=CFG["khan_gia"], la_du_lieu=la_du_lieu, n=len(raw), items="\n\n".join(mo_ta(t) for t in raw),
+            f_cua = ex.submit(vi.opus, CUA_PROMPT.format(do_dai=NL.do_dai_chu(), audience=CFG["khan_gia"], la_du_lieu=la_du_lieu, n=len(raw), items="\n\n".join(mo_ta(t) for t in raw),
                                                           done="; ".join(f"{x['chu_de'][:120]}" for x in done if x["chu_de"])), "opus_cua", 0.4) if raw else None
             list(ex.map(do, du))
             xet = {x.get("stt"): x for x in (f_cua.result().get("xet") or []) if isinstance(x, dict)} if f_cua else {}
@@ -668,7 +669,7 @@ def main():
             list(ex.map(hoi, cham))
         kq = []
         if cham:
-            kq = vi.opus(CHAM_PROMPT.format(audience=CFG["khan_gia"], la_du_lieu=la_du_lieu, n=len(cham), chua_co=CHUA_CO, luat_caption=LUAT_CAPTION,
+            kq = vi.opus(CHAM_PROMPT.format(do_dai=NL.do_dai_chu(), audience=CFG["khan_gia"], la_du_lieu=la_du_lieu, n=len(cham), chua_co=CHUA_CO, luat_caption=LUAT_CAPTION,
                                              items="\n\n".join(mo_ta(t, True) for t in cham)), "opus_cham", 0.4).get("cham") or []
         theo = {t["stt"]: t for t in cham}
         for p in kq:

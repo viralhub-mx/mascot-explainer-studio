@@ -10,7 +10,7 @@ Every card / item / VS badge gets an appear time from the VOICE:
 
 Gates (exit code != 0, nothing rendered):
   2  an anchor is not found in its phrase / bad card spec / VS without two sides
-  3  video length outside [target_min_sec, target_max_sec] (config/voice_profile.json)
+  3  video length from the 120 s ceiling on (always), or under 45 s with VH_STRICT_RULES=1 (config/bang_so.json, scripts/ngoai_le.py)
 
 Usage: python scripts/compose_scene.py episodes/<id>/episode.json
 """
@@ -26,6 +26,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import khuon  # noqa: E402  khuôn mới "khuon": "v5"
+import ngoai_le as NL  # noqa: E402
 from bang_so import la_khuon_moi  # noqa: E402
 from vi_text import anchor_words, load_pron  # noqa: E402
 
@@ -630,7 +631,7 @@ def compose(ep: dict, timings: dict) -> dict:
                 c["t"] = round(max(card_last_time(stack[k - 1]), stack[k + 1]["t"]) + 0.15, 3)
                 c["_beat"] = bi
         beats.append({"id": f"b{bi:02d}_{seg['id']}_{i}", "segment": seg["id"], "start": round(start, 3),
-                      "caption": {k: cap[k] for k in ("text", "hl", "pose", "start", "end")} | {
+                      "caption": {k: cap[k] for k in ("text", "hl", "pose", "start", "end", "noi") if k in cap} | {
                           "words": [{"w": x["w"], "start": x["start"], "end": x["end"]} for x in words]},
                       "cards": [dict(c) for c in stack]})
         if moi:
@@ -825,14 +826,13 @@ def compose(ep: dict, timings: dict) -> dict:
             c.pop("_first_beat", None)
             c.pop("_secondary", None)
 
-    lo, hi = PROFILE["target_min_sec"], PROFILE["target_max_sec"]
     scene = {"schema": 2, "id": ep["id"], "internalSample": bool(ep.get("internalSample")),
              "validNumbers": ep.get("validNumbers", []), "fps": FPS, "durationSec": duration, "frames": int(math.ceil(duration * FPS)),
              "lastSpeechEnd": last_end, "channelName": ep["channelName"], "channelTagline": ep["channelTagline"],
              "signTextLines": ep.get("signTextLines", ["Đến lượt", "bạn!"]), "beats": beats, "sfx": dedup,
              "shakes": sorted(set(round(s, 3) for s in shakes)), "probes": probes, **them}
-    if not (lo <= duration <= hi):
-        scene["_length_error"] = f"video {duration:.2f}s outside {lo}-{hi}s"
+    if NL.loi_dai(duration):
+        scene["_length_error"] = NL.loi_dai(duration)
     return scene
 
 
@@ -852,6 +852,8 @@ def main():
     except ComposeError as e:
         print(f"[COMPOSE FAIL] {e}")
         sys.exit(2)
+    if NL.nhac_dai(scene["durationSec"]):
+        warn(f"video {NL.nhac_dai(scene['durationSec'])}")
     scene["_warnings"] = RULE_WARNINGS + ([scene["_length_error"]] if "_length_error" in scene else [])
     Path(a.out).write_text(json.dumps(scene, ensure_ascii=False, indent=1), encoding="utf-8")
     n_cards = len({c["key"] for b in scene["beats"] for c in b["cards"]})
@@ -859,7 +861,7 @@ def main():
           f"{scene['durationSec']:.2f}s (last word {scene['lastSpeechEnd']:.2f}s) -> {a.out}")
     if "_length_error" in scene:
         msg = f"{scene['_length_error']}. Kịch bản cần sửa (thêm/bớt ý), không kéo giãn giọng hay khoảng lặng."
-        if os.environ.get("VH_STRICT_RULES") == "1":
+        if NL.qua_tran(scene["durationSec"]) or os.environ.get("VH_STRICT_RULES") == "1":
             print(f"[GATE FAIL] {msg}")
             sys.exit(3)
         print(f"[RULE WARN] {msg}")
