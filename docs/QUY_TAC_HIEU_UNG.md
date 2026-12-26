@@ -3,6 +3,7 @@
 > Áp cho mọi tập. Trước khi dựng: viết **bảng hiệu ứng từng câu** (`BANG_HIEU_UNG.md`: lời đọc · vào cảnh ·
 > nhấn (từ khoá + thời điểm) · chuyển cảnh ra · SFX · lý do theo bảng dưới) và gửi soát. Checker chấm tiêu chí
 > "hiệu ứng hợp nghĩa câu" (`docs/RUBRIC_CHECKER.md` X11, phần 7).
+> Khuôn v6, cách cho vật va chạm có sức nặng: [`docs/CHUYEN_DONG_CO_LUC.md`](CHUYEN_DONG_CO_LUC.md).
 
 ## 0. Cách khai trong `episode.json` (code đã chặn/hỗ trợ)
 
