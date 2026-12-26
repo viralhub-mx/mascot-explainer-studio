@@ -22,7 +22,7 @@
   "gom_chu_de": {"so": "2", "ten": "Gom chủ đề", "thu_tu": ["neon", "opus", "grok"]},
   "chon_chu_de": {"so": "3", "ten": "Chọn chủ đề", "thu_tu": ["opus", "opus55", "grok"]},
   "nghien_cuu": {"so": "4", "ten": "Nghiên cứu số liệu", "thu_tu": ["neon", "opus", "grok"]},
-  "viet_loi": {"so": "5", "ten": "Viết lời, lọc văn AI", "thu_tu": ["opus", "opus55"]},
+  "viet_loi": {"so": "5", "ten": "Viết lời", "thu_tu": ["opus", "opus55"]},
   "soat_loi": {"so": "6", "ten": "Soát lời", "thu_tu": ["neon", "opus", "sol", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: soát khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
   "doi_chieu": {"so": "6b", "ten": "Đối chiếu nguồn", "thu_tu": ["opus"], "soat_bai_cua": ["viet_loi"], "cho_tu_soat": {"opus": "Bước này Sếp duyệt 24/12/2026: Opus tự tra web, phiên mới, không thấy kết luận của bên khác."}, "ghi_chu": "Sếp chốt không có dự phòng: hết hạn mức thì dừng, báo Sếp."},
   "viet_kich_ban": {"so": "7", "ten": "Viết kịch bản", "thu_tu": ["opus", "opus55", "grok"]},

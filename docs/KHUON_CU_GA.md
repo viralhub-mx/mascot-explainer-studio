@@ -22,7 +22,7 @@ Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước 
 ## 2. Lời
 
 - Cả bài là một câu chuyện liền mạch của "bạn". Trong lời không gọi người xem là gà; chỉ câu chữ ký mới nói.
-- Cuối bài: câu tóm ý → câu gợi trường hợp riêng → lời mời nhóm (tối đa 2 câu) → **câu chữ ký**. Phần cuối của `segments` gồm ba thứ sau.
+- Cách viết lời: `docs/VIET_LOI.md`. Phần cuối của `segments` gồm lời mời nhóm rồi tới **câu chữ ký**.
 - Máy tự thêm câu chữ ký khi viết lời; nó nằm trong lời Sếp duyệt và khoá, tính vào độ dài video, không tính là câu mời. Đổi riêng một tập: `--chu-ky`,
   hoặc sửa thẳng câu cuối trong `narration.md`. Bảng ở cảnh cuối lấy vế trước dấu phẩy đầu tiên của câu này, nên vế đó phải ngắn.
 

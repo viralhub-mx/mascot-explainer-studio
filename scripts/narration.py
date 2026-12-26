@@ -17,6 +17,7 @@ File của tập (episodes/<id>/):
                        "nguon": [{"cau": n, "so": "...", "ma": "R3"}] (người soát ghi), "writer", "sep_viet": [câu Sếp sửa tay, máy không viết lại]}
   narration.md         bản cho Sếp đọc + SỬA (khối LOI:BAT_DAU … LOI:KET_THUC, mỗi dòng 1 câu)
   narration_review.json phiếu Neon C0 trên lời (narration_sha)
+  nguoi_xem.json       người xem thử nghe một lượt (chỉ để Sếp biết)
   doi_chieu.json       kết quả Opus tự tra từng câu (scripts/doi_chieu.py)
   narration.lock.json  khoá: {"sha", "cau", "approved_by", "approved_at"}
 
@@ -308,6 +309,10 @@ def to_md(nar: dict, info: dict) -> str:
         dc = info["doi_chieu"]
         L.append(f"- **Đối chiếu độc lập (Opus tự tra nguồn gốc, không xem kết luận của Neon):** {'ĐẠT' if not dc['chua_dat'] else 'CHƯA ĐẠT'} · "
                  f"{sum(x['ket_qua'] == 'dung' for x in dc['dong'])} điều đúng nguồn" + (f" · còn {len(dc['chua_dat'])} câu chưa xác nhận" if dc["chua_dat"] else ""))
+    if info.get("nguoi_xem"):
+        x = info["nguoi_xem"]
+        L.append(f"- **Người xem thử (nghe một lượt, chỉ để Sếp biết, {x.get('ai', '?')}):** nhớ được «{x['nho_gi']}»" + ("" if x["kho_hieu"] or x["muon_luot"] else " · không vướng chỗ nào"))
+        L += [f"  - {ten} ở câu {y['cau']}: {y['vi_sao']}" for k, ten in (("kho_hieu", "khó hiểu"), ("muon_luot", "muốn lướt")) for y in x[k]]
     if info.get("cum_nhac"):
         L.append(f"- **Cụm hay nghe ra văn máy (chỉ nhắc, ổn thì giữ):** {', '.join(info['cum_nhac'])}")
     if info.get("cost"):

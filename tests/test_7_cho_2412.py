@@ -49,7 +49,7 @@ class Tap:
     """thư mục tập tạm + phần của make_episode.Run mà bước lời dùng"""
 
     def __init__(self, tmp: Path, ma="zz_cay"):
-        self.id, self.v6 = ma, True
+        self.id, self.v6, self.so = ma, True, None
         self.ep_dir, self.out = tmp / "episodes" / ma, tmp / "outputs" / ma
         self.ep_json, self.mk = self.ep_dir / "episode.json", self.out / "_make"
         self.mk.mkdir(parents=True)
@@ -244,6 +244,8 @@ class LuongLoi(Nen):
         super().setUp()
         self.r = Tap(self.tmp)
         self.va(ME, "write_report")
+        self.nguoi_xem = {"kho_hieu": [{"cau": 4, "vi_sao": "KHOHIEU4"}, {"cau": 99, "vi_sao": "x"}], "muon_luot": [], "nho_gi": "hộp phải vừa chậu"}
+        self.xem = self.va(ME.DM, "chay_buoc", side_effect=lambda buoc, lam, **k: {"text": json.dumps(self.nguoi_xem), "sec": 1, "usd": 0.05, "id_that": "claude-opus-5-6"})
         self.tra = self.va(DC, "tra", side_effect=lambda d, nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
         self.viet, self.soat = [tho(loi_mau())], [tra_c0()]
         lay = lambda ds: ds.pop(0) if len(ds) > 1 else ds[0]  # noqa: E731
@@ -351,6 +353,23 @@ class LuongLoi(Nen):
     def test_opus_doi_chieu_loi_thi_khong_trinh(self):
         self.tra.side_effect = lambda *a: (None, {"error": "mất mạng", "sec": 1})
         self.assertEqual(self.dung(), 6)
+
+    # ---- người xem độc lập: chỉ ghi cho Sếp biết
+    def test_nguoi_xem_doc_1_luot_khong_chan_khong_va(self):
+        self.assertEqual((self.dung(), self.xem.call_count, self.opus.call_count), (9, 1, 2))
+        self.assertIn("khó hiểu ở câu 4: KHOHIEU4", self.md())
+        self.assertNotIn("câu 99", self.md())
+        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
+        nr.paths(self.r.ep_dir)["lock"].rename(self.tmp / "k")
+        self.dung()
+        self.assertEqual(self.xem.call_count, 1)                                # lời không đổi: không đọc lại
+
+    def test_nguoi_xem_hong_thi_bo_qua(self):
+        self.xem.side_effect = ME.DM.DungModel("soat_loi", [("neon", "hết hạn mức")])
+        self.assertEqual(self.dung(), 9)
+        self.assertNotIn("Người xem thử", self.md())
+        self.xem.side_effect, self.nguoi_xem = lambda *a, **k: {"text": "ừ hay đấy", "sec": 1}, None
+        self.assertEqual(self.dung(), 9)
 
     # ---- lời viết sẵn ở ngoài
     def test_nap_loi_viet_san_giu_nguyen_tung_chu(self):

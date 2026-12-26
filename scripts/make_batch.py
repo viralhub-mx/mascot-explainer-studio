@@ -12,9 +12,9 @@ topics.txt: mỗi dòng `<episode_id> | <chủ đề>` (dòng trống / bắt đ
 Pha A (song song, tối đa --par tập một lúc; Neon tối đa VH_NEON_MAX=2 lượt agy cùng lúc trên máy — scripts/proc_slot.py):
   kế hoạch series (nhạc nền, bộ cảnh chính — xoay vòng, nhạc khác 3 tập gần nhất; kiểu mở đầu do người viết chọn,
   được trùng tập trước — theo scripts/anti_repeat.py) -> mỗi tập `make_episode.py --until narration --plan <kế hoạch>` (nghiên cứu + LỜI THUYẾT MINH +
-  lọc văn phong + C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
+  C0 trên lời; item 37, Sếp chốt 20/12/2026) -> outputs/_batch/<lô>/CONG_BOSS_LOI.html: lời cả lô 1 trang.
   Dừng (thoát 10) chờ Sếp duyệt lời (lần duyệt 1/2; lần 2 là trước khi đăng, ngoài luồng này). Sếp sửa lời: sửa khối lời trong episodes/<id>/narration.md rồi
-  chạy lại pha A (lời qua lọc + C0 lại). Duyệt: `--approve-narration` (khoá sha từng tập, `make_episode.py --approve-narration`).
+  chạy lại pha A (lời qua C0 lại). Duyệt: `--approve-narration` (khoá sha từng tập, `make_episode.py --approve-narration`).
   Sau khi khoá, kịch bản (chia cảnh, thẻ, ảnh) chạy tự động trong pha C, không có cổng duyệt kịch bản.
 Pha C (Sếp duyệt 20/12/2026: 2–3 tập cùng lúc): `--build-par N` (mặc định 2, tối đa VH_SLOTS=3) tập chạy
   `make_episode.py --id <k> --resume` cùng lúc; mỗi tập thư mục làm việc riêng (scripts/active.py), tối đa 1 render

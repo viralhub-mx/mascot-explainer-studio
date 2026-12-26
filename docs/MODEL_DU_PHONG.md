@@ -13,7 +13,7 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 2. Gom chủ đề | Gemini Neon | Opus 5.6 | *Grok* | dừng |
 | 3. Chọn chủ đề | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 4. Nghiên cứu số liệu | Gemini Neon | Opus 5.6 | *Grok* | dừng |
-| 5. Viết lời, lọc văn AI | Opus 5.6 | Opus 5.5 | không | dừng |
+| 5. Viết lời | Opus 5.6 | Opus 5.5 | không | dừng |
 | 6. Soát lời | Gemini Neon | Opus 5.6 | GPT-6.2 Sol, rồi *Grok* | dừng |
 | 6b. Đối chiếu nguồn | Opus 5.6 | không | không | dừng, báo Sếp |
 | 7. Viết kịch bản | Opus 5.6 | Opus 5.5 | *Grok* | dừng |

@@ -90,6 +90,7 @@ class NarrationBase(unittest.TestCase):
                                           {**json.loads(json.dumps(LOI)), "id": r.id}),
                         mock.patch.object(me, "narration_c0", side_effect=fake_c0()),
                         mock.patch.object(me, "narration_lint", return_value=[]),
+                        mock.patch.object(me, "nguoi_xem", return_value=None),
                         mock.patch.object(doi_chieu, "tra", side_effect=fake_tra),
                         mock.patch("research.dam_bao_da_kiem", return_value=0),
                         mock.patch.object(me, "write_report"),

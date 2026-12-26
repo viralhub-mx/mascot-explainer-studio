@@ -1,6 +1,6 @@
 # Khuôn cu_ke (Sếp chốt 25/12/2026)
 
-Hoạt hình một nhân vật: **cú luật sư tự gặp chuyện, tự kể, tự chốt**; người xem thấy mình trong đó. Tên hiển thị nằm ở đúng một chỗ: `assets/kho/cu_ke.json`, mục `ten_hien_thi`.
+Hoạt hình một nhân vật: **cú luật sư là người kể, tự kể, tự chốt**. Tên hiển thị nằm ở đúng một chỗ: `assets/kho/cu_ke.json`, mục `ten_hien_thi`.
 Bật bằng `"khuon": "cu_ke"` trong `episode.json`. Tập mới:
 
 ```bash
@@ -16,15 +16,14 @@ Cùng bộ dựng (`scripts/khuon_cu_ga.py`), luồng, cổng và kho tiếng v�
 | Mở màn: cú gõ búa đúng 1 phát, một vật rơi xuống bàn; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng | vật rơi xuống (`roi`) |
 | Cú luật sư là con cú duy nhất, là nhân vật chính | chuyện, cảm xúc, dáng, đồ vật, nền |
 | Vai phụ là con vật hay đồ vật khác, không phải cú; không có gà | vai nào, làm gì |
-| Kết: câu chốt → câu gợi → lời mời vào nhóm (cảnh `moi_nhom`) | dáng cú, vai, vật ở cảnh mời |
+| Kết: lời mời vào nhóm (cảnh `moi_nhom`) | dáng cú, vai, vật ở cảnh mời |
 | Không có câu chữ ký, không dùng «Đúng là gà» | |
 
 ## 2. Lời
 
-- Cú xưng "mình". Chuyện là cái sai người mới bán hàng nào cũng từng có. "Bạn" là người xem, chỉ gọi ở câu chốt, câu gợi và lời mời.
-- Cảm xúc phải đổi rõ: vui hay đắc ý → hoảng hoặc buồn → vỡ lẽ → làm lại cho đúng → câu chốt.
-- Chuyện hoạt hình để minh hoạ, không nói như chuyện có thật; số tiền trong chuyện là ví dụ. Luật, phí, hạn chót vẫn phải có nguồn.
-- Phần cuối của `segments` chỉ gồm câu gợi và lời mời nhóm; câu chốt đứng ngay trước.
+- Cách viết lời: `docs/VIET_LOI.md`. Cú luật sư là người kể.
+- Chỉ kể chuyện khi chuyện đó có thật. Tình huống dựng để minh hoạ thì nói rõ là ví dụ; luật, phí, hạn chót phải có nguồn.
+- Phần cuối của `segments` là lời mời nhóm.
 
 ## 3. `canh.json`
 

@@ -14,7 +14,6 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |
 | Cú lên thẻ 6–8 lần (kể cả gõ búa), không hai câu liền nhau, giữa các trò cú đứng yên | bài nhạc theo không khí |
 | **Gõ búa mở màn là signature** (Sếp chốt 24/12/2026, sửa 26/12/2026): giây 0 đã có bàn gỗ và cú cầm búa → giơ cao → gõ đúng 1 phát → bàn rút → đọc câu 1. Cả màn gói trong giây đầu: từ giây 0 tới câu 1 **tối đa 1 s**. Tiếng búa **= 120 % giọng đọc**, chưa đọc thì chưa có phụ đề | |
-| Thứ tự lời cuối bài: câu tóm ý (có một trò khác của cú, không phải búa) → câu gợi trường hợp riêng → lời mời nhóm | |
 
 Nhịp búa mở màn nằm ở `config/bang_so.json`, mục `cu.bua_dau` (riêng nhịp của cu_ga, cu_ke ở đầu `scripts/khuon_cu_ga.py`, cùng lúc vào câu 1); nhạc vào ngay khi hết chỗ lặng của nhát búa, sát trước câu 1. "Cú phá thẻ trong 3 s đầu" tính từ lúc bắt đầu đọc câu 1.
 **Tập cũ ghi búa ở cuối** (`"goBua": true` trong `episode.json`, `bua` có `cau` trong `canh.json`) mở lại vẫn dựng đúng kiểu cũ; đoạn dưới về phụ đề câu gõ búa chỉ áp cho các tập đó.
@@ -28,7 +27,7 @@ không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều 
 
 | File | Ai viết | Có gì |
 |---|---|---|
-| `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`); phần cuối của `segments` chỉ gồm câu gợi + lời mời, câu ngay trước nó là câu tóm ý (trò của cú ở câu này neo cách cuối câu ít nhất 2 chữ, sát quá thì đụng lúc đổi thẻ) |
+| `episode.json` | máy viết từ lời đã khoá | lời từng câu, từ tô vệt bút (`hl`); phần cuối của `segments` là lời mời (trò của cú ở câu ngay trước đó neo cách cuối câu ít nhất 2 chữ, sát quá thì đụng lúc đổi thẻ). Cách viết lời: `docs/VIET_LOI.md` |
 | `canh.json` | máy viết | cảnh, trò, dáng, danh sách ảnh và dáng mới cần có |
 | `asset.json` | `asset_tap.py` | bảng asset đã chốt |
 | `asset.lock.json` | `asset_tap.py`, khi máy tự kiểm đạt | ai khoá (thường là máy), lúc nào, dấu vân tay ảnh + trò + dáng + nhạc |

@@ -30,7 +30,8 @@ Không có luật về số từ mỗi câu, số câu, câu giữ người xem 
 2. Đo độ dài và tìm chữ giọng không đọc được.
 3. Người soát (C0) và người tra nguồn (Opus tự tra web) làm cùng lúc. C0 chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có.
 4. Hỏng cách viết hoặc quá dài thì viết lại cả bài. Sai dữ kiện thì chỉ sửa đúng câu đó. Tối đa 3 vòng, vẫn hỏng thì dừng báo.
-5. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
+5. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi chỗ khó theo và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
+6. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
 
 Sếp chỉ duyệt một bản:
 

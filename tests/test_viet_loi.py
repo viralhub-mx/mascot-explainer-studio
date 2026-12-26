@@ -78,6 +78,11 @@ class DeViet(unittest.TestCase):
         self.assertEqual(nr.sentences(nar), ["Câu một?", "Câu hai.", "TP. HCM gần 1.500 đơn/ngày.", "Ừ!", "Còn nữa…", "Vào nhóm nhé."])
         self.assertEqual(nr.squash("".join(nr.sentences(nar))), nr.squash(txt))
 
+    def test_de_nguoi_xem_khong_co_diem_khong_co_luat(self):
+        de = VL.de_nguoi_xem(["Câu một.", "Câu hai."], Path("/khong-co"))
+        self.assertNotRegex(de, r"0-10|điểm:|7–12|văn AI|VĂN AI|người viết là")
+        self.assertIsNone(VL.phieu_xem({"kho_hieu": []}, 2))
+
     def test_soat_chi_5_loai_chan(self):
         de = VL.DE_SOAT
         self.assertEqual(tuple(VL.LOI_CHAN), ("nguon", "bia", "kho_hieu", "mo_dau", "loi_moi"))

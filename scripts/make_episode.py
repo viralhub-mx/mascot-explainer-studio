@@ -1020,6 +1020,8 @@ linh vật nhất quán), không lặp (không rập khuôn tập trước / tro
 Phần 9, 10, 11 (mở đầu 3 giây, nhịp giữa bài, lời mời): chấm ĐÚNG theo mốc điểm trong rubric, bắt đầu từ mốc giữa rồi cộng trừ. Mỗi phần phải
 có bằng chứng: giây nào, trên màn hình và trong lời có gì. Điểm tối đa chỉ khi bằng chứng khớp mốc cao nhất; không nêu được bằng chứng thì
 không được cho quá nửa số điểm. Tổng điểm do máy cộng từ các phần.
+Phần 9 về lời chỉ xét hai câu đầu có nói thẳng vấn đề của người xem hoặc kết quả họ được không. KHÔNG trừ điểm vì câu dài hay ngắn, số câu, thứ tự ý ở cuối bài;
+câu dài hiện thành nhiều cụm phụ đề nối nhau là đúng thiết kế.
 
 Trả về JSON:
 {{"ket_luan": "ĐẠT" | "TRƯỢT", "diem": <0-100>, "loi_chan": [{{"ma": "X?", "giay": <s>, "mo_ta": "...", "phan": "hinh|am_thanh|loi"}}],
@@ -1575,7 +1577,9 @@ def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list 
     if rv and nr.narration_sha(nar) != rv.get("narration_sha"):
         rv = None
     acc = r.s.get("narration", {})
-    info = {"status": status, "est_sec": lint_script("\n".join(lines)).get("estimated_duration_sec"),
+    fx = r.ep_dir / "nguoi_xem.json"
+    nx = json.loads(fx.read_text(encoding="utf-8")) if fx.exists() else {}
+    info = {"status": status, "nguoi_xem": nx if nx.get("sha") == nr.narration_sha(nar) else None, "est_sec": lint_script("\n".join(lines)).get("estimated_duration_sec"),
             "words": sum(len(t.split()) for t in lines), "review": rv, "errors": errors, "lock": nr.lock_valid(r.ep_dir),
             "cum_nhac": [f"câu {h['cau']} «{h['match']}»" for h in scan(lines)], "v6": bool(getattr(r, "v6", False)),
             "doi_chieu": {"dong": doi_chieu.bang(r.ep_dir, nar), "chua_dat": doi_chieu.chua_dat(r.ep_dir, nar), "ten": doi_chieu.TEN} if (r.ep_dir / "doi_chieu.json").exists() else None,
@@ -1606,6 +1610,27 @@ def soat_loi(r: "Run", nar: dict, rnd: int) -> tuple[dict, list[dict]]:
     if r.s.get("opus_cost_usd", 0) > CAP_USD:
         stop(r, 5, f"chi phí Claude ~${r.s['opus_cost_usd']:.2f} > trần ${CAP_USD:g}/tập (VH_CAP_USD)")
     return rv, sai
+
+
+def nguoi_xem(r: "Run", nar: dict) -> dict | None:
+    """người xem độc lập: phiên mới, nghe lời đúng một lượt -> nguoi_xem.json, hiện trong narration.md. Chỉ để Sếp biết: không chặn, không vá lời, hỏng thì bỏ qua"""
+    f, sha = r.ep_dir / "nguoi_xem.json", nr.narration_sha(nar)
+    cu = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+    if cu.get("sha") == sha:
+        return cu
+    t0, lines = time.time(), nr.sentences(nar)
+    try:
+        kq = DM.chay_buoc("soat_loi", lambda m: DM.hoi(m, VL.de_nguoi_xem(lines, r.ep_dir), "nguoi_xem", r.id, timeout=600), so=r.so, ten="nguoi_xem")
+    except DM.DungModel as e:
+        print(f"[MAKE] người xem thử chưa chạy được, bỏ qua: {e}")
+        return None
+    _account_claude(r, "nguoi_xem", kq)
+    x = VL.phieu_xem(kq.get("parsed") or DM.tach_json(kq["text"]), len(lines))
+    r.step("1b người xem thử (chỉ ghi, không chặn)", time.time() - t0, "trả lời hỏng mẫu, bỏ qua" if x is None else f"{len(x['kho_hieu'])} chỗ khó hiểu, {len(x['muon_luot'])} chỗ muốn lướt")
+    if x is not None:
+        x.update(sha=sha, ai=kq.get("id_that") or "?")
+        f.write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding="utf-8")
+    return x
 
 
 def sua_du_kien(r: "Run", nar: dict, loi: list[str], duoc: set[int], ten: str) -> dict:
@@ -1677,6 +1702,7 @@ def narration_step(r: "Run"):
             nar = sua_du_kien(r, nar, loi, duoc, f"loi_sua{rnd}")
         nr.save(r.ep_dir, nar)
         r.step(f"1b {'viết lại cả bài' if ca_bai else 'sửa đúng câu sai dữ kiện'}, vòng {rnd}", time.time() - t0)
+    nguoi_xem(r, nar)
     md = narration_export(r, nar, base, "CHỜ SẾP DUYỆT")
     c = narration_cmds(r.id)
     stop(r, 9, f"chờ Sếp duyệt lời thuyết minh — {md}",
