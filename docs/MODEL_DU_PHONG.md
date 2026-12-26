@@ -16,6 +16,7 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 5. Viết lời, lọc văn AI | Opus 5.6 | Opus 5.5 | không | dừng |
 | 6. Soát lời | Gemini Neon | Opus 5.6 | GPT-6.2 Sol, rồi *Grok* | dừng |
 | 6b. Đối chiếu nguồn | Opus 5.6 | không | không | dừng, báo Sếp |
+| 6c. Đóng vai người xem | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 7. Viết kịch bản | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 8. Kiểm ảnh | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
@@ -51,7 +52,7 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
 - Đã sang dự phòng thì bước đó dùng luôn model ấy tới hết tập. **Tập sau tự quay về model chính.** Riêng bước vẽ: đã hết máy vẽ thì lần chạy sau thử lại từ đầu.
-- **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14: phiên mới, không thấy kết luận của
+- **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 6c, 8, 14: phiên mới, không thấy kết luận của
   bên khác, báo cáo ghi rõ. Bước không khai mà model đó đã viết bài thì máy bỏ qua, sang model kế.
 - **Người chấm không tự đối chiếu nhận xét của mình:** bước 14b bỏ qua model vừa chấm ở bước 14 và sang model kế.
 - **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus. Các bước khác vẫn dùng Gemini.
@@ -105,7 +106,7 @@ Chỉ ghi được `episode.json`, `canh.json`, `CAN_DOI_LOI.md`, `LOI_KY_THUAT.
 | Lệnh | Mã | Nghĩa |
 |---|---:|---|
 | `make_episode.py` | 2 | hết model viết, hoặc lọc văn chưa chạy được |
-| | 6 | hết model nghiên cứu, người soát, người chấm, hoặc hết Opus đối chiếu |
+| | 6 | hết model nghiên cứu, người soát, người chấm, người xem thử, hoặc hết Opus đối chiếu |
 | | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
 | `build_episode.py` | 4 | hết máy nhìn ảnh |
 | | 9 | không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
@@ -121,7 +122,7 @@ và `docs/QUY_TRINH_CHUAN.md`, sau đó `--resume` tập đang dở.
 
 | Biến | Việc |
 |---|---|
-| `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
+| `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC`, `_NGUOI_XEM` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
 | `VH_CAM_GOI_MODEL=1` | chặn các lượt gọi model đi qua `doi_model.py` và `neon.py`, dùng khi chạy test |
 | `ELEVENLABS_API_KEY`, `VH_ELEVEN_URL` | khoá giọng chính; máy chủ giả để thử (`GIONG_DOC.md` mục 6) |
 | `VH_THU_LAI_CHO` | số giây chờ trước khi thử lại lỗi mạng (mặc định 8) |

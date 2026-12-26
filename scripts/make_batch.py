@@ -164,6 +164,7 @@ def ep_state(ep_id: str) -> dict:
 def gate_loi_page(b: Batch) -> Path:
     """CỔNG DUYỆT LỜI: lời thuyết minh cả lô 1 trang (lời đọc liền, từng câu, nguồn, ước tính, C0, chi phí)"""
     import narration as nr
+    import nguoi_xem as NX
     from script_lint import lint_script
     rows = []
     for e in b.s["episodes"]:
@@ -187,16 +188,18 @@ def gate_loi_page(b: Batch) -> Path:
         if ban:
             kd = nr.khuyen_dung(nar)
             doc = "<p><b>Câu mở đầu, chọn 1:</b></p><ol>" + "".join(
-                f"<li>{html.escape(' '.join(x['cau']))} <small>({html.escape(nr.KIEU.get(x.get('hookType'), '?'))}){' <b>khuyên dùng</b>' if i == kd else ''}"
+                f"<li>{html.escape(' '.join(x['cau']))} <small>({html.escape(nr.KIEU.get(x.get('hookType'), '?'))}; người xem thử: {html.escape(NX.ket_luan(ep_dir, nar, i))}){' <b>khuyên dùng</b>' if i == kd else ''}"
                 f"{' <b class=bad>không chọn được: ' + html.escape(x['truot']) + '</b>' if x.get('truot') else ''}</small></li>" for i, x in enumerate(ban, 1)) + "</ol>" + doc
         hua = "".join(f"<p class='bad'>Cú hứa đầu video, {html.escape(x)}</p>" for x in (rv or {}).get("cu_hua_thieu") or [])
+        nguoi_xem = "".join(f"<p style='margin:2px 0'>{html.escape(x.replace('**', '').replace('## ', ''))}</p>" for x in NX.muc_md(ep_dir, nar, nar["mo_dau"]["chon"] if lk and ban else None) if x)
+        nguoi_xem = f"<details><summary>Người xem thử: {html.escape(NX.ket_luan(ep_dir, nar, nr.khuyen_dung(nar) if ban else 1))}</summary>{nguoi_xem}</details>" if nguoi_xem else ""
         li = "".join(f"<li>{html.escape(t)} <small>({len(t.split())} từ)</small></li>" for t in lines)
         src = "".join(f"<li>câu {html.escape(str(x.get('cau')))}: {html.escape(str(x.get('so')))} — {html.escape(str(x.get('ma')))}</li>"
                       for x in nar.get("nguon", []))
         rows.append(f"<section><h2>{html.escape(e['id'])} — {state}</h2>"
                     f"<p><b>Chủ đề:</b> {html.escape(e['topic'])}<br>"
                     f"<b>Ước tính:</b> {est} s, {len(lines)} câu · sha {nr.narration_sha(nar)} · bước lời ~${acc.get('usd', 0):.2f}, "
-                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút</p>{hua}{doc}<details><summary>Từng câu + nguồn</summary>"
+                    f"Neon {acc.get('neon', 0)} lượt · {e.get('ab_sec', 0) / 60:.1f} phút</p>{hua}{doc}{nguoi_xem}<details><summary>Từng câu + nguồn</summary>"
                     f"<ol>{li}</ol><ul>{src}</ul></details>"
                     f"<p><small>Sửa lời: khối lời trong {html.escape(str(ep_dir / 'narration.md'))} rồi chạy lại lệnh pha A</small></p></section>")
     page = b.dir / "CONG_BOSS_LOI.html"

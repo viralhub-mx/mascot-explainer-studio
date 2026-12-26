@@ -53,6 +53,12 @@
     "ta_sai": { "_doc": "Nhận xét về hình của người chấm được đối chiếu với khung hình thật (scripts/doi_chieu_hinh.py, 24/12/2026). Tả sai từ it_nhat chỗ VÀ quá ti_le số nhận xét kết luận được thì bỏ phiếu, chấm lại; lần chấm lại vẫn tính vào gioi_han.qc_lan.", "it_nhat": 3, "ti_le": 0.15 },
     "phan": { "1": 10, "2": 10, "3": 15, "4": 15, "5": 10, "6": 10, "7": 5, "8": 5, "9": 10, "10": 5, "11": 5 }
   },
+  "nguoi_xem": {
+    "_doc": "Cổng người xem độc lập trên lời, mọi khuôn, trước khi trình Sếp (Sếp chốt 24/12/2026, đổi 26/12/2026; scripts/nguoi_xem.py). muc_qua: điểm tối thiểu của vai B, khán giả của tập; vai A lướt giải trí chỉ góp ý nên không có mức. vong: số lần chấm tối đa, hết vòng vẫn trình Sếp với điểm thật. vai_b_mac_dinh: dùng khi thẻ nghiên cứu của tập không ghi khán giả. giu_mot_tren: cứ bấy nhiêu câu bị gắn nhãn thì người viết được giữ tối đa 1 câu (ít nhất được 1). ly_do_it_nhat_tieng: lý do giữ ngắn hơn thì bác.",
+    "muc_qua": { "B": 7 }, "vong": 3, "giu_mot_tren": 3, "ly_do_it_nhat_tieng": 6,
+    "vai_a": "Người đang lướt giải trí buổi tối, không quan tâm chủ đề này.",
+    "vai_b_mac_dinh": "Người Việt đang bán hoặc định bán hàng trên mạng, cũng đang lướt giải trí."
+  },
   "gioi_han": {
     "_doc": "Trần chất lượng và chống chạy lặp. KHÔNG có trần tiền mặc định (Sếp bỏ 24/12/2026); ai đặt VH_CAP_USD, --tran-usd, --max-usd thì vẫn có hiệu lực.",
     "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "anh_ai": 10, "phut": 90

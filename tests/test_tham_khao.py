@@ -17,6 +17,7 @@ import ai_style  # noqa: E402
 import doi_chieu  # noqa: E402
 import make_episode as ME  # noqa: E402
 import narration as nr  # noqa: E402
+from gia_nguoi_xem import nguoi_xem_qua  # noqa: E402
 from test_narration_gate import LOI, FakeRun  # noqa: E402
 
 TRANG = ME.THAM_KHAO.read_text(encoding="utf-8")
@@ -100,6 +101,7 @@ class ChiLoiMoi(Nen):
         self.va(ME, "write_report")
         self.va(ME, "narration_style", side_effect=lambda r, nar: nar)
         self.va(ME, "narration_lint", return_value=[])
+        self.va(ME, "goi_nguoi_xem", side_effect=nguoi_xem_qua)
         self.va(doi_chieu, "chay", return_value={})
         self.va(doi_chieu, "loi", return_value=[])
         self.va(ME, "call_opus", side_effect=self.opus)
