@@ -357,6 +357,10 @@ def to_md(nar: dict, info: dict) -> str:
         bad = [(g, cong.get(g) or {}) for g in CONG if (g in cong or g in CONG[:6]) and not (cong.get(g) or {}).get("dat", (cong.get(g) or {}).get("ok"))]
         for g, x in bad:
             L.append(f"  - {g} TRƯỢT: {x.get('ly_do', '(chưa chấm)')}" + (f" (câu {x.get('cau')})" if x.get("cau") else ""))
+    kho = rv.get("canh_bao_doc_lai") or []
+    if kho:
+        L.append("- **⚠ Người mới có thể phải nghe lại** (đọc như người mới; chỉ báo, máy không đổi chữ" + (f"; {rv['ghi_chu_doc_lai']}" if rv.get("ghi_chu_doc_lai") else "") + "):")
+        L += [f"  - {'bản ' + str(x['ban']) + ', ' if x.get('ban') else ''}câu {x.get('cau')} «{x.get('chu')}»: {x.get('ly_do') or x.get('vuong')}" + (f" → có thể viết: {x['de_xuat']}" if x.get("de_xuat") else "") for x in kho]
     if info.get("doi_chieu") is not None:
         dc = info["doi_chieu"]
         L.append(f"- **Đối chiếu độc lập (Opus tự tra nguồn gốc, không xem kết luận của Neon):** {'ĐẠT' if not dc['chua_dat'] else 'CHƯA ĐẠT'} · "

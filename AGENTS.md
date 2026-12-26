@@ -2,7 +2,7 @@
 
 > Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026); giữa hai lần đó máy tự chạy, cổng máy vẫn chặn.
 > Quy trình 6 bước + 6 cổng ĐẠT/LOẠI (v3.8 repo gốc `467b343`, Sếp giao 18/12/2026): `docs/QUY_TRINH_CHUAN.md` mục 1. Lịch sử chống lặp do máy đọc và ghi ngoài git (`docs/CHONG_LAP_VA_KHO.md`; không lặp chuỗi cảnh/dáng cú; kiểu mở đầu được trùng, Sếp bỏ luật 24/12/2026); docs trong repo không ghi tên hay mã tập; logo thật: `scripts/fetch_logo.py`.
-> **Tập mới dùng khuôn v6** (`--khuon v6`, [`docs/KHUON_V6.md`](docs/KHUON_V6.md), Sếp duyệt 22/12/2026): gõ búa cuối là signature, 18 % đáy sạch, thêm **bước tạo asset theo tập**: máy tự kiểm đạt thì chạy tiếp sang dựng, không chờ duyệt; tờ asset để xem lại; trượt thì dừng.
+> **Tập mới dùng khuôn v6** (`--khuon v6`, [`docs/KHUON_V6.md`](docs/KHUON_V6.md), Sếp duyệt 22/12/2026): gõ búa mở màn là signature (Sếp chốt 24/12/2026: ở đầu video, câu 1 bắt đầu trong 1,5 giây), 18 % đáy sạch, thêm **bước tạo asset theo tập**: máy tự kiểm đạt thì chạy tiếp sang dựng, không chờ duyệt; tờ asset để xem lại; trượt thì dừng.
 > Mọi AI Agent khi tiếp nhận repo này **BẮT BUỘC đọc file này + [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) (quy trình chuẩn dựng 1 tập — tài liệu thắng khi có mâu thuẫn) trước khi làm việc**.
 > Chấm độc lập: [`docs/RUBRIC_CHECKER.md`](docs/RUBRIC_CHECKER.md). Điều phối nhiều tập song song (lô, làn, cổng Sếp): [`docs/DIEU_PHOI_NHIEU_TAP.md`](docs/DIEU_PHOI_NHIEU_TAP.md).
 > **Model từng bước và model dự phòng** (Sếp chốt 24/12/2026): bảng ở `config/model_buoc.json`, luật ở [`docs/MODEL_DU_PHONG.md`](docs/MODEL_DU_PHONG.md). Hết hạn mức thì máy tự chuyển; điểm trượt không đổi người chấm; người viết không tự soát, trừ bước khai trong bảng.

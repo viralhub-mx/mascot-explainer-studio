@@ -389,4 +389,34 @@ def both_wrong(script: str, hyp_a: str, hyp_b: str, pron: dict | None = None, ac
     by the caller through asr_alias, here only whole-word ignores ({"word": "*"})."""
     wa, wb = wrong_words(script, hyp_a, pron), wrong_words(script, hyp_b, pron)
     ign = {k for k, v in (accept or {}).items() if v == "*"}
-    return [wa[i] for i in sorted(set(wa) & set(wb)) if wa[i] not in ign]
+    giong = {x["i"] for x in cung_am(script, hyp_a, hyp_b, pron)}
+    return [wa[i] for i in sorted(set(wa) & set(wb)) if wa[i] not in ign and i not in giong]
+
+
+def am_doc(w: str) -> str:
+    """khoá so âm: r, d, gi đọc như nhau; tr, ch đọc như nhau (Sếp duyệt 24/12/2026). Vần, thanh và mọi âm đầu khác giữ nguyên ("đ" khác "d")"""
+    w = nfc(w).lower()
+    if w.startswith("gi"):
+        sau = w[2:]
+        nguyen_am = unicodedata.normalize("NFD", sau[:1])[:1] in tuple("aeiouy")
+        w = "z" + ("i" + sau if unicodedata.normalize("NFD", sau[:1])[:2] == "e\u0302" else sau if nguyen_am else "i" + sau)  # giếng = d + iếng, gì = d + ì
+    elif w.startswith("gì") or (len(w) > 1 and w[0] == "g" and unicodedata.normalize("NFD", w[1])[0] == "i"):
+        w = "z" + w[1:]
+    elif w[:1] in ("r", "d"):
+        w = "z" + w[1:]
+    elif w[:2] in ("tr", "ch"):
+        w = "C" + w[2:]
+    return w
+
+
+def cung_am(script: str, hyp_a: str, hyp_b: str, pron: dict | None = None) -> list[dict]:
+    """chữ mà CẢ HAI mô hình chép khác kịch bản, nhưng khác đúng ở cặp r/d/gi hoặc tr/ch: chỉ cảnh báo, không tính là đọc sai.
+    Một mô hình chép ra âm khác hẳn, hoặc số chữ không khớp 1-1, thì không nằm ở đây (vẫn bị chặn như cũ).
+    -> [{"i": vị trí, "chu": chữ trong lời, "nghe": [máy 1, máy 2]}]"""
+    import difflib
+    ra = []
+    for hyp in (hyp_a, hyp_b):
+        _, ref, h = wer_vs_script(script, hyp, pron)
+        ra.append({i1 + k: (ref[i1 + k], h[j1 + k]) for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ref, h, autojunk=False).get_opcodes()
+                   if op == "replace" and i2 - i1 == j2 - j1 for k in range(i2 - i1) if am_doc(ref[i1 + k]) == am_doc(h[j1 + k])})
+    return [{"i": i, "chu": ra[0][i][0], "nghe": [ra[0][i][1], ra[1][i][1]]} for i in sorted(set(ra[0]) & set(ra[1]))]

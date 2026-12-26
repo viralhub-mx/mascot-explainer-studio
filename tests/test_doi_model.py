@@ -25,7 +25,7 @@ im = contextlib.redirect_stdout
 BANG = {
     "gom_chu_de": ["neon", "opus", "grok"], "chon_chu_de": ["opus", "opus55", "grok"], "nghien_cuu": ["neon", "opus", "grok"], "viet_loi": ["opus", "opus55"],
     "soat_loi": ["neon", "opus", "sol", "grok"], "doi_chieu": ["opus"], "viet_kich_ban": ["opus", "opus55", "grok"], "kiem_anh": ["neon", "opus"],
-    "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "opus", "grok"],
+    "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "opus", "grok"], "doi_chieu_cham": ["opus", "neon"],
     "caption": ["opus", "opus55", "neon"],
 }
 

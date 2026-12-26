@@ -240,7 +240,7 @@ class DoiChieu(Nen):
 def tra_c0(nar, **sua):
     """câu trả lời C0 của Neon, mọi mục đạt"""
     v = {"verdict": "QUA", "sentences": [{"n": i, "text": c, "ok": True} for i, c in enumerate(nr.sentences(nar), 1)], "cong": {g: {"dat": True} for g in ME.LOI_GATES},
-         "bon_diem": {k: {"ok": True} for k in ME.BON_DIEM}, "mo_dau": [{"ban": i, **{k: True for k in ME.CHAM_BAN}} for i in (1, 2, 3)], "ban_nen_dung": 2}
+         "bon_diem": {k: {"ok": True} for k in ME.BON_DIEM}, "mo_dau": [{"ban": i, **{k: True for k in ME.CHAM_BAN}} for i in (1, 2, 3)], "ban_nen_dung": 2, "doc_lai": []}
     v.update(sua)
     return v
 
@@ -467,6 +467,10 @@ def phieu(mo=8, **sua):
 
 
 class ThangCham(Nen):
+    def setUp(self):
+        super().setUp()
+        self.va(ME.DCH, "doi_chieu", side_effect=lambda v, *a, **k: {"dong": [], "sai": 0, "da_xem": 0, "qua_nguong": False, "nguoi_xem": [], "loi": ""})  # có test riêng
+
     def cham(self, *phieu_, n=1, r=None):
         r = r or Tap(Path(tempfile.mkdtemp(dir=self.tmp)))
         r.s["locked_sha"] = "k"

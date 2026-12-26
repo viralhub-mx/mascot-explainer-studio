@@ -7,6 +7,7 @@ Lời chưa được Sếp khoá thì chỉ ra bản xem. --thu: vẫn dựng đ
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -28,9 +29,10 @@ LUFS = BS["video"]["do_to_lufs"]
 ASSET_TRUOT = 3
 
 
-def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) -> None:
+def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, chi_tieng: bool = False) -> Path:
     """nhạc đều 20 % (−14 dB dưới giọng), lặng quanh cao trào và nhát búa; tiếng động theo hành động; riêng giọng đạt độ to ở bang_so.json (−14,5 LUFS).
-    Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video."""
+    Nhát búa trộn SAU chuẩn âm lượng (giọng và nhạc đang lặng) nên là tiếng to nhất video.
+    Lúc nhạc vào nằm sẵn trong mix["music_cut"]. chi_tieng: chỉ ra file wav để nghe thử, không nén hình. -> file đã ghi"""
     import build_episode as BE
     bgm, chain = BE.loc_nhac(ffmpeg, ep, voice, mix["dur"], mix["music_cut"])
     pub = APP / "public"
@@ -59,11 +61,64 @@ def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict) ->
             break
         k *= 10 ** ((thieu + 0.3) / 20)
     print(f"[TRỘN] búa {d['bua_db']} dB, chỗ to nhất còn lại {d['con_lai_db']} dB (sau {lan + 1} lượt)")
+    if chi_tieng:
+        return wav
     subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(raw), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
                     "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
                     "-crf", "18", "-preset", "fast", "-bsf:v", "h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1:video_full_range_flag=0",
                     "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", str(out)], check=True, stdin=subprocess.DEVNULL)
+    return out
+
+
+def lui_nhac_vao(mix: dict, lui: float) -> dict:
+    """bản trộn mới có nhạc vào muộn hơn `lui` giây: chỉ kéo dài chỗ lặng ở đầu bài trong music_cut, nơi duy nhất ghi lúc nhạc vào. Nhờ vậy bản trộn, mức 20 %
+    và cổng qa_nhac luôn tính theo cùng một mốc. Chỉ lùi, không kéo sớm, nên nhạc không bao giờ vào trước khi búa mở màn gõ xong. Chỗ lặng khác giữ nguyên"""
+    if lui <= 0:
+        return mix
+    vao = round(nhac.lang(mix["music_cut"])[0] + lui, 3)
+    return {**mix, "music_cut": [[0.0, vao]] + [c for c in mix["music_cut"] if c[1] > vao]}
+
+
+def _dau_nhac(ep: dict, voice: Path, mix: dict) -> str:
+    """đổi giọng, đổi bài, đổi đoạn hay đổi chỗ lặng thì mức đã nhớ hết hiệu lực"""
+    return hashlib.sha1(voice.read_bytes() + json.dumps([ep.get("bgmFile"), ep.get("bgmBatDau"), mix["music_cut"]]).encode()).hexdigest()[:16]
+
+
+def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timings: dict, sai: list[int], work: Path, khong_khi: str | None = None, dang: float = 0) -> float | None:
+    """trộn xong máy mới nghe sai mà giọng khô vẫn đúng chữ: tự lùi lúc nhạc vào, chưa tính là lượt sửa.
+    Giọng khô cũng sai ở câu đó thì không thử (lỗi của giọng, sửa như cũ). Mỗi mức chỉ trộn tiếng, phải qua cổng nhạc (qa_nhac), rồi nghe câu sai, đạt mới nghe cả bài.
+    mix: bản trộn GỐC, chưa lùi; dang: số giây đang lùi, vừa nghe sai. -> số giây lùi đã đạt, hoặc None. Nhớ lại cho lần dựng sau."""
+    import qa_nhac
+    import run_qa as RQ
+    kho = [x["text"] for x in RQ.wer_gate(voice, timings, chi=set(sai)) if x["both_wrong"]]
+    if kho:
+        print(f"[NHẠC VÀO] giọng khô cũng bị nghe sai ở {len(kho)} câu: lỗi của giọng, không thử đổi nhạc")
+        return None
+    for lui in BS["video"]["nhac_lui_thu"]:
+        if lui == dang:
+            continue
+        m = lui_nhac_vao(mix, lui)
+        wav, vao = tron(ffmpeg, raw, work / f"thu_nhac_{lui}.mp4", ep, voice, m, chi_tieng=True), nhac.lang(m["music_cut"])[0]
+        loi = qa_nhac.cong(wav, ep, voice, m["dur"], m["music_cut"], khong_khi)["loi"]
+        if loi:
+            print(f"[NHẠC VÀO] thử {vao:.2f} s: trượt cổng nhạc ({'; '.join(loi)})")
+            continue
+        dat = not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, chi=set(sai))) and not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings))
+        print(f"[NHẠC VÀO] thử {vao:.2f} s: {'đủ câu nghe đúng chữ' if dat else 'vẫn có câu nghe sai'}")
+        if dat:
+            (work / "nhac_vao.json").write_text(json.dumps({"dau": _dau_nhac(ep, voice, mix), "lui": lui, "vao": vao}), encoding="utf-8")
+            return lui
+    return None
+
+
+def nhac_lui_da_chon(ep: dict, voice: Path, mix: dict, work: Path) -> float:
+    """số giây lùi đã nhớ cho đúng giọng, bài, đoạn và chỗ lặng này; chưa có thì 0"""
+    f = work / "nhac_vao.json"
+    if not (f.exists() and voice.exists()):
+        return 0
+    x = json.loads(f.read_text(encoding="utf-8"))
+    return x.get("lui", 0) if x["dau"] == _dau_nhac(ep, voice, mix) else 0
 
 
 def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = None) -> None:
@@ -170,9 +225,17 @@ def dung(ep_path: Path, a) -> int:
             t = time.time()
             ve_hinh(props, raw, a.concurrency)
             T.add("render", time.time() - t)
+        ff, giong = shutil.which("ffmpeg") or "ffmpeg", pub / "voice.mp3"
+        goc, lui = mix, nhac_lui_da_chon(ep, giong, mix, work)
+
+        def lui_nhac(d: float) -> dict:  # cổng QA đọc lại k6_mix.json nên phải ghi ra
+            m = lui_nhac_vao(goc, d)
+            (src / "k6_mix.json").write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
+            return m
+        mix = lui_nhac(lui)
         if not a.qa_only:
             t = time.time()
-            tron(shutil.which("ffmpeg") or "ffmpeg", raw, cand, ep, pub / "voice.mp3", mix)
+            tron(ff, raw, cand, ep, giong, mix)
             T.add("trộn tiếng", time.time() - t)
         if a.preview:
             T.table()
@@ -181,6 +244,14 @@ def dung(ep_path: Path, a) -> int:
         import qa_v6
         with T("cổng QA"):
             r = qa_v6.chay(cand, ep_path, od)
+            sai = r["gates"]["G4_voice"].get("cau_sai")
+            if sai and not a.qa_only:
+                d = thu_nhac_vao(ff, raw, ep, giong, goc, json.loads((src / "timings.json").read_text(encoding="utf-8")), sai, work,
+                                 json.loads(khuon6.tim_canh(ep_path).read_text(encoding="utf-8")).get("khong_khi"), lui)
+                if d is not None:
+                    mix = lui_nhac(d)
+                    tron(ff, raw, cand, ep, giong, mix)
+                    r = qa_v6.chay(cand, ep_path, od)
     T.table()
     if not r["passed"]:
         print(f"[BLOCKED] cổng QA trượt — không ra FINAL. Bản xem: {cand}")

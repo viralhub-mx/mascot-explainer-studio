@@ -125,26 +125,26 @@ def lap(ep: dict, C: dict) -> dict:
         tro.append(dict(ten=t["ten"], mo_ta=k.get("mo_ta", "?"), dang=[d for d in (t.get("dang") or k.get("dang"), k.get("dang2")) if d], tieng=[x[0] for x in k.get("tieng", [])]))
     dung = {d["p"] for d in C["dang"]} | {d for t in tro for d in t["dang"]}
     return dict(id=ep["id"], chu_de=C.get("chu_de", ""), cau=cau, tro=tro, dang=[dict(ten=d, trang_thai="có trong kho" if d in kho_dang else "cần vẽ") for d in sorted(dung)],
-                bua="gõ búa SIGNATURE (giữ y mọi tập)", nhac=None, chi_phi_usd=0.0)
+                bua=f"gõ búa SIGNATURE (giữ y mọi tập), {'ở câu tóm ý' if khuon6.bua_cuoi(ep, C) else 'mở màn ở đầu video'}", nhac=None, chi_phi_usd=0.0)
 
 
 def chon_nhac(ep: dict, C: dict) -> dict:
     return nhac.chon_bai(C.get("khong_khi"), nhac.da_dung(ep["id"]))
 
 
-def _caps(ep: dict) -> tuple[list, bool]:
-    """(mốc chữ, có phải giọng thật của đúng lời này không)"""
+def _caps(ep: dict, C: dict) -> tuple[list, bool]:
+    """(mốc chữ, có phải giọng thật của đúng lời này không). Giọng cũ chưa chừa chỗ cho búa mở màn thì coi như chưa có giọng"""
     tim = active.src_dir(ep["id"]) / "timings.json"
     if tim.exists():
         caps = [c for s in _doc(tim)["segments"] for c in s["captions"]]
-        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]]:
+        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or caps[0]["start"] >= khuon6.BD["ra"]):
             return caps, True
-    return khuon6._caps_gia(ep), False
+    return khuon6._caps_gia(ep, C), False
 
 
 def dai_video(ep: dict, C: dict) -> float:
     """độ dài video để chọn đoạn nhạc: theo giọng thật nếu đã có, chưa có thì ước lượng có dư"""
-    caps, that = _caps(ep)
+    caps, that = _caps(ep, C)
     try:
         return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep)
     except khuon6.LoiCanh:
@@ -406,7 +406,7 @@ def kiem(ep_path: Path) -> list[str]:
     loi: list[str] = []
     tim = active.src_dir(ep["id"]) / "timings.json"
     try:
-        k6, mix = khuon6.ghep(ep, C, _caps(ep)[0])
+        k6, mix = khuon6.ghep(ep, C, _caps(ep, C)[0])
     except khuon6.LoiCanh as e:
         return [str(e)]
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]

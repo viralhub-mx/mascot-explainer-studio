@@ -716,7 +716,11 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
 
     parts: list[Path] = []
     timeline, report = [], []
-    lead = float(prof["lead_sec"])
+    import khuon6
+    # khuôn v6: chừa chỗ cho búa mở màn; tập cũ ghi búa cuối thì vào lời như lúc dựng
+    fc = khuon6.tim_canh(episode_json)
+    mo_man = ep.get("khuon") == "v6" and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
+    lead = float(BS["cu"]["bua_dau"]["cau_1"] if mo_man else prof["lead_sec"])
     cursor = lead
     lead_p = audio_parts / "_lead.wav"
     make_silence(ffmpeg, lead_p, lead)

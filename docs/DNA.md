@@ -46,7 +46,7 @@ Các luật này nằm trong prompt người viết (`WRITER_STATIC` trong `scri
 11. Caption: 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI. Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 12. Tin, luật, chính sách: nói rõ đang là đề xuất hay đã áp dụng, và từ ngày nào.
-13. Thứ tự cuối bài: **câu tóm ý** (khuôn v6: cú gõ búa ở câu này) → **câu gợi một trường hợp riêng** để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?" → **lời mời** vào nhóm. Không kết bằng gõ số hay gõ từ khoá.
+13. Thứ tự cuối bài: **câu tóm ý** (khuôn v6: cú có một trò ở câu này; búa đã gõ ở đầu video) → **câu gợi một trường hợp riêng** để người xem muốn hỏi, ví dụ "Vừa bán Shopee vừa nhận tiền nước ngoài thì tính thế nào?" → **lời mời** vào nhóm. Không kết bằng gõ số hay gõ từ khoá.
 14. **Giữ người xem:** quanh giây 20–25 bắt buộc có 1 câu mang tin mới hoặc lật ý (bài dài thì cứ 20–25 giây một câu). Không phải câu đệm. Người viết khai ở `giu`, máy ước mốc giây, C0 chấm ở cổng G7.
 15. **Hứa thì trả lời:** điều câu mở đầu hỏi, hứa hay úp mở phải được trả lời rõ trong thân bài (cổng G8).
 

@@ -11,11 +11,12 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
 import khuon6 as K  # noqa: E402
+from mau_bua_cuoi import ve_bua_cuoi  # noqa: E402
 from bang_so import BS  # noqa: E402
 
 PUB = ROOT / "remotion-app" / "public"
@@ -27,7 +28,7 @@ def mau(i):
 
 
 def ghep(ep, C):
-    return K.ghep(ep, C, K._caps_gia(ep))
+    return K.ghep(ep, C, K._caps_gia(ep, C))
 
 
 class Moc(unittest.TestCase):
@@ -64,7 +65,7 @@ class Luat(unittest.TestCase):
         self.assertIn("trong 3 s đầu", self.sai(lambda C: C.update(tro=C["tro"][1:])))
 
     def test_bua_phai_dung_thu_tu_va_truoc_loi_moi(self):
-        ep, C = mau(1)
+        ep, C = ve_bua_cuoi(*mau(1))
         a = copy.deepcopy(C)
         a["bua"]["dat"], a["bua"]["gio"] = a["bua"]["gio"], a["bua"]["dat"]
         with self.assertRaises(K.LoiCanh):
@@ -79,7 +80,7 @@ class Luat(unittest.TestCase):
                 self.assertIsNone(asset_tap._cu_nguyen_con(d), k)
 
     def test_de_go_cho_ban_dung_yen(self):
-        ep, C = mau(1)
+        ep, C = ve_bua_cuoi(*mau(1))
         C["bua"]["dat"] = f"S{C['bua']['cau']}"
         b = ghep(ep, C)[0]["bua"]
         self.assertGreaterEqual(b["dat"], b["s"] + 0.35 - 1e-6)
@@ -509,7 +510,7 @@ class MotLenh(unittest.TestCase):
 
 
 class CuoiBai(unittest.TestCase):
-    """câu tóm ý (gõ búa) -> câu gợi trường hợp riêng -> lời mời (Sếp chốt 23/12/2026)"""
+    """câu tóm ý -> câu gợi trường hợp riêng -> lời mời; bài có goBua là tập cũ gõ búa ở câu tóm ý"""
 
     def bai(self, *cau):
         return {"segments": [{"phrases": [dict(text=t, **({"goBua": True} if b else {})) for t, b in cau]}]}
@@ -528,9 +529,8 @@ class CuoiBai(unittest.TestCase):
         """chạy --validate thật, kho dấu vân tay rỗng: hai mẫu đều theo tóm ý -> gợi -> mời và phải qua"""
         with tempfile.TemporaryDirectory() as d:
             for m in MAU:
-                n = len([1 for s in json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"] for _ in s["phrases"]])
-                cau = [p for s in json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"] for p in s["phrases"]]
-                self.assertEqual([i for i, p in enumerate(cau) if p.get("goBua")], [n - 3], m.name)
+                sg = json.loads((m / "episode.json").read_text(encoding="utf-8"))["segments"]
+                self.assertEqual((len(sg[-1]["phrases"]), [p for s in sg for p in s["phrases"] if p.get("goBua")]), (2, []), m.name)
                 p = subprocess.run([sys.executable, "scripts/make_episode.py", "--validate", str(m / "episode.json")], cwd=ROOT, capture_output=True, text=True,
                                    env=dict(os.environ, VH_MODE="edit", VH_FP_DIR=d))
                 self.assertEqual(p.returncode, 0, p.stdout + p.stderr)

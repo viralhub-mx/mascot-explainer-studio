@@ -32,6 +32,7 @@
   "nghe_lai": {"so": "12", "ten": "Nghe lại giọng", "thu_tu": ["whisper"], "ghi_chu": "Lỗi thì chạy lại đúng 1 lần; vẫn lỗi thì dừng, báo Sếp."},
   "sua_dung": {"so": "13", "ten": "Sửa lỗi dựng", "thu_tu": ["opus", "opus55", "grok"]},
   "cham_video": {"so": "14", "ten": "Chấm video cuối", "thu_tu": ["neon", "opus", "grok"], "soat_bai_cua": ["viet_loi", "viet_kich_ban", "sua_dung"], "cho_tu_soat": {"opus": "Sếp cho phép 24/12/2026: chấm khi Gemini hết, phiên mới, chấm mù, báo cáo ghi rõ."}},
+  "doi_chieu_cham": {"so": "14b", "ten": "Đối chiếu nhận xét chấm", "thu_tu": ["opus", "neon"], "soat_bai_cua": ["cham_video"], "ghi_chu": "Nhìn khung hình xem người chấm tả có đúng không. Model vừa chấm thì bị bỏ qua. Hết cả hai thì giữ nguyên nhận xét, báo cáo ghi chưa đối chiếu được; không dừng luồng."},
   "caption": {"so": "15", "ten": "Caption", "thu_tu": ["opus", "opus55", "neon"]}
  }
 }

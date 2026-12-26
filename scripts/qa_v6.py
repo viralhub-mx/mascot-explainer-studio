@@ -3,7 +3,7 @@
 bỏ các cổng chỉ đo được thẻ khuôn cũ. Báo cáo: outputs/<id>/qc/qa_report.json (cùng dạng với run_qa).
 
 Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa to nhất · nhạc và mức giọng (qa_nhac.py) · nhép mỏ · cặp mỏ của mọi dáng dùng · giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
-      luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
+      luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát mở màn, câu 1 trong 1,5 s; tập cũ: búa trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
+import nhac  # noqa: E402
 import qa_nhac  # noqa: E402
 import vh_paths  # noqa: E402
 
@@ -54,6 +55,15 @@ def cap_mo(k6: dict) -> dict:
         if ch < 350 or r.get("outside_px"):
             loi.append(f"{n}: đổi {ch} px, ngoài mỏ {r.get('outside_px')} px")
     return {"pass": not loi, "loi": loi, "dang": len(dung), "khong_co_mo_mo": khong}
+
+
+def tu_dau_toi_loi(voice: Path) -> float:
+    """giây bắt đầu có tiếng nói, đo thẳng trên giọng khô (khung 10 ms đầu tiên to hơn đỉnh − 38 dB)"""
+    a = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(voice), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], stdout=subprocess.PIPE,
+                                     stdin=subprocess.DEVNULL, check=True).stdout, np.float32)
+    n = len(a) // 160
+    r = 20 * np.log10(np.sqrt((a[:n * 160].reshape(n, 160) ** 2).mean(1)) + 1e-9)
+    return round(float(np.argmax(r > r.max() - 38)) / 100, 2)
 
 
 def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
@@ -94,6 +104,9 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
         lufs = f_lufs.result()
         G["G7_loudness"] = {"pass": abs(lufs - BS["video"]["do_to_lufs"]) <= BS["video"]["do_to_sai_so"], "lufs": lufs, "dich": BS["video"]["do_to_lufs"]}
         G["V6_bua_to_nhat"] = f_bua.result()
+        if k6["bua"].get("dau"):  # Sếp chốt 24/12/2026: từ giây 0 tới câu 1 tối đa 1,5 s
+            t1 = tu_dau_toi_loi(pub / "voice.mp3")
+            G["V6_bua_mo_man"] = {"pass": mix["hit"] < t1 <= BS["cu"]["bua_dau"]["cau_1_toi_da"], "go_luc": round(mix["hit"], 2), "cau_1_luc": t1, "toi_da": BS["cu"]["bua_dau"]["cau_1_toi_da"]}
         G["G23_nhac_va_giong"] = f_nhac.result()
         G["G5_beak_pairs"] = f_mo.result()
         for k, g in f_safe.result()["cong"].items():
@@ -103,7 +116,8 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
             rows = f_loi.result()
             sai = [{"text": x["text"], "both_wrong": x["both_wrong"], "mlx": x["heard"], "fw": x["heard_fw"]} for x in rows if x["both_wrong"]]
             nghi = RQ.pause_gate(timings, 0.15, voice=pub / "voice.mp3")
-            G["G4_voice"] = {"pass": not sai and nghi["pass"], "ca_hai_nghe_sai": sai, "nghi_ngan": nghi["too_short"]}
+            G["G4_voice"] = {"pass": not sai and nghi["pass"], "ca_hai_nghe_sai": sai, "nghi_ngan": nghi["too_short"], "cung_am_chi_canh_bao": RQ.luu_doan_nghe(mp4, rows, qc),
+                             "cau_sai": [x["n"] for x in rows if x["both_wrong"]], "nhac_vao": nhac.lang(mix["music_cut"])[0]}
         else:
             G["G4_voice"] = {"pass": True, "blocking": False, "bo_qua": True}
     from qa_extra import contact_1s
@@ -114,7 +128,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     canh = [k for k, g in G.items() if not g["blocking"] and not g["pass"]]
     if dat:
         AR.write(fp)
-    rep = {"mp4": str(mp4), "khuon": "v6", "passed": dat, "warnings": canh, "gates": G}
+    rep = {"mp4": str(mp4), "khuon": "v6", "passed": dat, "warnings": canh + (["G4_cung_am"] if G["G4_voice"].get("cung_am_chi_canh_bao") else []), "gates": G}
     (qc / "qa_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     for k, g in G.items():
         ct = {a: b for a, b in g.items() if a not in ("pass", "blocking", "ten") and b not in ([], None)}

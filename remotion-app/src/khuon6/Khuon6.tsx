@@ -65,7 +65,7 @@ const Caption: React.FC<{ s: number; i: number; dx?: number }> = ({ s, i, dx = 0
   const T2 = !GOC && V.bua?.cau === i ? V.bua.tach : undefined, bo = T2 && s >= T2.t ? T2.tu : 0; // câu búa 2 dòng: từ vế sau chỉ còn 1 dòng, đầu búa giơ cao không chạm chữ
   const c = V.caps[i - 1], toks = c.text.split(' '), low = c.text.toLowerCase(), at = (g: string) => { const o: [number, number][] = []; let p = low.indexOf(g.toLowerCase()); while (p >= 0) { o.push([p, p + g.length]); p = low.indexOf(g.toLowerCase(), p + g.length); } return o; };
   const hl = c.hl.flatMap(at), gl = GLUE.concat(c.hl).flatMap(at), pos: number[] = []; toks.reduce((p, k) => { pos.push(p); return p + k.length + 1; }, 0);
-  const y = i === 1 ? 0 : (1 - eo((s - c.start + 0.12) / 0.2)) * 12;
+  const y = i === 1 && !V.bua?.dau ? 0 : (1 - eo((s - c.start + 0.12) / 0.2)) * 12;
   const body = (halo: boolean) => {
     const out: React.ReactNode[] = []; let cur: React.ReactNode[] = [];
     toks.forEach((k, j) => {
@@ -111,7 +111,8 @@ const Stage: React.FC<{ s: number; focus: number }> = ({ s, focus }) => {
 };
 export const Khuon6: React.FC = () => {
   const s = useCurrentFrame() / 30 + (V.clip ? V.clip[0] : 0);
-  let ci = 0; V.caps.forEach((c, j) => { if (s >= c.start - (V.bua && j === V.bua.cau ? 0.3 : V.bua && j === V.bua.cau - 1 ? 0.17 : 0.12)) ci = j + 1; });
+  const dau = !!V.bua?.dau; // búa mở màn: chưa đọc thì chưa có phụ đề
+  let ci = 0; V.caps.forEach((c, j) => { if (s >= c.start - (V.bua && !dau && j === V.bua.cau ? 0.3 : V.bua && !dau && j === V.bua.cau - 1 ? 0.17 : dau && j === 0 ? 0 : 0.12)) ci = j + 1; });
   const mo = V.canh.find((x) => x.m?.ro && x.kieu === 'lech' && s > x.m.ro - 0.2 && s < x.het + 0.4), focus = mo ? 0.3 * eio(P(s, mo.m.ro - 0.12, 0.45)) * (1 - eio(P(s, mo.het - 0.02, 0.3))) : 0;
   const M = BUA, het = V.het, loop0 = V.canh.find((x) => x.kieu === 'lap')?.t ?? 1e9;
   const judging = dangBua(s), o: OW = judging ? judge(s) : owlState(s), d = s - M.hit, on = mouthOpen(s) && s < het + 0.1 && !(d > -0.2 && d < 0.5);
@@ -124,8 +125,8 @@ export const Khuon6: React.FC = () => {
         {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0}px) scale(${K * thuThe(s)})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
         <div style={{ position: 'absolute', inset: 0, zIndex: o.z || 40, clipPath: o.clip || !(GOC || (BAN_LIEN && judging)) ? `inset(0 0 ${1920 - (o.clip || DAY)}px 0)` : undefined }}><Owl st={o.st} pose={o.pose} open={on} nhay={!flying && blinkAt(s) && !(judging && s > M.block)} /></div>
         {desk && <CanhBan s={s} />}
-        {s < het + 0.24 && <Caption s={s} i={Math.max(1, ci)} />}
-        {s >= loop0 && <div style={{ position: 'absolute', inset: 0, zIndex: 90, transform: `translateX(${((1 - eio((s - loop0) / TR)) * 1080).toFixed(1)}px)` }}><Caption s={0} i={1} /></div>}
+        {s < het + 0.24 && (ci > 0 || !dau) && <Caption s={s} i={Math.max(1, ci)} />}
+        {s >= loop0 && !dau && <div style={{ position: 'absolute', inset: 0, zIndex: 90, transform: `translateX(${((1 - eio((s - loop0) / TR)) * 1080).toFixed(1)}px)` }}><Caption s={0} i={1} /></div>}
       </AbsoluteFill>
     </AbsoluteFill>
   );
