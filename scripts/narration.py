@@ -379,12 +379,19 @@ def to_md(nar: dict, info: dict) -> str:
     if kho:
         L.append("- **⚠ Người mới có thể phải nghe lại** (đọc như người mới; chỉ báo, máy không đổi chữ" + (f"; {rv['ghi_chu_doc_lai']}" if rv.get("ghi_chu_doc_lai") else "") + "):")
         L += [f"  - {'bản ' + str(x['ban']) + ', ' if x.get('ban') else ''}câu {x.get('cau')} «{x.get('chu')}»: {x.get('ly_do') or x.get('vuong')}" + (f" → có thể viết: {x['de_xuat']}" if x.get("de_xuat") else "") for x in kho]
+    ch = rv.get("cu_hua") or {}
+    if ch:
+        L.append("- **Cú hứa đầu video:** " + " · ".join(f"{ten} {'✓' if (ch.get(k) or {}).get('dat') else '✗'}" + (f" (câu {', '.join(map(str, ch[k]['cau']))})" if (ch.get(k) or {}).get("cau") else "")
+                                                         for k, ten in (("hua", "hứa"), ("nhac", "nhắc"), ("tra_loi", "trả lời"))))
+        L += [f"  - **⚠ {x}**" for x in rv.get("cu_hua_thieu") or []]
     if info.get("doi_chieu") is not None:
         dc = info["doi_chieu"]
         L.append(f"- **Đối chiếu độc lập (Opus tự tra nguồn gốc, không xem kết luận của Neon):** {'ĐẠT' if not dc['chua_dat'] else 'CHƯA ĐẠT'} · "
                  f"{sum(x['ket_qua'] == 'dung' for x in dc['dong'])} điều đúng nguồn" + (f" · còn {len(dc['chua_dat'])} câu chưa xác nhận" if dc["chua_dat"] else ""))
     if info.get("style"):
         L.append(f"- **Lọc văn phong AI:** {info['style']}")
+    if info.get("van_ai"):
+        L.append("- **Từ hay mang văn AI còn trong lời** (chỉ nhắc, dùng đúng nghĩa thường thì giữ): " + " · ".join(info["van_ai"]))
     if info.get("cost"):
         L.append(f"- **Chi phí / thời gian bước lời:** {info['cost']}")
     if info.get("errors"):

@@ -24,6 +24,10 @@ Cùng bộ dựng (`scripts/khuon_cu_ga.py`), luồng, cổng và kho tiếng v�
 - Cú xưng "mình". Chuyện là cái sai người mới bán hàng nào cũng từng có. "Bạn" là người xem, chỉ gọi ở câu chốt, câu gợi và lời mời.
 - Cảm xúc phải đổi rõ: vui hay đắc ý → hoảng hoặc buồn → vỡ lẽ → làm lại cho đúng → câu chốt.
 - Chuyện hoạt hình để minh hoạ, không nói như chuyện có thật; số tiền trong chuyện là ví dụ. Luật, phí, hạn chót vẫn phải có nguồn.
+- **Cú hứa đầu video** (Sếp chốt 26/12/2026, chỉ khuôn này): trong 3 câu đầu cú hứa lát nữa kể một điều cụ thể; quanh giây 20–25 nhắc nhẹ (chính là câu giữ người xem ở `giu`,
+  không thêm câu thứ hai); cuối thân bài, trước câu gợi và lời mời, trả lời đúng điều đã hứa. Không nói "xem đến cuối nhé"; mỗi tập hứa một kiểu; giữa bài vẫn có ý hay; bớt câu
+  thân bài để vẫn 45–60 giây; đúng nguồn, không thổi phồng. C0 chấm trong cùng phiếu (mục `cu_hua`): lời viết mới thiếu chỗ nào thì viết lại, hết 3 vòng vẫn thiếu thì trình
+  kèm cảnh báo; lời có từ trước hoặc có câu Sếp đã duyệt thì chỉ nhắc.
 - Phần cuối của `segments` chỉ gồm câu gợi và lời mời nhóm; câu chốt đứng ngay trước.
 
 ## 3. `canh.json`

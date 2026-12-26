@@ -56,7 +56,7 @@ Luật chung: câu 1 nghe riêng là hiểu; câu 2 trả lời hoặc lật ý;
 
 Mọi kịch bản trước khi đưa vào `episode.json` **BẮT BUỘC** lọc qua 5 luật sau (và kiểm bằng `python scripts/script_lint.py`):
 
-1. **Xóa sạch cụm từ sáo rỗng của AI:** Cấm dùng *"trong thời đại số"*, *"trong bối cảnh hiện nay"*, *"chìa khóa thành công"*, *"hãy cùng tìm hiểu"*, *"đột phá vượt bậc"*, *"tối ưu hóa trải nghiệm"*, *"tóm lại là"*, *"trên hành trình"*.
+1. **Bỏ cụm từ sáo và từ ra vẻ hé lộ, thú nhận:** cách thử và mức báo ở `docs/DNA.md` luật 16; danh sách từ ở `config/ai_style_patterns.json`.
 2. **Cấm cấu trúc lặp "Không chỉ X mà còn Y":** Đổi sang câu nói trực diện ngắn gọn (ví dụ thay *"không chỉ tiết kiệm vốn mà còn bán toàn quốc"* → *"vốn 0 đồng, bán khắp cả nước"*).
 3. **Viết để ĐỌC BẰNG MIỆNG, không viết để đọc mắt:**
    - Mỗi câu `7–12 từ` (câu cuối tối đa `14 từ`), cả bài `15–20 câu` (bài 45–60 giây; dài hơn thì thêm câu, `docs/LUONG_MOT_LENH.md`).

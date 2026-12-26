@@ -1,5 +1,5 @@
 {
- "_doc": "Lọc văn phong AI (Sếp chốt 20/12/2026): mẫu cấm cho lớp máy của scripts/ai_style.py. Thêm mẫu = thêm 1 dòng. kind: start = câu MỞ bằng cụm này (không phân biệt hoa thường, bỏ dấu câu đầu dòng); phrase = cụm xuất hiện ở bất kỳ đâu (khớp nguyên từ); regex = biểu thức Python (re.IGNORECASE). Lớp máy chỉ đánh dấu; Opus 5.6 Med viết lại câu bị đánh dấu + câu nghe như văn AI, rồi mới khoá lời. Sếp chốt 23/12/2026: được mở câu bằng \"Nhưng\" ở chỗ lật ý, nên không còn mẫu cấm đó.",
+ "_doc": "Lọc văn phong AI (Sếp chốt 20/12/2026): mẫu cấm cho lớp máy của scripts/ai_style.py. Thêm mẫu = thêm 1 dòng. kind: start = câu MỞ bằng cụm này (không phân biệt hoa thường, bỏ dấu câu đầu dòng); phrase = cụm xuất hiện ở bất kỳ đâu (khớp nguyên từ); regex = biểu thức Python (re.IGNORECASE). Lớp máy chỉ đánh dấu; Opus 5.6 Med viết lại câu bị đánh dấu + câu nghe như văn AI, rồi mới khoá lời. Sếp chốt 23/12/2026: được mở câu bằng \"Nhưng\" ở chỗ lật ý, nên không còn mẫu cấm đó. Đây là danh sách DUY NHẤT của repo (lời thuyết minh, caption, script_lint, lời dặn người viết đều đọc ở đây). muc = mức: bỏ trống = bước lọc phải viết lại; \"nhac\" = chỉ nhắc, nghĩa thường thì giữ; \"chan\" = lời chưa duyệt còn cụm này thì không trình Sếp. hien = cách ghi cho người đọc khi pattern là regex. tru = regex: câu đó hoặc câu sát bên có chữ này thì cụm đang mang nghĩa thường, \"chan\" hạ xuống nhắc. Từ Sếp chê thêm: thêm 1 dòng, mặc định để muc \"nhac\"; chỉ \"chan\" khi gần như không có nghĩa thường.",
  "patterns": [
   {"id": "mo_buoc", "kind": "regex", "pattern": "^\\s*bước\\s+(một|hai|ba|bốn|năm|\\d+)\\s*[:,.]", "why": "mở câu kiểu liệt kê \"Bước một:\" — nghe như đọc slide"},
   {"id": "mo_vidu", "kind": "start", "pattern": "ví dụ:", "why": "mở câu \"Ví dụ:\" kiểu văn viết"},
@@ -16,7 +16,30 @@
   {"id": "cuc_ki_quan_trong", "kind": "phrase", "pattern": "cực kì quan trọng", "why": "từ sáo \"cực kì quan trọng\""},
   {"id": "hanh_trinh", "kind": "phrase", "pattern": "hành trình", "why": "từ sáo \"hành trình\""},
   {"id": "bi_quyet", "kind": "phrase", "pattern": "bí quyết", "why": "từ sáo \"bí quyết\""},
-  {"id": "chia_khoa", "kind": "regex", "pattern": "\\bchìa kh(oá|óa)\\b", "why": "từ sáo \"chìa khoá\""}
+  {"id": "chia_khoa", "kind": "regex", "pattern": "\\bchìa kh(oá|óa)\\b", "why": "từ sáo \"chìa khoá\""},
+  {"id": "trong_thoi_dai", "kind": "phrase", "pattern": "trong thời đại", "why": "mở đường kiểu bài văn"},
+  {"id": "trong_boi_canh", "kind": "phrase", "pattern": "trong bối cảnh", "why": "mở đường kiểu bài văn"},
+  {"id": "nhin_chung", "kind": "phrase", "pattern": "nhìn chung", "why": "kết kiểu bài văn"},
+  {"id": "toi_uu_hoa", "kind": "regex", "pattern": "\\btối ưu h(oá|óa)\\b", "hien": "tối ưu hoá", "why": "từ sáo \"tối ưu hoá\""},
+  {"id": "dot_pha", "kind": "phrase", "pattern": "đột phá vượt bậc", "why": "từ thổi phồng"},
+  {"id": "but_pha", "kind": "phrase", "pattern": "bứt phá ngoạn mục", "why": "từ thổi phồng"},
+  {"id": "con_sot", "kind": "phrase", "pattern": "cơn sốt", "why": "từ sáo \"cơn sốt\""},
+  {"id": "it_ai_biet", "kind": "phrase", "pattern": "bí mật ít ai biết", "why": "ra vẻ hé lộ"},
+  {"id": "gia_tri", "kind": "phrase", "pattern": "mang lại giá trị", "why": "từ sáo \"mang lại giá trị\""},
+  {"id": "khai_that", "muc": "chan", "kind": "regex", "pattern": "\\bkhai thật\\b", "hien": "khai thật", "tru": "\\b(thuế|thu nhập|doanh thu|doanh số|hải quan|tờ khai|kê khai|khai báo|giá trị|trị giá|số tiền|cơ quan|công an)\\b", "why": "ra vẻ thú nhận; nói thường là kể, nói"},
+  {"id": "khai_day", "muc": "chan", "kind": "regex", "pattern": "\\bmình khai đây(?=\\s*([.!?…,]|$))", "hien": "mình khai đây", "tru": "\\b(thuế|thu nhập|doanh thu|doanh số|hải quan|tờ khai|kê khai|khai báo|giá trị|trị giá|số tiền|cơ quan|công an)\\b", "why": "ra vẻ thú nhận; nói thường là kể, nói"},
+  {"id": "thu_that", "muc": "nhac", "kind": "phrase", "pattern": "thú thật", "why": "ra vẻ thú nhận"},
+  {"id": "noi_that_la", "muc": "nhac", "kind": "phrase", "pattern": "nói thật là", "why": "ra vẻ thú nhận"},
+  {"id": "su_that_la", "muc": "nhac", "kind": "phrase", "pattern": "sự thật là", "why": "ra vẻ hé lộ"},
+  {"id": "bat_mi", "muc": "nhac", "kind": "phrase", "pattern": "bật mí", "why": "ra vẻ hé lộ"},
+  {"id": "tiet_lo", "muc": "nhac", "kind": "phrase", "pattern": "tiết lộ", "why": "ra vẻ hé lộ (làm lộ thông tin thì là nghĩa thường)"},
+  {"id": "bi_mat_nam_o", "muc": "nhac", "kind": "phrase", "pattern": "bí mật nằm ở", "why": "ra vẻ hé lộ"},
+  {"id": "bat_ngo_la", "muc": "nhac", "kind": "phrase", "pattern": "điều bất ngờ là", "why": "gây kịch tính"},
+  {"id": "cho_dau_nhat", "muc": "nhac", "kind": "phrase", "pattern": "chỗ đau nhất", "why": "gây kịch tính"},
+  {"id": "cu_lua", "muc": "nhac", "kind": "phrase", "pattern": "cú lừa", "why": "gây kịch tính (nói về lừa đảo thì là nghĩa thường)"},
+  {"id": "dung_mot_buoc", "muc": "nhac", "kind": "phrase", "pattern": "đúng một bước", "why": "gây kịch tính (đếm bước thật thì là nghĩa thường)"},
+  {"id": "hay_cung", "muc": "nhac", "kind": "regex", "pattern": "(?<=\\w)\\W+hãy cùng\\b", "hien": "hãy cùng", "why": "lời dẫn chương trình"},
+  {"id": "dung_bo_lo", "muc": "nhac", "kind": "phrase", "pattern": "đừng bỏ lỡ", "why": "lời quảng cáo"}
  ],
  "good_example": {
   "_doc": "Ví dụ giọng chuẩn đưa vào prompt Opus: khẩu ngữ, xưng \"bạn\", câu 7–12 từ, số tròn. Lời mẫu trung tính (cùng lời với examples/mau_v6_dong_goi), không phải tập thật.",
