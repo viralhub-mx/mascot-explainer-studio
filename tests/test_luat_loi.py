@@ -13,11 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 os.environ.setdefault("VH_MODE", "edit")
 import ai_style  # noqa: E402
-import khuon6 as K  # noqa: E402
 import make_episode as ME  # noqa: E402
 import narration as nr  # noqa: E402
 import ngoai_le as NL  # noqa: E402
-import qa_safe  # noqa: E402
 from bang_so import BS  # noqa: E402
 from script_lint import lint_script  # noqa: E402
 
@@ -66,11 +64,10 @@ VUA = "Bạn mở kênh rồi đăng một video cho người xem."  # 10 từ
 
 class DoDai(unittest.TestCase):
     def test_so_o_mot_noi(self):
-        self.assertEqual(NL.CU, ((BS["video"]["dai_min"], BS["video"]["dai_max"]), (7, 12), 14, (15, 20), False))
+        self.assertEqual(NL.CU, ((BS["video"]["dai_min"], BS["video"]["dai_tran"]), (7, 12), 14, None, False))
+        self.assertEqual((NL.UU_TIEN, NL.TRAN), ((45, 60), 120))
         prof = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
-        self.assertEqual((prof["target_min_sec"], prof["target_max_sec"]), NL.CU.dai)
-        import dry_check
-        self.assertEqual((dry_check.MIN_SEC, dry_check.MAX_SEC), NL.CU.dai)
+        self.assertEqual((prof["target_min_sec"], prof["target_max_sec"]), NL.UU_TIEN)  # không cổng nào còn đọc hai số này
         self.assertEqual(ME.CAP_USD, float(os.environ.get("VH_CAP_USD") or "inf"))  # Sếp bỏ trần tiền 24/12/2026
 
     def test_bai_mau_qua_lint(self):
@@ -82,58 +79,49 @@ class DoDai(unittest.TestCase):
         self.assertFalse([e for e in lint(loi([VUA] * 20)) if "câu (chuẩn" in e or "độ dài" in e])
         self.assertTrue(any("21 câu (chuẩn 15–20)" in e for e in lint(loi([VUA] * 21))))
 
-    def test_khai_ly_do(self):
+    def test_dai_hon_60_giay_khong_phai_khai(self):
         dai = loi([VUA] * 40)                                    # ước ~104 s
-        self.assertTrue(any("ngoài 45–60 s" in e for e in nang(lint(dai))))
-        self.assertEqual(nang(lint({**dai, "ngoaiLe": LY_DO})), [])
-        self.assertTrue(any("ngoài 45–60 s" in e for e in nang(lint({**dai, "ngoaiLe": LY_DO}, v6=False))))
-        t = " | ".join(nang(lint(loi([VUA] * 46, ngoaiLe=LY_DO))))  # ước ~119 s: video chưa quá 120 nhưng lời ước quá 115
-        self.assertIn("ngoài 45–115 s", t)
-        self.assertIn("câu ngoài 7–12 từ", " | ".join(nang(lint(loi([CAU] + [VUA] * 39, ngoaiLe=LY_DO)))))
+        for v6 in (True, False):
+            e = lint(dai, v6)
+            self.assertEqual(nang(e), [])
+            self.assertTrue(any("dài hơn mức ưu tiên 45–60 s" in x for x in e))
+        self.assertTrue(any("sát trần 120 s" in x for x in lint(loi([VUA] * 45))))        # ước ~117 s: nhắc, không chặn
+        self.assertEqual(nang(lint(loi([VUA] * 45))), [])
+        self.assertIn("ngoài khung từ 45 tới dưới 120 s", " | ".join(nang(lint(loi([VUA] * 47)))))  # ước ~122 s
+        self.assertIn("câu ngoài 7–12 từ", " | ".join(nang(lint(loi([CAU] + [VUA] * 39)))))
 
-    def test_khai_sai_thi_khong_ap(self):
-        for x in ({"lyDo": " "}, {"lyDo": 5}, {**LY_DO, "thoiLuong": [45, 121]}, {**LY_DO, "thoiLuong": [30, 100]}, {**LY_DO, "thoiLuong": "120"},
-                  {**LY_DO, "tiengMoiCau": [5, 25]}, {**LY_DO, "soCau": 40}, {**LY_DO, "choPhep": {}}):
-            self.assertEqual(NL.khoang({"ngoaiLe": x}, True), NL.CU, x)
-        self.assertEqual(NL.khoang({"ngoaiLe": {"lyDo": "x"}}, True).dai, (45, 120))
+    def test_khai_kieu_cu_van_doc_duoc_va_theo_luat_chung(self):
+        for x in (LY_DO, {"lyDo": "x"}, {**LY_DO, "thoiLuong": [45, 90]}, {**LY_DO, "thoiLuong": [45, 121]}, {**LY_DO, "soCau": [10, 60]}):
+            d = {"khuon": "v6", "ngoaiLe": x}
+            self.assertEqual(NL.khoang(d), NL.CU, x)
+            self.assertIn("không còn cần", NL.nhac(d)[0])
+        self.assertEqual(nang(lint(loi([VUA] * 40, ngoaiLe=LY_DO))), [])
+        self.assertIn("dưới 120", " | ".join(nang(lint(loi([VUA] * 47, ngoaiLe={**LY_DO, "thoiLuong": [45, 130]})))))  # không có choPhep thì không vượt trần được
 
     def test_cho_phep_rieng_van_dung_nhu_cu(self):
-        k = NL.khoang({"khuon": "v6", "ngoaiLe": {"thoiLuong": [45, 125], "tiengMoiCau": [5, 25], "soCau": [30, 30],
-                                                  "choPhep": {"nguoi": "Sếp", "ngay": "2026-12-23", "nguyenVan": "được"}}})
-        self.assertEqual((k.dai, k.uoc, k.tieng, k.khai), ((45, 125), (45, 125), (5, 25), True))
+        cp = {"nguoi": "Sếp", "ngay": "2026-12-23", "nguyenVan": "được"}
+        k = NL.khoang({"khuon": "v6", "ngoaiLe": {"thoiLuong": [45, 125], "tiengMoiCau": [5, 25], "soCau": [30, 30], "choPhep": cp}})
+        self.assertEqual((k.dai, k.tieng, k.khai), ((45, 125), (5, 25), True))
+        self.assertEqual([NL.trong(x, k.dai) for x in (120, 125, 125.1)], [True, True, False])
+        self.assertEqual(NL.khoang({"khuon": "v6", "ngoaiLe": {"thoiLuong": [45, 90], "choPhep": cp}}).dai, (45, 120))  # lời cho phép cũ không siết luật mới
 
-    def test_cong_dung_va_qa_theo_ly_do(self):
-        d = ROOT / "examples" / "mau_v6_dong_goi"
-        ep, C = (json.loads((d / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
-        for nl, dur, dat in ((None, 63, False), (LY_DO, 119, True), (LY_DO, 121, False)):
-            e = {**ep, **({"ngoaiLe": nl} if nl else {})}
-            k6, mix = K.ghep(e, C, K._caps_gia(e))
-            k6["dur"] = dur
-            self.assertEqual(not [x for x in K.soat(k6, mix) if x.startswith("video ")], dat)
-            lo, hi = qa_safe.khung_dai(e)
-            self.assertEqual(lo <= dur <= hi, dat)
-
-    def test_narration_md_hien_ly_do(self):
-        md = nr.to_md({"id": "zz", **loi([VUA] * 40, ngoaiLe=LY_DO)}, {"v6": True, "est_sec": 104.0})
-        for x in ("DÀI HƠN KHUÔN", "104.0 s", LY_DO["lyDo"], "duyệt luôn độ dài"):
+    def test_narration_md(self):
+        md = nr.to_md({"id": "zz", **loi([VUA] * 40)}, {"v6": True, "est_sec": 104.0})
+        for x in ("Dài hơn mức ưu tiên 45–60 s", "104.0 s", "dưới 120 s"):
             self.assertIn(x, md)
-        self.assertNotIn("DÀI HƠN KHUÔN", nr.to_md({"id": "zz", **loi(MAU)}, {"v6": True}))
+        self.assertNotIn("Dài hơn mức", nr.to_md({"id": "zz", **loi(MAU)}, {"v6": True, "est_sec": 50.0}))
 
-    def test_opus_chi_khai_duoc_ly_do(self):
+    def test_opus_khong_khai_duoc_gi(self):
         with tempfile.TemporaryDirectory() as d:
-            r = chay(d)
-            def tra(nl):
-                return mock.patch.object(ME, "call_opus", return_value=(True, json.dumps(loi([VUA] * 5, ngoaiLe=nl), ensure_ascii=False)))
-            with tra({**LY_DO, "ghiChu": "x"}):
-                self.assertEqual(ME.opus_narration(r, "t", "n")["ngoaiLe"], LY_DO)
-                self.assertNotIn("ngoaiLe", ME.opus_narration(chay(d, False), "t", "n"))
-            with tra({**LY_DO, "thoiLuong": [45, 300]}):
-                self.assertNotIn("ngoaiLe", ME.opus_narration(r, "t", "n"))
+            tra = json.dumps(loi([VUA] * 5, ngoaiLe=LY_DO), ensure_ascii=False)
+            with mock.patch.object(ME, "call_opus", return_value=(True, tra)):
+                self.assertNotIn("ngoaiLe", ME.opus_narration(chay(d), "t", "n"))
 
-    def test_c0_va_cham_biet_tap_dai(self):
-        t = NL.ghi_chu(NL.khoang({"ngoaiLe": LY_DO}, True))
-        for x in (LY_DO["lyDo"], "115 giây", "tách tập", "20–25 giây"):
-            self.assertIn(x, t)
+    def test_loi_nhac_khong_cham_do_dai(self):
+        self.assertIn("KHÔNG đánh trượt vì bài dài hơn 60 giây", ME.C0_FORMAT)
+        x7 = next(x for x in (ROOT / "docs" / "RUBRIC_CHECKER.md").read_text(encoding="utf-8").splitlines() if x.startswith("| X7 "))
+        for x in ("từ 120 s trở lên", "không phải lỗi chặn và không trừ điểm", "choPhep"):
+            self.assertIn(x, x7)
 
 
 class LoiNhac(unittest.TestCase):
@@ -149,8 +137,8 @@ class LoiNhac(unittest.TestCase):
             self.assertNotRegex(t, r'"Ví dụ:", "Nhưng"', ten)
 
     def test_luat_moi_co_mat(self):
-        for x in ("15–20 câu", "7–12 từ", "10–12 từ", "115 giây", "32 câu cho 90 giây", "44 câu cho 120 giây", "tách tập", "cao thủ", "đề xuất hay đã áp dụng",
-                  "KHÔNG làm tròn", "trường hợp riêng", "TikTok Shop Việt Nam", '"lyDo"'):
+        for x in ("15–20 câu", "7–12 từ", "10–12 từ", "115 giây", "DƯỚI 120 giây", "27–32 câu cho 90 giây", "39–44 câu cho sát trần", "tách tập", "cao thủ", "đề xuất hay đã áp dụng",
+                  "KHÔNG làm tròn", "trường hợp riêng", "TikTok Shop Việt Nam"):
             self.assertIn(x, self.viet, x)
         for x in ("như thể ĐÃ áp dụng", "KHÔNG bắt buộc là câu hỏi", "RIÊNG chủ đề này", "SẾP ĐÃ DUYỆT", "KHÔNG đòi phải nhắc thuế"):
             self.assertIn(x, ME.C0_FORMAT, x)
@@ -164,7 +152,7 @@ class LoiNhac(unittest.TestCase):
         for f in ("DNA.md", "LUONG_MOT_LENH.md"):
             t = (ROOT / "docs" / f).read_text(encoding="utf-8")
             self.assertNotRegex(t, r"JNT liếc|15–17 câu|Không lấy ví dụ Shopee|không Shopee/TikTok Shop VN|Hook là câu người mới thắc mắc", f)
-            self.assertIn("lyDo", t, f)
+            self.assertIn("dưới 120 giây", t, f)
         self.assertRegex((ROOT / "docs" / "DNA.md").read_text(encoding="utf-8"), r"\*\*15–20 câu\*\*")
         self.assertTrue(re.search(r"X7 .*ngoaiLe", (ROOT / "docs" / "RUBRIC_CHECKER.md").read_text(encoding="utf-8")))
 

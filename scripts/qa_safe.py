@@ -13,7 +13,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S6 thẻ có ruột   phần mực thật (trừ nền thẻ) đủ, không để thẻ gần trống > 1 s
   S6b khung trống  không khung nào vùng thẻ trống trơn
   S7 không che chữ phụ đề đọc được đủ; chữ trên thẻ không bị che giữa chừng > 0,3 s
-  S8 độ dài        45–60 s (tập khuôn v6 có "ngoaiLe" hợp lệ: theo khoảng khai ở tập)
+  S8 độ dài        từ 45 tới dưới 120 s, quá 60 s chỉ nhắc (scripts/ngoai_le.py)
   S9 không lặp     anti_repeat với 2 tập trước (chỉ cảnh báo tới khi bật chong_lap.chan)
   S10 khung cuối   không còn bảng "Đến lượt bạn!" / khung cuối giống tập trước
   S11 nguồn ảnh    tỉ lệ ảnh thật / ảnh AI; ảnh không rõ nguồn = trượt
@@ -263,9 +263,8 @@ def chu_de(fs: list[Path], chu_tho: list[list[dict]], caps: list[dict], v6: bool
 
 # ------------------------------------------------------------------ các cổng
 def khung_dai(ep: dict | None) -> tuple:
-    """khoảng độ dài của cổng S8: theo ngoại lệ hợp lệ của tập, không thì config/bang_so.json"""
-    kh = ngoai_le.khoang(ep)
-    return kh.dai if kh.khai else (BS["video"]["dai_min"], BS["video"]["dai_max"])
+    """khoảng độ dài của cổng S8: luật chung, hoặc khoảng được cho phép riêng của tập"""
+    return ngoai_le.khoang(ep).dai
 
 
 def toc_do(caps: list, voice: dict | None = None) -> tuple[list, str, float]:
@@ -476,8 +475,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append((lien[0][0], "S7 che phụ đề"))
 
     # S8
-    lo, hi = khung_dai(ep)
-    dat("S8", "độ dài", lo <= dur <= hi, f"{dur:.1f} s (cần {lo}–{hi})")
+    dai = khung_dai(ep)
+    dat("S8", "độ dài", ngoai_le.trong(dur, dai), ngoai_le.nhac_dai(dur, dai) or f"{dur:.1f} s (cần {ngoai_le.doan_dai(dai)})")
 
     # S9 lặp, S10 khung cuối
     het = " ".join(L["text"] for ds in chu[-6:] for L in ds)

@@ -361,10 +361,11 @@ def to_md(nar: dict, info: dict) -> str:
     L.append(f"- **Lời:** sha `{sha}` · {len(lines)} câu · {info.get('words', 0)} từ · **ước tính {info.get('est_sec', '?')} s** "
              f"(giọng {giong_doc(giong_cua())['ten']}, tốc độ ở config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
     if kh.khai:
-        cp = nar[NL.KHOA].get("choPhep") or {}
-        L.append(f"- **⚠ DÀI HƠN KHUÔN:** lời ước **{info.get('est_sec', '?')} s**, {len(lines)} câu (mặc định {NL.doan(NL.CU.dai)} s, {NL.doan(NL.CU.cau)} câu); "
-                 f"video được tới {kh.dai[1]:g} s. " + (f"Lý do người viết khai: «{kh.khai}». **Sếp duyệt lời này là duyệt luôn độ dài.**" if isinstance(kh.khai, str) else
-                                                        f"Đã được phép: {cp.get('nguoi')}, {cp.get('ngay')}: «{cp.get('nguyenVan')}»" + (f" · lý do: «{nar[NL.KHOA]['lyDo']}»" if nar[NL.KHOA].get("lyDo") else "")))
+        cp = nar[NL.KHOA]["choPhep"]
+        L.append(f"- **⚠ NGOẠI LỆ CỦA TẬP:** lời ước **{info.get('est_sec', '?')} s**, {len(lines)} câu; video {NL.doan_dai(kh.dai)} s, câu {NL.doan(kh.tieng)} tiếng. "
+                 f"Đã được phép: {cp.get('nguoi')}, {cp.get('ngay')}: «{cp.get('nguyenVan')}»")
+    elif NL.nhac_dai(float(info.get("est_sec") or 0)):
+        L.append(f"- **Dài hơn mức ưu tiên {NL.doan(NL.UU_TIEN)} s:** lời ước **{info['est_sec']} s**, {len(lines)} câu. Vẫn được (trần: dưới {NL.TRAN} s); nếu ôm nhiều ý thì nên tách tập")
     if rv:
         marks = " · ".join(f"{k} {'✓' if (bd.get(k) or {}).get('ok') else '✗'}" for k in ("nguoi_moi_hieu", "khan_gia", "cta_nhom"))
         cong = rv.get("cong") or {}
