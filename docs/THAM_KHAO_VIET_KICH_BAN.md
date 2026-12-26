@@ -2,6 +2,8 @@
 
 Đây là tài liệu tham khảo, không phải cổng chặn hay tiêu chí chấm điểm. Khi khác với luật của kênh hoặc lời Sếp chốt cho từng tập, theo luật và lời Sếp. Chọn ý hợp với bài, không cần dùng hết.
 
+Máy viết lời đọc thẳng các ý đánh số ở ba mục đầu, sửa ở đây là đủ. Giữ tên ba mục và mỗi ý một dòng, đánh số liền. Ví dụ minh hoạ và nguồn máy không đọc.
+
 ## Trước khi viết
 1. **Tin sai rồi lật.** Chọn một điều người xem đang tin sai, cho sự việc đập vỡ nó.
 2. **Viết câu kết trước.** Mở bài bằng điều ngược lại với câu kết, rồi nối bằng nhân quả: mỗi ngày → một hôm → vì thế → cho đến khi.

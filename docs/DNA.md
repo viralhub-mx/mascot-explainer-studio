@@ -152,6 +152,8 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 - **Chỉ nối 2 skill vào prompt**: `viral-hooks-skill` (rediumvex, MIT) — chỉ trích phần chọn hook (nhóm câu hỏi, đập hiểu
   lầm, con số cụ thể, khoảng trống tò mò), không nhồi cả file; `humanizer` (blader, MIT) — dùng ở bước lọc văn phong AI.
   Các skill / repo khác trong `tools/` không nạp vào prompt.
+- **Trang tham khảo** (Sếp chốt 26/12/2026): lượt viết lời mới còn đọc các ý trong `docs/THAM_KHAO_VIET_KICH_BAN.md`. Chỉ tham khảo, luật ở mục 2 đứng trên;
+  người soát và người chấm không đọc trang này. Lời đã khoá và tập đã có lời từ trước không đổi.
 - **Không dùng** `video-talkcraft` (giấy phép PolyForm Noncommercial) và `animation-reverse-engineering` (không có giấy phép).
 - Chép lời: giữ **mlx-whisper** làm chính; **faster-whisper chỉ dự phòng** (khi mlx nghe lệch hoặc không chạy được).
 - Ảnh kho: `scripts/fetch_media.py` có Pexels, Pixabay và **Openverse** (CC, không cần khoá; dùng sau Pixabay).

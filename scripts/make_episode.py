@@ -14,7 +14,7 @@ Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json
   1 research   scripts/research.py — Neon đọc nguồn chính thống, máy mở từng link tìm đoạn trích (scripts/kiem_nguon.py; hỏng thì tra lại 1 lượt,
                vẫn hỏng là không được dùng) -> research.json + BRIEF.md (bỏ qua nếu đã có)
   1b narration LỜI THUYẾT MINH trước kịch bản (item 37, Sếp chốt 20/12/2026; scripts/narration.py): Opus 5.6 Med viết lời đọc
-               liền mạch hook -> thân -> CTA (chưa chia cảnh, chưa thẻ, chưa ảnh; giữ mọi luật viết docs/DNA.md) -> lint máy
+               liền mạch hook -> thân -> CTA (chưa chia cảnh, chưa thẻ, chưa ảnh; giữ mọi luật viết docs/DNA.md; tham khảo 10 ý docs/THAM_KHAO_VIET_KICH_BAN.md) -> lint máy
                -> lọc văn phong AI (2b) -> Neon Med C0 trên lời SONG SONG với Opus Med tự tra nguồn gốc (scripts/doi_chieu.py), ≤ 3 vòng,
                Opus Med sửa giữa vòng -> episodes/<id>/narration.md (3 câu mở đầu, lời, nguồn, đối chiếu từng câu, thời lượng ước tính) -> DỪNG (mã 9) chờ Sếp duyệt lời.
                Sếp duyệt đúng 2 lần (chốt 23/12/2026): duyệt lời ở đây, và xem video trước khi đăng (ngoài luồng này).
@@ -1739,10 +1739,41 @@ def hooks_excerpt() -> str:
     return ("\n## CHỌN HOOK (trích skill viral-hooks)\n" + f.read_text(encoding="utf-8") + "\n") if f.exists() else ""
 
 
-def narration_system_file(kh: NL.Khoang = NL.CU, chu_ky: str = "", cu_ke: bool = False) -> Path:
+THAM_KHAO = ROOT / "docs" / "THAM_KHAO_VIET_KICH_BAN.md"
+THAM_KHAO_MUC = ("## Trước khi viết", "## Khi viết", "## Viết xong, soát lại")
+THAM_KHAO_DAU = """
+## THAM KHẢO KHI VIẾT (không phải luật, không ai chấm theo mục này)
+Chọn ý hợp bài, không cần dùng hết, không cố nhét cho đủ. Luật của kênh, luật khuôn, lời Sếp và nguồn trong BRIEF / research.json luôn đứng trên: ý nào
+khác luật thì bỏ ý đó. Câu trong ngoặc kép ở mục này chỉ minh hoạ cách nghĩ, KHÔNG chép vào lời.
+"""
+
+
+def y_tham_khao() -> list[str]:
+    """các ý trong docs/THAM_KHAO_VIET_KICH_BAN.md: đúng 3 mục, mỗi ý 1 dòng, đánh số liền từ 1. Bỏ lời dẫn, ví dụ minh hoạ và nguồn. Sai cấu trúc -> ValueError"""
+    dong = [x.strip() for x in THAM_KHAO.read_text(encoding="utf-8").splitlines() if x.strip()]
+    dau = [i for i, x in enumerate(dong) if x.startswith("## ")]
+    if tuple(dong[i] for i in dau[:len(THAM_KHAO_MUC)]) != THAM_KHAO_MUC:
+        raise ValueError("3 mục đầu phải là " + ", ".join(THAM_KHAO_MUC))
+    het = dau[len(THAM_KHAO_MUC)] if len(dau) > len(THAM_KHAO_MUC) else len(dong)
+    y = [x for x in dong[dau[0]:het] if x not in THAM_KHAO_MUC]
+    if not y or [re.match(r"(\d+)\. \S", x) and int(x.split(".")[0]) for x in y] != list(range(1, len(y) + 1)):
+        raise ValueError("mỗi ý phải là 1 dòng, đánh số liền từ 1")
+    return y
+
+
+def tham_khao_viet() -> str:
+    """khối tham khảo cho prompt viết lời (Sếp chốt 26/12/2026). File thiếu hoặc đổi cấu trúc: in cảnh báo, viết tiếp không có trang"""
+    try:
+        return THAM_KHAO_DAU + "\n".join(y_tham_khao()) + "\n"
+    except (OSError, ValueError) as e:
+        print(f"[MAKE] cảnh báo: không đọc được {THAM_KHAO.name}, viết lời không có trang tham khảo ({e})")
+        return ""
+
+
+def narration_system_file(kh: NL.Khoang = NL.CU, chu_ky: str = "", cu_ke: bool = False, tham_khao: bool = False) -> Path:
     from bang_so import so_tieng
     rieng = NARRATION_CU_GA.format(ky=chu_ky, giay=round(so_tieng(chu_ky) / nhip_uoc()[0] + 0.5)) if chu_ky else NARRATION_CU_KE if cu_ke else ""
-    txt = NL.theo(NARRATION_HEAD + WRITING_RULES.replace("{lexicon}", lexicon_text()) + hooks_excerpt() + rieng + NARRATION_TAIL, kh)
+    txt = NL.theo(NARRATION_HEAD + WRITING_RULES.replace("{lexicon}", lexicon_text()) + hooks_excerpt() + (tham_khao_viet() if tham_khao else "") + rieng + NARRATION_TAIL, kh)
     f = vh_paths.cache_dir() / f"narration_system_{hashlib.sha1(txt.encode()).hexdigest()[:10]}.md"
     f.parent.mkdir(parents=True, exist_ok=True)
     if not f.exists():
@@ -1777,7 +1808,7 @@ def narration_context(r: "Run") -> str:
 
 def narration_manual_stop(r: "Run", task: str, name: str, why: str):
     f = r.mk / f"VIEC_CAN_VIET_{name}.md"
-    f.write_text(narration_system_file(khoang_tap(r), chu_ky_tap(r), getattr(r, "cu_ke", False)).read_text(encoding="utf-8") + "\n\n" + narration_context(r) + "\n\n# VIỆC\n" + task
+    f.write_text(narration_system_file(khoang_tap(r), chu_ky_tap(r), getattr(r, "cu_ke", False), bool(r.s.get("tham_khao_loi"))).read_text(encoding="utf-8") + "\n\n" + narration_context(r) + "\n\n# VIỆC\n" + task
                  + f"\n\nGhi kết quả (đúng mẫu JSON ở trên) vào episodes/{r.id}/narration.json rồi chạy lại --resume.", encoding="utf-8")
     stop(r, 2, f"cần người viết lời ({why}) — bước {name}",
          f"Làm theo {f}, rồi chạy lại:\n  .venv/bin/python scripts/make_episode.py --id {r.id} --resume")
@@ -1820,7 +1851,7 @@ def opus_narration(r: "Run", task: str, name: str, current: dict | None = None) 
         duyet = nr.da_duyet(r.ep_dir, current)
         if duyet:
             task += f"\n\nCÂU SẾP ĐÃ DUYỆT (giữ y từng chữ, không viết lại cho hay hơn): câu {', '.join(map(str, duyet))}."
-    ok, text = call_opus(r, task, name, system_file=narration_system_file(khoang_tap(r), chu_ky_tap(r), getattr(r, "cu_ke", False)), no_tools=True, prefix=narration_context(r))
+    ok, text = call_opus(r, task, name, system_file=narration_system_file(khoang_tap(r), chu_ky_tap(r), getattr(r, "cu_ke", False), bool(r.s.get("tham_khao_loi"))), no_tools=True, prefix=narration_context(r))
     if not ok:
         narration_manual_stop(r, task, name, text)
     from neon import extract_json
@@ -2240,6 +2271,7 @@ def narration_step(r: "Run"):
     if nar is None:
         r.cap_time()
         t0 = time.time()
+        r.s["tham_khao_loi"] = True  # chỉ lời viết mới đọc trang tham khảo; các lượt sửa của chính lời đó cũng đọc, tập có lời từ trước thì không
         nar = opus_narration(r, NARRATION_WRITE, "loi_viet")
         nr.save(r.ep_dir, nar)
         r.step("1b lời thuyết minh (Opus)", time.time() - t0, f"{len(nr.sentences(nar))} câu, {len(nr.cac_ban(nar)) or 1} bản mở đầu")
