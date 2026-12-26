@@ -16,6 +16,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 os.environ.setdefault("VH_MODE", "edit")
+os.environ.pop("VH_TAT_CONG_CU", None)  # máy đang tắt agy thì test vẫn chạy như thường; test nào cần thì tự đặt
+os.environ["VH_CAM_GOI_MODEL"] = "1"  # không lượt gọi model thật nào lọt ra
 import anti_repeat as AR  # noqa: E402
 import asset_tap  # noqa: E402
 import doi_chieu as DC  # noqa: E402

@@ -16,6 +16,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
+os.environ.pop("VH_TAT_CONG_CU", None)  # máy đang tắt agy thì test vẫn chạy như thường; test nào cần thì tự đặt
+os.environ["VH_CAM_GOI_MODEL"] = "1"  # không lượt gọi model thật nào lọt ra
 import build_episode as BE  # noqa: E402
 import doi_model as DM  # noqa: E402
 import dung_v6 as DV  # noqa: E402
