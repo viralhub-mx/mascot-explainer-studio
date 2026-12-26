@@ -48,8 +48,13 @@ class Nen(unittest.TestCase):
             p = mock.patch.object(D, ten, return_value=gt)
             p.start()
             self.addCleanup(p.stop)
-        D._NHIN_HET.clear()
-        self.addCleanup(D._NHIN_HET.clear)
+        for nho in (D._NHIN_HET, D._BI_KHOA):
+            nho.clear()
+            self.addCleanup(nho.clear)
+        p = mock.patch.dict(os.environ)  # máy đang tắt agy bằng biến môi trường thì bộ test vẫn chạy như thường
+        p.start()
+        self.addCleanup(p.stop)
+        os.environ.pop("VH_TAT_CONG_CU", None)
 
     def chay(self, buoc, hong=(), loai=D.HET, **k):
         """gọi bước, các model trong `hong` báo lỗi -> (kết quả, model đã được gọi)"""
@@ -305,6 +310,44 @@ class MucDung(Nen):
             with self.doc(stdout=ra), self.assertRaises(D.LoiModel) as c:
                 D.chan_grok_tra_tien()
             self.assertEqual(c.exception.loai, loai)
+
+
+class TatCongCu(Nen):
+    """tài khoản Antigravity bị khoá (26/12/2026): coi như hỏng hẳn, và công tắc VH_TAT_CONG_CU để không chạm vào nó"""
+    KHOA_403 = "PERMISSION_DENIED (code 403): This service has been disabled in this account for violation of Terms of Service."
+    CO_AGY = [b for b, ds in BANG.items() if {"neon", "opus55", "ve_agy"} & set(ds)]
+
+    def test_nhan_ra_403_bi_khoa(self):
+        self.assertEqual(D.phan_loai("agy", self.KHOA_403, 403), D.BI_KHOA)
+        self.assertEqual(D.phan_loai("agy", "lỗi 403 lạ", 403), D.LA)
+
+    def test_bi_khoa_thi_chuyen_ngay_va_buoc_sau_khong_goi_lai(self):
+        self.assertEqual(self.chay("soat_loi", hong=("neon",), loai=D.BI_KHOA)[1], ["neon", "opus"])
+        self.assertEqual(self.chay("cham_video")[1], ["opus"])
+        D._BI_KHOA.clear()  # tiến trình khác của cùng tập: biết nhờ sổ
+        self.assertEqual(self.chay("kiem_anh")[1], ["opus"])
+        self.assertEqual(self.chay("viet_kich_ban", hong=("opus",))[1], ["opus", "grok"])  # Opus 5.5 cũng đi qua agy
+
+    def test_cong_tac_tat_agy_thi_khong_buoc_nao_goi(self):
+        os.environ["VH_TAT_CONG_CU"] = "agy"
+        agy = {k for k, m in D.cfg()["model"].items() if m["cong_cu"].startswith("agy")}
+        for b in self.CO_AGY:
+            for hong in ((), ("opus",), ("sunburst",)):
+                self.assertFalse(agy & set(self.chay(b, hong=hong)[1]), (b, hong))
+
+    def test_cong_tac_tat_agy_thi_khong_lenh_nao_chay(self):
+        mock.patch.stopall()
+        os.environ["VH_TAT_CONG_CU"] = "agy"
+        os.environ.pop("VH_CAM_GOI_MODEL", None)
+        with mock.patch.object(D.subprocess, "run", side_effect=AssertionError("đã chạy lệnh")):
+            self.assertIsNone(D.da_dung_agy("Gemini Models"))
+            with self.assertRaises(D.LoiModel):
+                D.goi_agy(D.model("neon"), "x", self.tmp)
+            with self.assertRaises(D.LoiModel):
+                neon.run("tap", "x", "x", [])
+
+    def test_mac_dinh_khong_tat_gi(self):
+        self.assertEqual(self.chay("soat_loi")[1], ["neon"])
 
 
 class SoGhi(Nen):

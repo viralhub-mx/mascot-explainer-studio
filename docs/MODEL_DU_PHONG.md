@@ -44,6 +44,7 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 | Hết hạn mức | Chuyển ngay sang model kế |
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
 | Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách. Riêng bước giọng: thiếu khoá thì chuyển sang Hải Đăng (`thieu_khoa_thi_chuyen`) |
+| Tài khoản bị khoá (agy báo `disabled in this account…`, `violation of Terms of Service`) | Công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi lại |
 | Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
@@ -122,6 +123,7 @@ và `docs/QUY_TRINH_CHUAN.md`, sau đó `--resume` tập đang dở.
 | Biến | Việc |
 |---|---|
 | `VH_NEON_MODEL_TOPICS`, `_RESEARCH`, `_C0`, `_QC` | đổi bản Gemini cho một lần chạy thử; mặc định lấy trong bảng |
+| `VH_TAT_CONG_CU=agy` | tắt hẳn Antigravity: mọi bước Gemini, Opus 5.5 và máy vẽ của nó đi thẳng sang dự phòng, máy không chạy lệnh `agy` nào, kể cả `agy usage`. Nhiều công cụ thì cách nhau dấu phẩy. Mặc định không tắt gì |
 | `VH_CAM_GOI_MODEL=1` | chặn các lượt gọi model đi qua `doi_model.py` và `neon.py`, dùng khi chạy test |
 | `ELEVENLABS_API_KEY`, `VH_ELEVEN_URL` | khoá giọng chính; máy chủ giả để thử (`GIONG_DOC.md` mục 6) |
 | `VH_THU_LAI_CHO` | số giây chờ trước khi thử lại lỗi mạng (mặc định 8) |
