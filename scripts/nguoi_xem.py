@@ -498,6 +498,13 @@ def bang_vong(ep_dir: Path) -> list[str]:
             for k, p in ((k, d["ket_qua"].get(x)) for k, x in v["ban"].items())) for v in d["vong"]]
 
 
+def _vi_gon(x: dict) -> str:
+    """cho Sếp đọc: một lý do, và mấy chỗ khác cũng chê (người viết thì nhận đủ mọi lý do)"""
+    treo = "vòng trước đã chê mà chưa sửa"
+    vi = [v for v in x["vi"] if v != treo]
+    return (vi[0] if vi else "") + (f" ({len(vi)} lượt chê)" if len(vi) > 1 else "") + (f"; {treo}" if treo in x["vi"] else "")
+
+
 def muc_md(ep_dir: Path, nar: dict, chi: int | None = None) -> list[str]:
     """phần «Người xem thử» của narration.md và BAO_CAO.md. chi = chỉ hiện 1 bản (bản đã khoá)"""
     d, phieu = doc(ep_dir), {k: p for k, p in tra_cuu(ep_dir, nar).items() if chi is None or k == chi}
@@ -517,10 +524,10 @@ def muc_md(ep_dir: Path, nar: dict, chi: int | None = None) -> list[str]:
     if chi is not None:
         chua = {m: x for m, x in chua.items() if m[0] == "C" or m.startswith(f"B{chi}.")}
     if chua:
-        L += ["", "**Câu còn yếu, chưa xử lý:**"] + [f"- {ten_ma(m)} «{x['chu']}» · {', '.join(x['nhan'])}: {'; '.join(x['vi'])}" for m, x in chua.items()]
+        L += ["", "**Câu còn yếu, chưa xử lý:**"] + [f"- {ten_ma(m)} «{x['chu']}» · {', '.join(x['nhan'])}: {_vi_gon(x)}" for m, x in chua.items()]
     gop = {m: x for m, x in bi_gan(ep_dir, nar).items() if m in bo}
     if gop:
-        L += ["", "**Chỉ góp ý, máy không sửa:**"] + [f"- {ten_ma(m)} «{x['chu']}» ({bo[m]}) · {', '.join(x['nhan'])}: {'; '.join(x['vi'])}" for m, x in gop.items()]
+        L += ["", "**Chỉ góp ý, máy không sửa:**"] + [f"- {ten_ma(m)} «{x['chu']}» ({bo[m]}) · {', '.join(x['nhan'])}: {_vi_gon(x)}" for m, x in gop.items()]
     giu = [(m, g) for m, c in cac_cau(nar).items() if (g := con_giu(d, c))]
     if giu:
         L += ["", "**Câu bị chê nhưng giữ, kèm lý do:**"] + [f"- {ten_ma(m)} «{g['chu']}» ({', '.join(g['nhan'])}). Người viết: {g['ly_do']}. Trọng tài: {g['trong_tai']}" for m, g in giu]
