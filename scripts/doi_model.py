@@ -6,7 +6,7 @@ Bảng model: config/model_buoc.json. Script nào cần gọi model thì gọi c
 Luật:
   hết hạn mức      chuyển ngay sang model kế
   lỗi mạng         thử lại đúng 1 lần, vẫn lỗi mới chuyển
-  lỗi đăng nhập    dừng, báo Sếp (không lách)
+  lỗi đăng nhập    dừng, báo Sếp (không lách); riêng bước khai "thieu_khoa_thi_chuyen" (giọng) thì chuyển
   lỗi lạ, quá giờ  dừng, báo; không tự chuyển
   model tuy_chon   (Grok) là phần thêm: không gọi được vì bất cứ lý do gì thì bỏ qua, ghi một dòng, không dừng vì nó
   điểm trượt       là KẾT QUẢ, không phải lỗi: không bao giờ đổi người chấm
@@ -116,11 +116,11 @@ class LoiModel(Exception):
 class DungModel(Exception):
     """bước phải dừng và báo: hết mọi lựa chọn, hoặc gặp lỗi không được tự chuyển"""
 
-    def __init__(self, buoc: str, loi: list[tuple[str, str]], loai: str = HET, cach_khac: str | None = None):
+    def __init__(self, buoc: str, loi: list[tuple[str, str]], loai: str = HET, cach_khac: str | None = None, mot_cong_cu: bool = False):
         self.buoc, self.loi, self.loai, self.cach_khac = buoc, loi, loai, cach_khac
         b = buoc_cfg(buoc)
         dau = (f"model lỗi, chuyển cách: {model(cach_khac)['ten']}" if cach_khac else f"{TEN_LOI[loai]}, không tự chuyển model" if loai in (DANG_NHAP, QUA_GIO, LA)
-               else "dự phòng tự động đang TẮT" if not b.get("du_phong_tu_dong", True) else f"hết cả {len(thu_tu(buoc))} lựa chọn" if len(thu_tu(buoc)) > 1 else "không có model dự phòng")
+               else "chạy lại 1 lần vẫn lỗi" if mot_cong_cu else "dự phòng tự động đang TẮT" if not b.get("du_phong_tu_dong", True) else f"hết cả {len(thu_tu(buoc))} lựa chọn" if len(thu_tu(buoc)) > 1 else "không có model dự phòng")
         super().__init__(f"{ten_buoc(buoc)}: {dau}. " + " · ".join(f"{t}: {x[:300]}" for t, x in loi))
 
 
@@ -248,7 +248,7 @@ class So:
         """model bước này đang dùng trong tập; None = model chính. Đã dừng vì hết cách thì lần chạy lại thử từ đầu"""
         k = None
         for x in self.doc():
-            if x["buoc"] == buoc and x["viec"] in ("chuyen", "dung") and not x.get("mot_luot"):
+            if x["buoc"] == buoc and x["viec"] in ("chuyen", "dung", "tu_dau") and not x.get("mot_luot"):
                 k = x["sang"] if x["viec"] == "chuyen" and model(x["sang"]).cong_cu != CACH_KHAC else None  # hết máy vẽ: lần sau vẫn thử lại từ đầu
         return k
 
@@ -298,7 +298,7 @@ def bang_md(so: So) -> list[str]:
     L = ["", "## Model đã dùng", "", "| Bước | Model | Lượt | Ghi chú |", "|---|---|---:|---|"]
     for r in moi:
         b, m = buoc_cfg(r["buoc"]), model(r["model"])
-        ghi = f"**DỰ PHÒNG**: {r['vi_sao']}" if r["du_phong"] else ""
+        ghi = f"**DỰ PHÒNG**: {r['vi_sao'] or 'tập khai dùng'}" if r["du_phong"] else ""
         if r["buoc"] == "cham_video" and not m.xem_video:
             ghi += ". Chấm mù, phiên mới; model này chỉ nhận khung hình, bản chép tiếng và số đo âm lượng, KHÔNG xem video"
         if r["model"] in b.get("cho_tu_soat", {}) and r["model"] in so.da_viet(*b["soat_bai_cua"]):
@@ -355,7 +355,7 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
                     continue
                 loi.append((m["ten"], str(e)))
                 truot = truot or e.loai == KHONG_DAT
-                if e.loai in (HET, MANG, KHONG_DAT) or m.tuy_chon:
+                if e.loai in (HET, MANG, KHONG_DAT) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen"):
                     break
                 dung = DungModel(buoc, loi, e.loai)
                 so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung), ten=ten)
@@ -368,10 +368,10 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
     raise dung
 
 
-def thu_lai(buoc: str, lam, so: So | None = None):
+def thu_lai(buoc: str, lam, so: So | None = None, khoa: str | None = None):
     """bước 11, 12 chạy trên máy: lỗi gì cũng chạy lại đúng 1 lần bằng chính công cụ đó, vẫn lỗi thì dừng báo Sếp"""
     so = so or so_tap()
-    m, loi = chinh(buoc), []
+    m, loi = model(khoa) if khoa else chinh(buoc), []
     for lan in (1, 2):
         try:
             kq = lam()
@@ -383,7 +383,7 @@ def thu_lai(buoc: str, lam, so: So | None = None):
         if lan == 2:
             so.ghi(viec="goi", buoc=buoc, model=m.khoa, id=m.id, ten="chạy lại", ket="ok")
         return kq
-    dung = DungModel(buoc, loi)
+    dung = DungModel(buoc, loi, mot_cong_cu=True)
     so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung))
     raise dung
 

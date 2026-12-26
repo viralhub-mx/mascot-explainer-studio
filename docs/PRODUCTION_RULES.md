@@ -45,7 +45,7 @@ Cỡ chữ/màu/vùng lấy từ `remotion-app/src/design_tokens.json`, không v
    - **Nhạc lặng đúng lúc búa gõ**, theo vị trí búa thực tế trong tập (đầu hay cuối video), rồi vào lại êm.
    - Lọc ấm chống chói cho nhạc nền: `lowpass=f=2800` + `equalizer=f=1800:t=q:w=1.2:g=-3.5` để nhạc êm tai, không bao giờ chói hay lẫn vào giọng đọc.
 
-8. **Giọng đọc `VieNeu-TTS` (hoặc giọng thu thật):**
+8. **Giọng đọc:** chính là Quoc Thinh (ElevenLabs), đọc cả bài một lượt, luật ở [`GIONG_DOC.md`](GIONG_DOC.md). Các luật dưới đây về từng câu, 1 phiên, 3 bản là của giọng dự phòng Hải Đăng (`VieNeu-TTS`):
    - **Thu từng câu ngắn trong 1 phiên duy nhất:** Chạy `build_audio.py` tách kịch bản thành **từng câu ngắn `7–12 từ`** có khoảng nghỉ `pauseAfter` (`0.22s`; sang mục `0.52s`), máy chỉnh **từng câu về 4,46 tiếng/giây** (trần 4,5; `atempo` 0,86–1,06; số ở `config/bang_so.json`). **CẤM** ghép chắp vá nhiều phiên thu khác ngày, **CẤM** tự chỉnh `atempo` từng câu bằng tay, và **KHÔNG** ném nguyên 170 từ dính liền đọc 1 hơi!
    - 48 kHz stereo, **CẤM dùng `silenceremove`** (tránh mất âm cuối tiếng Việt).
    - **Mỗi câu đọc 3 bản trong cùng 1 phiên, cùng tốc độ** (Mac M4): Whisper chép lời bằng **2 mô hình** (`mlx whisper-large-v3-turbo` + `faster-whisper medium`) và tự chọn bản **cả 2 mô hình nghe đúng 100% mọi chữ**; không bản nào đạt → đọc thêm tối đa 3 bản; vẫn lệch → báo Sếp, **không tự đổi chữ** kịch bản. Từ điển phát âm `config/pronunciation_vi.json`. Video `45–60s` đo thật.

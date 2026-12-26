@@ -1,5 +1,27 @@
 {
-  "_doc": "Đo từ giọng VieNeu-TTS 3.8.7 'Hải Đăng', voiceTempo 0.99 (đo 2026-12-17: 177 từ / 39,15 s tiếng nói = 4,52 từ/s; khoảng lặng trung bình 0,45 s mỗi câu). script_lint.py và build_audio.py đọc file này. Đo lại khi đổi giọng: xem outputs/<id>/_work/voice_report.json -> summary.words_per_sec_speech.",
+  "giong_doc": {
+    "_doc": "Số liệu từng giọng (docs/GIONG_DOC.md). atempo của eleven áp đều cho mọi câu, mọi lượt đọc, không giảm để vừa trần. tran_tieng_giay: trần tốc độ một câu, cổng S3 dùng (của vieneu: bang_so.json giong.tran_tieng_giay). Thứ tự dùng: config/model_buoc.json bước giong. eleven: thông số Sếp chốt 26/12/2026 (trần riêng 5,2), không tự đổi; model nằm ở model_buoc.json; không gửi voice_settings nên dùng cài đặt đang lưu của giọng. tran_luot_doc = tổng số lượt đọc cả bài cho một lời. lech_moc_toi_da_giay: mốc chữ của ElevenLabs lệch mốc Whisper quá số này thì dùng mốc Whisper.",
+    "eleven": {
+      "ten": "Quoc Thinh",
+      "ten_khac": ["Quốc Thịnh", "Quoc Thịnh"],
+      "voice_id": "BGS4eoyHvZl8Q64iv09T",
+      "output_format": "mp3_44100_128",
+      "atempo": 1.1,
+      "tran_tieng_giay": 5.2,
+      "tran_luot_doc": 3,
+      "lech_moc_toi_da_giay": 0.4,
+      "cho_giay": 180,
+      "words_per_sec": 4.4,
+      "pause_per_sentence_sec": 0.3,
+      "_tam": "SỐ TẠM (26/12/2026): words_per_sec chỉ đo trên MỘT bản đọc mẫu, sau khi tăng tốc 10 %; lời nhiều tên nước ngoài đọc lâu hơn số này. Đo lại khi có thêm tập: voice_report.json."
+    },
+    "vieneu": {
+      "ten": "Hải Đăng",
+      "words_per_sec": 4.46,
+      "pause_per_sentence_sec": 0.3
+    }
+  },
+  "_doc": "Phần dưới là của giọng dự phòng Hải Đăng (VieNeu) và của máy nghe lại. Đo từ giọng VieNeu-TTS 3.8.7 'Hải Đăng', voiceTempo 0.99 (đo 2026-12-17: 177 từ / 39,15 s tiếng nói = 4,52 từ/s; khoảng lặng trung bình 0,45 s mỗi câu). script_lint.py và build_audio.py đọc file này. Đo lại khi đổi giọng: xem outputs/<id>/_work/voice_report.json -> summary.words_per_sec_speech.",
   "voice": "Hải Đăng",
   "words_per_sec": 4.46,
   "_tempo_v39": "Sếp chốt cuối 22/12/2026: nhịp chuẩn, từng câu về 4,46 tiếng/giây, trần 4,5; nghỉ 0,22 s trong mục, 0,52 s sang mục. Nguồn số: config/bang_so.json. Chỉ tập cũ còn ghi \"voiceTempo\" mới đọc 1 hệ số như lúc dựng.",

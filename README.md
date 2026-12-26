@@ -15,7 +15,7 @@ ngoài git.
 
 | Thư mục | Nội dung |
 |---|---|
-| `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` (VieNeu + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `doi_model.py` (chọn và chuyển model từng bước, bảng `config/model_buoc.json`), `ai_style.py` (lọc văn phong AI), … |
+| `scripts/` | Luồng: `make_episode.py` (1 lệnh cả tập), `make_batch.py` (cả lô), `build_episode.py` (giọng + ảnh + ghép + render + cổng), `build_audio.py` + `giong_eleven.py` (giọng + chép lời + nhép mỏ), `pixabay_media.py` / `gen_image.py` (ảnh thật → ảnh AI), `run_qa.py` (cổng G1–G20), `neon.py` (Neon qua `agy`), `doi_model.py` (chọn và chuyển model từng bước, bảng `config/model_buoc.json`), `ai_style.py` (lọc văn phong AI), … |
 | `remotion-app/` | Khung dựng: `src/MascotExplainer.tsx`, `design_tokens.json`, `public/mascot/` (cú, 24 ảnh mỏ), `public/fonts/` (Be Vietnam Pro, OFL), `public/logos/` (logo thật + `credits.json`), `public/sfx/` |
 | `config/` | `pronunciation_vi.json`, `tts_lexicon.json`, `vieneu_hard_words.json`, `voice_profile.json`, `ai_style_patterns.json` |
 | `docs/` | Luật, quy trình, rubric Neon (`RUBRIC_CHECKER.md`), bảng thẻ cảnh (`BANG_THE_CANH.md`), quy tắc hiệu ứng |
@@ -53,7 +53,8 @@ Dịch vụ ngoài:
 | 9router | Vẽ ảnh AI (`gpt-image-2.6-sunburst`), soát lời dự phòng (`gpt-6.2-sol`) | `npm install -g 9router`, chạy `9router` (cổng 20128). `TODO(Sếp)`: tài khoản nhà cung cấp phía sau 9router. Khoá: `NR_KEY` (xem `.env.example`) |
 | `grok` (Grok CLI), **không bắt buộc** | Phần thêm, đứng cuối danh sách dự phòng. Không có thì máy bỏ qua | `TODO(Sếp)`: cách cài và tài khoản |
 | Pixabay / Pexels | Ảnh kho thật | Khoá miễn phí: `PIXABAY_API_KEY`, `PEXELS_API_KEY` (Pexels tuỳ chọn) |
-| VieNeu | Giọng "Hải Đăng", nhịp chuẩn (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
+| ElevenLabs | Giọng chính "Quoc Thinh", đọc cả bài một lượt ([`docs/GIONG_DOC.md`](docs/GIONG_DOC.md)) | Khoá `ELEVENLABS_API_KEY` trong biến môi trường hoặc `$VH_HOME/config/secrets.env`; thiếu thì máy dùng giọng dự phòng |
+| VieNeu | Giọng dự phòng "Hải Đăng", nhịp chuẩn (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
 | mlx-whisper + faster-whisper | Chép lời 2 mô hình (chọn bản đọc, cổng G4) | Trong `requirements.txt`; model tự tải lần đầu (`HF_TOKEN` cho nhanh hơn) |
 
 Kiểm nhanh sau khi cài:
