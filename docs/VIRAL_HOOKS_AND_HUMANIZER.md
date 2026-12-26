@@ -1,6 +1,7 @@
 # KHO CÔNG THỨC HOOK 3 GIÂY & LUẬT KHỬ MÙI VĂN AI (HUMANIZER)
 
 > Tài liệu tham khảo nhanh cho **Khâu 2 (lời thuyết minh: mỗi tập 1 thân bài, 3 bản mở đầu khác kiểu, Sếp chọn 1)** — giúp sản xuất 50–100 tập video ngắn mà không bị lặp kiểu mở bài hay mang giọng điệu máy móc của AI.
+> Tham khảo thêm khi viết lời: [`docs/THAM_KHAO_VIET_KICH_BAN.md`](THAM_KHAO_VIET_KICH_BAN.md), 10 ý kể chuyện; không phải cổng hay tiêu chí chấm, khác luật đang có thì theo luật.
 
 ---
 
