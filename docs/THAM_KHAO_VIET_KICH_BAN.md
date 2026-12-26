@@ -11,7 +11,7 @@
 ## Khi viết
 5. **Câu đầu nói về người xem:** điều họ muốn hoặc sợ.
 6. **Nhân vật đang cố gắng, muốn đúng một thứ, có thứ để mất.** Trùng hợp được phép gây rắc rối, không được cứu nhân vật.
-7. **Đưa 2 + 2, để người xem tự ra 4.** Chỉ dùng cho cảm xúc và câu kết. Kiến thức, con số, cách tính phải nói rõ.
+7. **Đưa 2 + 2, để người xem tự ra 4.** Chỉ dùng cho cảm xúc. Kiến thức, con số, cách tính, câu tóm ý và câu trả lời cho mở đầu phải nói rõ.
 
 ## Viết xong, soát lại
 8. **Bỏ kiến thức ra mà chuyện vẫn trọn** thì bài đang lạc đề, viết lại.
