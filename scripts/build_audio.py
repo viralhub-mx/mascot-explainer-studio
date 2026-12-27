@@ -498,9 +498,13 @@ class Voice:
                     from vieneu import Vieneu
                     print(f"[TTS] Loading VieNeu-TTS (voice: {self.voice})...")
                     self._tts = Vieneu()
-                except BaseException:
+                except BaseException as e:
                     proc_slot.nha_giong()
-                    raise
+                    if not isinstance(e, Exception):
+                        raise
+                    import kiem_tieng
+                    raise RuntimeError(f"không nạp được giọng dự phòng VieNeu ({type(e).__name__}: {str(e)[:120]}). "
+                                       + (f"Mô hình tải lần đầu cần mạng, chạy: {kiem_tieng.TAI}" if kiem_tieng.co_goi("vieneu") else f"Thiếu gói vieneu, {kiem_tieng.PIP}")) from e
             return self._tts
 
     def dong(self) -> None:
@@ -774,6 +778,10 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     loi = loi_doc_ai(ep) + loi_asr_alias(ep)
     if loi:
         raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(loi))
+    import kiem_tieng
+    loi = kiem_tieng.chan(ep, nhac_nen=False) or kiem_tieng.tai_whisper()  # đủ máy nghe lại rồi mới đọc, khỏi tốn credit cho bản không kiểm được
+    if loi:
+        raise GE.GiongTruot("máy chưa đủ đồ làm tiếng, chưa đọc câu nào. " + " · ".join(loi))
     ca_bai = doc_eleven(episode_json, work_dir, fresh)
     if ca_bai:  # giọng chính gọi qua mạng, không nạp VieNeu nên không cần khoá máy
         return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes, ca_bai=ca_bai)
@@ -1072,7 +1080,10 @@ def main():
         import active  # thư mục riêng của tập (chạy nhiều tập cùng lúc không đè nhau)
         src, pub = active.src_dir(ep["id"]), active.pub_dir(ep["id"])
     work = Path(a.work_dir) if a.work_dir else vh_paths.out_root() / ep["id"] / "_work"
-    build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
+    try:
+        build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
+    except (doi_model.DungModel, nhac.LoiNhac) as e:
+        sys.exit(f"[STOP] {e}")
 
 
 if __name__ == "__main__":

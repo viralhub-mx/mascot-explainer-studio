@@ -1251,6 +1251,10 @@ def het_may_ve(r: Run) -> list[str]:
 
 
 def stills_and_dry(r: Run, fix_left: list):
+    import kiem_tieng
+    thieu = kiem_tieng.chan(json.loads(r.ep_json.read_text(encoding="utf-8-sig")))
+    if thieu:  # trước khi tốn tiền ảnh, giọng: sửa cảnh hay đổi model đều không chữa được
+        stop(r, 7, "máy này chưa đủ đồ làm tiếng, cài xong chạy lại với --resume:\n- " + "\n- ".join(thieu))
     if r.v6:
         return asset_step(r)
     return _stills_and_dry(r, fix_left)

@@ -32,6 +32,22 @@ Chỉ khi **không tạo được** giọng Quoc Thinh. Đã chuyển thì đọ
 
 Tập đã chuyển thì các lần dựng sau vẫn dùng Hải Đăng, tới khi chạy `--fresh-tts`. `BAO_CAO.md` ghi giọng đã dùng, lý do chuyển và số credit của tập.
 
+**Cả máy mỗi lúc chỉ một tiến trình nạp Hải Đăng** (VieNeu), tập khác thì xếp hàng. Khoá lấy trước khi nạp mô hình, nhả khi mô hình đã ra khỏi RAM; tiến
+trình chết thì khoá tự nhả. Quoc Thinh gọi qua mạng nên không cần khoá, vẫn đọc được khi tập khác đang giữ khoá. Chi tiết: `docs/LUONG_MOT_LENH.md`, mục "Giọng".
+
+### Máy mới: đủ đồ chưa
+
+`python scripts/kiem_tieng.py` in từng món còn thiếu kèm lệnh phải chạy; `VH_MODE=run python scripts/kiem_tieng.py --tai` tải nhạc và mô hình (khoảng 4 GB).
+Luồng tự kiểm bảng này trước bước asset và trước khi đọc, nên thiếu đồ thì dừng khi chưa tốn tiền ảnh hay credit giọng.
+
+| Thiếu | Máy làm gì |
+|---|---|
+| `ffmpeg`, gói Python, gói của một trong hai mô hình nghe lại | dừng, in lệnh cài |
+| Mô hình nghe lại | tự tải trước khi đọc; tải không được thì dừng, chưa gọi giọng |
+| Khoá ElevenLabs | nhắc chỗ điền khoá, đọc cả bài bằng Hải Đăng |
+| Cả khoá ElevenLabs lẫn gói `vieneu` | dừng: không còn giọng nào |
+| Bài nhạc của tập, hoặc tập chưa chọn bài mà kho thiếu file | dừng, in lệnh tải |
+
 ## 3. Đọc lại và bộ đệm
 
 - Có câu nghe sai thì đọc lại cả bài. Tối đa **3 lượt cho một lời** (`tran_luot_doc`), hết thì dừng và báo câu nào sai chữ gì.

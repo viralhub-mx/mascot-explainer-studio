@@ -106,6 +106,7 @@ class Nen(unittest.TestCase):
         self.sai = {}  # lượt đọc -> chữ máy nghe sai ở câu đầu
         env = {"VH_OUT_ROOT": str(self.d / "out"), "VH_CACHE_DIR": str(self.d / "cache"), "VH_HOME": str(self.d), "VH_THU_LAI_CHO": "0", "VH_ELEVEN_URL": self.may.url, GE.KHOA: KHOA_GIA}
         for p in (mock.patch.dict(os.environ, env), mock.patch.object(BA, "flow_check", self.nghe_cau), mock.patch.object(BA, "music_flow", return_value=([], 1)),
+                  mock.patch("kiem_tieng.soat", return_value=[]), mock.patch("kiem_tieng.tai_whisper", return_value=[]),  # máy chạy test có thể thiếu mô hình thật
                   mock.patch.object(BA, "set_music_bed"), mock.patch.object(BA.nhac, "chuan_bi"), mock.patch.object(BA.nhac, "cat", side_effect=self.nhac_gia), mock.patch("asr.transcribe", self.nghe_ca),
                   mock.patch.object(BA.Voice, "tts", mock.PropertyMock(side_effect=AssertionError("không được nạp VieNeu")))):
             p.start()

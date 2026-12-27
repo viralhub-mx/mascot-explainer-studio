@@ -40,6 +40,16 @@ def transcribe(pcm16k: np.ndarray, backend: str | None = None, model: str | None
         return hit
 
     def nghe():
+        try:
+            return _nghe()
+        except Exception as e:  # noqa: BLE001
+            import kiem_tieng
+            thieu = [f"{g} ({m})" for g, m, f in kiem_tieng.whisper() if not (kiem_tieng.co_goi(g) and kiem_tieng.co_mo_hinh(m, f))]
+            if not thieu:
+                raise
+            raise RuntimeError(f"máy chưa có đủ mô hình nghe lại: {', '.join(thieu)}. Chạy: {kiem_tieng.TAI}. Lỗi gốc: {type(e).__name__}: {str(e)[:120]}") from e
+
+    def _nghe():
         global _fw
         with _lock:  # one model, one GPU/CPU stream at a time
             if BACKEND == "mlx":

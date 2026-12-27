@@ -166,9 +166,9 @@ class ThieuVhHome(NenTam):
 class TrongMotTienTrinh(NenTam):
     def setUp(self):
         super().setUp()
-        p = mock.patch.dict(os.environ, self.env)
-        p.start()
-        self.addCleanup(p.stop)
+        for p in (mock.patch.dict(os.environ, self.env), mock.patch("kiem_tieng.soat", return_value=[]), mock.patch("kiem_tieng.tai_whisper", return_value=[])):
+            p.start()
+            self.addCleanup(p.stop)
 
     def ranh(self, ten: str) -> bool:
         """tiến trình KHÁC có lấy được khoá này ngay không"""
