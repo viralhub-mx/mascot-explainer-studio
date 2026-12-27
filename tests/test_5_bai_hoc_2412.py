@@ -176,7 +176,7 @@ class NhacVao(Nen):
             self.muc.append((round(mix["music_cut"][0][1] - 1.26, 3), chi_tieng))
             return Path(f"{self.muc[-1][0]}.wav")
 
-        def nghe(f, timings, chi=None):
+        def nghe(f, timings, chi=None, pron=None):
             sai = kho_sai if Path(f) == self.voice else float(Path(f).stem) != dat_o
             return [{"n": 3, "text": "câu bốn", "both_wrong": ["ví"] if sai else []}]
 

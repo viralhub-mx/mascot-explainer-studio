@@ -61,7 +61,7 @@ def aspect_error(slot: str, declared: str, w: int, h: int) -> str | None:
 def fake_timings(ep: dict) -> dict:
     """Timings with every script word spread evenly at the profile reading speed (layout only, never rendered)."""
     from vi_text import align_caption, dem_ai, load_pron
-    pron = load_pron()
+    pron = load_pron(ep)
     prof = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
     from bang_so import nhip_uoc
     wps = nhip_uoc(ep)[0]
@@ -108,7 +108,7 @@ def render_probe(out_dir: Path) -> list[Path]:
     out_dir = out_dir / f"r{int(time.time() * 1000)}"
     out_dir.mkdir(parents=True, exist_ok=True)
     import active
-    subprocess.run(["npx", "remotion", "render", "src/index.ts", "Slot-Probe", str(out_dir), "--sequence", "--image-format=png",
+    subprocess.run([*active.remotion("render", "src/index.ts", "Slot-Probe", out_dir), "--sequence", "--image-format=png",
                     "--concurrency=4", "--log=error", *active.props_args()], cwd=APP, check=True)
     return sorted(out_dir.glob("*.png"))
 

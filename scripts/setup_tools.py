@@ -90,10 +90,9 @@ def main() -> None:
         print(f"  {cmd:8s}: {'OK -> ' + found if found else 'MISSING (install and add to PATH — xem README.md)'}")
 
     # repo DNA: active_episode/ is not in git -> empty template files so Remotion / tsc compile on a fresh clone
-    tpl, act = ROOT / "remotion-app" / "src" / "active_episode.template", ROOT / "remotion-app" / "src" / "active_episode"
-    act.mkdir(parents=True, exist_ok=True)
+    import active
     (ROOT / "remotion-app" / "public" / "active_episode").mkdir(parents=True, exist_ok=True)
-    made = [f.name for f in sorted(tpl.glob("*.json")) if not (act / f.name).exists() and shutil.copy2(f, act / f.name)]
+    made = active.tao_mau()
     print(f"  active_episode: {'tạo từ mẫu ' + ', '.join(made) if made else 'OK'}")
 
     for mod in ("librosa", "numpy", "PIL", "vieneu", "mlx_whisper", "faster_whisper"):

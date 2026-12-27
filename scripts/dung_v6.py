@@ -109,7 +109,9 @@ def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timin
     mix: bản trộn GỐC, chưa lùi; dang: số giây đang lùi, vừa nghe sai. -> số giây lùi đã đạt, hoặc None. Nhớ lại cho lần dựng sau."""
     import qa_nhac
     import run_qa as RQ
-    kho = [x["text"] for x in RQ.wer_gate(voice, timings, chi=set(sai)) if x["both_wrong"]]
+    from vi_text import load_pron
+    pron = load_pron(ep)
+    kho = [x["text"] for x in RQ.wer_gate(voice, timings, chi=set(sai), pron=pron) if x["both_wrong"]]
     if kho:
         print(f"[NHẠC VÀO] giọng khô cũng bị nghe sai ở {len(kho)} câu: lỗi của giọng, không thử đổi nhạc")
         return None
@@ -122,7 +124,7 @@ def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timin
         if loi:
             print(f"[NHẠC VÀO] thử {vao:.2f} s: trượt cổng nhạc ({'; '.join(loi)})")
             continue
-        dat = not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, chi=set(sai))) and not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings))
+        dat = not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, chi=set(sai), pron=pron)) and not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, pron=pron))
         print(f"[NHẠC VÀO] thử {vao:.2f} s: {'đủ câu nghe đúng chữ' if dat else 'vẫn có câu nghe sai'}")
         if dat:
             (work / "nhac_vao.json").write_text(json.dumps({"dau": _dau_nhac(ep, voice, mix), "lui": lui, "vao": vao}), encoding="utf-8")
@@ -150,7 +152,7 @@ def loi_vao(props: Path) -> tuple[str, str]:
 
 def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = None) -> None:
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
-    subprocess.run(["npx", "remotion", "render", *loi_vao(props), str(out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
+    subprocess.run([*active.remotion("render", *loi_vao(props), out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
                     f"--props={props}", *(them or [])], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
 
 
@@ -160,13 +162,13 @@ def anh_tinh(props: Path, k6: dict, out: Path) -> list[Path]:
     ts = [round((c["start"] * .35 + c["end"] * .65) * 30) for c in k6["caps"]] + [round(k6["bua"]["go"] * 30) + 1]
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
     goi, (vao, phim) = out / "_goi", loi_vao(props)
-    subprocess.run(["npx", "remotion", "bundle", vao, f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
+    subprocess.run([*active.remotion("bundle", vao), f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
     from concurrent.futures import ThreadPoolExecutor
 
     def mot(it):
         i, f = it
         p = out / f"{i + 1:02d}.jpg"
-        subprocess.run(["npx", "remotion", "still", str(goi), phim, str(p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
+        subprocess.run([*active.remotion("still", goi, phim, p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
                        cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
         return p
     with ThreadPoolExecutor(5) as ex:

@@ -69,12 +69,15 @@ class ActiveDirs(unittest.TestCase):
         self.assertNotIn("staticFile('active_episode/voice.mp3')", tsx)
 
     def test_every_remotion_call_passes_props(self):
+        thay = set()
         for f in sorted((ROOT / "scripts").glob("*.py")):
             txt = f.read_text(encoding="utf-8")
             for i, line in enumerate(txt.splitlines()):
-                if '"remotion", "render"' in line:
+                if 'active.remotion("render"' in line:
                     call = "\n".join(txt.splitlines()[i:i + 4])
                     self.assertRegex(call, r"props_args|--props=", f"{f.name}:{i + 1} renders without this episode's --props")
+                    thay.add(f.name)
+        self.assertLessEqual({"build_episode.py", "dung_v6.py", "slots.py", "image_check.py", "dry_check.py", "xem_khung.py"}, thay)
 
 
 class RenderSlot(unittest.TestCase):

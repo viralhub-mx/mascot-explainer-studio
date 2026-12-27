@@ -53,6 +53,7 @@ Sếp chốt 26/12/2026, cho mọi giọng. Người viết cứ ghi `AI`; phụ
 
 | Chỗ | Trường | Việc |
 |---|---|---|
+| tập | `asr_alias` | tên riêng giọng đọc đúng mà máy nghe chép sai, vd `{"máy chép ra": "chữ trong lời"}`. Chỉ khai sau khi có người nghe và xác nhận giọng đọc đúng. Chỉ có hiệu lực ở đúng vị trí lời có chữ đó, trong đúng tập này, mọi khuôn. Khai xong chạy lại, không tốn credit. Tên nhiều tập dùng thì đưa vào `config/pronunciation_vi.json`, mục `asr_alias_theo_loi` |
 | tập | `voice` | bỏ trống hoặc `"Quoc Thinh"`: theo bảng thứ tự. Ghi tên một giọng VieNeu (vd `"Hải Đăng"`): dùng thẳng giọng đó, `--validate` cảnh báo |
 | câu | `ttsEleven` | cách viết chỉ gửi cho Quoc Thinh, vd tên nước ngoài đọc sai |
 | câu | `ttsText` | cách viết chỉ gửi cho VieNeu |

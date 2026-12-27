@@ -71,6 +71,10 @@
     "i tax": "etax",
     "e tax": "etax"
   },
+  "asr_alias_theo_loi": {
+    "clot": "claude",
+    "cloth": "claude"
+  },
   "_tests": {
     "_how": "VieNeu 3.8.7 giọng Hải Đăng, 3 bản/câu, faster-whisper medium int8, WER theo vi_text.wer_vs_script. Ngày 2026-12-17.",
     "Shopee và TikTok Shop (gốc)": "WER 3 bản [0.0, 0.25, 0.0] -> GIỮ chữ gốc",
@@ -91,8 +95,10 @@
     },
     "Etsy (20/12/2026)": "pron_test 3 bản: giọng đọc 'ét-xi', faster-whisper chép 'SC'/'SG'/'HC' (mlx 'Exi'); viết 'Ét xi' vẫn chép 'SC' -> giữ chữ gốc + asr_alias. 'Etsy bền' bị chép dính 'SCBEN'/'XCven' -> alias 'etsy bền'.",
     "eTax (24/12/2026)": "pron_test 3 bản, sau khi thêm alias: WER [0.0, 0.091, 0.273]; bản 1 chép 'Etax', hai bản kia đọc lệch thật ('Atex', 'ghi touch') và vẫn bị chặn. Trong tập, cả 2 mô hình chép 'Itax' cho bản đọc đúng -> alias itax / i tax / e tax -> etax.",
-    "xu (20/12/2026)": "pron_test 3 bản 'mất hai mươi xu': giọng đọc 'xu' (x = s giọng Bắc), whisper chép '20x' / '20 su'; viết 'Xu' hay thêm ngắt không đổi -> giữ chữ gốc + asr_alias."
+    "xu (20/12/2026)": "pron_test 3 bản 'mất hai mươi xu': giọng đọc 'xu' (x = s giọng Bắc), whisper chép '20x' / '20 su'; viết 'Xu' hay thêm ngắt không đổi -> giữ chữ gốc + asr_alias.",
+    "Claude (27/12/2026)": "giọng Quoc Thinh đọc đúng (Sếp đã nghe và chấp nhận), máy nghe chép 'clot' hoặc 'cloth' -> asr_alias_theo_loi, không dùng asr_alias: hai chữ này xuất hiện ở chỗ lời không có 'Claude' vẫn là đọc sai."
   },
+  "_theo_loi": "asr_alias_theo_loi: {máy chép ra: chữ trong lời}. Chỉ sửa bản chép, và chỉ ở đúng vị trí lời có chữ đó (vi_text.alias_theo_loi). Tên riêng nhiều tập dùng thì khai ở đây; tên chỉ một tập dùng thì khai 'asr_alias' trong episode.json của tập, cùng dạng, cùng cách áp.",
   "_alias_flow": "18/12/2026 make_episode: chuẩn hoá viết tắt Ecom/VAT/TikTok trước khi so chữ (áp cho cả kịch bản lẫn bản chép)",
   "_nbsp": "18/12/2026: phụ đề giữ cụm từ trên 1 dòng bằng dấu cách không ngắt (U+00A0, vd 'công ty'); tts_rewrite đổi lại dấu cách thường trước khi đưa VieNeu nên giọng không đổi"
 }

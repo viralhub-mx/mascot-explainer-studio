@@ -383,8 +383,8 @@ def validate(ep_path: Path) -> list[str]:
 def lint_words(ep: dict, lines: list[str], lint: dict) -> list[str]:
     """words the voice cannot say (config/tts_lexicon.json 'avoid' = error, 'fallback' = warning; config/vieneu_hard_words.json). Both lists were
     measured on the VieNeu voice: they block only an episode read by it, and only warn for the main voice"""
-    from vi_text import lexicon_hits, loi_doc_ai
-    errs = loi_doc_ai(ep)
+    from vi_text import lexicon_hits, loi_asr_alias, loi_doc_ai
+    errs = loi_doc_ai(ep) + loi_asr_alias(ep)
     vieneu = giong_cua(ep) == "vieneu"
     dau = "" if vieneu else "cảnh báo: "
     if giong_cua(ep) != DM.chinh("giong").khoa:

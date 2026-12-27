@@ -117,7 +117,7 @@ Chỉ chạy trong phiên Orca trên M4 (Neon qua `agy` cần Keychain). Opus kh
 4. **Từ C0 nghi giọng đọc sai** (vd «đều»): không đổi lời đã duyệt — thử bằng `scripts/pron_test.py`, ghi kết quả vào
    `episodes/<id>/NGUON_GOC_THU_GIONG.md` (C0 đọc mọi `NGUON_GOC*.md`); đọc đúng ≥ 8/9 bản thì giữ lời.
 5. **Cổng G4 trượt ngẫu nhiên theo lượt đọc:** dùng lại `ttsText` đã qua G4 ở lần dựng trước; tên riêng bị chép sai
-   thì thêm `asr_alias` trong `config/pronunciation_vi.json`, không đổi lời.
+   thì thêm `asr_alias` trong `episode.json` của tập (tên nhiều tập dùng: `asr_alias_theo_loi` trong `config/pronunciation_vi.json`), không đổi lời.
 6. **Lời đã khoá** (có `script_sha` đã duyệt): lỗi chỉ sửa được bằng đổi lời **không chặn** các lượt sửa `dry_fix`,
    `gate_fix`, `qc_fix` (và lượt `_fix` của người viết): máy lọc ra, ghi vào `BAO_CAO.md` mục "lời đã khoá, chỉ báo cho
    Sếp", không tốn lượt Opus. Gồm: `--validate` từ VieNeu khó / độ dài ước lượng / từ giọng không đọc được;
