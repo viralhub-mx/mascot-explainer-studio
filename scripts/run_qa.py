@@ -621,7 +621,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     pool.shutdown()
     tim["chờ luồng phụ (G4/G10/tờ soát)"] = round(_time.time() - t_wait, 1)
     tim["TỔNG cổng QA (thời gian thực)"] = round(_time.time() - t_all, 1)
-    # v3.8 (Sếp 18/12/2026): exactly 6 PASS/FAIL gates block FINAL (docs/PRODUCTION_RULES.md §10 + the upstream
+    # v3.8 (Sếp 18/12/2026): exactly 6 PASS/FAIL gates block FINAL (docs/QUY_TRINH_CHUAN.md mục 4 + the upstream
     # run_qa FAIL_* checks); every other check still runs but only WARNS (table "kiểm thêm, chỉ cảnh báo" in
     # docs/QUY_TRINH_CHUAN.md) until Sếp decides to keep or drop it
     for k, g in gates.items():

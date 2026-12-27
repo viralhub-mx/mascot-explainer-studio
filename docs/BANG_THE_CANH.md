@@ -1,6 +1,6 @@
 # BẢNG THẺ CẢNH — tóm tắt cho người viết `episode.json` (lời dặn Opus trong `make_episode.py`)
 
-> Bảng này là của **khuôn cũ**: tập mới dùng khuôn v6 (`docs/KHUON_V6.md`); khuôn này giữ để dựng lại tập cũ, nên code và luật để nguyên. Khuôn v6 dùng bảng `python scripts/khuon6.py bang`.
+> Bảng thẻ của **Cú Giảng Bài**, đã ngừng cho tập mới, giữ để dựng lại tập cũ. Cú Soi Ảnh dùng chung các thẻ này, cộng thẻ `hienThi` ở [`KHUON_V5.md`](KHUON_V5.md) mục 5. Ba format còn lại không dùng bảng này.
 
 Đọc bảng này thay cho code dựng cảnh (`MascotExplainer.tsx`, `compose_scene.py`) và các tập mẫu. Khung kênh cố định:
 layout `"sections"`, nền giấy kẻ ô kem, nhấn cam đất; vùng thẻ ở giữa trên, phụ đề giữa, cú dưới. Mỗi câu = 1 phần tử của

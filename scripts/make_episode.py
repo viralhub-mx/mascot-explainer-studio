@@ -5,7 +5,7 @@ make_episode.py — MỘT LỆNH CẢ LUỒNG làm 1 tập (đề xuất tối �
   python scripts/make_episode.py --topic '<chủ đề>' --series bh --id bh01_xxx [--resume]
   python scripts/make_episode.py --id <id> --resume                              (chạy tiếp / tập đã có episode.json: cache)
   python scripts/make_episode.py --id <id> --approve-narration --by '<tên>'      (Sếp duyệt lời -> khoá sha; rồi --resume)
-  python scripts/make_episode.py --validate examples/mau_v6_dong_goi/episode.json   (ví dụ mẫu trong repo, xem docs/DNA.md)
+  python scripts/make_episode.py --validate examples/mau_v6_dong_goi/episode.json   (ví dụ mẫu trong repo, xem docs/QUY_TRINH_CHUAN.md)
   python scripts/make_episode.py --validate episodes/<id>/episode.json          (Opus/agent tự kiểm file cảnh, không dựng)
 
 Các bước (mỗi bước ghi số giây vào outputs/<id>/_make/make_log.json; --resume bỏ qua bước đã xong):
@@ -426,7 +426,7 @@ def lint_words(ep: dict, lines: list[str], lint: dict) -> list[str]:
                 errs.append(f"cảnh báo: câu {i + 1}: «{e['word']}» hay bị đọc sai — nên dùng {' / '.join(e.get('use_instead') or [])}"
                             f" (nếu giữ, giọng tự đọc lại bằng cách viết «{e.get('tts')}»)")
     for h in lint.get("vieneu_hard_words", []):
-        errs.append(f"{dau}từ VieNeu hay đọc sai «{h['word']}» (docs/VIENEU_TU_KHO.md) — dùng: {' / '.join(h.get('use_instead') or [])}")
+        errs.append(f"{dau}từ VieNeu hay đọc sai «{h['word']}» (docs/GIONG_DOC.md mục 7) — dùng: {' / '.join(h.get('use_instead') or [])}")
     return errs
 
 
@@ -695,7 +695,7 @@ def lexicon_text() -> str:
     hw = ROOT / "config" / "vieneu_hard_words.json"
     if hw.exists():
         ws = json.loads(hw.read_text(encoding="utf-8")).get("words", [])
-        out.append("- CẤM (docs/VIENEU_TU_KHO.md): " + "; ".join(f"«{w['word']}» -> {' / '.join(w.get('use') or [])}" for w in ws))
+        out.append("- CẤM (docs/GIONG_DOC.md mục 7): " + "; ".join(f"«{w['word']}» -> {' / '.join(w.get('use') or [])}" for w in ws))
     return "\n".join(out)
 
 

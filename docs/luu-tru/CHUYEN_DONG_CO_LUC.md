@@ -1,3 +1,5 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # Chuyển động có lực (khuôn v6)
 
 Mục đích: vật trên hình có sức nặng, va vào nhau thì có phản ứng. Trang này bổ sung cho `QUY_TAC_HIEU_UNG.md` (hiệu ứng nào hợp nghĩa câu nào), không thay luật nào. Máy đã làm sẵn phần này cho khuôn v6 (`remotion-app/src/khuon6/luc.ts`, số ở `config/bang_so.json` mục `luc`). Người viết cảnh chỉ khai thêm khi cần: `chot` cho ý chốt, `nghiem` cho chuyện nghiêm túc (`KHUON_V6.md`, "Chuyển động có lực").

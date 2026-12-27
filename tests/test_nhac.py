@@ -492,7 +492,7 @@ class LuatChung(unittest.TestCase):
             for f in ROOT.glob(g):
                 if f.is_file():
                     self.assertIsNone(sai.search(f.read_text(encoding="utf-8", errors="ignore")), f)
-        for f in ("AGENTS.md", "README.md", "docs/KHUON_V6.md", "docs/PRODUCTION_RULES.md", "docs/DECISION_MATRIX.md", "docs/QUY_TRINH_CHUAN.md", "docs/QUY_TAC_HIEU_UNG.md",
+        for f in ("AGENTS.md", "README.md", "docs/KHUON_V6.md", "docs/QUY_TRINH_CHUAN.md", "docs/QUY_TAC_HIEU_UNG.md",
                   "docs/RUBRIC_CHECKER.md", "docs/skill/taovidkienthuc-BUOC-ASSET.md", "remotion-app/public/bgm/README_MOODS.md"):
             self.assertIn("nhac.json", (ROOT / f).read_text(encoding="utf-8"), f)
 

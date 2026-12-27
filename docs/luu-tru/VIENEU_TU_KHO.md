@@ -1,8 +1,10 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # Từ giọng VieNeu hay đọc sai (giọng "Hải Đăng")
 
-Hải Đăng là giọng dự phòng ([`GIONG_DOC.md`](GIONG_DOC.md)). Danh sách này vẫn áp khi viết lời, để tập nào phải chuyển giọng cũng đọc được.
+Hải Đăng là giọng dự phòng ([`GIONG_DOC.md`](../GIONG_DOC.md)). Danh sách này vẫn áp khi viết lời, để tập nào phải chuyển giọng cũng đọc được.
 
-Dữ liệu máy đọc: [`config/vieneu_hard_words.json`](../config/vieneu_hard_words.json) — `script_lint.py` cảnh báo
+Dữ liệu máy đọc: [`config/vieneu_hard_words.json`](../../config/vieneu_hard_words.json) — `script_lint.py` cảnh báo
 khi kịch bản có các từ này (kèm từ thay), `script_review.py --prompt` đưa danh sách cho người soát.
 
 Bằng chứng: Whisper chép lại audio cuối (G4) + người chấm nghe.

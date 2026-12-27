@@ -1,4 +1,4 @@
-# Khuôn cu_ga (Sếp duyệt 25/12/2026)
+# Cú và Gà: khuôn cu_ga (Sếp duyệt 25/12/2026)
 
 Kể chuyện bằng hai nhân vật: **gà là "bạn"**, gặp chuyện; **cú luật sư là người chốt**. Tên hiển thị của khuôn nằm ở đúng một chỗ: `assets/kho/cu_ga.json`, mục `ten_hien_thi`.
 Bật bằng `"khuon": "cu_ga"` trong `episode.json`. Tập mới:
@@ -7,7 +7,7 @@ Bật bằng `"khuon": "cu_ga"` trong `episode.json`. Tập mới:
 make_episode.py --topic '…' --series … --id <id> --khuon cu_ga [--chu-ky '<câu chữ ký riêng của tập>']
 ```
 
-Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước khi đăng: dùng chung với khuôn v6 (`docs/LUONG_MOT_LENH.md`, `docs/KHUON_V6.md` mục 3, 4). File này chỉ ghi chỗ khác.
+Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước khi đăng: dùng chung với khuôn v6 (`docs/QUY_TRINH_CHUAN.md`, `docs/KHUON_V6.md` mục 3, 4). File này chỉ ghi chỗ khác.
 
 ## 1. Cố định và thay đổi
 
@@ -54,7 +54,7 @@ Tập mới khai `"doi": 2` ở đầu `canh.json`; thiếu thì `--validate` b�
   `"chu_de": "Bán giỏ quà, lãi?"` là bảng chữ 3–5 tiếng treo sẵn; `"vat": {"do": "khay_banh"}` hoặc `{"anh": "…"}` là vật chính nằm sẵn trên bàn (ảnh ở `vat` phải dùng tiếp ở cảnh câu 1).
   Có `vat` thì bỏ `roi`; có `chu_de` thì `roi` không dùng bảng. Cú gõ búa giữ nguyên 1 giây.
 - **Cảnh mời** (`moi_nhom`): bình luận có link được ghim và tên nhóm, cú chỉ vào nút, nút nhún mỗi 1,1 giây. `cu`: `go_bang`, `bung` hoặc `choc`; `ben`: `trai`, `phai`.
-  Tên nhóm và link lấy ở `config/kenh.json` (mục `nhom`), tập cần khác thì khai `nhom`, `link` trong cảnh. Chưa có thì để trống: màn hình ghi chữ chung, không có link.
+  Tên nhóm và link lấy ở `config/kenh.json`, dùng chung mọi format, đừng khai lại trong cảnh. Chưa có thì để trống: màn hình ghi chữ chung, không có link.
 
 ### 3b. Cảnh màn hình (dùng chung cho `cu_ke`, cần đời 2)
 
@@ -71,8 +71,8 @@ Câu nhắc tới thứ có thật thì cho xem ảnh thật thật to. Người
 
 - Ảnh chiếm từ 35 % màn hình. Cú (hoặc gà: `"ga"` thay `"cu"`, chỉ khuôn cu_ga) đứng chồng góc dưới; đổi bên bằng `"ben"`.
 - `phong`: `["8:ảnh", x, y, rộng, cao]`, bốn số là phần của ảnh từ 0 tới 1. Máy phóng tới đó đúng chữ "ảnh" của câu 8, tối đa 2 lần. Cú che chỗ đang phóng thì `V6_luat_khuon` chặn.
-- Ảnh màn hình chụp trang công khai, không có mặt người, bàn tay, không lộ tài khoản; khai ở `anh` kèm `"loai": "man_hinh"`, và `credits.json` (`kind`: `ui`, `page_url`: link trang).
-  File phải có sẵn trong thư mục ảnh của tập: máy không lấy ảnh kho hay ảnh AI thế vào ảnh màn hình.
+- Ảnh màn hình khai `"loai": "man_hinh"` kèm link trang, máy tự chụp: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1. Không có mặt người, bàn tay, không lộ tài khoản.
+- Đoạn phim 2–5 giây: lớp `{"doan": "<tên>"}`, [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 2.
 - Đọc `examples/mau_cu_ke_anh_mien_phi/`: đủ sáu kiểu, bảy hình thật.
 - Thêm kiểu mới: một mục ở `KIEU_MOI`, một hàm ở `MAY` (`scripts/canh_man_hinh.py`), một phần vẽ ở `ManHinh` (`remotion-app/src/cu_ga/man_hinh.tsx`). Lớp mới khai `hops` và `chus` để các cổng soát được chữ.
 

@@ -57,6 +57,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vh_paths  # noqa: E402
 from bang_so import BS, HO_V6, KHUON_CU_GA  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,7 +78,7 @@ LIMITS = {"bgm_prev": int(BS["nhac"]["khac_tap_truoc"]), "overlap_window": 5, "o
 def kho_doc() -> list[Path]:
     if os.environ.get("VH_FP_DIR"):
         return [Path(os.environ["VH_FP_DIR"])]
-    data = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data"
+    data = vh_paths.vh_home() / "data"
     run, edit = data / FP_REL, data / "_sandbox" / FP_REL
     return [run, edit] if os.environ.get("VH_MODE") == "edit" else [run]
 

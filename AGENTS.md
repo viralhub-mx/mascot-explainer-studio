@@ -1,38 +1,38 @@
-# AGENTS.md — Sổ Tay Vận Hành Xưởng Video Linh Vật 2D (v3.5)
+# AGENTS.md: sổ tay cho agent làm việc trong repo này
 
-> Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng** (chốt 23/12/2026); giữa hai lần đó máy tự chạy, cổng máy vẫn chặn.
-> Quy trình 6 bước + 6 cổng ĐẠT/LOẠI (v3.8 repo gốc `467b343`, Sếp giao 18/12/2026): `docs/QUY_TRINH_CHUAN.md` mục 1. Lịch sử chống lặp do máy đọc và ghi ngoài git (`docs/CHONG_LAP_VA_KHO.md`; không lặp chuỗi cảnh/dáng cú; kiểu mở đầu được trùng, Sếp bỏ luật 24/12/2026); docs trong repo không ghi tên hay mã tập; logo thật: `scripts/fetch_logo.py`.
-> **Tập mới dùng khuôn v6** (`--khuon v6`, [`docs/KHUON_V6.md`](docs/KHUON_V6.md), Sếp duyệt 22/12/2026): gõ búa mở màn là signature (ở đầu video; Sếp chốt 26/12/2026: câu 1 bắt đầu trong 1 giây, tiếng búa bằng 120 % giọng), 18 % đáy sạch, thêm **bước tạo asset theo tập**: máy tự kiểm đạt thì chạy tiếp sang dựng, không chờ duyệt; tờ asset để xem lại; trượt thì dừng.
-> **Khuôn kể chuyện hai nhân vật** (`--khuon cu_ga`, [`docs/KHUON_CU_GA.md`](docs/KHUON_CU_GA.md), Sếp duyệt 25/12/2026): cùng luồng và cổng với v6, cảnh khai bằng dữ liệu, có câu chữ ký cuối bài.
-> **Khuôn một mình cú kể chuyện** (`--khuon cu_ke`, [`docs/KHUON_CU_KE.md`](docs/KHUON_CU_KE.md), Sếp chốt 25/12/2026): cùng bộ dựng với cu_ga; cú tự kể, tự chốt; không gà, không câu chữ ký.
-> **Khuôn Cú Soi Ảnh** (`--khuon v5`, [`docs/KHUON_V5.md`](docs/KHUON_V5.md), mở lại cho tập mới 27/12/2026): kể bằng ảnh lớn, cùng luồng một lệnh, có búa mở màn.
-> Mọi AI Agent khi tiếp nhận repo này **BẮT BUỘC đọc file này + [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) (quy trình chuẩn dựng 1 tập — tài liệu thắng khi có mâu thuẫn) trước khi làm việc**.
-> Chấm độc lập: [`docs/RUBRIC_CHECKER.md`](docs/RUBRIC_CHECKER.md). Điều phối nhiều tập song song (lô, làn, cổng Sếp): [`docs/DIEU_PHOI_NHIEU_TAP.md`](docs/DIEU_PHOI_NHIEU_TAP.md).
-> **Model từng bước và model dự phòng** (Sếp chốt 24/12/2026): bảng ở `config/model_buoc.json`, luật ở [`docs/MODEL_DU_PHONG.md`](docs/MODEL_DU_PHONG.md). Hết hạn mức thì máy tự chuyển; điểm trượt không đổi người chấm; người viết không tự soát, trừ bước khai trong bảng.
-> **Giọng đọc** (Sếp chốt 26/12/2026): Quoc Thinh (ElevenLabs) là chính, Hải Đăng (VieNeu) chỉ khi không tạo được giọng chính; chữ `AI` đọc là "ây-ai". Luật: [`docs/GIONG_DOC.md`](docs/GIONG_DOC.md).
-> Tham khảo thêm: `docs/PRODUCTION_RULES.md`, `docs/DECISION_MATRIX.md`.
+Đọc trang này và [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) trước khi làm. Hai trang nói khác nhau thì theo quy trình chuẩn.
 
-## 1. Quy tắc Cốt lõi
-1. **Không vừa làm vừa tự duyệt:** Luôn tách rõ bước **Làm (Maker)** và bước **Kiểm duyệt độc lập (Checker/QA)**.
-2. **Mọi tập mới chỉ thay dữ liệu, không phá vỡ khung chuẩn:** Giữ nguyên bố cục 3 tầng tỷ lệ Facebook Reels, bảng màu giấy kem ô ly `#F5F1E8`, màu nhấn cam đất `#CC6B49`, chuẩn màu `bt709`.
-   - **Luật nhạc chung, mọi khuôn (Sếp chốt 24/12/2026, `docs/PRODUCTION_RULES.md` mục 7; số ở `config/bang_so.json`; cổng `scripts/qa_nhac.py` chặn FINAL):** chỉ dùng 10 bài trong `assets/kho/nhac.json` (mp3 ngoài git: `scripts/nhac.py`) · mỗi tập một bài đúng không khí, khác 3 tập gần nhất, và một đoạn phù hợp · giọng là mốc: riêng giọng `-14.5 LUFS`, nhạc `= 20%` giọng (`-14 dB`), đều cả bài · nhạc lặng đúng lúc búa gõ, theo vị trí búa thực tế.
-3. **Tuyệt đối không dùng ảnh dính chữ tiếng Anh hoặc ảnh lệch ngữ cảnh** (ví dụ: nói "Shop mặt phố" phải là ảnh cửa hàng mặt phố; nói "Sàn online" phải là ảnh điện thoại mở ứng dụng mua sắm, hiển thị trọn khung không cắt mất nút giỏ hàng).
+## 1. Đọc gì khi nào
 
-## 2. Quy trình 6 Khâu Chuẩn
-> Khâu 1–2 (chủ đề, kịch bản) là phần **TẠM**, chưa phải luật — Sếp sẽ còn thay đổi. Từ `episode.json` đã duyệt trở đi (Khâu 3–6) làm **đúng theo `docs/QUY_TRINH_CHUAN.md`** (K3–K6).
+| Việc | Trang |
+|---|---|
+| Các bước, lệnh, mã thoát, cổng, nhạc, hình, chống lặp, chạy nhiều tập, độ dài, đăng | [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) |
+| Viết lời (trang duy nhất về cách viết) | [`docs/VIET_LOI.md`](docs/VIET_LOI.md) |
+| Cú Diễn (`v6`, mặc định) · Cú Kể Chuyện (`cu_ke`) · Cú và Gà (`cu_ga`) · Cú Soi Ảnh (`v5`) | [`KHUON_V6`](docs/KHUON_V6.md) · [`KHUON_CU_KE`](docs/KHUON_CU_KE.md) · [`KHUON_CU_GA`](docs/KHUON_CU_GA.md) · [`KHUON_V5`](docs/KHUON_V5.md) |
+| Cú Giảng Bài: chỉ dựng lại tập cũ | [`docs/BANG_THE_CANH.md`](docs/BANG_THE_CANH.md) |
+| Ảnh màn hình, đoạn phim | [`docs/DOAN_PHIM.md`](docs/DOAN_PHIM.md) |
+| Hiệu ứng và tiếng động theo nghĩa câu | [`docs/QUY_TAC_HIEU_UNG.md`](docs/QUY_TAC_HIEU_UNG.md) |
+| Giọng, từ khó đọc | [`docs/GIONG_DOC.md`](docs/GIONG_DOC.md) |
+| Chấm video | [`docs/RUBRIC_CHECKER.md`](docs/RUBRIC_CHECKER.md) |
+| Model từng bước, hết hạn mức thì sao | [`docs/MODEL_DU_PHONG.md`](docs/MODEL_DU_PHONG.md) |
 
-- **Khâu 1 — Chốt Chủ đề & Cấu trúc:** Xác định mục tiêu video + chủ đề + khung mở đầu đối lập (`VS`) và `3–4` mảnh ghép cốt lõi. *(Nếu là chủ đề Pháp lý / Thuế: bắt buộc kiểm chứng mọi con số, điều luật & nghị định hiện hành với người dùng trước khi viết kịch bản.)*
-- **Khâu 2 — Lời thuyết minh (mỗi tập 1 lời):**
-  - Cách viết lời chỉ nằm ở một trang: [`docs/VIET_LOI.md`](docs/VIET_LOI.md) (Sếp chốt 26/12/2026). Viết như đang kể cho một người bạn, hai câu đầu đi thẳng vào vấn đề, một bản duy nhất. Không có luật số từ mỗi câu, số câu hay thứ tự kết bài.
-  - Ưu tiên `45–60 giây`, video thật phải dưới `120 giây`: trên 60 chỉ nhắc, từ 120 thì chặn (`docs/LUONG_MOT_LENH.md`). `python scripts/script_lint.py <file.txt>` ước độ dài theo giọng đang dùng (`config/voice_profile.json`); độ dài thật đo lại sau khi đọc.
-  - Lời phải qua C0 **và qua đối chiếu độc lập** (Opus tự tra nguồn gốc từng số liệu, `scripts/doi_chieu.py`) rồi mới trình Sếp duyệt. Sự thật nghiên cứu phải có link cụ thể máy mở được (`scripts/kiem_nguon.py`); link trang chủ không tính. Điều kênh tự làm thử thì kèm file bằng chứng.
-  - Luồng một lệnh (item 37, Sếp chốt 20/12/2026): `make_episode.py` viết **lời thuyết minh** trước (viết một mạch → đọc lại cả bài một lượt → C0 và đối chiếu nguồn → một lượt nghe thử như người xem) → `episodes/<id>/narration.md` → dừng chờ Sếp duyệt lời (`--approve-narration`, khoá sha) — lần duyệt 1/2, lần 2 là trước khi đăng; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, lệch 1 chữ là chặn. Chi tiết `docs/LUONG_MOT_LENH.md`.
-- **Khâu 3–5 — Giọng, ảnh, dựng, cổng tự động, chấm độc lập:** làm theo `docs/QUY_TRINH_CHUAN.md` (mục 1–6):
-  - `episode.json` **schema 2**: hình theo **từng câu**, mọi thẻ/ô/VS neo vào **chữ trong giọng** (`"at"`), ô ảnh khai báo `aspect` + `meaning` + `forbid`.
-  - Ảnh: `scripts/gen_image.py` (ảnh AI theo ý câu + điều cấm + tỷ lệ ô); 0% người, 0% watermark, 0% chữ tiếng Anh. Linh vật: `remotion-app/public/mascot*` (dáng dùng được ở khuôn v6: `python scripts/khuon6.py bang`) (đổi linh vật: `docs/CUSTOM_MASCOT_GUIDE.md`).
-  - Biểu cảm linh vật **BẮT BUỘC khớp ngữ cảnh câu nói** (cổng G5c). **Khuôn v6:** chọn dáng trong bảng tra `python scripts/khuon6.py bang`; 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` **đã ẩn ở khuôn v6** (Sếp chốt 23/12/2026; ảnh vẫn giữ, chỉ khuôn cũ dùng), `--validate` chặn. **Khuôn cũ:** khẳng định → `pointing` *(CẤM `curious` trên câu khẳng định)*; đối lập gây sốc → `shocked`; câu hỏi → `curious`; soi số → `magnifier`; giải pháp → `eureka`; kêu gọi bình luận → `sign`.
-    Kho cú 12/12 của repo gốc v3.8 (khuôn cũ) (24 ảnh mỏ vẽ tay, thêm `warning` cảnh báo rủi ro, `gavel` chốt luật, `book` trích luật, `thumbsup` khuyên làm, `sad` lỗ vốn, `celebrate` thành công): 12/12 cặp mỏ đạt.
-  - Chạy `python scripts/build_episode.py episodes/<episode_id>/episode.json` — giọng Quoc Thinh đọc cả bài một lượt, 2 mô hình Whisper nghe lại từng câu, sai thì đọc lại cả bài; không tạo được thì cả bài bằng Hải Đăng (`docs/GIONG_DOC.md`), nhép mỏ librosa RMS (bỏ Rhubarb), ghép cảnh theo giọng, render Full HD 1 lần, trộn nhạc, **6 cổng ĐẠT/LOẠI chặn FINAL** (kỹ thuật phát sóng · nhép mỏ · cặp mỏ · dáng khớp câu · không trùng ảnh · giọng đúng chữ) + cổng nhạc và mức giọng; mọi kiểm khác chỉ cảnh báo (`docs/QUY_TRINH_CHUAN.md` mục 3). Trước khi dựng Full HD: `--stills` ra ảnh tĩnh mỗi câu + MP3 để người làm soát, không phải lần duyệt của Sếp. Trước khi dựng: **soát kịch bản C0** bởi 1 worker độc lập (`scripts/script_review.py`, `docs/VIENEU_TU_KHO.md`) — chưa QUA thì không dựng.
-  - Không có trần tiền; giới hạn số vòng (C0 3, QC 3, sửa cổng 2) và quy tắc trên nửa ảnh thật vẫn giữ. Chấm ĐẠT = ≥ 85, 0 lỗi chặn, mở đầu ≥ 7/10.
-  - Maker **không tự chấm**; Checker khác chấm theo `docs/RUBRIC_CHECKER.md` (mở `qc/qc_contact_30.jpg` + xem trọn video).
-- **Khâu 6 — Bàn giao & Gói đăng bài:** Xuất kèm Tiêu đề bìa, Caption, Hashtag và Bình luận ghim. **Sếp duyệt video trước khi đăng** (lần duyệt 2/2, mọi tập kể cả tập Đỏ). Ngay trước khi đăng: `make_episode.py --id <id> --kiem-truoc-dang`. Sau 48 giờ: `scripts/so_lieu.py ghi <id> …`.
+`docs/luu-tru/` là trang cũ, không còn hiệu lực. Đừng làm theo.
+
+## 2. Luật không được phá
+
+1. Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trước khi đăng**. Agent không duyệt thay. Giữa hai lần đó máy tự chạy, cổng máy vẫn chặn.
+2. Lời đã khoá thì không đổi một chữ.
+3. Người làm không tự chấm. Điểm trượt không đổi người chấm.
+4. Không bịa số, nguồn, link, trải nghiệm. Tin, luật, thuế phải có link cụ thể máy mở được.
+5. 18 % đáy sạch. Không mờ chồng. Cú là ảnh nguyên con. Nền giấy kem `#F5F1E8`, màu nhấn `#CC6B49`.
+6. Búa mở màn trong 1 giây đầu, bằng 120 % giọng. Nhạc trong kho `assets/kho/nhac.json`, bằng 20 % giọng. Chữ `AI` đọc "ây-ai".
+7. Không mặt người, bàn tay, bản đồ, cờ, watermark, ảnh dính chữ tiếng Anh, ảnh lệch câu.
+8. Mọi con số nằm ở `config/bang_so.json`; kênh và nhóm ở `config/kenh.json`; model ở `config/model_buoc.json`. Không ghi số hay tên model rải trong code.
+
+## 3. Khi sửa code
+
+- Repo công khai: không tên, mã, lời, ảnh, dữ liệu của tập nào trong code, test, tài liệu, commit. Dữ liệu mẫu tự bịa. Không đưa mp3 nhạc hay khoá vào git.
+- Tập đã dựng phải dựng lại y như cũ: thứ mới là lựa chọn thêm, tập cũ không khai thì không đổi.
+- Mỗi thay đổi có test. Chạy: `.venv/bin/python -m unittest discover -s tests` và `(cd remotion-app && npx tsc --noEmit)`.
+- Mọi script cần `VH_MODE`. Đường dẫn dữ liệu chung lấy từ `vh_paths.vh_home()`, không viết cứng.
+- Thay đổi đi qua PR, không push thẳng `main`.

@@ -33,7 +33,7 @@ Chỉ khi **không tạo được** giọng Quoc Thinh. Đã chuyển thì đọ
 Tập đã chuyển thì các lần dựng sau vẫn dùng Hải Đăng, tới khi chạy `--fresh-tts`. `BAO_CAO.md` ghi giọng đã dùng, lý do chuyển và số credit của tập.
 
 **Cả máy mỗi lúc chỉ một tiến trình nạp Hải Đăng** (VieNeu), tập khác thì xếp hàng. Khoá lấy trước khi nạp mô hình, nhả khi mô hình đã ra khỏi RAM; tiến
-trình chết thì khoá tự nhả. Quoc Thinh gọi qua mạng nên không cần khoá, vẫn đọc được khi tập khác đang giữ khoá. Chi tiết: `docs/LUONG_MOT_LENH.md`, mục "Giọng".
+trình chết thì khoá tự nhả. Quoc Thinh gọi qua mạng nên không cần khoá, vẫn đọc được khi tập khác đang giữ khoá. Chi tiết: `docs/QUY_TRINH_CHUAN.md` mục 8.
 
 ### Máy mới: đủ đồ chưa
 
@@ -75,7 +75,7 @@ Sếp chốt 26/12/2026, cho mọi giọng. Người viết cứ ghi `AI`; phụ
 | câu | `ttsText` | cách viết chỉ gửi cho VieNeu |
 | câu | `docAI` | xem mục 4 |
 
-`voiceSession`, `voiceTakes`, `voiceTempo`, từ điển `config/pronunciation_vi.json` (phần `tts_rewrite`) và danh sách từ khó `docs/VIENEU_TU_KHO.md` là của VieNeu.
+`voiceSession`, `voiceTakes`, `voiceTempo`, từ điển `config/pronunciation_vi.json` (phần `tts_rewrite`) và danh sách từ khó ở mục 7 là của VieNeu.
 
 ## 6. Biến môi trường
 
@@ -85,3 +85,22 @@ Sếp chốt 26/12/2026, cho mọi giọng. Người viết cứ ghi `AI`; phụ
 | `VH_ELEVEN_URL` | chỉ để chạy thử với máy chủ giả trên chính máy này (`http://127.0.0.1:<cổng>`); địa chỉ khác bị từ chối |
 
 Test `tests/test_giong_eleven.py` dùng máy chủ giả, không tốn credit.
+
+## 7. Từ giọng Hải Đăng hay đọc sai
+
+Vẫn áp khi viết lời, để tập nào phải chuyển giọng cũng đọc được. Máy đọc danh sách từ `config/vieneu_hard_words.json`: `script_lint.py` nhắc người viết kèm từ thay, người soát lời cũng nhận danh sách này.
+
+| Từ | Máy đọc / nghe thành | Dùng thay | Hay sai khi |
+|---|---|---|---|
+| gộp | gục, góp | "chung một đơn", "gom lại", "ghép" | đầu câu; không sửa được bằng dấu phẩy hay từ điển phát âm |
+| sàn | sản, san | "nền tảng", "chợ online"; tên riêng Shopee / TikTok Shop | "sàn online", "phí sàn" |
+| mổ xẻ | màu xe | "soi kỹ", "phân tích" | — |
+| sao (đứng một mình; "tại sao" đọc đúng) | sau | "tại sao", "vì đâu", "lý do gì" | "Nhưng sao…" |
+| đều | điệu | "ổn định", "liên tục" | "có đơn đều" |
+| thủ phạm | (cần ngắt "Thủ phạm, là") | "lý do", "nguyên nhân" | — |
+| ngành | ngàn, nghành | "lĩnh vực", "nhóm hàng" | — |
+| chôn | trôn | "bỏ ra", "giam (vốn)" | — |
+| chung | xung | "cùng trong", "trong một" | "chung một đơn" (3/3 bản) |
+| cùng một | có một | "cùng là một", "giống nhau" | "cùng một biểu phí" (mọi bản) |
+
+Giữ một từ trong bảng thì phải thử trước: `scripts/pron_test.py "câu" --takes 3`, cả 3 bản máy nghe đúng. Thêm từ mới: sửa cả file cấu hình và bảng này, không ghi tên tập.

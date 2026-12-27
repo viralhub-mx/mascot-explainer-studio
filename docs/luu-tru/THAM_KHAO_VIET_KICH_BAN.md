@@ -1,6 +1,8 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # Tham khảo khi viết kịch bản
 
-Trang này để **người** đọc thêm khi nghĩ góc kể. **Máy không đưa trang này vào đề viết lời**, không chấm theo nó. Cách viết lời của kênh chỉ nằm ở [`docs/VIET_LOI.md`](VIET_LOI.md); hai trang khác nhau thì theo trang đó và lời Sếp. Chọn ý hợp với bài, không cần dùng hết.
+Trang này để **người** đọc thêm khi nghĩ góc kể. **Máy không đưa trang này vào đề viết lời**, không chấm theo nó. Cách viết lời của kênh chỉ nằm ở [`docs/VIET_LOI.md`](../VIET_LOI.md); hai trang khác nhau thì theo trang đó và lời Sếp. Chọn ý hợp với bài, không cần dùng hết.
 
 ## Trước khi viết
 1. **Tin sai rồi lật.** Chọn một điều người xem đang tin sai, cho sự việc đập vỡ nó.

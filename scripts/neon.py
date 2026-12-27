@@ -32,7 +32,7 @@ import doi_model as DM  # noqa: E402  bảng model từng bước + phân loại
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
-VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
+VH_HOME = vh_paths.vh_home()
 MODEL = DM.model("neon")["id"]  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
 # Tên model lấy ở config/model_buoc.json; mỗi bước vẫn có 1 biến môi trường để đổi tạm khi chạy thử.
 STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL)}

@@ -52,7 +52,7 @@ Mã lời thoại (script_sha): `{sha}` — ghi đúng mã này vào phiếu.
 3. **Phép tính**: mọi phép cộng/trừ/nhân/chia nói trong câu hoặc vẽ trên thẻ phải đúng số học và đúng dấu.
 4. **Lời hứa CTA đúng**: kênh có làm được điều hứa không (vd "tập sau" — đã có kế hoạch tập sau chưa).
 5. **Không lặp ý**: hai câu nói cùng một ý -> gộp hoặc bỏ.
-6. **Từ VieNeu hay đọc sai** (docs/VIENEU_TU_KHO.md) — kịch bản này đang có:
+6. **Từ VieNeu hay đọc sai** (docs/GIONG_DOC.md mục 7) — kịch bản này đang có:
 {hard}
    Câu có từ trên -> đề xuất từ thay (trừ khi tập đã thử giọng và Whisper nghe đúng — ghi bằng chứng).
 7. **So sánh cùng loại**: hai vế VS/so sánh phải cùng đơn vị, cùng điều kiện.

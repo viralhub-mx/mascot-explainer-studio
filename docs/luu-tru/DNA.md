@@ -1,3 +1,5 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # DNA.md — Dạng video, phong cách chuẩn và luật viết của kênh "Kiến thức Ecom"
 
 Repo này là **bộ DNA**: mang sang máy khác là làm được video cùng dạng, cùng phong cách. Repo **không** chứa lịch sử
@@ -21,14 +23,14 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 | Số đề mục | Mọi số đề mục `01, 02, 03, 04` cùng **1 màu nhấn `#CC6B49`** (code: `C.accent` trong `HeaderCardView`). Không dùng `#E0532C` của tài liệu dhn0907, không mỗi số một màu |
 | Chữ | **Be Vietnam Pro** (`remotion-app/public/fonts/`, giấy phép OFL). Cỡ chữ chỉ lấy từ design tokens (thân ≥ 34, nhãn ≥ 30), không viết số `fontSize` thẳng trong TSX (cổng G2_fonts) |
 | Chuyển động | Thẻ dựng dần theo chữ đang đọc (`"at"` neo vào chữ trong giọng). Rung/giật chỉ **1–2 lần mỗi video**, không tính cú gõ búa. Vùng thẻ không đứng yên quá 1,5 s |
-| Âm thanh | Giọng chính **Quoc Thinh** (ElevenLabs), đọc cả bài một lượt, tăng tốc 10 % ([`GIONG_DOC.md`](GIONG_DOC.md)). Dự phòng **VieNeu "Hải Đăng"**, **nhịp chuẩn**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong kho 10 bài (`assets/kho/nhac.json`)**, 1 bài và 1 đoạn/tập khớp không khí, không có bài mặc định (file mp3 ngoài git, `scripts/nhac.py`), khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
+| Âm thanh | Giọng chính **Quoc Thinh** (ElevenLabs), đọc cả bài một lượt, tăng tốc 10 % ([`GIONG_DOC.md`](../GIONG_DOC.md)). Dự phòng **VieNeu "Hải Đăng"**, **nhịp chuẩn**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong kho 10 bài (`assets/kho/nhac.json`)**, 1 bài và 1 đoạn/tập khớp không khí, không có bài mặc định (file mp3 ngoài git, `scripts/nhac.py`), khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
 | Hình minh hoạ | Ưu tiên **ảnh thật / logo thật**. Câu nhắc tên sàn, ứng dụng, công cụ, cơ quan: **ảnh màn hình hoặc trang chính thức trước**, rồi mới tới kho, ảnh kho, ảnh AI (27/12/2026, `config/noi_chinh_thuc.json`). Mỗi tập nên có từ 4 hình thật (chỉ nhắc, `scripts/dem_hinh.py`). Câu khác, thứ tự nguồn: kho kênh → Pixabay/Pexels → web chính thức (`webSrc`, bắt buộc ghi giấy phép) / Wikimedia (CC0, CC BY) → ảnh AI (9router, tối đa 10/tập). `subject` của ô ảnh chỉ ghi **1 vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) dùng **biểu đồ / bảng / thẻ icon**, không dùng ảnh stock. 0 người, 0 bàn tay, 0 chữ tiếng Anh, 0 watermark |
 | Logo | Logo thật lấy bằng `scripts/fetch_logo.py`, **commit** vào `remotion-app/public/logos/` cùng `credits.json` |
 | CTA | Mời vào nhóm ở bình luận. Không đọc tên nhóm. Không hiện số tim bịa (chỉ hiện khi file cảnh khai `heartTarget` thật) |
 
 ## 2. Lời thuyết minh
 
-**Cách viết lời chỉ nằm ở [`docs/VIET_LOI.md`](VIET_LOI.md)** (Sếp chốt 26/12/2026, thay toàn bộ luật viết cũ ở mục này). Các điều dưới đây là luật nội dung và luật khoá, không phải luật hành văn.
+**Cách viết lời chỉ nằm ở [`docs/VIET_LOI.md`](../VIET_LOI.md)** (Sếp chốt 26/12/2026, thay toàn bộ luật viết cũ ở mục này). Các điều dưới đây là luật nội dung và luật khoá, không phải luật hành văn.
 
 1. **Đúng nguồn:** chỉ nói ý đã kiểm trên nguồn chính thức, soát cả phí ẩn; không bịa số ở đâu, kể cả số trên màn hình. Hạn chót và ngưỡng của luật đọc đúng, không làm tròn.
    Tin, luật, chính sách nói rõ đang là đề xuất hay đã áp dụng, từ ngày nào.

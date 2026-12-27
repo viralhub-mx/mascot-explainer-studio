@@ -1,5 +1,5 @@
 {
-  "_doc": "BẢNG SỐ DUY NHẤT của kênh Kiến thức Ecom (Sếp chốt 22/12/2026, 6 quyết định). Python đọc qua scripts/bang_so.py, Remotion đọc qua src/khuon/bangSo.ts. Tài liệu khác (DNA.md, PRODUCTION_RULES.md, QUY_TRINH_CHUAN.md, RUBRIC_CHECKER.md, voice_profile.json) phải khớp file này: tests/test_bang_so.py canh. Muốn đổi số: sửa ở đây qua PR.",
+  "_doc": "BẢNG SỐ DUY NHẤT của kênh Kiến thức Ecom (Sếp chốt 22/12/2026, 6 quyết định). Python đọc qua scripts/bang_so.py, Remotion đọc qua src/khuon/bangSo.ts. Tài liệu khác (QUY_TRINH_CHUAN.md, RUBRIC_CHECKER.md, voice_profile.json) phải khớp file này: tests/test_bang_so.py canh. Muốn đổi số: sửa ở đây qua PR.",
   "khung": { "w": 1080, "h": 1920, "fps": 30, "day_sach_tu_y": 1574, "dau_khong_chu_den_y": 269 },
   "bo_cuc": {
     "_doc": "B mặc định (cú cạnh phụ đề) · C cho cảnh ảnh lớn / tương tác (cú trong thẻ) · A dự phòng (cú giữa, nhỏ). Mọi thứ nằm trên y = 1574.",
@@ -26,7 +26,7 @@
     "_nhac_lui": "nhac_lui_thu: số giây lùi thêm lúc nhạc vào, tính từ lúc hết chỗ lặng của búa mở màn (tập cũ: từ đầu video), máy tự thử khi trộn xong mới nghe sai chữ mà giọng khô vẫn đúng. Chỉ lùi, không vào sớm hơn (scripts/dung_v6.py, 24/12/2026).", "do_to_lufs": -14.5, "do_to_sai_so": 1.0, "hinh_dung_toi_da_giay": 12,
     "_doc": "Độ dài video, mọi khuôn (Sếp chốt 26/12/2026): dai_min–dai_max giây là mức ƯU TIÊN, người viết nhắm vào đó. Trên dai_max thì máy chỉ nhắc. Từ dai_tran giây trở lên thì chặn (video phải DƯỚI dai_tran). Dưới dai_min như cũ. Máy đọc qua scripts/ngoai_le.py. hinh_dung_toi_da_giay: nhịp HÌNH, quá số giây này không đổi cảnh thì cổng G21 cảnh báo, không chặn." },
   "nhac": {
-    "_doc": "LUẬT NHẠC CHUNG, mọi tập mọi khuôn (Sếp chốt 24/12/2026; docs/PRODUCTION_RULES.md mục 7). Giọng là mốc: riêng giọng đạt video.do_to_lufs, nhạc = 20 % giọng = video.nhac_db_duoi_giong. Bài chỉ lấy trong assets/kho/nhac.json, khác khac_tap_truoc tập gần nhất. sai_so_db: nhạc lệch mức tối đa. deu_db: từng cua_so_giay giây nhạc không to hay nhỏ hơn mức chung quá số này. dinh_dbtp: đỉnh thật tối đa của bản cuối. nho_dan_giay: nhỏ dần cuối bài. noi_len_giay: nổi lên sau chỗ lặng của nhát búa. Cổng máy: scripts/qa_nhac.py.",
+    "_doc": "LUẬT NHẠC CHUNG, mọi tập mọi khuôn (Sếp chốt 24/12/2026; docs/QUY_TRINH_CHUAN.md mục 5). Giọng là mốc: riêng giọng đạt video.do_to_lufs, nhạc = 20 % giọng = video.nhac_db_duoi_giong. Bài chỉ lấy trong assets/kho/nhac.json, khác khac_tap_truoc tập gần nhất. sai_so_db: nhạc lệch mức tối đa. deu_db: từng cua_so_giay giây nhạc không to hay nhỏ hơn mức chung quá số này. dinh_dbtp: đỉnh thật tối đa của bản cuối. nho_dan_giay: nhỏ dần cuối bài. noi_len_giay: nổi lên sau chỗ lặng của nhát búa. Cổng máy: scripts/qa_nhac.py.",
     "khac_tap_truoc": 3, "sai_so_db": 0.5, "deu_db": 2.0, "cua_so_giay": 5, "dinh_dbtp": -2.0, "nho_dan_giay": 1.2, "noi_len_giay": 0.2 },
   "loi": {
     "_doc": "Lời thuyết minh (Sếp chốt 26/12/2026): KHÔNG có số từ mỗi câu, số câu, câu giữ người xem hay thứ tự kết bài. Cách viết: docs/VIET_LOI.md. uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc, vì giọng thật có thể vượt video.dai_tran.",

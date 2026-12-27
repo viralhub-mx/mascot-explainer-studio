@@ -3,7 +3,7 @@
 narration.py — LỜI THUYẾT MINH tách trước KỊCH BẢN (item 37, Sếp chốt 20/12/2026). Phần máy thuần (không gọi AI);
 make_episode.py dùng các hàm này cho bước "narration" và bước "script".
 
-Luồng (chi tiết: docs/LUONG_MOT_LENH.md; cách viết: docs/VIET_LOI.md):
+Luồng (chi tiết: docs/QUY_TRINH_CHUAN.md; cách viết: docs/VIET_LOI.md):
   1 narration  người viết nói liền một mạch (scripts/viet_loi.py), đọc lại cả bài một lượt -> C0 và đối chiếu nguồn SONG SONG (≤ 3 vòng: hỏng cách viết thì
                viết lại cả bài, sai dữ kiện thì chỉ sửa đúng chỗ) -> episodes/<id>/narration.md -> DỪNG (mã 9) chờ Sếp duyệt.
                Lời viết sẵn ở ngoài: make_episode.py --loi <file .txt>, máy không đổi chữ nào.

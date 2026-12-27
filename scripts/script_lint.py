@@ -4,7 +4,7 @@ script_lint.py — Vietnamese Short-Form Spoken Script Linter (Khau 2)
 Checks estimated VIDEO length (45 s to under 120 s; 45-60 s is preferred, longer is only a reminder) from the MEASURED reading speed of the voice in
 config/voice_profile.json mục "giong_doc" (Quoc Thinh 4.4 từ/s, số tạm; Hải Đăng 4.46 + average pause per sentence + end hold),
 no greetings in the hook. No rule on words per sentence, number of sentences or wording (Sếp 26/12/2026, docs/VIET_LOI.md).
-WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/VIENEU_TU_KHO.md) with replacements.
+WARNS on words the VieNeu voice misreads (config/vieneu_hard_words.json, docs/GIONG_DOC.md mục 7) with replacements.
 Accepts a .txt/.md script or an episode.json (lints the spoken phrases).
 This is only an estimate: build_episode.py / compose_scene.py measure the real length after TTS and stop
 from 120 s on. All numbers: config/bang_so.json, read through scripts/ngoai_le.py.
@@ -27,7 +27,7 @@ HARD_WORDS = json.loads(HARD_PATH.read_text(encoding="utf-8"))["words"] if HARD_
 
 
 def hard_word_hits(text: str) -> list[dict]:
-    """Words VieNeu misreads (docs/VIENEU_TU_KHO.md): whole-word match, case-insensitive, with suggestions."""
+    """Words VieNeu misreads (docs/GIONG_DOC.md mục 7): whole-word match, case-insensitive, with suggestions."""
     hits = []
     for i, line in enumerate(text.splitlines(), 1):
         for hw in HARD_WORDS:
@@ -92,7 +92,7 @@ def lint_script(text: str, wps: float | None = None, kh: NL.Khoang = NL.CU, ep: 
         issues.append(f"Mo dau rao don: {hook_banned_hits}")
     if hard_hits:
         issues.append(f"Tu VieNeu hay doc sai ({len(hard_hits)}): " + ", ".join(
-            f"'{h['word']}' -> {' / '.join(h['use_instead'])}" for h in hard_hits[:8]) + " (xem docs/VIENEU_TU_KHO.md)")
+            f"'{h['word']}' -> {' / '.join(h['use_instead'])}" for h in hard_hits[:8]) + " (xem docs/GIONG_DOC.md mục 7)")
     score = max(0, score)
     return {
         "lint_score": score,

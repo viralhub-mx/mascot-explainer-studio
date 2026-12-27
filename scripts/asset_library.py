@@ -35,6 +35,9 @@ import sys
 import unicodedata
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vh_paths  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "remotion-app" / "public"
 LIB = ROOT / "assets" / "LIBRARY.json"
@@ -326,7 +329,7 @@ def remote_providers() -> dict:
                     return True
             except Exception:
                 pass
-        env = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "config" / "secrets.env"
+        env = vh_paths.vh_home() / "config" / "secrets.env"
         try:
             return any(re.match(rf"\s*(?:export\s+)?{name}\s*=\s*\S+", ln) for ln in env.read_text(encoding="utf-8").splitlines())
         except OSError:

@@ -63,6 +63,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from subject_rule import main_subject  # noqa: E402  luật "subject" 1 vật chính (Sếp duyệt 20/12/2026)
 import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng
 import vh_cache  # noqa: E402
+import vh_paths  # noqa: E402
 import noi_chinh_thuc  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> trang chính thức trước
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -96,7 +97,7 @@ def _key(name: str = "PIXABAY_API_KEY") -> str:
             k = ""
         if k:
             return k
-    env = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "config" / "secrets.env"
+    env = vh_paths.vh_home() / "config" / "secrets.env"
     try:
         for line in env.read_text(encoding="utf-8").splitlines():
             m = re.match(rf"\s*(?:export\s+)?{name}\s*=\s*['\"]?([^'\"\s#]+)", line)

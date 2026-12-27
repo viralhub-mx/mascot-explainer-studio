@@ -1,3 +1,5 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # Hướng Dẫn 3 Bước Thay Linh Vật Mới Bất Kỳ
 
 Repo đã đóng gói sẵn bộ **6 dáng Cú Học Giả Luật Sư** tại `remotion-app/public/mascot/`. Nếu muốn đổi sang linh vật khác *(Mèo, Cáo, Gấu, Robot, Nhân vật chibi thương hiệu...)*:

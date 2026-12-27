@@ -45,7 +45,7 @@ import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "model_buoc.json"
-VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
+VH_HOME = vh_paths.vh_home()
 ROUTER = "http://127.0.0.1:20128/v1/chat/completions"
 HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT, BI_KHOA = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat", "tai_khoan_bi_khoa"
 TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm", BI_KHOA: "tài khoản bị khoá"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm

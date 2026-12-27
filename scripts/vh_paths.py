@@ -20,6 +20,7 @@ import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+MAY_M4 = Path("/Users/ViralHub-Universe")
 
 
 def job_dir() -> Path | None:
@@ -46,8 +47,10 @@ def cache_dir() -> Path:
 
 
 def vh_home() -> Path:
-    """thư mục tổng của máy; các phiên Orca thường không đặt VH_HOME nên phải có mặc định"""
-    return Path(os.environ.get("VH_HOME") or "/Users/ViralHub-Universe")
+    """thư mục dữ liệu chung ngoài repo (khoá, kho nhạc, dấu vân tay): $VH_HOME; không đặt thì máy M4 dùng MAY_M4 (phiên Orca thường không đặt biến này),
+    máy khác dùng thư mục mascot-explainer-data trong thư mục nhà. Mọi script lấy ở đây, không ghi lại đường dẫn"""
+    v = os.environ.get("VH_HOME", "").strip()
+    return Path(v).expanduser() if v else MAY_M4 if MAY_M4.is_dir() else Path.home() / "mascot-explainer-data"
 
 
 def nhac_dir() -> Path:

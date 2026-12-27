@@ -1,3 +1,5 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # Chống lặp, kho ảnh/logo, nhạc nền (đề xuất KTE mục A–C, Sếp duyệt 18/12/2026)
 
 ## 1. Dấu vân tay từng tập + cổng chống lặp — `scripts/anti_repeat.py`

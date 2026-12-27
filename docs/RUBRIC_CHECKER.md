@@ -1,9 +1,9 @@
 # RUBRIC CHẤM ĐỘC LẬP (Checker) — video linh vật 9:16
 
-Dùng ở **K5** của `docs/QUY_TRINH_CHUAN.md`. Người chấm (Checker) phải là agent/người **khác maker**, chỉ chấm, **không sửa**.
+Dùng ở bước 7 của `docs/QUY_TRINH_CHUAN.md`. Người chấm (Checker) phải là agent/người **khác maker**, chỉ chấm, **không sửa**.
 Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kịch bản đã duyệt (`episode.json`), nguồn (`BRIEF.md`) và các tờ kiểm.
 
-**Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 1c):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
+**Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 2):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
 (`gemini-4-neon-medium`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
 số liệu, tiếng vấp. **Soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (cổng 6). Claude checker chỉ để **phân xử** khi cần.
 **Neon hết hạn mức** (Sếp chốt 24/12/2026): Opus 5.6 chấm thay, phiên mới, chấm mù, nhận khung hình và bản chép tiếng thay cho video (`docs/MODEL_DU_PHONG.md` mục 5); điểm trượt thì không đổi người chấm.
@@ -14,7 +14,7 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 2. `outputs/<id>/qc/qc_contact_1s.jpg` — **mỗi giây 1 khung**, có ghi giây (tờ chính); `qc_contact_30.jpg` (30 khung); `qc_phone_390.jpg` (cỡ điện thoại).
 3. `outputs/<id>/qc/qa_report.json` — kết quả cổng tự động: G2–G13 (gồm G2b chữ điện thoại, G2c phông, G2d dải follow, G5b nhép mỏ, G5c dáng, G9 số lạ, G10 hình khớp câu, G11 thứ tự hiện, G12 chuyển cảnh — tờ `qc/qc_transitions.jpg`, G13 âm đuôi — chi tiết `qc/g10_visual.json`) phải `pass: true` (nếu không có FINAL thì không chấm); G1 và W_ (chữ lẻ, trùng ảnh) là cảnh báo, xem mục `warnings`.
 4. `outputs/<id>/qc/qc_image_slots.jpg` + `image_check.json`, `outputs/<id>/qc/qc_coverage.png`, `qc_closeup_1x1.jpg`, `qc_mascot_pairs.jpg`.
-5. `outputs/<id>/_work/voice_report.json` (câu nào cả 3 bản đều lệch), `episodes/<id>/episode.json`, `episodes/<id>/BRIEF.md`, `episodes/<id>/script_review.json` (phiếu soát kịch bản), `docs/VIENEU_TU_KHO.md`.
+5. `outputs/<id>/_work/voice_report.json` (câu nào cả 3 bản đều lệch), `episodes/<id>/episode.json`, `episodes/<id>/BRIEF.md`, `episodes/<id>/script_review.json` (phiếu soát kịch bản), `docs/GIONG_DOC.md` mục 7.
 
 `HINH_THAT` trong `qa_report.json` đếm hình thật (ảnh chụp, ảnh màn hình, đoạn phim; ảnh kho, logo, ảnh AI đếm riêng). Dưới 4 hình là lời **nhắc**, không phải lỗi chặn. Cổng ghi `khong_do` là tập không có gì để đo, không phải đạt.
 

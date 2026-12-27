@@ -1,4 +1,4 @@
-# Khuôn v5 (Sếp duyệt 22/12/2026)
+# Cú Soi Ảnh: khuôn v5 (Sếp duyệt 22/12/2026)
 
 > Khuôn v5 còn gọi là **Cú Soi Ảnh**. Từ 27/12/2026 tập mới dùng được bằng luồng một lệnh: `make_episode.py --khuon v5` (mục 0). Tập v5 đã dựng thì dựng lại y như cũ, vì thứ mới chỉ bật khi tập khai `"buaDau": true`. Khác khuôn v6 ở 3 chỗ:
 > - khung kết, chuyển cảnh, cách hiện ảnh so với **2 tập** trước (v6: 3 tập); nhạc thì khuôn nào cũng so 3 tập; kiểu mở đầu thì không khuôn nào so (Sếp bỏ 24/12/2026);
@@ -12,10 +12,11 @@ Bật bằng **một dòng** trong `episode.json`: `"khuon": "v5"`. Tập không
 
     VH_MODE=run python scripts/make_episode.py --topic '<chủ đề>' --series bh --id <id> --khuon v5
 
-- Cùng các bước, cùng hai lần duyệt của Sếp như bốn khuôn kia ([`LUONG_MOT_LENH.md`](LUONG_MOT_LENH.md)). Chỉ có một file `episode.json`, không có `canh.json`. Mẫu: `examples/mau_v5_xep_ke/episode.json`.
+- Cùng các bước, cùng hai lần duyệt của Sếp như bốn khuôn kia ([`QUY_TRINH_CHUAN.md`](QUY_TRINH_CHUAN.md)). Chỉ có một file `episode.json`, không có `canh.json`. Mẫu: `examples/mau_v5_xep_ke/episode.json`.
 - Máy tự ghi `"khuon": "v5"` và `"buaDau": true`. Khi đó trong 1 giây đầu: thẻ của câu 1 đã đứng sẵn, cú giơ búa gõ một phát, bàn rút đi, cú về chỗ rồi mới đọc câu 1. Chưa đọc thì chưa có phụ đề. Tiếng búa bằng 120 % giọng, nhạc lặng quanh nhát búa. Số lấy ở `config/bang_so.json`, mục `cu.bua_dau`, dùng chung với khuôn v6.
 - Đã có búa mở màn thì không dùng khung cuối `go_bua` (búa đúng một phát); máy chặn nếu khai cả hai.
 - Bàn búa là bàn thấp, đứng trọn trên vạch đáy sạch.
+- **Chưa chiếu được đoạn phim, chưa tự chụp trang web.** Khai `doan`, `phim` hay file mp4 trong thẻ là máy báo lỗi và chỉ cách đổi. Cần đoạn phim thì làm bằng Cú Diễn, Cú Kể Chuyện hoặc Cú và Gà. Ảnh màn hình dùng được nếu có sẵn file, khai `"loai": "man_hinh"` ở ô ảnh.
 - Cổng máy: `V5_bua_mo_man` (gõ xong rồi mới đọc, trong 1 giây) và `V5_bua_to_nhat` (búa đúng 120 % giọng) chặn FINAL, thêm vào các cổng S ở mục 3.
 
 ## 1. Ba bố cục (`"boCuc"` ở cả tập hoặc ở từng câu)

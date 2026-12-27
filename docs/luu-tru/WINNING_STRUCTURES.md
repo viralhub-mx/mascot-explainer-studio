@@ -1,3 +1,5 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 ﻿# WINNING STRUCTURES — KHO 5 KHUNG XƯƠNG VIDEO TRIỆU VIEW THẬT (GOLDEN DATASET)
 
 > **Nguồn dữ liệu thật:** Trích xuất trực tiếp từ **EnrichLabs Virality** (`https://agent.enrichlabs.ai`, ngày `2026-12-17`) — ưu tiên các clip **đột biến (Top 1%–7%) từ kênh nhỏ** để chắc chắn **chính cách kể & nhịp điệu gánh view**, không phải nhờ chủ kênh nổi tiếng.

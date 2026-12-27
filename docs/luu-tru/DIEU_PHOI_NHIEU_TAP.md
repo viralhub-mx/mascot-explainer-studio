@@ -1,6 +1,8 @@
+> **Lưu trữ 27/12/2026: trang này không còn hiệu lực**, chỉ để tra lịch sử. Quy trình đang dùng: [`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md).
+
 # Điều phối nhiều tập song song — kênh Kiến thức Ecom
 
-Sếp duyệt 17/12/2026. Phần này là lớp điều phối, nằm TRÊN các bước kỹ thuật trong một tập ([`docs/QUY_TRINH_CHUAN.md`](QUY_TRINH_CHUAN.md)).
+Sếp duyệt 17/12/2026. Phần này là lớp điều phối, nằm TRÊN các bước kỹ thuật trong một tập ([`docs/QUY_TRINH_CHUAN.md`](../QUY_TRINH_CHUAN.md)).
 
 > **Lưu ý (Sếp, 17/12/2026):** phần **K0–K2 (chủ đề, nghiên cứu, kịch bản) là TẠM, chưa phải luật** — kịch bản sẽ còn thay đổi.
 > Quy trình chuẩn chỉ chốt luồng dựng video từ `episode.json` đã duyệt trở đi (K3–K6).
@@ -18,7 +20,7 @@ Sếp duyệt 17/12/2026. Phần này là lớp điều phối, nằm TRÊN các
 | Mỏ cú cắt dán lệch | Giữ bộ cặp mỏ + `scripts/mascot_pair_qc.py`. |
 | Phí sàn lấy từ báo | Thuế/phí/chính sách phải có nguồn cấp 1 (trang chính thức). Thiếu thì `TODO(Sếp)`, tập dừng ở cổng. |
 
-Mặc định Sếp đã chốt: giọng Quoc Thinh, dự phòng Hải Đăng ([`GIONG_DOC.md`](GIONG_DOC.md)), cú luật sư có sẵn của repo, ảnh AI trước (Pexels sau), lời mời cuối ở bình luận ghim, ảnh chụp có nguồn và không logo sàn.
+Mặc định Sếp đã chốt: giọng Quoc Thinh, dự phòng Hải Đăng ([`GIONG_DOC.md`](../GIONG_DOC.md)), cú luật sư có sẵn của repo, ảnh AI trước (Pexels sau), lời mời cuối ở bình luận ghim, ảnh chụp có nguồn và không logo sàn.
 
 ## 2. Vai trò
 

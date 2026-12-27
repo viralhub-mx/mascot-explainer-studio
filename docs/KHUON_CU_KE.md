@@ -1,4 +1,4 @@
-# Khuôn cu_ke (Sếp chốt 25/12/2026)
+# Cú Kể Chuyện: khuôn cu_ke (Sếp chốt 25/12/2026)
 
 Hoạt hình một nhân vật: **cú luật sư là người kể, tự kể, tự chốt**. Tên hiển thị nằm ở đúng một chỗ: `assets/kho/cu_ke.json`, mục `ten_hien_thi`.
 Bật bằng `"khuon": "cu_ke"` trong `episode.json`. Tập mới:
@@ -33,6 +33,7 @@ Hai ví dụ đủ một bài: `examples/mau_cu_ke_anh_mien_phi/` (nhiều ảnh
   `"vat": {"do": "khay_banh"}` | `{"anh": "…"}`. Cảnh `moi_nhom` chỉ khai `cu` (`go_bang`, `bung`, `choc`) và `ben`; tên nhóm, link máy lấy ở `config/kenh.json`.
 - **Cảnh màn hình**: `anh_lon`, `trang_web`, `chat`, `lenh`, `hai_cot`, `cong_cu`. Câu nhắc tới thứ có thật (công cụ, trang web, văn bản, món hàng) thì dùng các kiểu này cho ảnh thật chiếm từ 35 % màn hình,
   phóng đúng chỗ đang nói bằng `phong`. Cách khai: bảng tra và `docs/KHUON_CU_GA.md` mục 3b.
+- Ảnh màn hình tự chụp và đoạn phim 2–5 giây (lớp `{"doan": "<tên>"}`): [`DOAN_PHIM.md`](DOAN_PHIM.md).
 - `chu_de`, `khong_khi`, `nhac`, `anh`: như khuôn v6. `dinh`: các cụm từ không được tách dòng trong phụ đề.
 - `canh`: cảnh đầu là `bua_mo`, cảnh cuối là `moi_nhom`, ở giữa là `dien` (mặc định). Câu nào cũng phải có cảnh.
 - Cảnh khai `lop`, lớp sau đè lớp trước: `{"cu": [["nguoc_nhin", null], ["vo_le", "11:hiểu"]], "x": 290}` là cú đổi dáng đúng chữ "hiểu" của câu 11.
@@ -53,7 +54,7 @@ Dáng xếp theo cảm xúc ở `assets/kho/cu_ke.json`, mục `cam_xuc`. Bốn 
 ## 5. Cổng máy
 
 Như khuôn cu_ga, **cùng ngưỡng**, gồm cả `CG_nguon_hinh`. `V6_luat_khuon` soát thêm: cảnh cuối là `moi_nhom`, vai phụ không phải cú, lời không có «Đúng là gà»;
-nhắc (không chặn) khi cả bài cú có dưới 3 cảm xúc. Khung kết (R8) **vẫn áp**: cảnh mời phải khác 3 tập gần nhất, nên đổi dáng cú hoặc bên cú đứng.
+nhắc (không chặn) khi cả bài cú có dưới 3 cảm xúc. Khung kết (R8) **vẫn áp**: cảnh mời phải khác 3 tập gần nhất; tập mới trùng thì máy tự đổi dáng cú hoặc bên đứng.
 
 Không áp dụng, có lý do:
 
