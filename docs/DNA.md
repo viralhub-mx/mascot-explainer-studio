@@ -34,7 +34,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
    Tin, luật, chính sách nói rõ đang là đề xuất hay đã áp dụng, từ ngày nào.
 2. **Không hướng dẫn lách** (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
 3. **Lời mời vào nhóm** chỉ hứa điều nhóm có thật (`config/chu_de.json`, mục `nhom_co_gi`), không đọc tên nhóm.
-4. **Caption:** 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình". Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
+4. **Caption** (Sếp chốt 27/12/2026): 1–2 câu ngắn, viết như nói với bạn bán hàng. Tập cảnh báo thì nhắc nhau coi chừng; tập chỉ cách làm hay công cụ thì nói lợi ích, không cảnh báo. Câu hỏi hay câu khẳng định, có emoji hay không đều được. Dòng trống, rồi đúng 5 hashtag, luôn có #kienthucecom. Không kêu gọi, không xưng "mình", phần chữ tối đa 160 ký tự (`config/bang_so.json` mục `caption`). *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 **Lời trước, kịch bản sau** (item 37, Sếp chốt 20/12/2026): lời viết và duyệt xong mới chia cảnh, thẻ, ảnh.
 
@@ -120,7 +120,7 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 - **Ảnh bìa** (khung dọc, chữ to, cùng màu kênh).
 - **Comment ghim** có link group.
 - **CTA mời vào group** ở cuối video, không đặt trong caption (không đọc tên nhóm trong lời).
-- Caption 1 câu hỏi gây tò mò + 5 hashtag, luôn có #kienthucecom (mục 2, luật 4).
+- Caption ngắn theo loại chuyện của tập + 5 hashtag, luôn có #kienthucecom (mục 2, luật 4).
 
 Chưa làm trong code (để sau, cần PR riêng): gộp code kiểm thành 1 lượt, chuyển thư mục xuất sang `data/<mã>/<Ma_viec>/`,
 cổng PySceneDetect, rembg, component hoá `docs/fx-samples/`.

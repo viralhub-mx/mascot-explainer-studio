@@ -509,7 +509,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         import khuon
         C, bs = BS["cu"], scene["beats"]
         if v6:
-            C = {**C, "tuong_tac_toi_da": 8}
+            C = {**C, "tuong_tac_toi_da": C["tuong_tac_toi_da_v6"]}
         n, lap = ((v6.get("vung") or {}).get("so_tro", len(v6["tro"])) + 1, sorted({t for t in v6["tro"] if v6["tro"].count(t) > 1})) if v6 else khuon.viec_lap(bs)
         ps = [b["caption"].get("pose") or "pointing" for b in bs]
         lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]

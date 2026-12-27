@@ -76,7 +76,7 @@ import doi_chieu  # noqa: E402  Opus tự tra số liệu trong lời (24/12/202
 import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản (item 37)
 import viet_loi as VL  # noqa: E402  đề viết, đề đọc lại, đề soát lời
 import chia_cau as CC  # noqa: E402  câu dài -> cụm phụ đề
-from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ke_chuyen  # noqa: E402
+from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ke_chuyen, tran_toc_do  # noqa: E402
 import ngoai_le as NL  # noqa: E402  ngoại lệ thời lượng khai theo tập
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -104,16 +104,17 @@ class Run:
         self.mk = self.out / "_make"
         self.mk.mkdir(parents=True, exist_ok=True)
         self.state_p = self.mk / "state.json"
-        if resume and self.state_p.exists():
+        co_cu = self.state_p.exists()
+        if resume and co_cu:
             self.s = json.loads(self.state_p.read_text(encoding="utf-8"))
             self.s["runs"] = self.s.get("runs", 0) + 1
         else:
-            if self.state_p.exists():  # a new full run: keep the old log next to it
+            if co_cu:  # a new full run: keep the old log next to it
                 self.state_p.rename(self.mk / f"state.{datetime.now():%Y%m%d-%H%M%S}.json")
             self.s = {"id": ep_id, "started": datetime.now().isoformat(timespec="seconds"), "runs": 1, "done": {},
                       "steps": [], "qc": [], "ai_calls": {"neon": 0, "opus": 0}, "elapsed_sec": 0.0}
         so_p = self.mk / "model_dung.jsonl"  # model thật của từng lượt gọi; --resume ghi nối tiếp, không mất
-        if not resume and so_p.exists():
+        if not resume and co_cu and so_p.exists():  # chưa có state = research.py chạy riêng trước đó: giữ sổ để tính cả tiền nghiên cứu
             so_p.rename(self.mk / f"model_dung.{datetime.now():%Y%m%d-%H%M%S}.jsonl")
         self.so = DM.So(so_p)
         self.t_run = time.time()
@@ -141,6 +142,7 @@ class Run:
                                                            "qc": self.s["qc"]}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     def step(self, name: str, sec: float, note: str = ""):
+        chi_them(self)
         self.s["steps"].append({"step": name, "sec": round(sec, 1), "note": note, "at": datetime.now().isoformat(timespec="seconds")})
         print(f"[MAKE] ✓ {name}: {sec:.0f} s {('— ' + note) if note else ''}", flush=True)
         self.save()
@@ -1084,6 +1086,14 @@ def ghi_chu_bua(r: Run) -> str:
             + ("Đây là khuôn cu_ke (mục \"Khuôn cu_ke\" của rubric): cú luật sư tự kể chuyện của cú, xưng \"mình\", có mặt ở hầu hết cảnh, không có thẻ đề mục.\n" if khuon_tap(r.ep_json) == KHUON_CU_KE else ""))
 
 
+def ghi_chu_toc_do(r: Run) -> str:
+    """dặn người chấm trần tốc độ đọc của đúng giọng tập đang dùng"""
+    f = r.out / "_work" / "voice_report.json"
+    g = ((json.loads(f.read_text(encoding="utf-8")).get("summary") or {}).get("giong") or {}) if f.exists() else {}
+    khoa = g.get("khoa") or giong_cua(json.loads(r.ep_json.read_text(encoding="utf-8-sig")))
+    return f"\nGiọng tập này: {g.get('ten') or giong_doc(khoa)['ten']}, trần tốc độ một câu là {tran_toc_do(khoa):g} tiếng/giây. Không trừ điểm câu nào dưới trần đó.\n"
+
+
 def goi_cham_mu(r: Run, n: int, mp4: Path, files: list[Path], them: str = "") -> tuple[str, list[Path]]:
     """gói cho người chấm không xem được video: khung hình + bản chép tiếng thay MP4. Chấm mù: bỏ điểm và lỗi lần trước, bỏ bảng ý đồ hiệu ứng,
     episode.json chỉ còn lời đọc và số hợp lệ (không còn ghi chú của người viết)"""
@@ -1096,7 +1106,7 @@ def goi_cham_mu(r: Run, n: int, mp4: Path, files: list[Path], them: str = "") ->
     khung, dan = DM.goi_xem(mp4, d / "khung")
     kh = khoang_tap(r)
     extra = (NL.ghi_chu(kh) + f"Lỗi chặn X7 của rubric: phần độ dài tính theo {NL.doan_dai(kh.dai)} s (cảnh cuối đứng yên > 3 s vẫn là lỗi).\n") if kh.khai else ""
-    extra += ghi_chu_bua(r)
+    extra += ghi_chu_bua(r) + ghi_chu_toc_do(r)
     giu = [f for f in files if f.exists() and f.name not in ("FINAL.mp4", "episode.json", "BANG_HIEU_UNG.md")]
     return K5_PROMPT.format(id=r.id, extra=extra + them) + dan, [*giu, d / "episode.json", *khung]
 
@@ -1114,7 +1124,7 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int = 0) -> dict:
     kh = khoang_tap(r)
     if kh.khai:
         extra += NL.ghi_chu(kh) + f"Lỗi chặn X7 của rubric: phần độ dài tính theo {NL.doan_dai(kh.dai)} s (cảnh cuối đứng yên > 3 s vẫn là lỗi).\n"
-    extra += ghi_chu_bua(r)
+    extra += ghi_chu_bua(r) + ghi_chu_toc_do(r)
     if r.s["qc"] and r.s["qc"][-1].get("bo"):
         extra += ("\nPhiếu chấm trước của ĐÚNG video này đã bị bỏ vì tả nhiều thứ không có trên khung hình. Chấm lại từ đầu, "
                   "mở từng giây ra xem rồi mới tả.\n")
@@ -1124,12 +1134,12 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int = 0) -> dict:
                   f"(± 2 s) xem đã hết lỗi chưa, rồi chấm lại toàn video:\n" +
                   "\n".join(f"  - {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}" for x in prev.get("issues", [])) + "\n")
     mu = lambda them="": lambda: goi_cham_mu(r, n, mp4, files, them)  # noqa: E731
-    res = neon_call(r, f"k5_r{n}", K5_PROMPT.format(id=r.id, extra=extra), [f for f in files if f.exists()], timeout=1500, step="qc", mu=mu())
+    res = neon_call(r, f"k5_r{n}", K5_PROMPT.format(id=r.id, extra=extra), [f for f in files if f.exists()], timeout=BS["gioi_han"]["cho_cham_giay"], step="qc", mu=mu())
     v, sec = res["parsed"] or {}, res["seconds"]
     thieu = k5_thieu(v)
     if thieu + DCH.thieu_giay(v):  # phiếu chấm thiếu điểm phần, bằng chứng hoặc giây của nhận xét về hình: hỏi lại đúng 1 lần
         nhac = "\nPhiếu vừa rồi THIẾU: " + "; ".join(thieu + DCH.thieu_giay(v)) + ". Chấm lại, trả đủ JSON.\n"
-        res = neon_call(r, f"k5_r{n}_lai", K5_PROMPT.format(id=r.id, extra=extra + nhac), [f for f in files if f.exists()], timeout=1500, step="qc", mu=mu(nhac))
+        res = neon_call(r, f"k5_r{n}_lai", K5_PROMPT.format(id=r.id, extra=extra + nhac), [f for f in files if f.exists()], timeout=BS["gioi_han"]["cho_cham_giay"], step="qc", mu=mu(nhac))
         v, sec = res["parsed"] or v, sec + res["seconds"]
         thieu = k5_thieu(v)
     if all(_la_so((v.get("diem_phan") or {}).get(k)) for k in CHAM["phan"]):  # tổng do máy cộng, không lấy số người chấm tự cộng
@@ -1539,6 +1549,30 @@ def _account_claude(r: "Run", name: str, o: dict):
                                                "cache_write": o.get("cache_write")})
 
 
+TU_GHI = {"viet_loi", "viet_kich_ban", "sua_dung", "soat_loi", "doi_chieu", "cham_video"}  # các bước đã gọi _account_claude ngay sau lượt
+
+
+def chi_them(r) -> None:
+    """tiền các lượt Claude mà luồng không tự ghi (Opus nghiên cứu, soát nguồn, nhìn ảnh thay Gemini; lượt kiểm trước khi đăng) -> state, lấy từ sổ
+    model_dung.jsonl. Mỗi dòng sổ chỉ tính một lần, nên --resume không cộng trùng. r: có .s và .so"""
+    ds = r.so.doc()
+    for x in ds[r.s.get("chi_den_dong", 0):]:
+        if x["viec"] == "goi" and x.get("usd") and (x["buoc"] not in TU_GHI or str(x.get("ten") or "").startswith("truoc_dang")):
+            _account_claude(r, f"{x['buoc']}:{x.get('ten') or ''}".rstrip(":"), {"sec": x.get("sec") or 0, "usd": x["usd"], "id_that": x.get("id_that") or x.get("id")})
+    r.s["chi_den_dong"] = len(ds)
+
+
+def ghi_chi_ngoai_luong(mk: Path) -> float | None:
+    """lượt gọi ngoài một lần chạy (kiểm trước khi đăng): cộng vào state.json của tập -> tổng tiền Claude; None nếu tập không có state"""
+    f = mk / "state.json"
+    if not f.exists():
+        return None
+    r = argparse.Namespace(s=json.loads(f.read_text(encoding="utf-8")), so=DM.So(mk / "model_dung.jsonl"))
+    chi_them(r)
+    f.write_text(json.dumps(r.s, ensure_ascii=False, indent=1), encoding="utf-8")
+    return r.s.get("opus_cost_usd", 0.0)
+
+
 def narration_c0(r: "Run", nar: dict, rnd: int) -> dict:
     """soát lời (C0) -> narration_review.json; nguồn từng câu người soát ghi thì chép vào nar["nguon"]"""
     nr.save(r.ep_dir, nar)
@@ -1733,8 +1767,9 @@ def kiem_truoc_dang(ep_id: str) -> int:
     doi = [f"nguồn {f['ma']} trước đây khớp, nay không còn đoạn trích: {f.get('link')}" for f in facts if truoc[f["ma"]] == "khop" and f["kiem_nguon"]["kq"] == "khong_khop"]
     doi += [f"câu {m['ma'][1:]} «{m['chu']}»: {doi_chieu.TEN[x['ket_qua']]}. {x['khang_dinh']}. Nguồn gốc: {x['thuc_te'] or '-'} {x['link']}" for m in can for x in (kq or {}).get(m["khoa"], [])
             if x["ket_qua"] not in doi_chieu.DAT]
+    tong = ghi_chi_ngoai_luong(mk)
     ket = "CÓ THAY ĐỔI" if doi else "CHƯA KIỂM ĐƯỢC (Opus lỗi)" if kq is None else "ĐẠT"
-    L = [f"# KIỂM TRƯỚC KHI ĐĂNG — {ep_id}: {ket}", f"- Lúc {datetime.now():%Y-%m-%d %H:%M} · lời sha {nr.narration_sha(nar)} · Opus {info.get('sec', 0)} s, ~${info.get('usd') or 0:.2f}",
+    L = [f"# KIỂM TRƯỚC KHI ĐĂNG — {ep_id}: {ket}", f"- Lúc {datetime.now():%Y-%m-%d %H:%M} · lời sha {nr.narration_sha(nar)} · Opus {info.get('sec', 0)} s, ~${info.get('usd') or 0:.2f}" + (f" · tổng Claude của tập ~${tong:.2f}" if tong is not None else ""),
          f"- Mở lại nguồn: {KN.dem(facts) if facts else 'lời không ghi mã nguồn nào'}"] + ([f"- Opus: {info['error']}"] if kq is None else [])
     L += ["", "## Thay đổi"] + ([f"- {x}" for x in doi] or ["- (không có)"]) + ["", "## Nguồn máy không tự xác nhận được (dựa vào lượt Opus tự tra)"]
     L += [f"- {f['ma']}: {KN.TEN[f['kiem_nguon']['kq']]} ({f['kiem_nguon']['ly_do']}) {f.get('link')}" for f in facts if f["kiem_nguon"]["kq"] != "khop"] or ["- (không có)"]
@@ -1916,6 +1951,8 @@ def nghe_lai_md(r: Run) -> list[str]:
 
 def write_report(r: Run, stopped: str = ""):
     import asset_tap
+    if isinstance(getattr(r, "so", None), DM.So):
+        chi_them(r)
     qcs = r.s.get("qc", [])
     best = max(qcs, key=lambda q: (not q.get("bo"), q.get("gates_ok", False), q.get("diem") or 0), default=None)
     L = [f"# BÁO CÁO make_episode — {r.id}", f"- Lúc: {datetime.now():%Y-%m-%d %H:%M} · tổng thời gian luồng: {r.s.get('elapsed_sec', 0) / 60:.1f} phút"

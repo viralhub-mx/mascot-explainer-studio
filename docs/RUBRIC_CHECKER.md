@@ -28,7 +28,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |
 | X7 | Độ dài dưới 45 s hoặc từ 120 s trở lên (tập có `ngoaiLe` kèm `choPhep` trong `episode.json`: theo khoảng khai ở đó), hoặc cảnh cuối đứng yên > 3 s. Mức ưu tiên là 45–60 s, nhưng dài hơn 60 s mà dưới 120 s thì **không phải lỗi chặn và không trừ điểm** ở phần nào chỉ vì dài |
-| X12 | **18 % đáy khung (y ≥ 1574) có bất cứ thứ gì** ngoài nền giấy: cú, bảng, chữ, thẻ, ảnh (chỉ chấm tập khai `"khuon": "v5"`) |
+| X12 | **18 % đáy khung (y ≥ 1574) có bất cứ thứ gì** ngoài nền của khuôn: cú, bảng, chữ, thẻ, ảnh, đồ vật. **Áp cho mọi khuôn.** Ngoại lệ duy nhất: mặt bàn gỗ trơn ở cảnh gõ búa được chạy liền xuống đáy (Sếp duyệt 22/12/2026) |
 | X8 | Một cổng **chặn** (G2–G13) trong `qa_report.json` không `pass` (G1 và mục W_ chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |
 | X10 | Hình đang nói ý **khác** câu đang đọc (vd câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hoặc vế so sánh thứ hai chỉ hiện ở câu sau |
@@ -41,7 +41,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | Phần | Điểm | Chấm gì | Trừ điểm |
 |---|---|---|---|
 | 1. Đúng sự thật & nguồn | 10 | Mọi con số khớp `BRIEF.md`, phép tính đúng (ví dụ 6 % × 20.000 = 1.200) | −3 mỗi chỗ diễn đạt dễ hiểu lầm (lỗi sai số = X1) |
-| 2. Giọng đọc | 10 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −2 mỗi chữ đọc lệch không đổi nghĩa; −3 nếu nhịp gấp/vấp rõ hoặc có câu > 4,5 tiếng/giây; −2 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
+| 2. Giọng đọc | 10 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −2 mỗi chữ đọc lệch không đổi nghĩa; −3 nếu nhịp gấp/vấp rõ hoặc có câu vượt trần tiếng/giây của **giọng tập đang dùng** (Quoc Thinh 5,2; Hải Đăng 4,5; máy đo sẵn ở cổng `S3`, giọng ghi trong `voice_report.json`); −2 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
 | 3. Hình khớp câu | 15 | Mỗi câu có hình/thẻ riêng nói đúng ý câu (câu dài chia nhiều cụm phụ đề: hình theo ý của cụm đang đọc, hai cụm cùng ý dùng chung một hình thì không trừ); thẻ, số, bước hiện **đúng lúc** giọng đọc tới | −3 mỗi câu thiếu hình riêng; −2 mỗi thẻ hiện lệch > 0,7 s so với chữ |
 | 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; câu hỏi/twist có một thẻ lớn giữa vùng; chuyển cảnh không có khung chỉ còn tiêu đề mờ/thẻ xám; chữ đủ lớn đọc được trên điện thoại (xem `qc_phone_390.jpg`); tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc; −3 mỗi đoạn vùng thẻ trống/chỉ còn mảnh lẻ > 0,5 s (cảnh báo G1 — khung viền đỏ trên `qc_contact_30.jpg`; không còn là lỗi chặn theo Sếp 17/12/2026, Checker tự xem và chấm) |
 | 5. Ảnh | 10 | Ảnh đúng ý, vật chính trọn trong ô, cùng tông kem, không chữ | −3 mỗi ảnh yếu ý hoặc bị cắt nhẹ |
