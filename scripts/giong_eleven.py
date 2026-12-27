@@ -30,7 +30,7 @@ import numpy as np
 import doi_model as DM
 import vh_cache
 import vh_paths
-from bang_so import giong_cua, giong_doc, so_tieng, ten_vieneu
+from bang_so import giong_cua, giong_doc, so_tieng, ten_vieneu, tran_toc_do
 from proc_slot import slot
 from vi_text import align_caption, doc_ai
 
@@ -255,7 +255,7 @@ def tach(ban: dict, cau: list[dict], loi: str, c: dict, ffmpeg: str, pron: dict,
 def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, kiem, ra: Path, tu_luot: int = 0) -> dict:
     """cau: [{text, tts, nghi (giây khuôn cần sau câu), ...}] cả bài, đúng thứ tự. nghe(wav) -> {"words"}: Whisper nghe cả bài. kiem(wav, câu) -> kết quả
     nghe lại một câu, chữ sai nằm ở "both", "music_both". tu_luot: chỉ xét bản đọc từ lượt này (đọc mới hoàn toàn).
-    Có câu sai thì đọc lại CẢ BÀI; hết trần số lượt thì ném GiongTruot. Không tạo được tiếng thì ném LoiModel."""
+    Có câu nghe sai, hoặc câu đọc quá trần tốc độ (cổng S3 sẽ chặn, mà sửa cảnh không chữa được), thì đọc lại CẢ BÀI; hết trần số lượt thì ném GiongTruot. Không tạo được tiếng thì ném LoiModel."""
     c = giong_doc("eleven")
     loi = " ".join(k["tts"] for k in cau)
     d, tran, truot = kho(loi, m, c), int(c["tran_luot_doc"]), {}
@@ -269,11 +269,13 @@ def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict,
             y.update({**kiem(y["wav"], x), "words": y["words"], "take": k})
             if y["both"] or y["music_both"]:
                 sai.append(f"«{x['text'][:60]}» sai {', '.join(dict.fromkeys(y['both'] + y['music_both']))}")
+            elif (v := y.get("tieng_giay") or 0) > tran_toc_do("eleven") + 0.02:
+                sai.append(f"«{x['text'][:60]}» đọc nhanh {v:g} tiếng/giây, trần {tran_toc_do('eleven'):g}")
         if not sai:
             return {**kq, "luot": k + 1, "so_luot": len(truot) + 1}
         truot[k] = sai
-        print(f"[GIỌNG] lượt {k + 1}: máy nghe sai {len(sai)}/{len(cau)} câu: " + " · ".join(sai), flush=True)
-    loi_cuoi = GiongTruot(f"{m['ten']} đã đọc cả bài {len(truot)} lượt (trần {tran}), máy nghe lại vẫn sai. Không đổi giọng. Lượt gần nhất: " + " · ".join(truot[max(truot)])
+        print(f"[GIỌNG] lượt {k + 1}: chưa đạt {len(sai)}/{len(cau)} câu: " + " · ".join(sai), flush=True)
+    loi_cuoi = GiongTruot(f"{m['ten']} đã đọc cả bài {len(truot)} lượt (trần {tran}), vẫn còn câu nghe sai hoặc đọc quá nhanh. Không đổi giọng. Lượt gần nhất: " + " · ".join(truot[max(truot)])
                           + ". Đổi chữ, thêm \"ttsEleven\" cho câu đó, hoặc cho đọc thêm bằng --fresh-tts (tốn credit)")
     so.ghi(viec="dung", buoc="giong", vi_sao=str(loi_cuoi))
     raise loi_cuoi

@@ -90,6 +90,7 @@ CAP_MIN, CAP_QC, CAP_AI_IMG = GH["phut"], GH["qc_lan"], GH["anh_ai"]
 PASS_SCORE = CHAM["dat"]
 OPUS_TIMEOUT = 1500
 BANNED_CARDS = ("kinetic", "question")  # Worker B 19/12/2026 (types.ts, dry_check D8)
+CAP_KHUNG = GH["sua_khung"]  # lượt sửa TRƯỚC khi dựng cả bài (khung tĩnh, luật khuôn sau khi có giọng): rẻ, đếm riêng, không ăn vào lượt sửa sau cổng máy
 CAP_GATE_FIX = GH["sua_cong_may"]  # Opus fix + rebuild rounds when machine gates fail (no Neon)
 CAP_USD = float(os.environ.get("VH_CAP_USD") or "inf")  # Sếp bỏ trần tiền 24/12/2026: chỉ dừng vì tiền khi có người đặt VH_CAP_USD
 CAP_C0 = GH["c0_vong"]  # Đợt 3: C0 Neon Med tối đa 3 vòng
@@ -1270,7 +1271,7 @@ def build(r: Run, mode: str) -> int:
     env = dict(os.environ)
     args = [PY, ROOT / "scripts" / "build_episode.py", r.ep_json]
     args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau bước asset, câu đã đọc lấy từ bộ đệm
-    args += ["--soat-khung"] if mode == "render" and r.v6 and not r.no_fix and r.s.get("gate_fixes", 0) < CAP_GATE_FIX else []  # hết lượt sửa thì dựng luôn để còn có bản xem
+    args += ["--soat-khung"] if mode == "render" and r.v6 and not r.no_fix and r.s.get("khung_fixes", 0) < CAP_KHUNG else []  # hết lượt sửa thì dựng luôn để còn có bản xem
     rc = sh(args, log, env)
     tj = r.out / "_work" / "timing.json"
     if tj.exists():
@@ -1468,6 +1469,11 @@ def dau_canh(r: Run) -> str:
     return hashlib.sha1(b"".join(f.read_bytes() for f in (r.ep_json, r.ep_dir / "canh.json") if f.exists())).hexdigest()
 
 
+def so_sua(r) -> tuple[str, int]:
+    """(tên ô đếm lượt sửa, trần) của lỗi đang chờ: khung tĩnh trước khi dựng đếm riêng với cổng máy sau khi dựng"""
+    return ("khung_fixes", CAP_KHUNG) if r.s.get("loi_khung") else ("gate_fixes", CAP_GATE_FIX)
+
+
 def gate_fix(r: Run) -> bool:
     """machine gates failed: Opus fixes the scene file (words locked), no Neon is spent on a blocked render.
     False (no Opus call, no fix pass spent) when every failed gate lives in the locked words."""
@@ -1476,17 +1482,18 @@ def gate_fix(r: Run) -> bool:
         r.s["pending_gate_fix"] = False
         r.save()
         return False
-    k = r.s.get("gate_fixes", 0) + 1
+    o, _ = so_sua(r)
+    k = r.s.get(o, 0) + 1
     t0 = time.time()
     r.s["gate_fix_from"] = dau_canh(r)
     r.save()
     writer(r, f"LỚP MÁY (1 báo cáo qa_report.json): video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
               f"{txt}\n{GATE_HINTS.format(out=r.out)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
-              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"machine_fix{k}")
-    r.s["gate_fixes"] = k
+              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"{'khung' if o == 'khung_fixes' else 'machine'}_fix{k}")
+    r.s[o] = k
     r.s["pending_gate_fix"] = False
     r.s.pop("gate_fix_from", None)
-    r.step(f"6b Opus sửa theo cổng máy lượt {k} ({', '.join(names)})", time.time() - t0)
+    r.step(f"6b Opus sửa theo {'khung tĩnh' if o == 'khung_fixes' else 'cổng máy'} lượt {k} ({', '.join(names)})", time.time() - t0)
     ensure_c0(r)
     return True
 
@@ -1945,7 +1952,7 @@ def ep_lines(ep_json: Path) -> list[str]:
 def loi_moi_vong_moi(r: "Run"):
     """Sếp duyệt lời khác lời đã dựng: gỡ khoá cũ, cất các lần chấm của lời cũ sang bên (video cũ không được lấy làm bản tốt nhất cho lời mới)"""
     r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
-    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
+    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "luat_fixes", "loi_khung", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
         r.s.pop(k, None)
     if r.s.get("qc"):
         cu = r.out / "rounds"
@@ -2314,12 +2321,12 @@ def main():
             mo_dau_het_cach(r, het_luot=n >= min(a.max_qc, CAP_QC))
             continue
         if r.s.get("pending_gate_fix") and r.s.get("gate_fix_from") not in (None, dau_canh(r)):
-            r.s["gate_fixes"] = r.s.get("gate_fixes", 0) + 1  # lượt sửa trước đã ghi file rồi mới dừng (trần tiền, tắt máy): dựng lại luôn, không trả tiền sửa lần nữa
+            r.s[so_sua(r)[0]] = r.s.get(so_sua(r)[0], 0) + 1  # lượt sửa trước đã ghi file rồi mới dừng (trần tiền, tắt máy): dựng lại luôn, không trả tiền sửa lần nữa
             r.s["pending_gate_fix"] = False
             r.s.pop("gate_fix_from")
             r.save()
         if r.s.get("pending_gate_fix"):
-            if a.no_fix or r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:
+            if a.no_fix or r.s.get(so_sua(r)[0], 0) >= so_sua(r)[1]:
                 break
             if not gate_fix(r):  # every failed gate lives in the locked words: nothing to rebuild, report to Sếp
                 r.s["gate_word_only"] = True
@@ -2342,10 +2349,10 @@ def main():
             k6 = [x.split("]", 1)[1].strip() for x in lg.read_bytes()[cu:].decode("utf-8", "replace").splitlines() if x.startswith("[KHUON6]") and "(nhắc)" not in x]
             if any(x.startswith("video ") and NL.QUA_TRAN in x for x in k6):  # sửa cảnh không làm lời ngắn lại
                 stop(r, 7, QUA_DAI, "\n".join(k6))
-            if a.no_fix or not k6 or r.s.get("gate_fixes", 0) >= CAP_GATE_FIX:
+            if a.no_fix or not k6 or r.s.get("luat_fixes", 0) >= CAP_KHUNG:
                 stop(r, 7, f"file cảnh phạm luật khuôn v6 sau khi có giọng thật (rc {rc})", "\n".join(k6))
-            r.s["gate_fixes"] = r.s.get("gate_fixes", 0) + 1
-            writer(r, "Đã có giọng thật, file cảnh phạm luật khuôn. Sửa canh.json (mốc hoặc trò, KHÔNG đổi lời):\n- " + "\n- ".join(k6), f"khuon_fix{r.s['gate_fixes']}")
+            r.s["luat_fixes"] = r.s.get("luat_fixes", 0) + 1
+            writer(r, "Đã có giọng thật, file cảnh phạm luật khuôn. Sửa canh.json (mốc hoặc trò, KHÔNG đổi lời):\n- " + "\n- ".join(k6), f"khuon_fix{r.s['luat_fixes']}")
             r.step("6b Opus sửa cảnh theo giọng thật", 0.0, "; ".join(k6)[:200])
             continue
         if not r.v6 and rc == 3:  # compose_scene: từ 120 giây trở lên, chưa dựng gì
@@ -2353,7 +2360,7 @@ def main():
         if r.v6 and rc == 3:  # dung_v6.ASSET_TRUOT: chưa dựng gì, đừng lấy bản ứng viên cũ ra chấm
             stop(r, 7, f"asset không đạt máy tự kiểm lúc dựng, xem {r.mk / 'build.log'}")
         if rc == soat_khung.TRUOT:  # khung tĩnh đã có lỗi hình: chưa dựng cả bài, sửa file cảnh trước
-            r.s["pending_gate_fix"], r.s["gate_fail"] = True, gate_failures(r)[1]
+            r.s["pending_gate_fix"], r.s["loi_khung"], r.s["gate_fail"] = True, True, gate_failures(r)[1]
             r.step("6a soát khung tĩnh trước khi dựng", time.time() - t0, "TRƯỢT " + ", ".join(r.s["gate_fail"]))
             print(f"[MAKE] khung tĩnh có lỗi {r.s['gate_fail']} -> sửa file cảnh, chưa dựng cả bài")
             r.cap_time()
@@ -2364,7 +2371,7 @@ def main():
         if not mp4.exists():
             stop(r, 7, f"không có video sau render (rc {rc}, xem {r.mk / 'build.log'})")
         if not gates_ok and not a.qc_on_gate_fail:
-            r.s["pending_gate_fix"] = True
+            r.s["pending_gate_fix"], r.s["loi_khung"] = True, False
             r.s["last_candidate"] = str(mp4)
             r.s["gate_fail"] = gate_failures(r)[1]
             r.save()

@@ -265,6 +265,10 @@ class LockedFixSteps(unittest.TestCase):
         self.assertIn("G4_voice_wer", task)
         self.assertNotIn("\"G3_length\"", task)
         self.assertEqual(r.s["gate_fixes"], 1)
+        r.s["loi_khung"] = True  # khung tĩnh trước khi dựng: ô đếm riêng
+        with mock.patch.object(me, "writer"), mock.patch.object(me, "ensure_c0"):
+            self.assertTrue(me.gate_fix(r))
+        self.assertEqual((r.s["gate_fixes"], r.s["khung_fixes"]), (1, 1))
 
     def test_report_lists_locked_notes(self):
         r = FakeRun(self.t, locked=True)

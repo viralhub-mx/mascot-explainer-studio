@@ -24,7 +24,7 @@ import doi_model as DM  # noqa: E402
 import giong_eleven as GE  # noqa: E402
 
 KHOA_GIA = "khoa-gia-khong-duoc-lo"
-SR, TIENG, NGHI = 44100, 0.2, 0.25  # giọng giả: mỗi chữ 0,2 giây, giữa hai câu lặng 0,25 giây (trước khi tăng tốc)
+SR, TIENG, NGHI = 44100, 0.23, 0.25  # giọng giả: mỗi chữ 0,23 giây (dưới trần 5,2 tiếng/giây), giữa hai câu lặng 0,25 giây (trước khi tăng tốc)
 LOI = [["Quầy bánh của mình đông khách nhất phố hôm qua.", "Vậy mà tối về, hộp tiền của mình trống trơn."],
        ["Cả quầy không có lấy một tấm bảng giá.", "Khách cứ tưởng cả khay là bánh cho không."],
        ["Vào nhóm ở bình luận, kể mình nghe với nhé."]]
@@ -146,6 +146,15 @@ class Nen(unittest.TestCase):
 
 
 class DocCaBai(Nen):
+    def test_cau_doc_qua_tran_toc_do_thi_doc_lai(self):
+        """trước đây dựng xong cả bài cổng S3 mới chặn, mà sửa cảnh không chữa được"""
+        with mock.patch.object(GE, "tran_toc_do", side_effect=lambda k: 1.0 if len(self.may.nhan) == 1 else 5.2):
+            self.chay()
+        self.assertEqual(len(self.may.nhan), 2)
+        with mock.patch.object(GE, "tran_toc_do", return_value=1.0), self.assertRaises(GE.GiongTruot) as e:
+            self.chay()
+        self.assertIn("đọc nhanh", str(e.exception))
+
     def test_moi_khuon_mot_luot_du_moc(self):
         for khuon in (None, "v5", "v6", "cu_ke", "cu_ga"):
             with self.subTest(khuon=khuon):

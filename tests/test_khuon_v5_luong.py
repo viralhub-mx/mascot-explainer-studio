@@ -177,7 +177,8 @@ class SoatKhung(unittest.TestCase):
                     pass
                 return "--soat-khung" in [str(x) for x in sh.call_args[0][0]]
         self.assertTrue(lenh())
-        self.assertFalse(lenh(gate_fixes=ME.CAP_GATE_FIX))
+        self.assertFalse(lenh(khung_fixes=ME.CAP_KHUNG))
+        self.assertTrue(lenh(gate_fixes=ME.CAP_GATE_FIX))  # lượt sửa sau cổng máy đếm riêng
         self.assertFalse(lenh(no_fix=True))
 
     def test_nho_con_loi_thi_khong_dung_ca_bai(self):
