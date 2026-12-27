@@ -52,8 +52,8 @@ class May:
     def chay(cls, k6, viec):
         if cls.d is None:
             cls.d = tempfile.TemporaryDirectory()
-            import build_episode
-            build_episode.ensure_active_template(ROOT / "remotion-app" / "src" / "active_episode")  # bản clone mới chưa có dữ liệu rỗng để biên dịch
+            import active
+            active.tao_mau()  # bản clone mới chưa có dữ liệu rỗng để biên dịch
             subprocess.run([str(NM / ".bin" / "esbuild"), str(ROOT / "tests" / "luc_kiem.tsx"), "--bundle", "--platform=node", "--loader:.json=json", "--jsx=automatic", f"--outfile={cls.d.name}/c.cjs", "--log-level=error",
                             "--banner:js=const [,,P_,V_]=process.argv;globalThis.PROPS=JSON.parse(require('fs').readFileSync(P_));globalThis.VIEC=JSON.parse(require('fs').readFileSync(V_));",
                             f"--alias:remotion={ROOT}/tests/luc_remotion_gia.ts", f"--alias:react={NM}/react", f"--alias:react-dom={NM}/react-dom"], check=True, stdin=subprocess.DEVNULL)
