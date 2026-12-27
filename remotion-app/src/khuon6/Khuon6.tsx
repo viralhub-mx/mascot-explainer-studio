@@ -4,12 +4,13 @@ import React from 'react';
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import TOK from '../design_tokens.json';
 import { paperBackground } from '../MascotExplainer';
-import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, mid, P, SH, T, V, vuaCo } from './nen';
+import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, mid, P, SH, T, V, vuaCo, nhipMay } from './nen';
 import { BAN_LIEN, BUA, BUA_S, blinkAt, CanhBan, coBan, dangBay, dangBua, DAY, judge, K, mouthOpen, OW, Owl, owlState, Shadow, Y0, Y1 } from './cu';
 import { AnhThe, BangLat, BaO, DongTien, GiuLai, HoaDon, KP, Lech, Lich, mixHex, Nhom, Phieu, SoHai, TheLat, XeGiay } from './the';
 import { THE_MOI } from './the_moi';
 import { ConDau, VetMuc } from './dau';
 import { lunThe, moPhu } from './luc';
+import { AnhLon, coMuc, DAY_GOC, GhimNhom } from './anh_lon';
 
 /* ================================================================== THANH MỤC + FX-04 biến hình */
 type Pt = [number, number];
@@ -79,6 +80,8 @@ const Caption: React.FC<{ s: number; i: number; dx?: number }> = ({ s, i, dx = 0
     return out;
   };
   const st: CS = { gridArea: '1/1', fontSize: F.cap, fontWeight: 900, lineHeight: 1.26, letterSpacing: -0.3, textWrap: 'balance' as any };
+  const L = V.canh.find((x) => x.lon && x.cau?.includes(i))?.lon; // cảnh tràn khung: phụ đề đứng cạnh cú
+  if (L) { const z: CS = { ...st, fontSize: L.co, textAlign: 'left', width: L.w }; return <div style={{ ...abs(L.x + dx, L.y, L.w), zIndex: 90, transform: `translateY(${y.toFixed(1)}px)` }}><div style={{ display: 'grid' }}><div style={{ ...z, color: BG, WebkitTextStroke: `20px ${BG}`, strokeLinejoin: 'round' } as CS}>{body(true)}</div><div style={z}>{body(false)}</div></div></div>; }
   return (
     <div style={{ ...abs(54 + dx, CAPY - (!GOC && V.bua?.cau === i ? V.bua.phu?.nang[bo ? 1 : 0] ?? 0 : 0), 972, CAPH), ...mid, textAlign: 'center', zIndex: 90, transform: `translateY(${y.toFixed(1)}px)` }}>
       <div style={{ display: 'grid' }}><div style={{ ...st, color: BG, WebkitTextStroke: `20px ${BG}`, strokeLinejoin: 'round' } as CS}>{body(true)}</div><div style={st}>{body(false)}</div></div>
@@ -91,7 +94,7 @@ const Caption: React.FC<{ s: number; i: number; dx?: number }> = ({ s, i, dx = 0
 const thuThe = (s: number) => { const the = V.bua?.phu?.the; return the ? lerp(1, the, eio(P(s, BUA_S - 0.42, 0.25)) * (1 - eio(P(s, BUA.out, 0.34)))) : 1; };
 const TR = 0.44;
 const VIEW: Record<string, React.FC<KP>> = {
-  xe_giay: XeGiay, ba_o: BaO, anh_the: AnhThe, bang_lat: BangLat, hoa_don: HoaDon, lich: Lich, giu_lai: GiuLai, dong_tien: DongTien, phieu: Phieu, the_lat: TheLat, lech: Lech, so_hai: SoHai, nhom: Nhom, ...THE_MOI,
+  xe_giay: XeGiay, ba_o: BaO, anh_the: AnhThe, bang_lat: BangLat, hoa_don: HoaDon, lich: Lich, giu_lai: GiuLai, dong_tien: DongTien, phieu: Phieu, the_lat: TheLat, lech: Lech, so_hai: SoHai, nhom: Nhom, ...THE_MOI, anh_lon: AnhLon, ghim_nhom: GhimNhom,
 };
 const MoDau: React.FC<{ s: number; c: Canh; ending?: boolean }> = (p) => { const X = VIEW[p.c.kieu] as React.FC<KP & { ending?: boolean }>; return <X {...p} />; };
 VIEW.lap = ({ s }) => <MoDau s={s} c={V.canh[0]} ending />; // tấm mở đầu trượt vào lại để video lặp liền
@@ -101,16 +104,19 @@ const MotCanh: React.FC<KP> = ({ s, c }) => { const X = VIEW[c.kieu]; return <><
 /** đổi cảnh: cảnh cũ rút đi, cảnh mới chỉ lộ ra ở phần vừa trống và mới có đúng phần tử đầu tiên (nở ra), không trượt nguyên khối đã đủ nội dung */
 const Stage: React.FC<{ s: number; focus: number }> = ({ s, focus }) => {
   const SC = V.canh; let i = 0; SC.forEach((x, j) => { if (s >= x.t) i = j; });
-  const cur = SC[i], loop = cur.kieu === 'lap', k = i === 0 ? 1 : eio((s - cur.t) / (loop ? TR : 0.36)), U = cur.huong === 'U', DY = cur.muc ? 640 : 790, dau = !!cur.muc && !SC[i - 1]?.muc;
-  const hx = dau ? (1 - k) * 1080 : loop ? -k * 1080 : 0, [lx, ly] = lunThe(s, cur), mo = Math.max(focus, moPhu(s)), showH = (!!cur.muc || (loop && i > 0)) && !(loop && k >= 1), top = dau || loop || !cur.muc ? 0 : 430;
+  const cur = SC[i], tr = SC[i - 1], co = coMuc(cur), loop = cur.kieu === 'lap', k = i === 0 ? 1 : eio((s - cur.t) / (loop ? TR : 0.36)), U = cur.huong === 'U', dau = co && !coMuc(tr);
+  const hx = dau ? (1 - k) * 1080 : loop || (cur.lon && !co) ? -k * 1080 : 0, [lx, ly] = lunThe(s, cur), mo = Math.max(focus, moPhu(s)), showH = (co || (loop && i > 0 && !(tr.lon && !coMuc(tr)))) && !(loop && k >= 1), raH = !!cur.lon && !co && coMuc(tr) && k < 1, top = dau || loop || !co || tr?.lon ? (tr?.lon ? -20 : 0) : 430;
+  // cảnh tràn khung (lon) rộng hơn khối thẻ 60 px mỗi bên và cao từ mép trên màn hình, nên vùng cắt và quãng trượt cũng rộng hơn
+  const DY = cur.lon ? DAY_GOC + 20 : cur.muc ? 640 : 790, day = cur.lon ? DAY_GOC : 1056, xa = cur.lon ? 1200 : 1080, ben = cur.lon ? -60 : 0, duoi = cur.lon ? 1920 - DAY_GOC : co ? 858 : 0;
+  const DYc = tr?.lon ? DAY_GOC + 20 : DY, xc = tr?.lon || cur.lon ? 1200 : 1080, bc = tr?.lon ? -60 : 0;
   return (
     <>
       <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined }}>
-        <AbsoluteFill style={lx || ly ? { transform: `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)` } : undefined}><AbsoluteFill style={k < 1 || (!!cur.muc && !loop) ? (loop ? { transform: `translateX(${((1 - k) * 1080).toFixed(1)}px)` } : { clipPath: U ? `inset(${(k < 1 ? 1056 - DY * k : 0).toFixed(1)}px 0 ${cur.muc ? 858 : 0}px 0)` : `inset(0 0 ${cur.muc ? 858 : 0}px ${(1080 * (1 - k)).toFixed(1)}px)` }) : undefined}><MotCanh s={s} c={cur} /></AbsoluteFill></AbsoluteFill>
+        <AbsoluteFill style={lx || ly ? { transform: `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)` } : undefined}><AbsoluteFill style={k < 1 || cur.lon || (co && !loop) ? (loop ? { transform: `translateX(${((1 - k) * 1080).toFixed(1)}px)` } : { clipPath: U ? `inset(${(k < 1 ? day - DY * k : cur.lon ? -20 : 0).toFixed(1)}px ${ben}px ${duoi}px ${ben}px)` : `inset(${cur.lon ? -20 : 0}px ${ben}px ${duoi}px ${(ben + xa * (1 - k)).toFixed(1)}px)` }) : undefined}><MotCanh s={s} c={cur} /></AbsoluteFill></AbsoluteFill>
         <ConDau s={s} c={cur} tren={cur.muc ? 430 : 270} />
-        {k < 1 && i > 0 && <AbsoluteFill style={{ clipPath: `inset(${top}px 0 ${U ? 1920 - 1056 : 0}px 0)` }}><AbsoluteFill style={{ transform: U ? `translateY(${(-DY * k).toFixed(1)}px)` : `translateX(${(-1080 * k).toFixed(1)}px)` }}><MotCanh s={s} c={SC[i - 1]} /></AbsoluteFill></AbsoluteFill>}
+        {k < 1 && i > 0 && <AbsoluteFill style={{ clipPath: `inset(${top}px ${bc}px ${tr.lon ? 1920 - DAY_GOC : U ? 1920 - 1056 : 0}px ${bc}px)` }}><AbsoluteFill style={{ transform: U ? `translateY(${(-DYc * k).toFixed(1)}px)` : `translateX(${(-xc * k).toFixed(1)}px)` }}><MotCanh s={s} c={tr} /></AbsoluteFill></AbsoluteFill>}
       </AbsoluteFill>
-      {showH && <div style={{ position: 'absolute', inset: 0, transform: `translateX(${hx.toFixed(1)}px)`, filter: mo > 0.01 ? `blur(${(mo * 10).toFixed(2)}px)` : undefined, opacity: 1 - 0.22 * mo }}><Header s={s} /></div>}
+      {(showH || raH) && <div style={{ position: 'absolute', inset: 0, transform: `translateX(${hx.toFixed(1)}px)`, filter: mo > 0.01 ? `blur(${(mo * 10).toFixed(2)}px)` : undefined, opacity: 1 - 0.22 * mo }}><Header s={s} /></div>}
     </>
   );
 };
@@ -121,13 +127,13 @@ export const Khuon6: React.FC = () => {
   const mo = V.canh.find((x) => x.m?.ro && x.kieu === 'lech' && s > x.m.ro - 0.2 && s < x.het + 0.4), focus = mo ? 0.3 * eio(P(s, mo.m.ro - 0.12, 0.45)) * (1 - eio(P(s, mo.het - 0.02, 0.3))) : 0;
   const M = BUA, het = V.het, loop0 = V.canh.find((x) => x.kieu === 'lap')?.t ?? 1e9;
   const judging = dangBua(s), o: OW = judging ? judge(s) : owlState(s), d = s - M.hit, on = mouthOpen(s) && s < het + 0.1 && !(d > -0.2 && d < 0.5);
-  const flying = dangBay(s), shake = d >= 0 && d < 0.26 ? Math.exp(-d / 0.07) * Math.cos(d * 95) : 0, desk = coBan(s);
+  const flying = dangBay(s), shake = d >= 0 && d < 0.26 ? Math.exp(-d / 0.07) * Math.cos(d * 95) : 0, desk = coBan(s), nm = nhipMay(s); // nhịp phóng cả khối thẻ: mép dưới đứng yên, không chạm phụ đề
   return (
     <AbsoluteFill style={{ backgroundColor: BG, ...paperBackground(s), fontFamily: TOK.font.family, color: INK, overflow: 'hidden' }}>
       {IN.voiceSrc && !V.clip && <Audio src={staticFile(IN.voiceSrc)} />}
       <AbsoluteFill style={{ transform: shake ? `translate(${(shake * 3).toFixed(1)}px,${(shake * 13).toFixed(1)}px) scale(1.012)` : undefined }}>
         {o.st.foot > 1100 && !(judging && !GOC && s > BUA_S + 0.2) && <Shadow st={o.st} />}
-        {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0}px) scale(${K * thuThe(s)})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
+        {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0 - (nm - 1) * 684}px) scale(${K * thuThe(s) * nm})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
         <div style={{ position: 'absolute', inset: 0, zIndex: o.z || 40, clipPath: o.clip || !(GOC || (BAN_LIEN && judging)) ? `inset(0 0 ${1920 - (o.clip || DAY)}px 0)` : undefined }}><Owl st={o.st} pose={o.pose} open={on} nhay={!flying && blinkAt(s) && !(judging && s > M.block)} /></div>
         {desk && <CanhBan s={s} />}
         {s < het + 0.24 && (ci > 0 || !dau) && <Caption s={s} i={Math.max(1, ci)} />}

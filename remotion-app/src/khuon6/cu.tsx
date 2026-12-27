@@ -4,8 +4,12 @@ import React from 'react';
 import { Img, staticFile } from 'remotion';
 import { abs, Canh, cl, CUES, eio, eo, GOC, IN, lerp, P, Tro, V } from './nen';
 import { gatDi, remY, taut, TEAR, tearAng, tearDx, xuDi } from './diem';
+import BS from '../../../config/bang_so.json';
 import { conCach, khuyu, L, Nhun, nga, nhun, theoVat } from './luc';
 
+/** các lần cú gõ vào ô link ở cảnh ghim_nhom: một cái đúng từ khoá, một cái nhắc lại, rồi cách đều để hình không đứng yên */
+export const GO_LINK = [0, 0.42, 1.75, 3.1, 4.45, 5.8, 7.15, 8.5];
+export const goLink = (s: number, bam: number) => GO_LINK.reduce((m, d) => { const x = (s - bam - d) / 0.2; return x > -0.5 && x < 1 ? Math.max(m, Math.sin((Math.PI * (x + 0.5)) / 1.5)) : m; }, 0);
 type Pose = string;
 /* bố cục: khối đề mục + thẻ thu K lần quanh trục giữa rồi kéo lên; cú, bàn búa đứng trọn trên vạch DAY (18 % đáy để trống) */
 export const K = GOC ? 1 : 0.9, Y0 = 285, Y1 = GOC ? 285 : 269, DAY = GOC ? 1920 : 1574;
@@ -64,20 +68,20 @@ const gdAt = (s: number) => { let j = 0; GD.forEach((g, i) => { if (s >= g.t) j 
 const breath = (s: number) => 1 + 0.006 * Math.sin((2 * Math.PI * s * 15) / V.nenLoop);
 const lean = (s: number) => 1.8 * Math.sin((2 * Math.PI * s * 7) / V.nenLoop);
 const settle = (s: number) => { const d = s - GD[gdAt(s)].t; return d >= 0 && d < 0.2 && s > 0.3 ? -0.014 * Math.exp(-d / 0.06) : 0; };
-const dung = (s: number): OS => { const g = GD[gdAt(s)]; return { cx: g.x, foot: GY, H: GH, rot: lean(s), sy: breath(s) + settle(s), flip: g.flip }; };
+const dung = (s: number): OS => { const g = GD[gdAt(s)] as any; return { cx: g.x, foot: GY - (g.bam ? 30 * goLink(s, g.bam) : 0), H: g.cao ?? GH, rot: lean(s), sy: breath(s) + settle(s), flip: g.flip }; };
 const stand = (s: number): OS => chong(dung(s), ...matDat(s));
 export const owlState = (s: number): OW => {
   const g = GD[gdAt(s)], base = stand(s);
   for (const e of EV) {
     const t0 = e.luc + e.truoc - 1e-4, tt = e.luc + e.toi - 1e-4, end = e.luc + e.giu, fall = e.ve;
     if (s < t0 || s >= end + fall) continue;
-    const pUp = e.dang2 && s >= e.luc + 0.02 ? e.dang2 : e.dang, clip = e.loi === 'pop' ? Y1 + (1039 - Y0) * K : undefined, at = (x: number) => { const q = DONG[e.dong](x, e), [vx, vy] = theoVat(x, e.ten); return mapSt({ ...q, cx: q.cx + vx, foot: q.foot + vy }); }, yen = !!e.the?.nghiem, z = e.tren ? 75 : undefined;
+    const pUp = e.dang2 && s >= e.luc + 0.02 ? e.dang2 : e.dang, clip = e.loi === 'pop' ? (e.the?.lon ? BS.tran_khung.day_hinh - 8 : Y1 + (1039 - Y0) * K) : undefined, at = (x: number) => { const q = DONG[e.dong](x, e), [vx, vy] = theoVat(x, e.ten); return mapSt({ ...q, cx: q.cx + vx, foot: q.foot + vy }); }, yen = !!e.the?.nghiem, z = e.tren ? 75 : undefined;
     if (s >= tt && s < end) return { pose: pUp, st: chong({ ...at(s), sy: 1 }, ...(e.dap && !yen ? [nhun(s, tt)] : [])), clip, z };
     const inn = s < tt, m = inn ? e.loi : e.ra || e.loi, u = inn ? (s - t0) / (tt - t0) : 1 - (s - end) / fall; // u: 0 = dưới đất, 1 = chỗ làm trò
     const a = at(inn ? tt : end - 0.001), b = dung(inn ? t0 : end + fall), fl = a.flip;
-    if (m === 'arc') { const k = inn ? eio(u * 1.07) : yen ? eio(u) : 1 - Math.pow(1 - u, 2), dir = fl ? -1 : 1; return { pose: pUp, st: chong({ cx: lerp(b.cx, a.cx, k) + (e.vong || 0) * Math.sin(Math.PI * k), foot: lerp(GY, a.foot, k), H: lerp(GH, a.H, k), rot: lerp(b.rot, a.rot, k) + dir * 4 * Math.sin(Math.PI * k), sy: 1 + 0.02 * Math.sin(Math.PI * k), flip: fl }, ...(inn && !yen ? [khuyu(s, t0)] : [])) }; }
+    if (m === 'arc') { const k = inn ? eio(u * 1.07) : yen ? eio(u) : 1 - Math.pow(1 - u, 2), dir = fl ? -1 : 1; return { pose: pUp, st: chong({ cx: lerp(b.cx, a.cx, k) + (e.vong || 0) * Math.sin(Math.PI * k), foot: lerp(GY, a.foot, k), H: lerp(b.H, a.H, k), rot: lerp(b.rot, a.rot, k) + dir * 4 * Math.sin(Math.PI * k), sy: 1 + 0.02 * Math.sin(Math.PI * k), flip: fl }, ...(inn && !yen ? [khuyu(s, t0)] : [])) }; }
     if (m === 'climb') { // chạy sát đất ra mép phải rồi trèo lên 2 nhịp; về thì tuột xuống một mạch
-      if (u < 0.4) { const k = eio(u / 0.4); return { pose: g.p, st: { ...b, cx: lerp(b.cx, 1090, k), H: lerp(GH, a.H * 1.25, k), rot: 7 * Math.sin(Math.PI * k), sy: 1 } }; }
+      if (u < 0.4) { const k = eio(u / 0.4); return { pose: g.p, st: { ...b, cx: lerp(b.cx, 1090, k), H: lerp(b.H, a.H * 1.25, k), rot: 7 * Math.sin(Math.PI * k), sy: 1 } }; }
       const v = (u - 0.4) / 0.6, k = inn ? (v < 0.5 ? 0.5 * eio(2 * v) : 0.5 + 0.5 * eio(2 * v - 1)) : 1 - Math.pow(1 - v, 2);
       return { pose: pUp, st: { cx: lerp(1090, a.cx, eio((v - 0.62) / 0.38)), foot: lerp(GY, a.foot, k), H: lerp(a.H * 1.25, a.H, k), rot: lerp(0, a.rot, k) + (inn ? 5 * Math.sin(2 * Math.PI * v) : 0), sy: 1, flip: true } };
     }
@@ -126,7 +130,7 @@ export const Owl: React.FC<{ st: OS; pose: Pose; open: boolean; dx?: number; nha
     </div>
   );
 };
-export const Shadow: React.FC<{ st: OS; dx?: number }> = ({ st, dx = 0 }) => { const h = cl((GY - st.foot) / 700); return <div style={{ ...abs(st.cx + dx - 170, GY - 34, 340, 40), borderRadius: '50%', background: 'rgba(70,45,20,0.20)', filter: 'blur(9px)', transform: `scale(${(1 - 0.55 * h).toFixed(3)})`, opacity: 1 - 0.75 * h }} />; };
+export const Shadow: React.FC<{ st: OS; dx?: number }> = ({ st, dx = 0 }) => { const h = cl((GY - st.foot) / 700); return <div style={{ ...abs(st.cx + dx - 170, GY - 34, 340, 40), borderRadius: '50%', background: 'rgba(70,45,20,0.20)', filter: 'blur(9px)', transform: `scale(${((1 - 0.55 * h) * (st.H > 600 ? st.H / GH : 1)).toFixed(3)})`, opacity: 1 - 0.75 * h }} />; };
 
 /** bàn gỗ thấp: mặt bàn + mặt trước; đế gỗ nằm trên mặt bàn, hiện từ sau bàn rồi được cú đặt xuống */
 const BAN = GOC ? 420 : LIEN ? 540 : 150;

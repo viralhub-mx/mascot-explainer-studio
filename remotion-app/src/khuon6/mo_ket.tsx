@@ -2,7 +2,7 @@
 // Mở đầu dùng chung chữ với keo_rem (tem, de, so, donVi, anh, sau); kết dùng chung chữ với dien_thoai (anh, ten, nut, link, hoi, tra).
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, boT, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, SH, T, V, vao, vuaCo, WH } from './nen';
+import { A, abs, boT, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, SH, T, V, vao, vuaCo, WH, nhipAnh } from './nen';
 import { conCach, vaCua } from './luc';
 import { batLat, KP } from './the';
 
@@ -14,7 +14,7 @@ export const AnhSoLon: React.FC<{ c: any; u: number; tv: number; h?: number }> =
   const len = coChu(c, 'lenDong', 0); // chữ hoa có dấu cao: dòng nhãn và nền mờ dời lên cho dấu có chỗ
   return (
   <>
-    <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: h, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${(1.05 + 0.012 * u).toFixed(4)})` }} />
+    <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: h, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${((1.05 + 0.012 * u) * nhipAnh(tv)).toFixed(4)})` }} />
     <div style={{ ...abs(0, h - 430 - len, 984, 430 + len), background: nenMo(len) }} />
     <div style={{ ...abs(40, h - 274 - len, 880, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 600, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
     <div style={{ ...abs(36, h - 204, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(/\d/.test(c.so) ? 196 : 150, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: coChu(c, 'donVi', 100), whiteSpace: 'nowrap', fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>

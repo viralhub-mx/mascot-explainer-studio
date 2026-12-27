@@ -52,12 +52,23 @@ export const rise = (s: number, t: number, dy = 34, dx = 0): CS => {
 };
 export const pulse = (s: number, t: number, a = 0.06, d = 0.45) => { const k = (s - t) / d; return k > 0 && k < 1 && !laNghiem(t) ? 1 + a * Math.sin(Math.PI * k) : 1; };
 
+/* ------------------------------------------------------------------ nhịp giữ hình khỏi đứng yên trong 10 giây đầu (canh.json: "nhip_dau": true).
+   Lúc nào cần nhịp do scripts/khuon6.py tính (k6.nhip); không có thì hai hàm dưới trả về 1, hình y như cũ */
+type Nhip = { t: number; may: boolean };
+const NHIP: Nhip[] = (V as any).nhip || [], ND = BS.nhip_dau;
+/** nhịp lẻ phóng vào, nhịp chẵn lùi ra, mỗi nhịp đi một mạch trong ND.dai_giay */
+const mucNhip = (s: number, may: boolean) => NHIP.filter((x) => x.may === may).reduce((a, x, i) => a + (i % 2 ? -1 : 1) * eio(P(s, x.t, ND.dai_giay)), 0);
+/** hệ số phóng thêm cho ẢNH: chữ và số trên thẻ đứng nguyên */
+export const nhipAnh = (s: number) => 1 + (ND.anh - 1) * mucNhip(s, false);
+/** hệ số phóng cả khối thẻ, chỉ dùng ở thẻ không có ảnh */
+export const nhipMay = (s: number) => 1 + (ND.may - 1) * mucNhip(s, true);
+
 /* ------------------------------------------------------------------ mảnh dùng chung */
 export const Photo: React.FC<{ n: string; s: number; t0: number; t1: number; style: CS; pos?: string; z?: [number, number]; r?: number; pan?: [number, number]; fl?: string; bd?: string }> = ({ n, s, t0, t1, style, pos, z = [1.04, 1.13], r = 30, pan = [-12, -8], fl, bd }) => {
   const k = cl((s - t0) / Math.max(0.5, t1 - t0));
   return (
     <div style={{ position: 'absolute', overflow: 'hidden', borderRadius: r, border: bd || `6px solid ${WH}`, boxSizing: 'border-box', boxShadow: '0 14px 32px rgba(70,45,20,0.2)', background: '#E9DFD0', ...style }}>
-      <Img src={staticFile(n)} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: fl, objectPosition: pos || 'center', transform: `translate(${pan[0] * k}px,${pan[1] * k}px) scale(${lerp(z[0], z[1], k)})` }} />
+      <Img src={staticFile(n)} style={{ width: '100%', height: '100%', objectFit: 'cover', filter: fl, objectPosition: pos || 'center', transform: `translate(${pan[0] * k}px,${pan[1] * k}px) scale(${lerp(z[0], z[1], k) * nhipAnh(s)})` }} />
     </div>
   );
 };

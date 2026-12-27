@@ -12,17 +12,19 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import khuon6 as K  # noqa: E402
 from bang_so import BS  # noqa: E402
+from the_v6_cu import the_cu  # noqa: E402
 
 L, NM = BS["luc"], ROOT / "remotion-app" / "node_modules"
 CO_NODE = (NM / ".bin" / "esbuild").exists() and bool(shutil.which("node"))
 
 
 def mau(ten="mau_v6_dong_goi"):
-    return tuple(json.loads((ROOT / "examples" / ten / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+    ep, C = (json.loads((ROOT / "examples" / ten / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+    return ep, the_cu(C) if ten == "mau_v6_dong_goi" else C
 
 
 def ghep(ep, C):
@@ -182,7 +184,9 @@ class HinhThat(unittest.TestCase):
                     self.assertEqual([xa[f] for f in range(va - 3, va)], sorted((xa[f] for f in range(va - 3, va)), reverse=True), e["ten"])
 
     def test_dap_dat_thi_nhun_chan_khong_roi_cho(self):
-        k6, _ = ghep(*mau("mau_v6_chup_anh"))
+        ep, C = mau("mau_v6_chup_anh")
+        next(x for x in C["tro"] if x["ten"] == "hat_the")["x"] = 330  # tập khai chỗ đứng riêng: giữ lối bay vòng rồi đáp đất
+        k6, _ = ghep(ep, C)
         e = next(x for x in k6["tro"] if x["ten"] == "hat_the")
         dap = -(-round((e["luc"] + e["giu"] + e["ve"]) * 30, 3) // 1)
         r = [x["cu"]["st"] for x in May.chay(k6, {"khung": list(range(int(dap), int(dap) + 12))})["khung"]]

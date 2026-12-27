@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import khuon6 as K  # noqa: E402
 from mau_bua_cuoi import ve_bua_cuoi  # noqa: E402
+from the_v6_cu import the_cu  # noqa: E402
 import vi_text as VT  # noqa: E402
 
 V6 = ROOT / "remotion-app" / "src" / "khuon6"
@@ -23,7 +24,8 @@ BUA_DAI = "Nhường khoảng trống, lót giấy, bọc riêng, nghiêng thùn
 
 
 def mau():
-    return tuple(json.loads((ROOT / "examples" / "mau_v6_dong_goi" / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+    ep, C = (json.loads((ROOT / "examples" / "mau_v6_dong_goi" / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+    return ep, the_cu(C)
 
 
 def bua(cau):

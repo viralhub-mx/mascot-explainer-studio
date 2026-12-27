@@ -2,7 +2,7 @@
 // Toạ độ trong thẻ giữ như v6 (khung 1080×1920 gốc); việc thu và kéo lên khỏi vùng đáy làm ở Khuon6.tsx.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, bo, boT, Canh, card, cl, coChu, Coin, CS, eio, eo, F, Gr, hang, Ico, INK, lerp, Logo, LogoHinh, mid, Nhan, P, Photo, Pill, pulse, ring, rise, SH, Spark, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
+import { A, abs, bo, boT, Canh, card, cl, coChu, Coin, CS, eio, eo, F, Gr, hang, Ico, INK, lerp, Logo, LogoHinh, mid, nhipAnh, Nhan, P, Photo, Pill, pulse, ring, rise, SH, Spark, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
 import { lun, lunVa, vaCua } from './luc';
 import { BOARD_X, CARD14, KNOCK_Y, taut, TEAR, tearAng, tearDx } from './diem';
 
@@ -20,7 +20,7 @@ const Sheet: React.FC<{ ph: number; s: number; c: Canh }> = ({ ph, s, c }) => (
       <div style={{ fontSize: vuaCo(180, c.so, 640, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 1 }}>{c.so}</div>
       <div style={{ fontSize: 100, fontWeight: 900, color: T.G.c, lineHeight: 1.1 }}>{c.donVi}</div>
     </div>
-    <div style={{ ...abs(0, 372, 984, 388), overflow: 'hidden', borderTop: `8px solid ${T.Y.c}` }}><Img src={staticFile(c.anh)} style={{ position: 'absolute', left: -60, top: -170, width: 1120, filter: 'brightness(1.14) contrast(0.9)', transform: `translate(${(-26 * ph).toFixed(2)}px,${(-8 * ph).toFixed(2)}px) scale(${(1.05 + 0.02 * ph).toFixed(4)})` }} /></div>
+    <div style={{ ...abs(0, 372, 984, 388), overflow: 'hidden', borderTop: `8px solid ${T.Y.c}` }}><Img src={staticFile(c.anh)} style={{ position: 'absolute', left: -60, top: -170, width: 1120, filter: 'brightness(1.14) contrast(0.9)', transform: `translate(${(-26 * ph).toFixed(2)}px,${(-8 * ph).toFixed(2)}px) scale(${((1.05 + 0.02 * ph) * nhipAnh(s)).toFixed(4)})` }} /></div>
   </div>
 );
 export const XeGiay: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
