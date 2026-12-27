@@ -247,7 +247,7 @@ def kiem_uoc(est: float | None, dai: tuple = NL.CU.dai) -> list[str]:
         return [f"độ dài ước lượng {est:.1f} s ngoài khung {NL.doan_dai(dai)} s"]
     if dai == NL.CU.dai and est > nen:
         return [f"cảnh báo: lời ước {est:.1f} s, sát trần {NL.TRAN} s: giọng thật có thể vượt rồi bị chặn, nên cắt về dưới {nen} s"]
-    nhac = NL.nhac_dai(est, dai)
+    nhac = NL.nhac_dai(est, dai) or NL.nhac_ngan(est, dai)
     return [f"cảnh báo: lời ước {nhac}"] if nhac else []
 
 
@@ -1589,7 +1589,11 @@ def soat_loi_som(r: "Run", f: Path) -> None:
     """lời viết sẵn đo được ngay (độ dài, chữ giọng không đọc được): sai thì dừng trước khi tốn tiền tra nguồn"""
     moi, _ = doc_loi(r, f)
     cu = nr.load(r.ep_dir) or {}
-    loi = [e for e in narration_lint(r, dat_chu_ky(r, {**moi, **{k: cu[k] for k in (NL.KHOA, "chuKy") if cu.get(k)}})) if not e.startswith("cảnh báo")]
+    ds = narration_lint(r, dat_chu_ky(r, {**moi, **{k: cu[k] for k in (NL.KHOA, "chuKy") if cu.get(k)}}))
+    loi = [e for e in ds if not e.startswith("cảnh báo")]
+    for e in ds:
+        if e not in loi:
+            print("[MAKE] " + e)
     if loi:
         stop(r, 3, f"lời ở {f} chưa dùng được, chưa tra nguồn. Sửa file rồi chạy lại đúng lệnh này:\n" + "\n".join(f"- {e}" for e in loi))
 

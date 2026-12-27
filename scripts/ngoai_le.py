@@ -76,6 +76,12 @@ def nhac_dai(giay: float, dai: tuple = CU.dai) -> str | None:
     return f"{giay:.1f} s, dài hơn mức ưu tiên {doan(UU_TIEN)} s: vẫn được, khung là {doan_dai(dai)} s" if giay > UU_TIEN[1] and trong(giay, dai) else None
 
 
+def nhac_ngan(giay: float, dai: tuple = CU.dai) -> str | None:
+    """lời ước (chưa có giọng) sát sàn: giọng thật dễ ngắn hơn khung. Chỉ nhắc"""
+    nen = LOI["uoc_nen_tren"]
+    return f"{giay:.1f} s, sát sàn {dai[0]:g} s: giọng thật có thể ngắn hơn rồi bị chặn sau khi đã tốn tiền giọng, nên thêm một ý cho ước từ {nen} s" if dai == CU.dai and dai[0] <= giay < nen else None
+
+
 def soat_dai(k6: dict) -> list[str]:
     """dòng soát độ dài cho các bộ dựng họ v6"""
     dai = tuple(k6.get("dai") or CU.dai)

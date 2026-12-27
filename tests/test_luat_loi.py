@@ -65,6 +65,9 @@ class DoDai(unittest.TestCase):
         md = nr.to_md({"id": "zz", **loi([VUA] * 40)}, {"v6": True, "est_sec": 104.0})
         for x in ("Dài hơn mức ưu tiên 45–60 s", "104.0 s", "dưới 120 s"):
             self.assertIn(x, md)
+        md = lambda s: nr.to_md({"id": "zz", **loi([VUA] * 18)}, {"v6": True, "est_sec": s})  # noqa: E731
+        self.assertIn("Dễ bị ngắn quá", md(46.0))  # sát sàn: chỉ nhắc
+        self.assertNotIn("Dễ bị ngắn quá", md(50.0))
         self.assertNotIn("Dài hơn mức", nr.to_md({"id": "zz", **loi([VUA] * 18)}, {"v6": True, "est_sec": 50.0}))
 
 

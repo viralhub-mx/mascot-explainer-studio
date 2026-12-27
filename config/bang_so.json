@@ -30,7 +30,7 @@
     "khac_tap_truoc": 3, "sai_so_db": 0.5, "deu_db": 2.0, "cua_so_giay": 5, "dinh_dbtp": -2.0, "nho_dan_giay": 1.2, "noi_len_giay": 0.2 },
   "loi": {
     "_doc": "Lời thuyết minh (Sếp chốt 26/12/2026): KHÔNG có số từ mỗi câu, số câu, câu giữ người xem hay thứ tự kết bài. Cách viết: docs/VIET_LOI.md. uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc, vì giọng thật có thể vượt video.dai_tran.",
-    "uoc_nen_duoi": 115
+    "uoc_nen_duoi": 115, "uoc_nen_tren": 49, "_doc_tren": "lời ước dưới số giây này thì NHẮC lúc trình duyệt, không chặn: bốn bài đo thật 27/12/2026 lệch ước tới 3,5 giây, giọng đọc nhanh hơn ước là tụt dưới video.dai_min sau khi đã tốn tiền giọng."
   },
   "caption": { "_doc": "Caption bài đăng (Sếp chốt 27/12/2026): máy chỉ bắt đủ hashtag khác nhau, có hashtag kênh, không kêu gọi, không xưng «mình», phần chữ không quá toi_da_ky_tu. Không bắt câu hỏi hay emoji. Kiểm ở scripts/topics.py caption_issues().", "so_hashtag": 5, "hashtag_kenh": "#kienthucecom", "toi_da_ky_tu": 160 },
   "mo_dau": {

@@ -301,6 +301,8 @@ def to_md(nar: dict, info: dict) -> str:
                  f"Đã được phép: {cp.get('nguoi')}, {cp.get('ngay')}: «{cp.get('nguyenVan')}»")
     elif NL.nhac_dai(float(info.get("est_sec") or 0)):
         L.append(f"- **Dài hơn mức ưu tiên {NL.doan(NL.UU_TIEN)} s:** lời ước **{info['est_sec']} s**, {len(lines)} câu. Vẫn được (trần: dưới {NL.TRAN} s); nếu ôm nhiều ý thì nên tách tập")
+    elif not lk and (ngan := NL.nhac_ngan(float(info.get("est_sec") or 0))):
+        L.append(f"- **⚠ Dễ bị ngắn quá:** lời ước {ngan}")
     if rv:
         L.append(f"- **Soát lời (C0, {rv.get('reviewer', '?')}):** {rv.get('verdict')}" + (f" · {rv['summary']}" if rv.get("summary") else ""))
         L += [f"  - **CHẶN** câu {', '.join(map(str, x.get('cau') or [])) or '(cả bài)'}: {x.get('ly_do')}" for x in rv.get("loi") or []]
