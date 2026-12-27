@@ -4,8 +4,11 @@ import { Img, staticFile } from 'remotion';
 import { A, abs, bo, eo, lerp, mid, P, ring, Spark } from '../khuon6/nen';
 import { Ban, Bang, Bong, Canh, Cap, Con, Do, K, KEM, May, nhay, pic, Quang, rung, San, sin, Tien, V, ViDu } from './hinh';
 
+/** vật chính nằm sẵn trên bàn từ khung 0; búa gõ thì nảy theo mặt bàn */
+const VatSan: React.FC<{ s: number; go: number; v: any; x: number; chan: number; j: number }> = ({ s, go, v, x, chan, j }) => <div style={{ ...abs(x - v.w / 2, chan - v.h + j - 60 * nhay(s, go + 0.02, 0.24), v.w, v.h), transformOrigin: '50% 100%', transform: `rotate(${(-2 + 4 * ring(s - go, 0.12, 30)).toFixed(2)}deg)`, ...(v.k === 'anh' ? { border: `9px solid ${K}`, borderRadius: 24, boxSizing: 'border-box' as const, overflow: 'hidden', background: KEM } : {}) }}><Img src={staticFile(pic(v.n).src)} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>;
+
 export const BuaMo: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
-  const { nang: NANG, gio: GIO, go: GO, roi: ROI } = V.bua, ROT = 0.2, BY = 1165, v = c.roi;
+  const { nang: NANG, gio: GIO, go: GO, roi: ROI } = V.bua, ROT = 0.2, BY = 1165, v = c.roi || {}, cd = c.chuDe, vat = c.vat;
   const n = s < NANG ? 'bua_nghi' : s < GIO ? 'bua_giua' : s < GO - 0.05 ? 'bua_cao' : s < GO - 0.015 ? 'bua_giua' : 'bua_go', da = eo(P(s, NANG, 0.2)) * (1 - P(s, GO - 0.06, 0.04)), dap = s >= GO - 0.015;
   const j = Math.abs(ring(s - GO, 0.13, 38)) * -26 + (v.k === 'bang' ? 0 : ring(s - ROI, 0.1, 40) * 12), r = rung(s, GO, 1.9) + rung(s, ROI, 1.0), giat = s >= GO + 0.02;
   const u = P(s, ROI - ROT, ROT), yb = s < ROI ? -760 * (1 - u * u) : -46 * nhay(s, ROI, 0.2) - 12 * nhay(s, ROI + 0.2, 0.12);
@@ -19,7 +22,9 @@ export const BuaMo: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
     <Bong x={290} y={1376} w={440} />
     <Con n={`cu:${n}`} H={760} x={292 + 22 * da} chan={1374} s={s} tho={0} dy={dap ? 0 : -16 * da} r={dap ? 4 * Math.exp(-(s - GO + 0.015) / 0.16) : -4 * da} />
     {v.k === 'bang' && s > ROI - ROT && <div style={{ position: 'absolute', inset: 0, transform: `translateY(${yb.toFixed(1)}px)` }}><Bang s={s} t={-9} x={540} y={284} w={920} h={206} co={v.co} mau={v.mau} treo dong={[v.chu]} />{c.viDu && <ViDu y={506} />}</div>}
-    <Spark s={s} t={GO} x={700} y={BY - 6} dirs={[182, 215, 250, 290, 325, 358]} />{v.k !== 'bang' && <Spark s={s} t={ROI + 0.02} x={880} y={BY} dirs={[182, 200, 335, 355]} />}
+    {vat && <VatSan s={s} go={GO} v={vat} x={c.ban ? 938 : 895} chan={BY + 8} j={j} />}
+    {cd && <div style={{ position: 'absolute', inset: 0, transformOrigin: '540px -200px', transform: `translateY(${(-9 * ring(s - GO, 0.16, 30)).toFixed(1)}px) rotate(${(1.1 * ring(s - GO, 0.28, 15)).toFixed(2)}deg)` }}><Bang s={s} t={-9} x={540} y={cd.y} w={cd.w} h={cd.h} co={cd.co} mau={cd.mau} treo dong={cd.dong} />{c.viDu && <ViDu />}</div>}
+    <Spark s={s} t={GO} x={700} y={BY - 6} dirs={[182, 215, 250, 290, 325, 358]} />{v.k && v.k !== 'bang' && <Spark s={s} t={ROI + 0.02} x={880} y={BY} dirs={[182, 200, 335, 355]} />}
   </May>;
 };
 

@@ -1,0 +1,140 @@
+{
+ "_doc": "Ví dụ bịa để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ.",
+ "chu_de": "Cho khách ăn thử mà quên để bảng giá",
+ "khong_khi": "tò mò",
+ "dinh": ["tờ mờ sáng", "vụn bánh", "bảng giá", "năm đô", "khen ngon"],
+ "vai": {
+  "meo": {"src": "cu_ke/vai/meo.webp", "mo_ta": "khách mèo xám đang ăn bánh"},
+  "meo_ve": {"src": "cu_ke/vai/meo_ve.webp", "mo_ta": "khách mèo xám vẫy tay đi về"},
+  "tho": {"src": "cu_ke/vai/tho.webp", "mo_ta": "khách thỏ trắng đang ăn bánh"}
+ },
+ "canh": [
+  {"id": "mo", "kieu": "bua_mo", "roi": {"do": "khay_banh", "rong": 380}},
+  {
+   "id": "dong",
+   "cau": 1,
+   "nen": "vui",
+   "lop": [
+    {"cu": "moi_vao", "x": 540, "cao": 560, "y": 1325},
+    {"do": "quay", "x": 540, "y": 960, "rong": 880},
+    {"vai": "tho", "x": 210, "cao": 520, "dong": "nhun"},
+    {"vai": "meo", "x": 860, "cao": 520, "dong": "nhun"},
+    {"so": "Đông quá!", "luc": "1:đông", "co": 130}
+   ]
+  },
+  {
+   "id": "trong",
+   "cau": 2,
+   "nen": "cang",
+   "lop": [
+    {"do": "hop_tien", "x": 760, "y": 1130, "rong": 430, "dong": [["giat", "2:trống"]]},
+    {"cu": [["nheo_mat", null], ["rut_tay", "2:trống"]], "x": 300, "cao": 700},
+    {"so": "0 đô", "luc": "2:trống", "mau": "do"}
+   ],
+   "viDu": true
+  },
+  {
+   "id": "tap",
+   "cau": 3,
+   "lop": [{"do": "lo_nuong", "x": 760, "y": 1130, "rong": 480}, {"cu": "book", "x": 300, "cao": 700}, {"bang": "Tập bán bánh", "luc": "3:mới", "mau": "xanh"}]
+  },
+  {
+   "id": "nuong",
+   "cau": 4,
+   "nen": "vui",
+   "lop": [{"do": "lo_nuong", "x": 800, "y": 1140, "rong": 440}, {"cu": "bung_khay", "x": 330, "cao": 860, "dong": ["vao_trai", ["nhay", "4:đầy"]]}, {"the": "Nóng hổi!", "x": 790, "y": 780, "luc": "4:nướng", "mau": "cam"}]
+  },
+  {
+   "id": "moi_thu",
+   "cau": 5,
+   "lop": [
+    {"ban": true, "x": 770, "y": 1165},
+    {"do": "khay_banh", "x": 770, "y": 1085, "rong": 440},
+    {"cu": "hat_the", "x": 300, "cao": 720},
+    {"mui": true, "x": 770, "y": 800},
+    {"bang": "Mời ăn thử!", "luc": "5:mời", "mau": "cam"}
+   ]
+  },
+  {
+   "id": "khen",
+   "cau": 6,
+   "nen": "vui",
+   "lop": [{"vai": "meo", "x": 300, "cao": 760, "dong": [["nhay", "6:Mèo"]]}, {"vai": "tho", "x": 780, "cao": 780, "dong": [["nhay", "6:thỏ"]]}, {"tim": 8, "x": 540, "y": 900}, {"so": "Ngon quá!", "luc": "6:khen", "co": 140}]
+  },
+  {
+   "id": "giau",
+   "cau": 7,
+   "nen": "vui",
+   "lop": [{"to_bay": 14, "x": 540, "y": 900, "luc": "7:giàu"}, {"cu": "lao", "x": 540, "cao": 880}, {"the": "Giàu to rồi", "x": 540, "y": 330, "co": 84, "luc": "7:giàu", "mau": "xanh_la"}]
+  },
+  {
+   "id": "ve",
+   "cau": 8,
+   "lop": [
+    {"do": "quay", "x": 420, "y": 990, "rong": 700},
+    {"vai": "meo_ve", "x": 800, "cao": 760, "dong": [["nhun", "8:vẫy"]], "di": [["8:đi", 900, 1376]]},
+    {"cu": "khoanh_tay", "x": 280, "cao": 700},
+    {"so": "Về nhé!", "luc": "8:xong", "co": 150, "mau": "xanh"}
+   ]
+  },
+  {
+   "id": "vun",
+   "cau": 9,
+   "nen": "cang",
+   "lop": [{"ban": true, "x": 780, "y": 1165}, {"do": "khay_vun", "x": 780, "y": 1085, "rong": 440, "dong": [["giat", "9:vụn"]]}, {"cu": "hoang", "x": 320, "cao": 860, "dong": ["run"]}, {"bang": "Hết sạch!", "luc": "9:chỉ", "mau": "do"}]
+  },
+  {
+   "id": "thu",
+   "cau": 10,
+   "lop": [{"do": "hop_tien", "x": 810, "y": 1160, "rong": 380}, {"cu": "ngoi_buon", "x": 340, "cao": 800}, {"hoi": "?", "x": 810, "y": 640, "co": 250}, {"bang": "Mình sai ở đâu?", "luc": "10:không", "mau": "xanh"}]
+  },
+  {
+   "id": "hieu",
+   "cau": 11,
+   "nen": "vui",
+   "lop": [{"do": "quay", "x": 730, "y": 1010, "rong": 600}, {"cu": [["nguoc_nhin", null], ["vo_le", "11:hiểu"]], "x": 290, "cao": 760, "dong": [["nhay", "11:hiểu"]]}, {"so": "À!", "luc": "11:hiểu", "co": 190}]
+  },
+  {
+   "id": "thieu",
+   "cau": 12,
+   "lop": [{"do": "quay", "x": 640, "y": 990, "rong": 760}, {"cu": "go_bang", "x": 230, "cao": 620}, {"hoi": "?", "x": 640, "y": 900, "luc": "12:không", "co": 220}, {"bang": "Quên bảng giá", "luc": "12:bảng", "mau": "do"}]
+  },
+  {
+   "id": "cho_khong",
+   "cau": 13,
+   "nen": "cang",
+   "lop": [{"vai": "tho", "x": 790, "cao": 700}, {"cu": "sad", "x": 300, "cao": 700}, {"bang": ["Khách tưởng", "cho không"], "luc": "13:tưởng", "mau": "do"}]
+  },
+  {
+   "id": "be",
+   "cau": 14,
+   "lop": [{"ban": true, "x": 770, "y": 1165}, {"do": "khay_banh", "x": 770, "y": 1085, "rong": 440}, {"cu": "thumbsup", "x": 300, "cao": 720}, {"bang": "Thử 1 miếng", "luc": "14:một", "mau": "xanh_la"}],
+   "viDu": true
+  },
+  {
+   "id": "gia",
+   "cau": 15,
+   "nen": "vui",
+   "viDu": true,
+   "lop": [{"do": "hop_banh", "x": 760, "y": 1140, "rong": 480, "dong": [["nhay", "15:hộp"]]}, {"cu": "dan", "x": 290, "cao": 740}, {"so": "5 đô", "luc": "15:năm", "mau": "xanh_la"}]
+  },
+  {
+   "id": "mua",
+   "cau": 16,
+   "nen": "vui",
+   "lop": [{"vai": "meo", "x": 800, "cao": 720, "dong": [["nhay", "16:mua"]]}, {"do": "hop_banh", "x": 540, "y": 1240, "rong": 270}, {"cu": "celebrate", "x": 260, "cao": 660}, {"so": "Mua luôn!", "luc": "16:hỏi", "co": 140, "mau": "xanh_la"}]
+  },
+  {
+   "id": "chot",
+   "cau": 17,
+   "lop": [{"ban": true, "x": 780, "y": 1165}, {"do": "khay_banh", "x": 780, "y": 1085, "rong": 420}, {"cu": "warning", "x": 290, "cao": 740}, {"bang": ["Cho thử 1 miếng,", "đừng cho cả khay"], "luc": "17:thử", "co": 80, "mau": "cam"}],
+   "viDu": true
+  },
+  {
+   "id": "hoi",
+   "cau": 18,
+   "lop": [{"do": "quay", "x": 730, "y": 1000, "rong": 620}, {"cu": "nhin", "x": 290, "cao": 700}, {"hoi": "?", "x": 730, "y": 890, "co": 240, "luc": "18:bạn"}]
+  },
+  {"id": "moi", "kieu": "moi_nhom", "cau": 19, "nen": "vui", "cu": "chi", "x": 290, "muiX": 575, "lop": [{"vai": "meo", "x": 870, "cao": 520, "dong": "nhun"}]}
+ ]
+}

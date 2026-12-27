@@ -83,7 +83,7 @@ class LuatKhuon(unittest.TestCase):
         self.assertTrue(any(chu in x for x in nang(ep, C)), nang(ep, C))
 
     def test_long_khong_moc_lai(self):
-        self.bat(lambda C: canh(C, "kho")["lop"].__setitem__(0, {"ga": "vui", "x": 540}), "mọc lại lông")
+        self.bat(lambda C: canh(C, "nho")["lop"].__setitem__(1, {"ga": "vui", "x": 300}), "mọc lại lông")
 
     def test_vat_long_khac_cach(self):
         ep, C = mau()
@@ -123,7 +123,7 @@ def khong_ga(chinh=None):
     """ví dụ, bỏ hết gà: dàn chỉ có cú, hoặc một vai khác làm nhân vật chính; câu cuối là cảnh thường"""
     ep, C = mau()
     C["dan"] = {"chinh": chinh}
-    ds = [{"id": "mo", "kieu": "bua_mo", "roi": {"bang": "100 đô"}, "viDu": True}]
+    ds = [{"id": "mo", "kieu": "bua_mo", "chu_de": "Bài này về gì?", "roi": {"tien": 3}, "viDu": True}]
     for i in range(1, 19):
         cu = ("nhin", "book", "warning", "thumbsup", "may_tinh_vui")[i % 5]
         ds.append({"id": "moi", "kieu": "moi_nhom", "cau": 17} if i == 17 else {"id": f"c{i}", "cau": i, "lop": [{"cu": cu, "x": 540}, {"bang": f"Ý {'abcdefghijklmnopqr'[i - 1]}"}]})

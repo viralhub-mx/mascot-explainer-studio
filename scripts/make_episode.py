@@ -266,6 +266,7 @@ def validate_v6(ep_path: Path) -> list[str]:
     """khuôn v6: episode.json chỉ giữ lời, canh.json giữ cảnh; soát bằng mốc giọng ước lượng"""
     import anti_repeat
     import asset_tap
+    import canh_man_hinh
     import khuon6
     from script_lint import lint_script
     ep = NL.theo_loi(json.loads(ep_path.read_text(encoding="utf-8-sig")), ep_path.parent)
@@ -294,6 +295,7 @@ def validate_v6(ep_path: Path) -> list[str]:
                          for a, s in khuon6.anh_ngan(khuon6.ban_do(ep, k6, mix), them=0.2)[0].items()]
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
+            errs += canh_man_hinh.loi_doi(C, (ep_path.parent / "asset.lock.json").exists()) if ke_chuyen(ep) else []
             errs += asset_tap.nhac_hinh_that(ep, C) + asset_tap.loi_khai_anh(C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
             dung = {a for c in asset_tap.lap(ep, C)["cau"] for a in c["anh"]}
             errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
@@ -635,6 +637,8 @@ validNumbers, "khuon": "cu_ga") và `canh.json` (cảnh). KHÔNG sửa code, doc
 Không bịa số liệu: số trên màn hình phải khớp lời và nguồn trong BRIEF.md / research.json; số minh hoạ -> cảnh khai "viDu": true.
 Đọc ví dụ mẫu trước khi viết: `examples/mau_cu_ga_gio_qua/` (episode.json + canh.json). Chọn cảnh HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 Cảnh đầu là "bua_mo". Cảnh chữ ký máy tự đặt cho câu cuối, đừng khai. CHỈ dùng dáng, đồ vật, tiếng có trong BẢNG TRA bên dưới.
+Đầu canh.json khai "doi": 2. Câu nhắc tới thứ có thật (công cụ, trang web, tài liệu, món hàng) thì cho xem ảnh thật thật to bằng các kiểu cảnh màn hình
+(anh_lon, trang_web, chat, lenh, hai_cot, cong_cu) thay cho hình vẽ minh hoạ; ảnh khai ở "anh".
 Cần nhân vật phụ hay đồ vật chưa có: khai ở "vai" kèm "ve" (tả cần vẽ gì); máy sẽ dừng để người bổ sung ảnh, nên chỉ khai khi thật cần.
 {hinh_that}
 KHÔNG dùng kiểu cảnh "rieng": cảnh viết riêng bằng mã do người làm, không phải việc của bạn.
@@ -642,7 +646,7 @@ Mỗi tập phải KHÁC 3 tập gần nhất về ảnh và dáng cú. Kiểu m
 Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" và dáng cú của khuôn cũ, khuôn v6 thì bỏ qua.""".replace("{hinh_that}", DAN_HINH_THAT)
 
 WRITER_HEAD_CU_KE = "\n".join(x for x in WRITER_HEAD_CU_GA.replace("cu_ga: gà là \"Bạn\", gặp chuyện; cú luật sư là người chốt.", "cu_ke: hoạt hình một mình cú luật sư; cú tự gặp chuyện, tự kể, tự chốt.")
-                              .replace('"khuon": "cu_ga"', '"khuon": "cu_ke"').replace("mau_cu_ga_gio_qua", "mau_cu_ke_quay_banh").split("\n") if "Cảnh chữ ký" not in x) + """
+                              .replace('"khuon": "cu_ga"', '"khuon": "cu_ke"').replace("`examples/mau_cu_ga_gio_qua/`", "`examples/mau_cu_ke_anh_mien_phi/`, `examples/mau_cu_ke_quay_banh/`").split("\n") if "Cảnh chữ ký" not in x) + """
 Cảnh đầu là "bua_mo", cảnh cuối là "moi_nhom". Cú là con cú DUY NHẤT, không có gà. CHỈ dùng dáng, đồ vật, tiếng có trong BẢNG TRA bên dưới.
 Cú có mặt ở hầu hết cảnh và đổi cảm xúc theo chuyện. Số và đồ vật nằm trong cảnh, không làm thẻ thông tin."""
 
@@ -813,7 +817,7 @@ File .json: đưa TOÀN BỘ nội dung dưới dạng đối tượng JSON, kh�
 
 def viet_ho(r: Run, m, sys_txt: str, prompt: str, name: str) -> dict:
     """model dự phòng viết file cảnh: không cho công cụ, nhận file qua JSON, máy ghi vào episodes/<id>/ rồi --validate, tối đa 3 vòng"""
-    mau = [ROOT / "examples" / d / f for d in (("mau_cu_ga_gio_qua",) if r.cu_ga else ("mau_cu_ke_quay_banh",) if r.cu_ke else ("mau_v6_dong_goi", "mau_v6_chup_anh") if r.v6 else ("mau_v5_xep_ke",) if getattr(r, "v5", False) else ("mau_khuon_cu",)) for f in ("episode.json", "canh.json")]
+    mau = [ROOT / "examples" / d / f for d in (("mau_cu_ga_gio_qua",) if r.cu_ga else ("mau_cu_ke_anh_mien_phi", "mau_cu_ke_quay_banh") if r.cu_ke else ("mau_v6_dong_goi", "mau_v6_chup_anh") if r.v6 else ("mau_v5_xep_ke",) if getattr(r, "v5", False) else ("mau_khuon_cu",)) for f in ("episode.json", "canh.json")]
     tra_cuu = [r.ep_dir / "BRIEF.md", r.ep_dir / "research.json", ROOT / "docs" / "QUY_TAC_HIEU_UNG.md", *mau]
     dan = lambda ds: "".join(f"\n\n===== {f.relative_to(ROOT) if f.is_relative_to(ROOT) else f.name} =====\n{f.read_text(encoding='utf-8')}" for f in ds if f.exists())  # noqa: E731
     tong, loi, ghi_duoc = {"sec": 0.0, "usd": None}, [], False
@@ -1860,7 +1864,7 @@ BẢNG NGUỒN của lời:
 SCRIPT_TASK_CU_GA = SCRIPT_TASK[:SCRIPT_TASK.index("- Việc của bước này")] + """- Viết HAI file: `episode.json` (schema 2, "khuon": "cu_ga", segments/phrases chỉ có "text" (+ "hl" từ khoá tô vệt bút, "ttsText" khi cần),
   phần cuối của segments là phần [cta]; "hookType": nhãn kiểu mở đầu của 2 câu đầu, chọn một trong {hook}; validNumbers) và
   `canh.json` theo tài liệu KHUÔN cu_ga. Búa mở màn là cảnh "bua_mo" đầu tiên; cảnh chữ ký của câu cuối máy tự đặt nên không khai.
-- canh.json khai đủ "chu_de", "khong_khi"; ảnh chụp thật (nếu dùng) khai ở "anh" như khuôn v6; vai phụ khai ở "vai".
+- canh.json khai đủ "doi": 2, "chu_de", "khong_khi"; ảnh chụp thật, ảnh màn hình trang web khai ở "anh" như khuôn v6; vai phụ khai ở "vai".
 - Kiểm bằng `--validate` tới khi hết lỗi. Bước sau máy tự kiểm ảnh, chọn nhạc rồi dựng luôn.
 BẢNG NGUỒN của lời:
 {nguon}"""

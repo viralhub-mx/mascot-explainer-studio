@@ -13,9 +13,9 @@ Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước 
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Mở màn: cú gõ búa đúng 1 phát, gà nhảy dựng, một vật rơi xuống; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng | vật rơi xuống (`roi`), dáng gà lúc đầu |
+| Mở màn: cú gõ búa đúng 1 phát, gà nhảy dựng; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng. Khung 0 đã có bảng chữ chủ đề hoặc vật chính (mục 3a) | chữ chủ đề (`chu_de`), vật trên bàn (`vat`) hoặc vật rơi (`roi`), dáng gà lúc đầu |
 | Cảnh cuối: cú cốc đầu gà đúng **chữ cuối** của câu chữ ký | câu chữ ký (mặc định ở `assets/kho/cu_ga.json`) |
-| Cảnh mời vào nhóm | câu mời |
+| Cảnh mời vào nhóm: bình luận được ghim, cú chỉ đúng nút bấm | câu mời, dáng cú, bên cú đứng |
 | Gà trắng, khăn xanh, mào là cảm xúc; con cú duy nhất là cú luật sư | dáng, vai phụ, đồ vật, nền |
 | Lông chỉ giảm, không mọc lại; mỗi lần mất lông một cách khác; không máu | mất mấy lần, vì chuyện gì |
 
@@ -31,7 +31,7 @@ Nghiên cứu, duyệt lời, giọng, nhạc, trộn, chấm, duyệt trước 
 Ví dụ bịa, đủ một bài: `examples/mau_cu_ga_gio_qua/`. Bảng tra đầy đủ (kiểu cảnh, lớp, dáng, đồ vật, tiếng): `python scripts/khuon_cu_ga.py bang`.
 
 - `chu_de`, `khong_khi`, `nhac`, `anh`: như khuôn v6. `dinh`: các cụm từ không được tách dòng trong phụ đề.
-- `canh`: danh sách cảnh theo thứ tự. Cảnh đầu là `bua_mo`; câu cuối (chữ ký) máy tự dựng, đừng khai. Các kiểu còn lại: `dien` (mặc định), `vat_long`, `can_mat`, `moi_nhom`, `rieng`.
+- `canh`: danh sách cảnh theo thứ tự. Cảnh đầu là `bua_mo`; câu cuối (chữ ký) máy tự dựng, đừng khai. Các kiểu còn lại: `dien` (mặc định), `vat_long`, `can_mat`, `moi_nhom`, `rieng`, và các cảnh màn hình ở mục 3b.
 - Cảnh thường khai `lop`, lớp sau đè lớp trước: `{"ga": [["dac_y", null], ["vui", "1:giá"]], "x": 360}`, `{"so": "100 đô", "luc": "1:một"}`.
   Chữ và số tự thu cỡ cho vừa một dòng, tự chừa mép 60 px.
 - Mốc neo vào chữ trong giọng, viết như v6: `"3:lấy"`, `"5:giật+0.3"`, `"S4"`, `"E4"`.
@@ -45,6 +45,36 @@ Ví dụ bịa, đủ một bài: `examples/mau_cu_ga_gio_qua/`. Bảng tra đ�
 - `dan`: dàn nhân vật, **không khai** thì là gà và cảnh cốc đầu. `{"chinh": …, "ket": …}`: `chinh` là `"ga"`, tên một vai của tập, hoặc `null` (chỉ có cú).
   Muốn làm video một mình cú thì dùng khuôn `cu_ke` (`docs/KHUON_CU_KE.md`), đừng khai ở đây. Khác gà thì mở màn và lời mời tự đổi theo, cảnh kết là `"canh"`: tập tự khai cảnh cho câu cuối. Chỉ khai khi Sếp giao; luật lông và cảnh cốc đầu chỉ áp khi có gà.
   Thêm kiểu kết mới dùng chung: `KET` trong `scripts/khuon_cu_ga.py` và `remotion-app/src/cu_ga/co_dinh.tsx`.
+
+### 3a. Đời 2: `"doi": 2` (Sếp duyệt 27/12/2026, áp cho cả khuôn `cu_ke`)
+
+Tập mới khai `"doi": 2` ở đầu `canh.json`; thiếu thì `--validate` báo lỗi. Tập làm trước đó (đã có `asset.lock.json`) không khai và dựng lại y như cũ.
+
+- **Khung 0** phải cho người tắt tiếng biết video nói gì. Trong cảnh `bua_mo` khai ít nhất một trong hai:
+  `"chu_de": "Bán giỏ quà, lãi?"` là bảng chữ 3–5 tiếng treo sẵn; `"vat": {"do": "khay_banh"}` hoặc `{"anh": "…"}` là vật chính nằm sẵn trên bàn (ảnh ở `vat` phải dùng tiếp ở cảnh câu 1).
+  Có `vat` thì bỏ `roi`; có `chu_de` thì `roi` không dùng bảng. Cú gõ búa giữ nguyên 1 giây.
+- **Cảnh mời** (`moi_nhom`): bình luận có link được ghim và tên nhóm, cú chỉ vào nút, nút nhún mỗi 1,1 giây. `cu`: `go_bang`, `bung` hoặc `choc`; `ben`: `trai`, `phai`.
+  Tên nhóm và link lấy ở `config/kenh.json` (mục `nhom`), tập cần khác thì khai `nhom`, `link` trong cảnh. Chưa có thì để trống: màn hình ghi chữ chung, không có link.
+
+### 3b. Cảnh màn hình (dùng chung cho `cu_ke`, cần đời 2)
+
+Câu nhắc tới thứ có thật thì cho xem ảnh thật thật to. Người viết chỉ khai vài dòng, máy tự tính chỗ, cỡ chữ, đường máy quay (`scripts/canh_man_hinh.py`). Trường của từng kiểu: `khuon_cu_ga.py bang`.
+
+| Kiểu | Dùng khi | Khai chính |
+|---|---|---|
+| `anh_lon` | món hàng, vật, nơi chốn có thật | `anh`, `phong`, `nhan` |
+| `trang_web` | công cụ, sàn, văn bản: ảnh chụp trang có thanh địa chỉ | như trên, `dia_chi` |
+| `chat` | hỏi đáp với khách, với công cụ AI | `ten`, `tin` |
+| `lenh` | lệnh gõ vào máy | `dong` |
+| `hai_cot` | so sánh hai lựa chọn | `trai`, `phai`, `chon` |
+| `cong_cu` | 2–4 công cụ, mỗi cái một ảnh kết quả | `ds` |
+
+- Ảnh chiếm từ 35 % màn hình. Cú (hoặc gà: `"ga"` thay `"cu"`, chỉ khuôn cu_ga) đứng chồng góc dưới; đổi bên bằng `"ben"`.
+- `phong`: `["8:ảnh", x, y, rộng, cao]`, bốn số là phần của ảnh từ 0 tới 1. Máy phóng tới đó đúng chữ "ảnh" của câu 8, tối đa 2 lần. Cú che chỗ đang phóng thì `V6_luat_khuon` chặn.
+- Ảnh màn hình chụp trang công khai, không có mặt người, bàn tay, không lộ tài khoản; khai ở `anh` kèm `"loai": "man_hinh"`, và `credits.json` (`kind`: `ui`, `page_url`: link trang).
+  File phải có sẵn trong thư mục ảnh của tập: máy không lấy ảnh kho hay ảnh AI thế vào ảnh màn hình.
+- Đọc `examples/mau_cu_ke_anh_mien_phi/`: đủ sáu kiểu, bảy hình thật.
+- Thêm kiểu mới: một mục ở `KIEU_MOI`, một hàm ở `MAY` (`scripts/canh_man_hinh.py`), một phần vẽ ở `ManHinh` (`remotion-app/src/cu_ga/man_hinh.tsx`). Lớp mới khai `hops` và `chus` để các cổng soát được chữ.
 
 **Cảnh viết riêng bằng mã**, chỉ khi dữ liệu không diễn được: `episodes/<id>/canh_rieng.tsx` (ngoài git), xuất `CANH = { ten: ({ s, c }) => … }`, dùng lại hình ở
 `remotion-app/src/cu_ga/hinh.tsx`. Trong `canh.json`: `{"kieu": "rieng", "ve": "ten", "cau": …, "m": {…}, "chu": [mọi chữ vẽ ra], "dang": ["ga:lo_1"]}`.

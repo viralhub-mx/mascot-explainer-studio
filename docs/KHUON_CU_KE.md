@@ -13,10 +13,10 @@ Cùng bộ dựng (`scripts/khuon_cu_ga.py`), luồng, cổng và kho tiếng v�
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Mở màn: cú gõ búa đúng 1 phát, một vật rơi xuống bàn; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng | vật rơi xuống (`roi`) |
+| Mở màn: cú gõ búa đúng 1 phát; câu 1 trong 1 giây, tiếng búa bằng 120 % giọng. Khung 0 đã có bảng chữ chủ đề hoặc vật chính | chữ chủ đề (`chu_de`), vật trên bàn (`vat`) hoặc vật rơi (`roi`) |
 | Cú luật sư là con cú duy nhất, là nhân vật chính | chuyện, cảm xúc, dáng, đồ vật, nền |
 | Vai phụ là con vật hay đồ vật khác, không phải cú; không có gà | vai nào, làm gì |
-| Kết: lời mời vào nhóm (cảnh `moi_nhom`) | dáng cú, vai, vật ở cảnh mời |
+| Kết: lời mời vào nhóm (cảnh `moi_nhom`): bình luận được ghim, cú chỉ đúng nút bấm | dáng cú, bên cú đứng |
 | Không có câu chữ ký, không dùng «Đúng là gà» | |
 
 ## 2. Lời
@@ -27,8 +27,12 @@ Cùng bộ dựng (`scripts/khuon_cu_ga.py`), luồng, cổng và kho tiếng v�
 
 ## 3. `canh.json`
 
-Ví dụ bịa, đủ một bài: `examples/mau_cu_ke_quay_banh/`. Bảng tra (kiểu cảnh, lớp, dáng, đồ vật, tiếng): `python scripts/khuon_cu_ga.py bang --khuon cu_ke`.
+Hai ví dụ đủ một bài: `examples/mau_cu_ke_anh_mien_phi/` (nhiều ảnh thật, ảnh màn hình: đọc trước) và `examples/mau_cu_ke_quay_banh/` (chuyện diễn bằng vai và đồ vật). Bảng tra (kiểu cảnh, lớp, dáng, đồ vật, tiếng): `python scripts/khuon_cu_ga.py bang --khuon cu_ke`.
 
+- **`"doi": 2`** ở đầu file, bắt buộc với tập mới (`docs/KHUON_CU_GA.md` mục 3a). Cảnh `bua_mo` khai `"chu_de": "Ảnh mạng, dùng được?"` (3–5 tiếng, có sẵn từ khung 0) và/hoặc
+  `"vat": {"do": "khay_banh"}` | `{"anh": "…"}`. Cảnh `moi_nhom` chỉ khai `cu` (`go_bang`, `bung`, `choc`) và `ben`; tên nhóm, link máy lấy ở `config/kenh.json`.
+- **Cảnh màn hình**: `anh_lon`, `trang_web`, `chat`, `lenh`, `hai_cot`, `cong_cu`. Câu nhắc tới thứ có thật (công cụ, trang web, văn bản, món hàng) thì dùng các kiểu này cho ảnh thật chiếm từ 35 % màn hình,
+  phóng đúng chỗ đang nói bằng `phong`. Cách khai: bảng tra và `docs/KHUON_CU_GA.md` mục 3b.
 - `chu_de`, `khong_khi`, `nhac`, `anh`: như khuôn v6. `dinh`: các cụm từ không được tách dòng trong phụ đề.
 - `canh`: cảnh đầu là `bua_mo`, cảnh cuối là `moi_nhom`, ở giữa là `dien` (mặc định). Câu nào cũng phải có cảnh.
 - Cảnh khai `lop`, lớp sau đè lớp trước: `{"cu": [["nguoc_nhin", null], ["vo_le", "11:hiểu"]], "x": 290}` là cú đổi dáng đúng chữ "hiểu" của câu 11.
@@ -49,7 +53,7 @@ Dáng xếp theo cảm xúc ở `assets/kho/cu_ke.json`, mục `cam_xuc`. Bốn 
 ## 5. Cổng máy
 
 Như khuôn cu_ga, **cùng ngưỡng**, gồm cả `CG_nguon_hinh`. `V6_luat_khuon` soát thêm: cảnh cuối là `moi_nhom`, vai phụ không phải cú, lời không có «Đúng là gà»;
-nhắc (không chặn) khi cả bài cú có dưới 3 cảm xúc. Khung kết (R8) **vẫn áp**: cảnh mời phải khác 3 tập gần nhất, nên đổi dáng cú, vai hay vật ở đó.
+nhắc (không chặn) khi cả bài cú có dưới 3 cảm xúc. Khung kết (R8) **vẫn áp**: cảnh mời phải khác 3 tập gần nhất, nên đổi dáng cú hoặc bên cú đứng.
 
 Không áp dụng, có lý do:
 
