@@ -7,7 +7,7 @@ Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không kha
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Giọng Quoc Thinh đọc cả bài một lượt; dự phòng Hải Đăng, từng câu về 4,46 tiếng/giây (`GIONG_DOC.md`); trần Quoc Thinh 5,2, Hải Đăng 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
+| Giọng Quoc Thinh đọc cả bài một lượt; dự phòng Hải Đăng, từng câu về 4,46 tiếng/giây (`GIONG_DOC.md`); trần Quoc Thinh 5,2, Hải Đăng 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (5 kiểu) |
 | ưu tiên 45–60 s, trần dưới 120 s (`docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
 | Thẻ kem, nền giấy kẻ ô, đề mục 01/02/03 màu #CC6B49, nhãn 4 màu | kiểu thẻ thân bài, thứ tự, chuyển động |
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
@@ -69,9 +69,37 @@ Va chạm và sức nặng của vật (lấy đà, chạm đúng chữ, vật b
 - `dien_thoai`: câu hỏi hiện đúng mốc `gui`, kể cả khi `gui` sớm hơn `link`. Đặt `gui` vào đúng câu nêu câu hỏi.
 - Mở đầu có chữ hoa nhiều dấu ("VỠ HẾT"): máy tự dời dòng nhãn lên và chỉnh cỡ để dấu không đè dòng trên (`khuon6.cho_dau`). Số và chữ không dấu giữ nguyên.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`), cột giá (`phieu`),
-  chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
+  số ở thẻ mở đầu `lat_mo` (`hat_the`: cú thò vào từ mép phải, phía trên hàng số), chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
 - Hải Đăng (dự phòng) luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
+
+### Cảnh tràn khung: ảnh lớn và bình luận ghim (Sếp duyệt 27/12/2026)
+
+Hai kiểu thẻ này để hình phủ hết bề ngang từ mép trên xuống y = 1000. Cú đứng to ở góc dưới, đầu đè góc hình; phụ đề đứng cạnh cú, canh trái.
+Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (số ở `config/bang_so.json`, mục `tran_khung`). Không khai trò ở hai kiểu này.
+
+**`anh_lon`: 2–3 cảnh mỗi tập** (thiếu hoặc thừa thì máy nhắc, không chặn).
+
+| Trường | Cách khai |
+|---|---|
+| `anh`, `chu` (bắt buộc) | `chu` ngắn, tối đa 2 dòng (`\n`), tô màu bằng `*…*`; mốc `m.chu` là một mốc, hoặc mỗi dòng một mốc |
+| `cho` | chỗ trống của ảnh để đặt chữ: `tren_trai` (mặc định), `tren_phai`, `duoi_trai`. Cú đứng bên trái thì `duoi_phai` thay cho `duoi_trai` |
+| `ben` | `phai` (mặc định) hoặc `trai`: cú đứng bên nào. Chọn bên không có vật chính của ảnh |
+| `tem`, `mau`, `pos` | nhãn nhỏ trên chữ; màu A/B/G/Y; phần ảnh cần giữ khi cắt (`"50% 30%"`) |
+| `man_hinh: true`, `nguon` | ảnh màn hình thật: hiện trong cửa sổ trình duyệt, ghi tên trang ở góc. Thanh đề mục ẩn ở cảnh này, nên mở mục mới bằng thẻ khác |
+| `soi`, `khung` | phóng vào `{"x", "y", "to"}`, khoanh `[x, y, rộng, cao]`, đều tính theo % của ảnh; mỗi thứ cần mốc cùng tên trong `m` |
+
+Ảnh màn hình thật khai thêm ở mục `anh`: `"man_hinh": "<link trang>"`. Thiếu file thì `asset_tap.py` dừng và báo, không lấy ảnh kho hay ảnh AI thế vào.
+Chụp trang công khai, không đăng nhập, khổ ngang 3:2 (thẻ hiện ở 1080×730); đặt file đúng tên đã khai và ghi nguồn vào `credits.json`. Ảnh không vào git.
+
+**`ghim_nhom`: khung kết mời vào nhóm.** Bình luận được ghim có ô link mang tên nhóm; cú chỉ tay chạm đúng ô link từ chữ mời bấm.
+Khai `ten` (tên nhóm, 2 dòng) và mốc `bam`. Không bắt buộc: `anh`, `loiGhim`, `lienKet`, `ben`. Chưa có link trong cấu hình thì bỏ trống `lienKet`,
+máy ghi chữ chung "Link vào nhóm"; đừng tự nghĩ ra link.
+
+### 10 giây đầu không đứng hình
+
+`"nhip_dau": true` trong `canh.json`: đoạn nào ở 10 giây đầu không có gì đổi quá 1,5 giây thì máy thêm một nhịp phóng nhẹ. Thẻ có ảnh thì chỉ ảnh phóng, chữ đứng nguyên;
+thẻ không có ảnh lớn thì cả thẻ phóng 2 %. Tập viết mới máy tự bật; tập cũ không có dòng này dựng y như trước, `khuon6.py kiem` chỉ nhắc.
 
 ### Chuyển động có lực
 
