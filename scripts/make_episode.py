@@ -1561,13 +1561,28 @@ def viet_ca_bai(r: "Run", ten: str, them: list[str] = (), cu: dict | None = None
     return dat_chu_ky(r, nar)
 
 
-def nap_loi(r: "Run", f: Path, nar: dict | None) -> dict:
-    """--loi: lời viết sẵn ở ngoài. Máy chỉ tách câu, không đổi chữ nào; mọi câu coi như câu người viết tay nên không bước nào được viết lại"""
+def doc_loi(r: "Run", f: Path) -> tuple[dict, list[str]]:
+    """file lời viết sẵn -> (lời đã tách câu, các câu); không đổi chữ nào"""
     txt = f.read_text(encoding="utf-8-sig")
     moi = VL.tu_chu(txt, sach=False)
     cau = nr.sentences(moi)
     if len(cau) < 4 or nr.squash("".join(cau)) != nr.squash(txt):
         stop(r, 2, f"không nạp được lời ở {f}: file chỉ được có lời đọc (đoạn cách nhau một dòng trống), ít nhất 4 câu")
+    return moi, cau
+
+
+def soat_loi_som(r: "Run", f: Path) -> None:
+    """lời viết sẵn đo được ngay (độ dài, chữ giọng không đọc được): sai thì dừng trước khi tốn tiền tra nguồn"""
+    moi, _ = doc_loi(r, f)
+    cu = nr.load(r.ep_dir) or {}
+    loi = [e for e in narration_lint(r, dat_chu_ky(r, {**moi, **{k: cu[k] for k in (NL.KHOA, "chuKy") if cu.get(k)}})) if not e.startswith("cảnh báo")]
+    if loi:
+        stop(r, 3, f"lời ở {f} chưa dùng được, chưa tra nguồn. Sửa file rồi chạy lại đúng lệnh này:\n" + "\n".join(f"- {e}" for e in loi))
+
+
+def nap_loi(r: "Run", f: Path, nar: dict | None) -> dict:
+    """--loi: lời viết sẵn ở ngoài. Máy chỉ tách câu, không đổi chữ nào; mọi câu coi như câu người viết tay nên không bước nào được viết lại"""
+    moi, cau = doc_loi(r, f)
     sha = nr.sha_of(cau)
     if nar and (r.s.get("loi_ngoai") == sha or nr.bo_chu_ky(nar)["parts"] == moi["parts"]):
         print("[MAKE] lời trong file đã nạp từ trước -> giữ bản đang có")
@@ -2217,6 +2232,8 @@ def main():
         else:
             if not (a.topic and a.series):
                 stop(r, 2, "chưa có research.json/BRIEF.md: cần --topic và --series")
+            if r.loi_file:
+                soat_loi_som(r, r.loi_file)
             from research import research
             code, _ = research(a.topic, a.series, a.id)
             r.s["ai_calls"]["neon"] += 1

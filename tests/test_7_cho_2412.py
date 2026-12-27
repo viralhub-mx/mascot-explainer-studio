@@ -401,6 +401,15 @@ class LuongLoi(Nen):
         self.assertIn("Hộp mà rộng quá thì cây lắc suốt cả đường đi.", self.cau())
         self.assertTrue(list(self.r.ep_dir.glob("narration.truoc-*.json")))
 
+    def test_loi_qua_ngan_thi_dung_truoc_khi_tra_nguon(self):
+        self.nap("Hộp to quá. Cây lắc lư.\n\nChèn giấy vào.\n\nVào nhóm ở bình luận nhé.")
+        with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()) as ra:
+            ME.soat_loi_som(self.r, self.r.loi_file)
+        self.assertEqual(e.exception.code, 3)
+        self.assertIn("độ dài ước lượng", ra.getvalue())
+        self.nap(tho(loi_mau()))
+        ME.soat_loi_som(self.r, self.r.loi_file)  # lời đạt: đi tiếp
+
     def test_file_khong_phai_loi_thi_tu_choi(self):
         self.nap("Một câu thôi.")
         self.assertEqual(self.dung(), 2)
