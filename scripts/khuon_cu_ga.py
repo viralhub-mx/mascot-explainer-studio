@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import canh_man_hinh as MH  # noqa: E402
+import dong_chu  # noqa: E402
 import doan_phim  # noqa: E402
 import khuon6  # noqa: E402
 import ngoai_le  # noqa: E402
@@ -247,6 +248,10 @@ class _Ghep:
             return _co_anh(PUB / ten)
         a, b = map(float, str((self.C.get("anh", {}).get(ten) or {}).get("ti_le", "4:3")).split(":"))
         return 1600, round(1600 * b / a)
+
+    def dong_chu(self, ten: str) -> dict | None:
+        """chỗ từng dòng chữ trên ảnh chụp trang (scripts/dong_chu.py); tập đã dựng không có thì None"""
+        return dong_chu.doc(PUB / ten)
 
     # ---- tiếng
     def keu(self, ten: str, t: float, n: str, vol: float | None = None, chuoi: str = "") -> None:

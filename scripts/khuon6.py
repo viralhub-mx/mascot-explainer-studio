@@ -21,6 +21,7 @@ from urllib.parse import urlsplit
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import doan_phim  # noqa: E402
+import dong_chu  # noqa: E402
 import kenh  # noqa: E402
 import ngoai_le  # noqa: E402
 from bang_so import BS, KE_CHUYEN  # noqa: E402
@@ -29,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
 KHO = ROOT / "assets" / "kho"
 BD = BS["cu"]["bua_dau"]
-TK, ND = BS["tran_khung"], BS["nhip_dau"]
+TK, ND, BL = BS["tran_khung"], BS["nhip_dau"], BS["bo_cuc_lon"]
 LUC = BS["luc"]  # chuyển động có lực: mọi số nằm ở config/bang_so.json, remotion-app/src/khuon6/luc.ts đọc cùng chỗ
 SFX = "sfx/v6/"
 LEAD = 0.26
@@ -317,6 +318,51 @@ def tran_khung(c: dict, ep: dict) -> None:
     c["o_link"] = dict(x=1080 - 48 - w if lat else 48, y=y, w=w, h=228, cham=[1080 - 532 if lat else 532, 948])  # cham = chỗ ngón tay cú chạm tới
 
 
+MH_PHONG_SAU = 0.6  # giây sau lúc vào cảnh thì máy tự phóng vào đoạn đang nói
+DAI_NGUON = (80, 134)  # dải đặc ghi nguồn ở đáy cửa sổ trang web: cao từ, tới (px); cao thêm vừa đủ để mép dưới của trang rơi vào khe giữa hai dòng chữ
+
+
+def canh_trang(c: dict) -> None:
+    """cảnh anh_lon chiếu trang web có kèm chỗ từng dòng chữ (scripts/dong_chu.py): tính sẵn đường máy quay để mép khung và khung tô không cắt ngang chữ,
+    phóng thêm khi chữ của đoạn đang nói còn nhỏ. Ảnh của tập đã dựng không có file kèm: cảnh giữ y như trước"""
+    from PIL import Image
+    d = dong_chu.doc(PUB / c["anh"])
+    if not d:
+        return
+    with Image.open(PUB / c["anh"]) as im:
+        iw, ih = im.size
+    fw, fh = 1080, TK["day_hinh"] - TK["man_hinh_tu"]
+    k = max(fw / iw, fh / ih)
+    dau = [k, (fw - iw * k) / 2, 0.0]
+    kq = next(((x, r) for x in range(*DAI_NGUON, 2) if (r := dong_chu.may_quay(d, iw, ih, fw, fh, dau, day=x)) and abs(r[0][2]) < 60), None)
+    dai, (cam, troi) = kq if kq else (DAI_NGUON[0], (dau, dong_chu.TROI[-1]))
+    duong, v = [[round(c["t"], 3), *cam]], d.get("vung")
+    soi, m = c.get("soi"), c["m"].get("soi")
+    if soi:
+        to = soi.get("to", 1)
+        gan = [k * to, fw / 2 - soi["x"] / 100 * iw * k * to, (fh - dai) / 2 - soi["y"] / 100 * ih * k * to]
+    elif v and v[3] <= 0.6 and c["het"] - c["t"] > 2 and (dong_chu.co_chu(d, v, fw) or 99) < BS["chu"]["trang_doc_duoc_px_390"]:
+        m = round(c["t"] + MH_PHONG_SAU, 3)
+        to = max(1.0, min(1.6, 0.985 / v[2]))
+        gan = [k * to, fw / 2 - (v[0] + v[2] / 2) * iw * k * to, (fh - dai) / 2 - (v[1] + v[3] / 2) * ih * k * to] if to > 1.04 else None
+    else:
+        gan = None
+    if gan:
+        k1 = gan[0]
+        gan = [k1, min(0, max(fw - iw * k1, gan[1])), min(0, max(fh - ih * k1, gan[2]))]
+        r = dong_chu.may_quay(d, iw, ih, fw, fh, gan, day=dai, rong_k=(0.92, 1.0))
+        duong.append([m, *(r[0] if r else gan)])
+        troi = min(troi, r[1] if r else dong_chu.TROI[-1])
+    c.update(cam=duong, iw=iw, ih=ih, troi=troi, dai=dai)
+    if c.get("khung"):
+        q = c["khung"]
+        k2 = duong[-1][1]
+        (x0, y0, x1, y1), net = dong_chu.khit(d, iw, ih, [q[0] / 100 * iw, q[1] / 100 * ih, (q[0] + q[2]) / 100 * iw, (q[1] + q[3]) / 100 * ih], k2)
+        _, _, ox, oy = duong[-1]
+        x0, x1 = max(x0, (4 - ox) / k2), min(x1, (fw - 4 - ox) / k2)
+        c["khungTrang"] = [round(z, 1) for z in (x0, y0, x1 - x0, y1 - y0)] + [net]
+
+
 def phu_de_lon(cap: dict, dinh: list) -> tuple[int, int] | None:
     """(cỡ chữ, số dòng) của phụ đề đứng cạnh cú; None = tới cỡ sàn vẫn không vừa"""
     pd = TK["phu_de"]
@@ -354,6 +400,10 @@ def nhan_de_trang(c: dict) -> bool:
     w, h = max(rong_chu(x, co) for x in dong) + 70, len(dong) * co * 1.46 + 12 * (len(dong) - 1)
     y = day - (88 if c.get("nguon") else 44) - h if doc == "duoi" else (424 if c.get("muc") and not c.get("anMuc") else tren + 84)
     x = 1080 - 48 - w if ngang == "phai" else 48
+    if c.get("cam"):
+        y -= c["dai"] - DAI_NGUON[0] if doc == "duoi" else 0
+        _, k, ox, oy = c["cam"][0]
+        return any(ox + a * c["iw"] * k < x + w and ox + p * c["iw"] * k > x and tren + oy + b * c["ih"] * k < y + h and tren + oy + q * c["ih"] * k > y for a, b, p, q, *_ in dong_chu.doc(f)["dong"])
     return co_chu_duoi(f, [0, tren, 1080, day], (x, y, x + w, y + h))
 
 
@@ -849,6 +899,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
     if ep.get("khuon") in KE_CHUYEN:  # cùng họ, bộ dựng riêng
         return _cu_ga().ghep(ep, C, caps, dang_ao)
+    if C.get("bo_cuc") not in (None, "lon"):
+        raise LoiCanh('"bo_cuc" chỉ nhận "lon" (bố cục to và hạ thấp); bỏ trường này là bố cục mặc định')
+    lon = C.get("bo_cuc") == "lon"
     kh = ngoai_le.khoang(ep)
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]
     kho_dang = {**{d: {"tip": v.get("tip", [0, 0]), "src": ""} for d, v in (dang_ao or {}).items()}, **kho_dang}  # dang_ao: dáng sẽ vẽ ở bước asset (chỉ để soát)
@@ -904,7 +957,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if c["kieu"] == "doan_phim":
             if c.get("muc"):
                 raise LoiCanh(f"cảnh {c['id']} (doan_phim): khung phim chiếm cả vùng thẻ, bỏ \"muc\"")
-            c["phim"] = doan_phim.dat(ep, C, c["doan"], M, c, c["t"], doan_phim.HOP_V6, doan_phim.THU_V6)
+            c["phim"] = doan_phim.dat(ep, C, c["doan"], M, c, c["t"], doan_phim.HOP_V6, BL["thu"] if lon else doan_phim.THU_V6)
+            if lon:
+                c["phim"]["y1"] = BL["tu_y"]
         if c["kieu"] == "cong_don":
             moc = c["m"]["cot"]
             c["bo"] = {**cot_theo_ti_le(c), "moc": list(moc) if isinstance(moc, list) else [moc]}  # lúc từng cột mọc; cú sắp đáp lên cột nào thì cột đó mọc sớm hơn
@@ -918,6 +973,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
                     c["nguon"] = re.sub(r"^www\.", "", urlsplit(khai["web"]["page"]).hostname or "")
         if c["kieu"] in TRAN_KHUNG:
             tran_khung(c, ep)
+        if c["kieu"] == "anh_lon" and c.get("man_hinh"):
+            canh_trang(c)
         if c["kieu"] == "bang_lat":
             c["nhanSo"] = [bo_vi_du(x) for x in c["nhanSo"]]
     for c in out:
@@ -1034,6 +1091,10 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     lang = [[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])] + [[0.0 if B.get("dau") else round(B["gio"] - .02, 3), round(B["ra"] + .22, 3)]]
     k6 = dict(caps=[{k: c[k] for k in ("text", "hl", "start", "end", "noi") if k in c} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
               dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)}, va=va)
+    if lon:
+        if not B.get("dau"):
+            raise LoiCanh('"bo_cuc": "lon" chỉ dùng cho tập gõ búa mở màn')
+        k6["boCuc"] = "lon"
     if C.get("nhip_dau"):
         k6["nhip"] = nhip_dau(k6)
     if kh.khai:
@@ -1066,6 +1127,7 @@ CO_PHU_DE, RONG_PHU_DE = 48, 972  # = F.cap (khuon6/nen.tsx) và bề ngang kh�
 GIUA_PHU_DE, CAO_DONG = 1028, CO_PHU_DE * 1.26  # tâm khối phụ đề, bề cao một dòng
 DAY_CHU_BUA = 1045  # búa giơ cao: đáy dòng cuối phải dừng ở đây (viền chữ dày thêm ~8 px, đầu búa ở y 1060)
 THE_TREN, THE_DUOI, HO_THE = 269, 953, 8  # mép trên, mép dưới khối đề mục + thẻ; khe tối thiểu tới dòng phụ đề đầu
+THE_LON_DUOI = round(BL["tu_y"] + (THE_DUOI - THE_TREN) / 0.9 * BL["thu"])  # mép dưới khối thẻ ở bố cục lớn
 DONG_BUA_TOI_DA = 3
 
 
@@ -1121,7 +1183,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     that = [c for c in k6["canh"] if c["kieu"] != "lap"]
     for c in that:
         loi += khop_chu(c, dem_cham(that))[2]
-        loi += doan_phim.soat(c["phim"], c["id"], c["het"], THE_DUOI) if c["kieu"] == "doan_phim" else []
+        loi += doan_phim.soat(c["phim"], c["id"], c["het"], THE_LON_DUOI if k6.get("boCuc") else THE_DUOI) if c["kieu"] == "doan_phim" else []
     if that[0]["kieu"] in (*MO_CHOT, "xe_giay") and len(that) > 1:
         y = chot_mo_dau(that[0], that[1]["t"])
         if y < CHOT_YEN - 0.01:
@@ -1207,7 +1269,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     that = [x for x in k6["canh"] if x["kieu"] != "lap"]
     return dict(id=ep["id"], khuon="v6", durationSec=k6["dur"], beats=beats, sfx=[dict(file=c["sfx"], t=c["t"]) for c in mix["cues"]],
                 v6=dict(mo_dau=that[0]["kieu"], ket=_ma_ket(that[-1]), tro=[e["ten"] for e in k6["tro"]], than=[x["kieu"] for x in that[1:-1]],
-                        bua=[k6["bua"]["s"], k6["bua"]["go"], k6["bua"]["ra"]], ban=k6["bua"]["ban"], loi=soat(k6, mix), **({"bua_dau": k6["caps"][0]["start"]} if k6["bua"].get("dau") else {})))
+                        bua=[k6["bua"]["s"], k6["bua"]["go"], k6["bua"]["ra"]], ban=k6["bua"]["ban"], loi=soat(k6, mix), **({"bua_dau": k6["caps"][0]["start"]} if k6["bua"].get("dau") else {}), **({"vung": dict(the=[BL["tu_y"], THE_LON_DUOI], phu_de=[THE_LON_DUOI, BL["phu_de_y"] + 160])} if k6.get("boCuc") else {})))
 
 
 def so_la(ep: dict, k6: dict) -> list[str]:

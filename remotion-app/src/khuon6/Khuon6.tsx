@@ -4,7 +4,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import TOK from '../design_tokens.json';
 import { paperBackground } from '../MascotExplainer';
-import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, mid, P, SH, T, V, vuaCo, nhipMay } from './nen';
+import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, LON, mid, P, SH, T, V, vuaCo, nhipMay } from './nen';
 import { BAN_LIEN, BUA, BUA_S, blinkAt, Buc, CanhBan, coBan, dangBay, dangBua, DAY, judge, K, mouthOpen, OW, Owl, owlState, Shadow, Y0, Y1 } from './cu';
 import { AnhThe, BangLat, BaO, DongTien, GiuLai, HoaDon, KP, Lech, Lich, mixHex, Nhom, Phieu, SoHai, TheLat, XeGiay } from './the';
 import { THE_MOI } from './the_moi';
@@ -61,7 +61,7 @@ const Header: React.FC<{ s: number }> = ({ s }) => {
 };
 
 /* ================================================================== PHỤ ĐỀ */
-const CAPY = GOC ? 1062 : 960, CAPH = GOC ? 160 : 136;
+const CAPY = GOC ? 1062 : LON?.phu_de_y ?? 960, CAPH = GOC ? 160 : 136;
 const GLUE = V.glue;
 const capBreak = (t: string) => GLUE.reduce((a, g) => a.replace(new RegExp(g, 'gi'), (x) => x.replace(/ /g, '\u00a0')), t);
 const Caption: React.FC<{ s: number; i: number; dx?: number }> = ({ s, i, dx = 0 }) => {

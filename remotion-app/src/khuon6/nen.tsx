@@ -14,6 +14,8 @@ export type Canh = { id: string; kieu: string; t: number; het: number; huong: 'L
 export type Tro = { ten: string; luc: number; x?: number; y?: number; [k: string]: any };
 export const V = (IN.k6 || { caps: [], dur: 10, canh: [], dang: [], tro: [], cu: {}, glue: [] }) as { caps: Cap[]; dur: number; canh: Canh[]; tro: Tro[]; dang: { t: number; p: string; x: number; flip?: boolean }[]; cu: Record<string, any>; bua?: any; nenLoop: number; het: number; glue: string[]; clip?: [number, number] };
 export const GOC = !!IN.boCucGoc; // true = đúng bố cục gốc trước khi nâng (chỉ để so máy)
+/** bố cục to và hạ thấp, tắt sẵn: canh.json "bo_cuc": "lon" (số ở config/bang_so.json, mục bo_cuc_lon) */
+export const LON = !GOC && (V as any).boCuc === 'lon' ? BS.bo_cuc_lon : undefined;
 export const SO_KHUNG = Math.max(30, Math.round((V.clip ? V.clip[1] - V.clip[0] : V.dur) * 30));
 export const CUES = ((IN.lipsync || {}).mouthCues || []) as { start: number; end: number; value: string }[];
 /* màu có nghĩa: A đất = tiền mất, cảnh báo, số mục · B xanh dương = thông tin, ví · G xanh lá = kiểm tra, còn lại · Y vàng = tiền, ví dụ */

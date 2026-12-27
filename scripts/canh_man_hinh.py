@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import dong_chu
 import kenh as KE
 from khuon6 import LoiCanh, rong_chu
 
@@ -17,17 +18,19 @@ MONO = 0.602                      # bề rộng một chữ của phông đều 
 PHONG_MAX = 2.0                   # ảnh không phóng quá hai lần cỡ gốc (vỡ hạt)
 CU_CHAN = 1382
 CU_TRANG = 300                    # cú đứng cạnh ảnh trang web: chỉ chóp mũ chạm mép dưới khung, không che chữ của trang
+PHONG_SAU = 0.7                   # giây sau lúc vào cảnh thì máy tự phóng vào đoạn đang nói
+CHAM_KHUNG = 20                   # chóp mũ cú chỉ chạm viền dưới khung, không đè dòng chữ cuối
 DE_TRANG = 60                     # cú, nhãn lấn vào khung trang web tối đa bấy nhiêu px
 MAU_COT = {"xanh_la": "#3E5F2B", "do": "#93330F", "xanh": "#2F5478", "cam": "#CC6B49", "den": "#1F1F1F"}
 
 # kiểu cảnh -> (tả cho người viết cảnh, trường riêng)
 KIEU_MOI = {
     "anh_lon": ("MỘT ẢNH THẬT THẬT TO (từ 35 % màn hình), cú đứng chồng góc dưới. \"anh\": đường dẫn đã khai ở \"anh\" của tập; \"phong\": [[mốc, x, y, rộng, cao], …] phóng máy vào "
-                "đúng chỗ đang nói và khoanh lại, bốn số là phần của ảnh từ 0 tới 1; \"xem\": [x, y, rộng] vùng thấy lúc đầu; \"nhan\": [[chữ ngắn, mốc, màu], …] tối đa 3, nằm cạnh cú; "
+                "đúng chỗ đang nói và khoanh lại, bốn số là phần của ảnh từ 0 tới 1; ảnh màn hình bỏ trống thì máy tự phóng vào đoạn có chữ \"den\", [] là không phóng; \"xem\": [x, y, rộng] vùng thấy lúc đầu; \"nhan\": [[chữ ngắn, mốc, màu], …] tối đa 3, nằm cạnh cú; "
                 "\"cu\": dáng, hoặc [[dáng, mốc], …]; \"ben\": \"trai\" | \"phai\" là bên cú đứng. Dùng khi câu nhắc một thứ có thật nhìn thấy được",
                 "anh phong xem nhan cu ben cao cuCao"),
     "trang_web": ("như anh_lon, thêm thanh địa chỉ của trình duyệt: ảnh chụp trang web, tài liệu, văn bản có thật. \"dia_chi\": tên miền thật của trang; ở mục \"anh\" khai thêm \"loai\": \"man_hinh\". Câu nhắc tới công cụ, sàn, "
-                  "ứng dụng, cơ quan thì ưu tiên kiểu này", "anh phong xem nhan cu ben cao cuCao dia_chi"),
+                  "ứng dụng, cơ quan thì ưu tiên kiểu này, chụp MÀN HÌNH của chính công cụ đó trước, trang trợ giúp toàn chữ đứng sau", "anh phong xem nhan cu ben cao cuCao dia_chi"),
     "chat": ("khung trò chuyện: hỏi đáp với khách, với công cụ AI. \"ten\": tên bên kia; \"tin\": [[\"ban\" hoặc \"kia\", chữ, mốc], …] 1–5 tin, mỗi tin tối đa 3 dòng; gửi file thì thay chữ "
              "bằng {\"tep\": \"bao-gia.pdf\"}; \"logo\": logos/… nếu có. Máy tự vẽ dấu đang gõ trước tin của bên kia", "ten logo tin cu ben cuCao"),
     "lenh": ("cửa sổ gõ lệnh: \"dong\": [[chữ, mốc], …] 1–7 dòng, dòng bắt đầu bằng \"$ \" được gõ từng chữ, dòng khác là máy trả lời; mỗi dòng tối đa 44 chữ. \"tieu_de\": tên cửa sổ. "
@@ -105,12 +108,12 @@ def _nhan(G, c: dict, y: float) -> list[dict]:
 
 
 # ---------------------------------------------------------------- ảnh lớn: khung + máy quay
-def _khung_nhin(iw: int, ih: int, fw: float, fh: float, vung: list | None, che: float, xem: list | None = None) -> list[float]:
+def _khung_nhin(iw: int, ih: int, fw: float, fh: float, vung: list | None, che: float, xem: list | None = None, sat: float = 0.86) -> list[float]:
     """-> [k, ox, oy]: ảnh phóng k lần, dời (ox, oy) trong khung fw × fh, luôn phủ kín khung. che: phần đáy khung bị cú đè, chỗ cần đọc phải nằm trên phần đó"""
     kin = max(fw / iw, fh / ih)
     if vung:
         x, y, w, h = vung[0] * iw, vung[1] * ih, vung[2] * iw, vung[3] * ih
-        k = max(kin, min(0.86 * fw / w, 0.8 * (fh - che) / h, max(PHONG_MAX, kin)))
+        k = max(kin, min(sat * fw / w, 0.8 * (fh - che) / h, max(PHONG_MAX, kin)))
         ox, oy = fw / 2 - (x + w / 2) * k, (fh - che) / 2 - (y + h / 2) * k
     elif xem:
         k = max(kin, fw / (xem[2] * iw))
@@ -136,7 +139,14 @@ def khung(G, c: dict, anh: str, y: float, h: float, tu: float, den: float, dia_c
     if xem is not None:
         _so_phan(c, xem, 3, "\"xem\"")
     dau = _khung_nhin(iw, ih, fw, fh, None, che, xem)
-    if giua and not xem:  # ảnh chụp: thấy giữa ảnh; trang web: thấy đầu trang
+    dc = G.dong_chu(anh) if trang else None  # ảnh chụp có kèm chỗ từng dòng chữ: hai mép khung và nét tô rơi vào khe giữa hai dòng
+    troi = []
+    if dc:
+        r = dong_chu.may_quay(dc, iw, ih, fw, fh, dau, rong_k=(1.0, 1.05))
+        if r:
+            dau = r[0]
+        troi.append(r[1] if r else dong_chu.TROI[-1])
+    elif giua and not xem:  # ảnh chụp: thấy giữa ảnh; trang web: thấy đầu trang
         dau[2] = round((fh - ih * dau[0]) / 2, 1)
     cam, vung = [[round(tu, 3), *dau]], []
     for i, p in enumerate(phong):
@@ -149,16 +159,31 @@ def khung(G, c: dict, anh: str, y: float, h: float, tu: float, den: float, dia_c
         if not tu <= t < den or (vung and t <= vung[-1][0]):
             raise LoiCanh(f"cảnh {c['id']}: chỗ phóng thứ {i + 1} hiện lúc {t:.2f} s, phải nằm trong cảnh {tu:.2f}–{den:.2f} s và theo thứ tự")
         k, ox, oy = _khung_nhin(iw, ih, fw, fh, p[1:], che)
+        if dc:
+            v = [p[1] * iw, p[2] * ih, (p[1] + p[3]) * iw, (p[2] + p[4]) * ih]
+            v, _ = dong_chu.khit(dc, iw, ih, v, k)
+            k, ox, oy = _khung_nhin(iw, ih, fw, fh, [v[0] / iw, v[1] / ih, (v[2] - v[0]) / iw, (v[3] - v[1]) / ih], che, sat=0.985)
+            r = dong_chu.may_quay(dc, iw, ih, fw, fh, [k, ox, oy], v, che=che, rong_k=(0.9, 1.0)) or dong_chu.may_quay(dc, iw, ih, fw, fh, [k, ox, oy], v, rong_k=(0.8, 1.0))
+            if r:
+                k, ox, oy = r[0]
+            troi.append(r[1] if r else dong_chu.TROI[-1])
+            v, net = dong_chu.khit(dc, iw, ih, v, k)
         cam.append([t, k, ox, oy])
         if vung:
             vung[-1][1] = t
+        if dc:
+            x0, y0, x1, y1 = max(v[0], (3 - ox) / k), max(v[1], (3 - oy) / k), min(v[2], (fw - 3 - ox) / k), min(v[3], (fh - 3 - oy) / k)
+            vung.append([t, round(den, 3), *(round(q, 1) for q in (x0, y0, x1 - x0, y1 - y0)), net])
+            continue
         x0, y0 = max(p[1] * iw, (14 - ox) / k), max(p[2] * ih, (14 - oy) / k)  # nét khoanh luôn nằm trọn trong khung
         x1, y1 = min((p[1] + p[3]) * iw, (fw - 14 - ox) / k), min((p[2] + p[4]) * ih, (fh - 14 - oy) / k)
         vung.append([t, round(den, 3), *(round(v, 1) for v in (x0, y0, x1 - x0, y1 - y0))])
     # chỗ cần đọc trên màn hình: cú không được che (soat)
     can = [[round(a, 1) for a in (x - w / 2 + VIEN + ox + vx * k, y + VIEN + thanh + oy + vy * k, x - w / 2 + VIEN + ox + (vx + vw) * k, y + VIEN + thanh + oy + (vy + vh) * k)] + [a0 + 0.4, a1]
-           for (_, k, ox, oy), (a0, a1, vx, vy, vw, vh) in zip(cam[1:], vung)]
+           for (_, k, ox, oy), (a0, a1, vx, vy, vw, vh, *_n) in zip(cam[1:], vung)]
     o = dict(k="khung", n=n, tu=round(tu, 3), den=round(den, 3), no=False, x=x, y=y, w=w, h=h, iw=iw, ih=ih, cam=cam, vung=vung, can=can, phan=round(fw * fh / (W * H), 3), **them)
+    if troi and min(troi) < dong_chu.TROI[0]:
+        o["troi"] = min(troi)
     if trang:
         o["trang"] = [x - w / 2, y, x + w / 2, y + h]
     if dia_chi:
@@ -167,6 +192,28 @@ def khung(G, c: dict, anh: str, y: float, h: float, tu: float, den: float, dia_c
             raise LoiCanh(f"cảnh {c['id']}: \"dia_chi\" dài quá, chỉ ghi tên miền")
         o.update(diaChi=dia_chi, coDiaChi=co, chus=[dia_chi], hops=[[230, y + 14, 230 + rong_chu(dia_chi, co), y + 14 + co * 1.3, dia_chi, o["tu"], o["den"]]])
     return o
+
+
+def phong_vao(c: dict, dc: dict) -> list:
+    """người viết không khai "phong": máy tự phóng vào đoạn chứa chữ họ đã chọn lúc chụp ("den") và khoanh lại. Khai "phong": [] là không cần"""
+    v = dc.get("vung")
+    if not v or v[3] > 0.6 or c["het"] - c["t"] < PHONG_SAU + 1.4:
+        return []
+    return [[round(c["t"] + PHONG_SAU, 3), *(round(min(1, max(0, q)), 5) for q in v)]]
+
+
+def _cao_vua(G, c: dict, dc: dict, y: int, h: int, web: bool) -> tuple[int, int]:
+    """(chiều cao khung, chiều cao cú) gần cỡ thường nhất để khung nhìn đầu tiên không cắt ngang dòng chữ nào"""
+    iw, ih = G.co_anh(c["anh"])
+    fw, thanh = 1000 - 2 * VIEN, THANH if c.get("dia_chi") else 0
+    for them in sorted(range(-6, 31, 2), key=abs):
+        fh = h + them - 2 * VIEN - thanh
+        cam = _khung_nhin(iw, ih, fw, fh, None, 0, c.get("xem"))
+        if fw * fh / (W * H) >= ANH_LON and dong_chu.may_quay(dc, iw, ih, fw, fh, cam):
+            r = dong_chu.may_quay(dc, iw, ih, fw, fh, cam)
+            if abs(r[0][2] - cam[2]) < 40:
+                return h + them, min(CU_TRANG, CU_CHAN - (y + h + them) + CHAM_KHUNG)
+    return h, min(CU_TRANG, CU_CHAN - (y + h) + CHAM_KHUNG)
 
 
 def anh_lon(G, c: dict) -> list[dict]:
@@ -178,7 +225,16 @@ def anh_lon(G, c: dict) -> list[dict]:
     if web and (G.C.get("anh", {}).get(c["anh"]) or {}).get("loai") != "man_hinh":  # để máy tìm ảnh không lấy ảnh kho thế vào
         raise LoiCanh(f"cảnh {c['id']} (trang_web): ở mục \"anh\" của tập, ảnh này phải khai \"loai\": \"man_hinh\" (ảnh chụp màn hình trang thật, đã đặt sẵn file và ghi credits.json)")
     y, h = _tren(c), c.get("cao", 844 if web else 770)
-    a = khung(G, c, c["anh"], y, h, c["t"], c["het"], c.get("dia_chi"), c.get("phong") or (), c.get("xem"), giua=not web)
+    dc = G.dong_chu(c["anh"]) if la_trang(G, c["anh"]) else None
+    phong, cu_cao = c.get("phong") or (), CU_TRANG
+    if dc:
+        if "cao" not in c and "cuCao" not in c:  # khung cao thêm một chút cho mép dưới rơi đúng khe giữa hai dòng, cú lùi xuống bấy nhiêu
+            h, cu_cao = _cao_vua(G, c, dc, y, h, web)
+        if "phong" not in c:
+            phong = phong_vao(c, dc)
+    if dc and cu_cao != CU_TRANG:
+        c["cuCao"] = cu_cao
+    a = khung(G, c, c["anh"], y, h, c["t"], c["het"], c.get("dia_chi"), phong, c.get("xem"), giua=not web)
     if a["phan"] < ANH_LON:
         raise LoiCanh(f"cảnh {c['id']}: ảnh chỉ chiếm {a['phan']:.0%} màn hình, cần từ {ANH_LON:.0%}: tăng \"cao\"")
     if y + h > 1330:

@@ -315,7 +315,7 @@ def main():
     if a.no_cache:
         os.environ["VH_NO_CACHE"] = "1"  # inherited by every sub-step
 
-    ep_path = Path(a.episode_json).resolve()
+    ep_path = mau.ban_lam(a.episode_json)  # bài mẫu trong examples/ không bao giờ bị ghi ngược
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
     if ho_v6(ep):  # khuôn v6 (docs/KHUON_V6.md) và cu_ga (docs/KHUON_CU_GA.md): đường dựng riêng, khuôn cũ không đổi

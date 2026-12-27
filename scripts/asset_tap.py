@@ -37,7 +37,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import anti_repeat as AR  # noqa: E402
 import doan_phim  # noqa: E402
+import dong_chu  # noqa: E402
 import khuon6  # noqa: E402
+import mau  # noqa: E402
 import khuon_cu_ga  # noqa: E402
 from bang_so import ke_chuyen  # noqa: E402
 import nhac  # noqa: E402
@@ -120,7 +122,7 @@ def loi_cat_chu(C: dict) -> list[str]:
         if not isinstance(a, str) or (C.get("anh", {}).get(a) or {}).get("loai") != "man_hinh" or (C["anh"][a].get("web") or {}).get("url"):
             continue
         f = PUB / a
-        if f.exists() and Image.open(f).width != doan_phim.RONG_CHUP * 3:
+        if f.exists() and Image.open(f).width not in [r * 3 for r in (doan_phim.RONG_CHUP, *doan_phim.RONG_CHUP_CU)]:
             continue
         soi = c["soi"].get("to", 1) if isinstance(c.get("soi"), dict) else 1
         if soi > 1.15:
@@ -272,7 +274,7 @@ def _ghi_credit(ep_path: Path, c: dict) -> None:
 def _doi_anh(a: Path, b: Path) -> None:
     """dời ảnh AI kèm file prompt: prompt nằm lại một mình thì ảnh thật thay vào sau bị tính nhầm là ảnh AI"""
     b.parent.mkdir(parents=True, exist_ok=True)
-    for x, y in ((a, b), (a.with_suffix(".prompt.txt"), b.with_suffix(".prompt.txt"))):
+    for x, y in ((a, b), (a.with_suffix(".prompt.txt"), b.with_suffix(".prompt.txt")), (dong_chu.file_kem(a), dong_chu.file_kem(b))):
         if x.exists():
             shutil.move(x, y)
 
@@ -831,7 +833,7 @@ def main():
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
         sys.exit("[ASSET] thiếu VH_MODE (run | edit)")
-    p = Path(a.episode_json).resolve()
+    p = mau.ban_lam(a.episode_json)
     active.use(_doc(p)["id"])
     if a.viec == "duyet":
         if not a.by:

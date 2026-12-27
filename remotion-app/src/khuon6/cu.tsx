@@ -2,7 +2,7 @@
 // Mỗi khung đúng 1 PNG cú nguyên con, đổi dáng = cắt thẳng. Không tách bộ phận, không mờ chồng.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { abs, Canh, cl, CUES, eio, eo, GOC, IN, lerp, P, Tro, V } from './nen';
+import { abs, Canh, cl, CUES, eio, eo, GOC, IN, lerp, LON, P, Tro, V } from './nen';
 import { gatDi, remY, taut, TEAR, tearAng, tearDx, xuDi } from './diem';
 import BS from '../../../config/bang_so.json';
 import { conCach, khuyu, L, Nhun, nga, nhun, theoVat } from './luc';
@@ -12,9 +12,9 @@ export const GO_LINK = [0, 0.42, 1.75, 3.1, 4.45, 5.8, 7.15, 8.5];
 export const goLink = (s: number, bam: number) => GO_LINK.reduce((m, d) => { const x = (s - bam - d) / 0.2; return x > -0.5 && x < 1 ? Math.max(m, Math.sin((Math.PI * (x + 0.5)) / 1.5)) : m; }, 0);
 type Pose = string;
 /* bố cục: khối đề mục + thẻ thu K lần quanh trục giữa rồi kéo lên; cú, bàn búa đứng trọn trên vạch DAY (18 % đáy để trống) */
-export const K = GOC ? 1 : 0.9, Y0 = 285, Y1 = GOC ? 285 : 269, DAY = GOC ? 1920 : 1574;
+export const K = GOC ? 1 : LON?.thu ?? 0.9, Y0 = 285, Y1 = GOC ? 285 : LON?.tu_y ?? 269, DAY = GOC ? 1920 : 1574;
 export const mapSt = <Q extends { cx: number; foot: number; H: number }>(q: Q): Q => ({ ...q, cx: 540 + (q.cx - 540) * K, foot: Y1 + (q.foot - Y0) * K, H: q.H * K });
-export const GY = GOC ? 1836 : 1556, GH = GOC ? 565 : 446; // đường chân và chiều cao (chóp mũ tới chân) khi đứng ở dưới
+export const GY = GOC ? 1836 : 1556, GH = GOC ? 565 : LON?.cu_cao ?? 446; // đường chân và chiều cao (chóp mũ tới chân) khi đứng ở dưới
 type OS = { cx: number; foot: number; H: number; rot: number; sy: number; sx?: number; flip?: boolean };
 type Cho = Omit<OS, 'sy'>;
 /** đặt đúng điểm chạm của dáng p vào (tx,ty) khi cú nghiêng rot độ */

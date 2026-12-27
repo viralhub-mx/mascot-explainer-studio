@@ -3,7 +3,7 @@
 import React from 'react';
 import { Img, staticFile } from 'remotion';
 import BS from '../../../config/bang_so.json';
-import { A, abs, Canh, cl, CS, eio, eo, Ico, INK, lerp, mid, Nhan, P, T, Tone, V, vao, vuaCo, WH, nhipAnh } from './nen';
+import { A, abs, Canh, cl, CS, eio, eo, Ico, INK, lerp, LON, mid, Nhan, P, T, Tone, V, vao, vuaCo, WH, nhipAnh } from './nen';
 import { GO_LINK, goLink, K, Y0, Y1 } from './cu';
 
 const TK = BS.tran_khung;
@@ -19,13 +19,28 @@ const Man: React.FC<{ children: React.ReactNode }> = ({ children }) => <div styl
 const Bang: React.FC<{ s: number; c: Canh; tren: number }> = ({ s, c, tren }) => {
   const [doc, ngang] = String(c.cho || 'tren_trai').split('_'), phai = ngang === 'phai', dong: string[] = c.chu.split('\n'), t: number[] = Array.isArray(c.m.chu) ? c.m.chu : dong.map((_, i) => c.m.chu + i * 0.12);
   const rong = doc === 'duoi' ? 520 : 920, co = Math.min(...dong.map((x) => vuaCo(108, x.replace(/\*/g, ''), rong - 60, 54))), m = (c.mau || 'A') as Tone;
-  const y: CS = doc === 'duoi' ? { bottom: 1920 - DAY_HINH + (c.nguon ? 88 : 44) } : { top: tren };
+  const y: CS = doc === 'duoi' ? { bottom: 1920 - DAY_HINH + (c.nguon ? 88 : 44) + (c.dai ? c.dai - 80 : 0) } : { top: tren };
   return (
     <div style={{ position: 'absolute', ...y, [phai ? 'right' : 'left']: 48, display: 'flex', flexDirection: 'column', gap: 12, alignItems: phai ? 'flex-end' : 'flex-start' }}>
       {c.tem && <div style={{ ...vao(s, t[0], 'no'), background: T.Y.c, color: INK, borderRadius: 999, padding: '6px 26px', fontSize: 38, fontWeight: 900 }}>{c.tem}</div>}
       {dong.map((x, i) => (
         <div key={i} style={{ ...vao(s, t[Math.min(i, t.length - 1)], 'no'), transformOrigin: phai ? '100% 50%' : '0 50%', background: '#FFFDF9', borderRadius: 22, [phai ? 'borderRight' : 'borderLeft']: `14px solid ${T[m].c}`, padding: `${Math.round(co * 0.1)}px 28px ${Math.round(co * 0.14)}px`, fontSize: co, fontWeight: 900, color: INK, lineHeight: 1.22, whiteSpace: 'nowrap', boxShadow: '0 10px 26px rgba(40,25,10,0.28)' }}><Nhan s={x} c={m === 'Y' ? T.Y.dk : T[m].c} /></div>
       ))}
+    </div>
+  );
+};
+
+/** ảnh chụp trang web có kèm chỗ từng dòng chữ: đường máy quay, khung tô do scripts/khuon6.py (canh_trang) tính, mép không cắt ngang chữ */
+const HinhTrang: React.FC<{ s: number; c: Canh; h: number }> = ({ s, c, h }) => {
+  let [, k, ox, oy] = c.cam[0] as number[];
+  (c.cam as number[][]).slice(1).forEach(([t, k1, x1, y1]) => { const u = eio(P(s, t, 0.5)); if (u > 0) { k = lerp(k, k1, u); ox = lerp(ox, x1, u); oy = lerp(oy, y1, u); } });
+  const z = 1 + c.troi * cl((s - c.t) / Math.max(0.5, c.het - c.t)), q = c.khungTrang as number[] | undefined;
+  return (
+    <div style={{ ...abs(0, 0, 1080, h), overflow: 'hidden', background: '#E9DFD0' }}>
+      <div style={{ ...abs(0, 0, 1080, h), transformOrigin: '50% 45%', transform: `scale(${z.toFixed(4)})` }}>
+        <Img src={staticFile(c.anh)} style={{ ...abs(ox, oy, c.iw * k, c.ih * k), maxWidth: 'none' }} />
+        {q && s >= c.m.khung && <div style={{ ...abs(ox + q[0] * k, oy + q[1] * k, q[2] * k * eo(P(s, c.m.khung, 0.35)), q[3] * k), border: `${q[4]}px solid ${A}`, borderRadius: 14, boxSizing: 'border-box', background: 'rgba(204,107,73,0.12)' }} />}
+      </div>
     </div>
   );
 };
@@ -45,12 +60,12 @@ const Hinh: React.FC<{ s: number; c: Canh; h: number }> = ({ s, c, h }) => {
 
 /* ---- ảnh lớn: ảnh chụp phủ từ mép trên; ảnh màn hình nằm trong cửa sổ trình duyệt trên nền giấy, nguồn ghi trên một dải đặc ở đáy cửa sổ nên không đè lên chữ của trang */
 export const AnhLon: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
-  const may = !!c.man_hinh, y = may ? TK.man_hinh_tu : 0, tren = coMuc(c) ? 424 : may ? y + 84 : 290;
+  const may = !!c.man_hinh, dai = c.dai ?? 80, y = may ? TK.man_hinh_tu : 0, tren = coMuc(c) ? (LON ? 458 : 424) : may ? y + 84 : 290;
   return (
     <Man>
       {may && <div style={{ ...abs(0, y - 54, 1080, 58), background: '#E8E2D8', borderRadius: '26px 26px 0 0', display: 'flex', alignItems: 'center', gap: 14, paddingLeft: 34, boxSizing: 'border-box' }}>{[T.A.c, T.Y.c, T.G.c].map((x) => <div key={x} style={{ width: 20, height: 20, borderRadius: 20, background: x }} />)}<div style={{ height: 44, width: 860, marginLeft: 20, borderRadius: 22, background: WH, boxSizing: 'border-box', padding: '0 22px', color: INK, fontSize: vuaCo(32, c.nguon || '', 800, 24), fontWeight: 800, lineHeight: '42px', whiteSpace: 'nowrap', overflow: 'hidden' }}>{c.nguon}</div></div>}
-      <div style={{ position: 'absolute', left: 0, top: y, width: 1080, height: DAY_HINH - y }}><Hinh s={s} c={c} h={DAY_HINH - y} /></div>
-      {may && c.nguon && <div style={{ ...abs(0, DAY_HINH - 80, 1080, 80), background: '#E8E2D8' }} />}
+      <div style={{ position: 'absolute', left: 0, top: y, width: 1080, height: DAY_HINH - y }}>{c.cam ? <HinhTrang s={s} c={c} h={DAY_HINH - y} /> : <Hinh s={s} c={c} h={DAY_HINH - y} />}</div>
+      {may && (c.nguon || c.cam) && <div style={{ ...abs(0, DAY_HINH - dai, 1080, dai), background: '#E8E2D8' }} />}
       <div style={{ ...abs(0, DAY_HINH - 8, 1080, 8), background: T[(c.mau || 'A') as Tone].c }} />
       <Bang s={s} c={c} tren={tren} />
       {c.nguon && <div style={{ ...abs(c.lon.ben === 'trai' ? 560 : 32, DAY_HINH - 70), background: 'rgba(31,31,31,0.78)', color: '#FFF', borderRadius: 12, padding: '4px 18px', fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap', ...vao(s, c.t + 0.4, 'no') }}>{c.nguon}</div>}

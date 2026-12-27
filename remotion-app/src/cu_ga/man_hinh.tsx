@@ -20,12 +20,12 @@ const Khung: Ve = ({ l, s }) => {
   const thanh = l.diaChi ? 74 : 0, fw = l.w - 20, fh = l.h - 20 - thanh;
   let [, k, ox, oy] = l.cam[0];
   l.cam.slice(1).forEach(([t, k1, x1, y1]: number[]) => { const u = eio(P(s, t - 0.08, 0.5)); if (u > 0) { k = lerp(k, k1, u); ox = lerp(ox, x1, u); oy = lerp(oy, y1, u); } });
-  const v = [...l.vung].reverse().find((q: number[]) => s >= q[0] + 0.3 && s < q[1]);
-  const troi = 1 + 0.03 * P(s, l.tu, Math.max(3, l.den - l.tu)), truot = l.truot ? (1 - eo(P(s, l.tu, 0.28))) * fw : 0;
+  const v = [...l.vung].reverse().find((q: number[]) => s >= q[0] + 0.3 && s < q[1]), ho = v?.[6] ? 0 : 12; // có v[6]: khung đã tính trọn trong khe giữa hai dòng chữ
+  const troi = 1 + (l.troi ?? 0.03) * P(s, l.tu, Math.max(3, l.den - l.tu)), truot = l.truot ? (1 - eo(P(s, l.tu, 0.28))) * fw : 0;
   const trong = <div style={{ ...abs(0, thanh, fw, fh), overflow: 'hidden' }}><div style={{ ...abs(0, 0, fw, fh), transform: `translateX(${truot.toFixed(1)}px)` }}>
     <div style={{ ...abs(0, 0, fw, fh), transformOrigin: '50% 45%', transform: `scale(${troi.toFixed(4)})` }}>
       <Img src={staticFile(pic(l.n).src)} style={{ ...abs(ox, oy, l.iw * k, l.ih * k), maxWidth: 'none' }} />
-      {v && <div style={{ ...abs(ox + v[2] * k - 12, oy + v[3] * k - 12, v[4] * k + 24, v[5] * k + 24), border: `9px solid ${A}`, borderRadius: 20, boxSizing: 'border-box', boxShadow: '0 0 0 3000px rgba(43,31,24,0.2)', transform: `scale(${(lerp(1.14, 1, eo(P(s, v[0] + 0.3, 0.22))) + 0.012 * sin(s * 6)).toFixed(4)})` }} />}
+      {v && <div style={{ ...abs(ox + v[2] * k - ho, oy + v[3] * k - ho, v[4] * k + 2 * ho, v[5] * k + 2 * ho), border: `${v?.[6] ?? 9}px solid ${A}`, borderRadius: 20, boxSizing: 'border-box', boxShadow: '0 0 0 3000px rgba(43,31,24,0.2)', transform: `scale(${(lerp(1.14, 1, eo(P(s, v[0] + 0.3, 0.22))) + (v[6] ? 0.003 : 0.012) * sin(s * 6)).toFixed(4)})` }} />}
     </div></div></div>;
   if (l.long) return <div style={{ ...abs(l.x - l.w / 2 + 10, l.y + 10, fw, fh), overflow: 'hidden', borderRadius: 24 }}>{trong}</div>;
   return <div style={{ ...hop(l.x - l.w / 2, l.y, l.w, l.h, { borderWidth: 10, borderRadius: 34, background: '#E9DFD0' }), transform: vao(s, l.tu) }}>

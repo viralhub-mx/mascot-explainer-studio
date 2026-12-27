@@ -177,8 +177,8 @@ def dat(ep: dict, C: dict, ten: str, M, c: dict, tu: float, hop: list | None = N
 def tren_man(o: dict) -> list[float]:
     """hộp khung [x0, y0, x1, y1] trên màn hình thật"""
     x, y, w, h = o["hop"]
-    k = o["thu"]
-    return [540 + (x - 540) * k, 269 + (y - 285) * k, 540 + (x + w - 540) * k, 269 + (y + h - 285) * k] if k != 1 else [x, y, x + w, y + h]
+    k, y1 = o["thu"], o.get("y1", 269)  # y1: mép trên khối thẻ trên màn (khuon6/cu.tsx: Y1)
+    return [540 + (x - 540) * k, y1 + (y - 285) * k, 540 + (x + w - 540) * k, y1 + (y + h - 285) * k] if k != 1 else [x, y, x + w, y + h]
 
 
 def soat(o: dict, canh: str, den: float, day: float) -> list[str]:
@@ -188,7 +188,7 @@ def soat(o: dict, canh: str, den: float, day: float) -> list[str]:
     dt, hien = (x1 - x0) * (y1 - y0) / MAN, den - o["tu"]
     if dt < SO["dien_tich_toi_thieu"] - 1e-6:
         loi.append(f"{w}: khung chiếm {dt:.0%} màn hình, phải từ {SO['dien_tich_toi_thieu']:.0%}: tăng \"rong\", \"cao\"")
-    if x0 < -0.5 or x1 > BS["khung"]["w"] + 0.5 or y1 > day + 0.5 or o["long"][1] * o["thu"] + (269 - 285 * o["thu"] if o["thu"] != 1 else 0) < BS["khung"]["dau_khong_chu_den_y"] - 0.5:
+    if x0 < -0.5 or x1 > BS["khung"]["w"] + 0.5 or y1 > day + 0.5 or o["long"][1] * o["thu"] + (o.get("y1", 269) - 285 * o["thu"] if o["thu"] != 1 else 0) < BS["khung"]["dau_khong_chu_den_y"] - 0.5:
         loi.append(f"{w}: khung ở x {x0:.0f}–{x1:.0f}, y {y0:.0f}–{y1:.0f}, phải nằm trong màn hình, dưới 14 % đầu và trên phụ đề (y {day:.0f})")
     if hien < SO["hien_toi_thieu_giay"] - 0.02:
         loi.append(f"{w}: chỉ hiện {hien:.1f} giây, phải từ {SO['hien_toi_thieu_giay']:g} giây")
@@ -504,7 +504,8 @@ def den_co(viec, den: str | None):
         return viec(None)
 
 
-RONG_CHUP = 480  # bề ngang trang lúc chụp, chụp nét gấp 3: chữ thân bài 16 px thành khoảng 13 px trên điện thoại rộng 390, khỏi phải phóng to làm câu chữ bị cắt mép (bản 720 chỉ được 8,7 px)
+RONG_CHUP = 390  # bề ngang trang lúc chụp (bằng điện thoại), chụp nét gấp 3: chữ thân bài 16 px thành 14,5–16 px trên điện thoại rộng 390, khỏi phải phóng to làm câu chữ bị cắt mép (bản 480 được 12–13 px)
+RONG_CHUP_CU = (480,)  # khổ của ảnh đã chụp trước đó, vẫn dùng được
 
 
 def chup(url: str, ra: Path, ti_le: str = "3:2", den: str | None = None, an: str | None = None, cho: float = 1.5, _thu: bool = False) -> dict:
@@ -521,6 +522,9 @@ def chup(url: str, ra: Path, ti_le: str = "3:2", den: str | None = None, an: str
     with Image.open(tam) as im:
         im.convert("RGB").save(ra, **({"quality": 95} if ra.suffix.lower() in (".jpg", ".jpeg", ".webp") else {}))
     tam.unlink()
+    if kq.get("dong"):
+        import dong_chu
+        dong_chu.ghi(ra, kq, RONG_CHUP)
     return dict(url=url, tieu_de=kq.get("tieu_de", ""), chup_luc=time.strftime("%Y-%m-%d %H:%M"), **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
 
 
@@ -602,7 +606,8 @@ def main():
             return print(json.dumps(dict(file=str(a.ra), loai="phim", nguon=x["trang"], quyen=f"Pixabay Content License, tác giả {x['tac_gia']}"), ensure_ascii=False, indent=1))
     except LoiQuay as e:
         sys.exit(f"[ĐOẠN PHIM] LỖI: {e}")
-    p = a.episode_json.resolve()
+    import mau
+    p = mau.ban_lam(a.episode_json)
     if a.viec == "kiem":
         loi = kiem(p)
         print("\n".join(f"[ĐOẠN PHIM] LỖI {x}" for x in loi) or "[ĐOẠN PHIM] ĐẠT")

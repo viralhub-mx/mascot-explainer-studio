@@ -72,14 +72,67 @@ async function chay() {
   const toi = async () => js((y, h) => Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, y === null ? h * 0.6 : y - h * 0.42)), dich ? dich.y : null, C.cao);
   // ảnh tĩnh chụp giữa trang: thanh dính ở mép trên che mất nửa dòng chữ, nên ẩn nó đi (tên trang đã có ở nhãn nguồn)
   const boThanhDinh = () => { for (const e of document.querySelectorAll('body *')) { const p = getComputedStyle(e).position; if (p !== 'fixed' && p !== 'sticky') continue; const r = e.getBoundingClientRect(); if (r.height > 0 && r.top <= 4 && r.bottom > 0 && r.height < innerHeight * 0.4 && r.width > innerWidth * 0.5) e.style.setProperty('display', 'none', 'important'); } };
+  // lớp phủ nổi che đúng chỗ cần xem (bảng mời, bảng báo lỗi của phần trợ giúp), thanh nổi dính đáy: ẩn đi
+  const boLopPhu = (chu) => {
+    const an = (e) => e.style.setProperty('display', 'none', 'important'), g = (x) => x.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+    if (chu) {
+      const c = g(chu), dich = [...document.body.querySelectorAll('*')].filter((e) => !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(e.tagName) && e.getClientRects().length && g(e.innerText || '').includes(c)).sort((x, y) => x.innerText.length - y.innerText.length)[0];
+      for (let i = 0; dich && i < 8; i++) {
+        const r = dich.getBoundingClientRect(); let e = document.elementFromPoint(Math.min(innerWidth - 2, r.left + Math.min(r.width, innerWidth) / 2), Math.max(1, Math.min(innerHeight - 2, r.top + Math.min(r.height, innerHeight * 0.5) / 2)));
+        if (!e || e.contains(dich) || dich.contains(e)) break;
+        while (e.parentElement && !e.parentElement.contains(dich)) e = e.parentElement;
+        const p = getComputedStyle(e).position; if (r.top < 0 || r.top > innerHeight ? !['fixed', 'absolute'].includes(p) : false) break;
+        an(e);
+      }
+          }
+    const moi = [...document.querySelectorAll('body *')].flatMap((e) => e.shadowRoot ? [e, ...e.shadowRoot.querySelectorAll('*')] : [e]);
+    for (const e of moi) { const p = getComputedStyle(e).position; if (p !== 'fixed' && p !== 'sticky') continue; const r = e.getBoundingClientRect(); if (r.height > 0 && r.height < innerHeight * 0.6 && (chu && p === 'fixed' || r.top > innerHeight * 0.4 && r.bottom >= innerHeight - 40)) an(e); }
+  };
+  // trang cuộn trong một khung con cao bằng màn hình: trải khung đó ra để cả trang cuộn được
+  const traiTrang = () => {
+    const dat = (e, o) => { for (const k in o) e.style.setProperty(k, o[k], 'important'); };
+    if (['fixed', 'absolute'].includes(getComputedStyle(document.body).position)) { dat(document.body, { position: 'static', overflow: 'visible', height: 'auto' }); dat(document.documentElement, { overflow: 'visible', height: 'auto' }); } // lớp phủ khoá trang
+    for (const e of [...document.querySelectorAll('html,body,body *')]) {
+      if (e.clientHeight < innerHeight * 0.5 || e.clientWidth < innerWidth * 0.8 || e.scrollHeight <= e.clientHeight + 4 || (e !== document.documentElement && getComputedStyle(e).overflowY === 'visible')) continue;
+      for (let q = e; q; q = q.parentElement) if (Math.abs(q.clientHeight - innerHeight) < innerHeight * 0.5 || q === e) dat(q, { height: 'auto', 'max-height': 'none', overflow: 'visible', ...(['fixed', 'absolute'].includes(getComputedStyle(q).position) ? { position: 'relative' } : {}) });
+    }
+  };
   // mép trên không cắt ngang dòng chữ nào: lùi lên tới đầu dòng đang bị cắt, chừa một khe nhỏ
   const dauDong = (y) => {
     window.scrollTo(0, y); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange(), ds = [];
-    while (w.nextNode()) { const n = w.currentNode; if (!n.data.trim() || !n.parentElement.getClientRects().length) continue; k.selectNodeContents(n); for (const r of k.getClientRects()) if (r.width > 1 && r.height < innerHeight * 0.3 && r.bottom > -innerHeight && r.top < innerHeight) ds.push([r.top + scrollY, r.bottom + scrollY]); }
+    while (w.nextNode()) { const n = w.currentNode; if (!n.data.trim() || !n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; k.selectNodeContents(n); for (const r of k.getClientRects()) if (r.width > 1 && r.height < innerHeight * 0.3 && r.bottom > -innerHeight && r.top < innerHeight) ds.push([r.top + scrollY, r.bottom + scrollY]); }
     let v = y; for (let i = 0; i < 8; i++) { const c = ds.filter(([a, b]) => a < v && b > v); if (!c.length) break; v = Math.min(...c.map(([a]) => a)); }
     const tren = Math.max(0, ...ds.map(([, b]) => b).filter((b) => b <= v)); // đuôi chữ của dòng phía trên
     return v === y ? Math.ceil(y) : Math.max(0, Math.min(Math.floor(v), Math.max(Math.ceil(tren), Math.floor(v) - 6)));
   };
+  // mép dưới cũng vậy: hạ xuống hết dòng đang bị cắt. Trả chiều cao ảnh mới
+  const cuoiDong = (y, h) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange(), ds = [];
+    while (w.nextNode()) { const n = w.currentNode; if (!n.data.trim() || !n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; k.selectNodeContents(n); for (const r of k.getClientRects()) if (r.width > 1 && r.right > 1 && r.left < innerWidth - 1 && r.height < h * 0.3) ds.push([r.top + scrollY + r.height * 0.06, r.bottom + scrollY - r.height * 0.06]); }
+    let v = y + h; for (let i = 0; i < 8; i++) { const c = ds.filter(([a, b]) => a < v && b > v); if (!c.length) break; v = Math.max(...c.map(([, b]) => b)); }
+    if (v === y + h) return h; // không cắt dòng nào
+    const duoi = Math.min(Infinity, ...ds.map(([a]) => a).filter((a) => a >= v)), het = document.documentElement.scrollHeight;
+    return Math.ceil(Math.min(het, duoi, v + 6)) - y;
+  };
+  // chỗ từng dòng chữ và đoạn cần xem trên ảnh, theo phần của ảnh (scripts/dong_chu.py)
+  const cacDong = (chu) => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange(), ds = [], W = innerWidth, H = innerHeight, f = (v) => +v.toFixed(5);
+    while (w.nextNode()) {
+      const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      const cs = getComputedStyle(e);
+      k.selectNodeContents(n);
+      for (const r of k.getClientRects()) if (r.width > 1 && r.height > 3 && r.bottom > 1 && r.top < H - 1 && r.right > 1 && r.left < W - 1) ds.push([f(Math.max(0, r.left / W)), f(r.top / H), f(Math.min(1, r.right / W)), f(r.bottom / H), +parseFloat(cs.fontSize).toFixed(1)]);
+    }
+    let vung = null;
+    if (chu) {
+      const g = (x) => x.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(), c = g(chu);
+      let e = [...document.body.querySelectorAll('*')].filter((q) => !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(q.tagName) && q.getClientRects().length && g(q.innerText || '').includes(c)).sort((a, b) => a.innerText.length - b.innerText.length)[0];
+      while (e && e !== document.body && getComputedStyle(e).display.startsWith('inline')) e = e.parentElement;
+      if (e) { const r = e.getBoundingClientRect(), y0 = Math.max(0, r.top), y1 = Math.min(H, r.bottom), x0 = Math.max(0, r.left), x1 = Math.min(W, r.right); if (y1 - y0 > 6 && x1 - x0 > 6) vung = [f(x0 / W), f(y0 / H), f((x1 - x0) / W), f((y1 - y0) / H)]; }
+    }
+    return { dong: ds, vung };
+  };
+  if (C.chup && await js(() => document.documentElement.scrollHeight <= innerHeight + 4)) { await js(traiTrang); await cho(300); if (C.den) dich = (await js(tim, C.den)) || dich; }
   let Y = await toi();
   await js((y) => { window.scrollTo(0, y); }, Y); await cho(900); // cho ảnh tải muộn hiện ra, trang có thể dài thêm
   if (C.den) dich = (await js(tim, C.den)) || dich;
@@ -87,13 +140,22 @@ async function chay() {
   if (C.chup) { // một ảnh tĩnh đúng chỗ cần xem; không khai chữ cần tới thì chụp đầu trang
     if (dich) {
       await js((y) => { window.scrollTo(0, y); }, Y); await cho(300);
-      await js(boThanhDinh); dich = (await js(tim, C.den)) || dich; Y = await toi(); // bỏ thanh đầu trang làm trang ngắn lại
+      await js(boThanhDinh); await js(boLopPhu, C.den); dich = (await js(tim, C.den)) || dich; Y = await toi();
+      if (dich.y > Y + C.cao || dich.y < Y) { await js(traiTrang); await cho(300); await js(boLopPhu, C.den); }
+      dich = (await js(tim, C.den)) || dich; Y = await toi(); // bỏ thanh đầu trang làm trang ngắn lại
       Y = await js(dauDong, Y);
     }
-    await js((y) => { window.scrollTo(0, y); }, dich ? Y : 0); await cho(500);
-    const { data } = await goi('Page.captureScreenshot', { format: 'png' }), y0 = dich ? Y : 0;
+    let y0 = dich ? Y : 0;
+    await js((y) => { window.scrollTo(0, y); }, y0); await cho(500);
+    if (!dich) await js(boLopPhu, null);
+    let cao = C.cao;
+    for (let i = 0; i < 3; i++) { // đổi chiều cao thì trang có thể xếp lại: soát lại mép dưới
+      const c = await js(cuoiDong, y0, cao); if (c === cao || c > C.cao * 1.4) break;
+      cao = c; await goi('Emulation.setDeviceMetricsOverride', { width: C.rong, height: cao, deviceScaleFactor: C.dpr, mobile: !!C.dienThoai }); await js((y) => { window.scrollTo(0, y); }, y0); await cho(300); await js(boLopPhu, dich ? C.den : null); y0 = await js(() => scrollY);
+    }
+    const { data } = await goi('Page.captureScreenshot', { format: 'png' }), { dong, vung } = await js(cacDong, dich ? C.den : null);
     writeFileSync(C.ra, Buffer.from(data, 'base64'));
-    return xong({ tieu_de: await js(() => document.title), chan, ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - y0) / C.cao).toFixed(3) } } : {}) });
+    return xong({ tieu_de: await js(() => document.title), chan, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - y0) / cao).toFixed(3) } } : {}) });
   }
   await js(() => { window.scrollTo(0, 0); }); await cho(400);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(C.fps), '-i', '-', '-an', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'fast', '-crf', '12',
