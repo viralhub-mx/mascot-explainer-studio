@@ -61,7 +61,7 @@ CẦN TRA:
 {can}
 
 Trả về DUY NHẤT một khối JSON, đủ mọi mã câu trong danh sách CẦN TRA (câu có nhiều điều thì nhiều dòng cùng mã):
-{{"cau": [{{"ma": "C3", "khang_dinh": "điều được tra, 1 câu", "ket_qua": "dung|sai|khong_xac_nhan|vi_du|khong_can|tu_thu",
+{{"cau": [{{"ma": "C3", "khang_dinh": "điều được tra, 1 câu", "ket_qua": "dung|sai|khong_xac_nhan|vi_du|khong_can{them}",
   "thuc_te": "nguồn gốc nói gì, gồm ngày hiệu lực nếu có", "trich": "vài chữ nguyên văn trên trang", "link": "https://…"}}]}}
 """
 
@@ -165,9 +165,15 @@ def tu_thu(ep_dir: Path) -> str:
             + "\n".join(f"- {f['su_that']}" for f in ds) + "\n\n") if ds else ""
 
 
+def cau_hoi(ep_dir: Path, nar: dict, topic: str, ds: list[dict]) -> str:
+    """lời hỏi; chỉ đưa lựa chọn "tu_thu" khi tập thật có bằng chứng tự thử, không thì model chọn nhầm và câu đúng bị chặn"""
+    tt = tu_thu(ep_dir)
+    dong = lambda cs: "\n".join(f"{m['ma']}. {m['chu']}" for m in cs)  # noqa: E731
+    return PROMPT.format(today=date.today().strftime("%d/%m/%Y"), topic=topic, tu_thu=tt, them="|tu_thu" if tt else "", ca_bai=dong(muc(nar)), can=dong(ds))
+
+
 def tra(ep_dir: Path, nar: dict, can: list[dict], topic: str, mk: Path, ten: str) -> tuple[dict | None, dict]:
-    ca_bai = "\n".join(f"{m['ma']}. {m['chu']}" for m in muc(nar))
-    hoi = lambda ds: PROMPT.format(today=date.today().strftime("%d/%m/%Y"), topic=topic, tu_thu=tu_thu(ep_dir), ca_bai=ca_bai, can="\n".join(f"{m['ma']}. {m['chu']}" for m in ds))  # noqa: E731
+    hoi = lambda ds: cau_hoi(ep_dir, nar, topic, ds)  # noqa: E731
     d, info = goi_opus(hoi(can), mk, ten)
     if not d:
         return None, info
