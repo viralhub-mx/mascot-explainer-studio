@@ -171,6 +171,11 @@ async function chay() {
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', C.ra], { stdio: ['pipe', 'ignore', 'inherit'] });
   const het = new Promise((ok, hong) => { ff.on('exit', (m) => (m ? hong(new Dung('ffmpeg không ghép được phim')) : ok())); ff.on('error', () => hong(new Dung('không có ffmpeg'))); });
   het.catch(() => {}); ff.stdin.on('error', () => {});
+  if (Y > 0) { // chỗ dừng: mép dưới của thanh dính đầu trang (hay mép trên màn hình) không cắt ngang dòng chữ nào
+    const thanh = await js((y) => new Promise((r) => { window.scrollTo(0, y); requestAnimationFrame(() => requestAnimationFrame(() => { let d = 0; for (const e of document.querySelectorAll('body *')) { const p = getComputedStyle(e).position; if (p !== 'fixed' && p !== 'sticky') continue; const q = e.getBoundingClientRect(); if (q.height > 0 && q.top <= 4 && q.bottom > 0 && q.height < innerHeight * 0.4 && q.width > innerWidth * 0.5) d = Math.max(d, q.bottom); } r(d); })); }), Y);
+    Y = Math.max(0, (await js(dauDong, Y + thanh)) - thanh);
+    await js(() => { window.scrollTo(0, 0); }); await cho(300);
+  }
   const n = C.khung, dau = Math.min(0.5, n / C.fps / 6) * C.fps, cuoi = n * 0.62; // đứng yên một chút, cuộn tới nơi, rồi đứng cho người xem đọc
   let cu = null;
   for (let i = 0; i < n; i++) {
@@ -182,6 +187,6 @@ async function chay() {
   const { dong, vung } = await js(cacDong, dich ? C.den : null); // chữ trên màn lúc đã cuộn tới nơi
   ff.stdin.end(); await het;
   const td = await js(() => document.title);
-  xong({ tieu_de: td, chan, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
+  xong({ tieu_de: td, chan, mep: 1, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
 }
 chay().catch((e) => xong({ loi: e instanceof Dung ? e.message : `lỗi khi quay: ${e.message}` }));

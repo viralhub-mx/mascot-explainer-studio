@@ -44,6 +44,10 @@ class LoiCanh(Exception):
     pass
 
 
+class LoiCongCu(RuntimeError):
+    """máy đo, trình duyệt hỏng hoặc quá giờ: người viết cảnh không sửa được, luồng dừng báo Sếp, không giao đề sửa"""
+
+
 def doc_kho(ten: str) -> dict:
     return json.loads((KHO / f"{ten}.json").read_text(encoding="utf-8"))
 
@@ -374,7 +378,7 @@ def canh_trang(c: dict) -> None:
         c["khungTrang"] = [round(z, 1) for z in (x0, y0, x1 - x0, y1 - y0)] + [net]
 
 
-def canh_trang_theo_cau(c: dict, caps: list, khai: list | None = None) -> None:
+def canh_trang_theo_cau(c: dict, caps: list, khai: list | None = None, dau_cau: bool = False) -> None:
     """tập mới (canh.json "ne_chu"): trang giữ trọn bề ngang, không phóng nên thanh đầu trang và câu chữ không bị cắt; máy quay đi dọc trang tới dòng câu đang nói
     và khoanh dòng đó, câu đổi ý thì đổi chỗ (diem_nhin.py). Lâu không có gì mới thì máy quay đi tiếp xuống. Ảnh chưa chụp hoặc không kèm chữ: giữ cách cũ"""
     from PIL import Image
@@ -388,7 +392,7 @@ def canh_trang_theo_cau(c: dict, caps: list, khai: list | None = None) -> None:
     fw, fh, SN = 1080, TK["day_hinh"] - TK["man_hinh_tu"], BS["diem_nhin"]
     k = max(fw / iw, fh / ih)
     c.pop("soi", None)
-    nhin = diem_nhin.theo_cau(d["dong"], caps, d.get("vung"), khai)
+    nhin = diem_nhin.theo_cau(d["dong"], caps, d.get("vung"), khai, dau_cau)
     if c.get("khung") and isinstance(c["m"].get("khung"), (int, float)):  # người viết tự khoanh một chỗ
         q = c["khung"]
         nhin = sorted([x for x in nhin if abs(x["t"] - c["m"]["khung"]) > 0.6] + [dict(t=c["m"]["khung"], hop=[q[0] / 100, q[1] / 100, (q[0] + q[2]) / 100, (q[1] + q[3]) / 100])], key=lambda x: x["t"])
@@ -445,6 +449,8 @@ def canh_trang_theo_cau(c: dict, caps: list, khai: list | None = None) -> None:
         for x in nhin:
             h = x["hop"]
             (x0, y0, x1, y1), net = dong_chu.khit(d, iw, ih, [h[0] * iw, h[1] * ih, h[2] * iw, h[3] * ih], k)
+            if dau_cau:  # khít theo đúng phần câu được nói, không nới ra hết hàng
+                x0, x1 = max(x0, h[0] * iw - (dong_chu.HO + net) / k), min(x1, h[2] * iw + (dong_chu.HO + net) / k)
             x0, x1 = max(x0, 6 / k), min(x1, (fw - 6) / k)
             ds.append([round(max(x["t"], c["t"] + 0.3), 3), *(round(z, 1) for z in (x0, y0, x1 - x0, y1 - y0)), net])
         c["nhinTrang"] = ds
@@ -886,20 +892,22 @@ def tim_canh(ep_json: Path) -> Path:
     return ep_json.parent / "canh.json"
 
 
-def dat_ne_chu(ep_json: Path, cu: bool = False) -> bool:
-    """tập Cú Diễn mới: máy ghi "ne_chu": true vào canh.json (cú né chữ của thẻ, nhãn né chữ của trang, máy quay theo câu). Tập đã khoá asset, đã có FINAL
+def dat_ne_chu(ep_json: Path, cu: int = 0) -> int:
+    """tập Cú Diễn mới: máy ghi "ne_chu": 2 vào canh.json (true: bản đầu trong ngày 27/12/2026, tập đã khoá thì giữ) (cú né chữ của thẻ, nhãn né chữ của trang, máy quay theo câu). Tập đã khoá asset, đã có FINAL
     hoặc gõ búa cuối thì để nguyên, dựng lại y như trước. cu: trước lượt sửa đã có, người viết lỡ bỏ thì trả lại"""
     f = tim_canh(ep_json)
     try:
         ep, C = (json.loads(p.read_text(encoding="utf-8-sig")) for p in (ep_json, f))
     except (OSError, ValueError):
         return False
-    if ep.get("khuon") != "v6" or C.get("ne_chu"):
-        return bool(C.get("ne_chu"))
+    co = int(C.get("ne_chu") or 0)
+    if ep.get("khuon") != "v6" or co == (cu or 2):
+        return co
     if not cu and ((ep_json.parent / "asset.lock.json").exists() or any((vh_paths.out_root() / str(ep.get("id"))).glob("*-FINAL*.mp4")) or bua_cuoi(ep, C)):
-        return False
-    f.write_text(json.dumps({"ne_chu": True, **{k: v for k, v in C.items() if k != "ne_chu"}}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    return True
+        return co
+    moi = 2 if (cu or 2) == 2 else True
+    f.write_text(json.dumps({"ne_chu": moi, **{k: v for k, v in C.items() if k != "ne_chu"}}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return int(moi)
 
 
 def dat_bo_cuc(ep_json: Path, cu: str | None = None) -> str | None:
@@ -1055,7 +1063,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         return _cu_ga().ghep(ep, C, caps, dang_ao)
     if C.get("bo_cuc") not in (None, "lon", "goc"):
         raise LoiCanh('"bo_cuc" chỉ nhận "lon" (bố cục to, mặc định của tập mới) hoặc "goc" (bố cục trước 27/12/2026)')
-    lon, ne = C.get("bo_cuc") == "lon", bool(C.get("ne_chu"))
+    lon, ne = C.get("bo_cuc") == "lon", int(C.get("ne_chu") or 0)
     kh = ngoai_le.khoang(ep)
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]
     kho_dang = {**{d: {"tip": v.get("tip", [0, 0]), "src": ""} for d, v in (dang_ao or {}).items()}, **kho_dang}  # dang_ao: dáng sẽ vẽ ở bước asset (chỉ để soát)
@@ -1129,12 +1137,12 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             tran_khung(c, ep)
         if c["kieu"] == "anh_lon" and c.get("man_hinh"):
             if ne:
-                canh_trang_theo_cau(c, [caps[j - 1] for j in c["cau"]], _nhin_khai(c, M))
+                canh_trang_theo_cau(c, [caps[j - 1] for j in c["cau"]], _nhin_khai(c, M), dau_cau=ne > 1)
                 nhan_ne_trang(c)
             else:
                 canh_trang(c)
         if ne and c["kieu"] == "doan_phim":
-            doan_phim.nhin_theo_cau(c["phim"], [caps[j - 1] for j in c["cau"]], C["doan"][c["doan"]], c["het"], _nhin_khai(c, M))
+            doan_phim.nhin_theo_cau(c["phim"], [caps[j - 1] for j in c["cau"]], C["doan"][c["doan"]], c["het"], _nhin_khai(c, M), dau_cau=ne > 1)
         c.pop("nhin", None)
         c.pop("khong_co_man_hinh", None)  # chỉ để máy soát hình từng bước (asset_tap.loi_hinh_buoc)
         if c["kieu"] == "bang_lat":
@@ -1256,9 +1264,9 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     if ne:
         k6["neChu"] = True
         try:
-            ne_chu.dat(k6)
+            ne_chu.dat(k6, goc=ne > 1)
         except (ne_chu.LoiDo, OSError, subprocess.TimeoutExpired) as e:
-            raise LoiCanh(f"chưa đo được chữ trên thẻ để cú né: {e}") from None
+            raise LoiCongCu(f"chưa đo được chữ trên thẻ để cú né: {e}") from None
     if lon:
         if not B.get("dau"):
             raise LoiCanh('"bo_cuc": "lon" chỉ dùng cho tập gõ búa mở màn')

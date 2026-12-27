@@ -28,6 +28,7 @@ after a layout fix does not re-roll the voice. --fresh-tts ignores the cache.
 import argparse
 import hashlib
 import json
+import os
 import platform
 import shutil
 import re
@@ -732,7 +733,40 @@ def nen_nhac(ffmpeg: str, episode_json: Path, ep: dict) -> None:
     set_music_bed(ffmpeg, nhac.cat(ffmpeg, ep, nhac.uoc_dai(ep)))
 
 
-def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict | None:
+def them_phay(ep_id: str, so):
+    """người viết thêm dấu phẩy ở chỗ lấy hơi cho câu đọc nhanh -> hàm nhận [(câu, bản đang gửi)], trả {câu: bản mới}. Người viết là tay hay lỗi thì trả rỗng (vẫn đọc lại được)"""
+    import doi_model as DM
+    lan = [0]
+
+    def lam(ds: list[tuple[str, str]]) -> dict:
+        if os.environ.get("VH_WRITER") == "manual":
+            return {}
+        lan[0] += 1
+        de = ("Giọng máy đọc quá nhanh các câu dưới. Với MỖI câu, chép lại đúng nguyên từng chữ và thêm một hoặc hai dấu phẩy ở chỗ người nói tự nhiên lấy hơi "
+              "(vd \"Pha trà thế này.\" -> \"Pha trà, thế này.\"). Không thêm, bớt, đổi chữ nào. Khác với bản đang dùng.\n"
+              + "\n".join(f"{i}. {b}" for i, (_, b) in enumerate(ds, 1)) + "\n\nTrả về JSON: {\"cau\": [{\"so\": 1, \"viet\": \"...\"}]}")
+        try:
+            kq = DM.chay_buoc("sua_dung", lambda m: DM.hoi(m, de, f"doc_som_{lan[0]}", ep_id, timeout=300), so=so, ten=f"doc_som_{lan[0]}")
+            return {ds[int(x["so"]) - 1][0]: re.sub(r"\s+", " ", str(x["viet"])).strip() for x in (kq.get("parsed") or {}).get("cau") or [] if 0 < int(x["so"]) <= len(ds)}
+        except (DM.DungModel, KeyError, TypeError, ValueError) as e:
+            print(f"[GIỌNG] chưa thêm được dấu phẩy ({e}), đọc lại như cũ")
+            return {}
+    return lam
+
+
+def doc_som(episode_json: Path, work_dir: Path) -> dict:
+    """đọc và nghe lại cả bài khi mới có lời đã khoá (chưa có cảnh, chưa có nhạc) -> {"cach": {câu: bản gửi giọng}, "luot"} hoặc {"vieneu": True}. Bản đọc đạt nằm trong bộ đệm, lần dựng dùng lại"""
+    ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    if giong_cua(ep) != "eleven":
+        return {"vieneu": True}
+    import kiem_tieng
+    loi = loi_doc_ai(ep) + (kiem_tieng.chan(ep, nhac_nen=False) or kiem_tieng.tai_whisper())
+    if loi:
+        raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(loi))
+    return doc_eleven(episode_json, work_dir, som=True) or {"vieneu": True}
+
+
+def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False, som: bool = False) -> dict | None:
     """giọng chính đọc cả bài. None = tập này đọc bằng VieNeu: khai tên giọng VieNeu, hoặc không tạo được giọng chính (lý do nằm trong sổ của tập).
     Chạy TRƯỚC khoá máy "voice": khoá đó chỉ để giữ chỗ cho VieNeu."""
     import asr
@@ -741,7 +775,8 @@ def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict 
     if giong_cua(ep) != "eleven":
         return None
     prof, pron, ffmpeg, so = load_profile(), load_pron(ep), find_ffmpeg(), DM.so_tap(ep["id"])
-    nen_nhac(ffmpeg, episode_json, ep)  # nhạc lỗi thì dừng ở đây, chưa tốn credit
+    if not som:
+        nen_nhac(ffmpeg, episode_json, ep)  # nhạc lỗi thì dừng ở đây, chưa tốn credit
     cau, nhip = [], {k: v for k, v in ep.items() if k != "voiceTempo"}  # voiceTempo là hệ số của giọng VieNeu ở tập cũ
     for seg in ep["segments"]:
         for ph, vt in gop_cau(seg["phrases"]):  # câu dài chia nhiều cụm phụ đề: giọng vẫn đọc nguyên câu
@@ -760,6 +795,10 @@ def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict 
         tu_luot = max([-1, *GE.ban_co(GE.kho(" ".join(c["tts"] for c in cau), m, giong_doc("eleven")))]) + 1
     audio_parts = work_dir / "audio_parts"
     audio_parts.mkdir(parents=True, exist_ok=True)
+    if som:
+        phay = them_phay(ep["id"], so)
+        return DM.chay_buoc("giong", lambda m: GE.doc_som(cau, m, so, ffmpeg, pron, lambda w: asr.transcribe(pcm16k(ffmpeg, w)), kiem, audio_parts, phay)
+                            if m.cong_cu == "elevenlabs" else {"vieneu": True}, so)
     kq = DM.chay_buoc("giong", lambda m: GE.doc_ca_bai(cau, m, so, ffmpeg, pron, lambda w: asr.transcribe(pcm16k(ffmpeg, w)), kiem, audio_parts, tu_luot)
                       if m.cong_cu == "elevenlabs" else {"vieneu": True}, so)
     return None if "vieneu" in kq else kq
@@ -1061,6 +1100,7 @@ def main():
     ap.add_argument("--flow", action="store_true", help="force the make_episode voice flow (voiceTakes 1, voiceRetakes 2)")
     ap.add_argument("--session", help="override voiceSession (a new session = every sentence read fresh; for measuring)")
     ap.add_argument("--work-dir", help="override outputs/<id>/_work (measurements without touching the episode's takes)")
+    ap.add_argument("--doc-som", type=Path, metavar="KQ.json", help="chỉ đọc và nghe lại lời vừa khoá, chưa cần cảnh và nhạc; ghi cách viết đã dùng ra file này")
     a = ap.parse_args()
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
@@ -1081,6 +1121,9 @@ def main():
         src, pub = active.src_dir(ep["id"]), active.pub_dir(ep["id"])
     work = Path(a.work_dir) if a.work_dir else vh_paths.out_root() / ep["id"] / "_work"
     try:
+        if a.doc_som:
+            a.doc_som.write_text(json.dumps(doc_som(ep_path, work), ensure_ascii=False, indent=1), encoding="utf-8")
+            return
         build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
     except (doi_model.DungModel, nhac.LoiNhac) as e:
         sys.exit(f"[STOP] {e}")

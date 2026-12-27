@@ -25,16 +25,19 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 | 0 | Chủ đề (lệnh riêng) | `topics.py`: gom khoảng 30 chuyện, mở từng link, đo độ nóng, 7 cửa, chấm 100, trình tối đa 5 | `outputs/_topics/<giờ>/CHU_DE.md` | chờ Sếp chọn |
 | 1 | Nghiên cứu | tra nguồn, mở từng link tìm đúng đoạn trích; link trang chủ không tính; hỏng thì tra lại 1 lượt, vẫn hỏng thì không được nói | `research.json`, `BRIEF.md` | không còn sự thật nào có nguồn |
 | 2 | Lời | viết một mạch, đọc lại một lượt; soát lời (C0) cùng lúc Opus tự tra số liệu ở nguồn gốc, tối đa 3 vòng; một lượt nghe thử | `narration.md` | **chờ Sếp duyệt lời**; hoặc trượt 3 vòng |
+| 2b | Đọc sớm | vừa khoá lời là đọc cả bài và nghe lại ngay, trước khi tốn tiền viết cảnh, tìm ảnh; chữ nào sai mọi lượt thì máy tự đổi cách viết ở bản gửi giọng, lời và phụ đề không đổi ([`GIONG_DOC.md`](GIONG_DOC.md) mục 3) | bộ đệm giọng | hết số lượt vẫn sai (mã 7): đổi đúng câu bị nêu rồi duyệt lại lời |
 | 3 | Cảnh | viết cảnh từ lời đã khoá, so khớp chữ 100 %, số trên thẻ phải có nguồn | `episode.json`, `canh.json` | lệch 1 chữ |
-| 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; máy nhìn từng hình; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |
-| 5 | Giọng | đọc cả bài, hai máy nghe lại, sai chữ thì đọc lại | `voice.mp3`, `voice_report.json` | hết số lượt vẫn sai |
-| 6 | Dựng | soát khung tĩnh trước (Cú Diễn và Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
-| 7 | Chấm | người chấm khác người làm, theo [`RUBRIC_CHECKER.md`](RUBRIC_CHECKER.md); đạt khi từ 85 điểm, 0 lỗi chặn, mở đầu từ 7/10; tối đa 3 lần | đạt: `<id>-FINAL.mp4`; chưa đạt: `<id>-CHUA-DAT-<điểm>.mp4`; `BAO_CAO.md` | trượt 3 lần: báo Sếp |
+| 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; mỗi ô tối đa 12 ảnh ứng viên (`anh.ung_vien_toi_da`): lọc rẻ theo mô tả ảnh, xem một tờ ghép, rồi mới nhìn kỹ từng ảnh; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |
+| 5 | Giọng | lấy bản đã đọc ở bước 2b; tập làm dở từ trước thì đọc ở đây | `voice.mp3`, `voice_report.json` | hết số lượt vẫn sai |
+| 6 | Dựng | soát khung tĩnh trước (Cú Diễn và Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không, một lượt, chung đề sửa với lỗi khung tĩnh), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
+| 7 | Chấm | người chấm khác người làm, theo [`RUBRIC_CHECKER.md`](RUBRIC_CHECKER.md); đạt khi từ 85 điểm, 0 lỗi chặn, mở đầu từ 7/10; tối đa 3 lần. Cùng lúc một máy nhìn khác soát hình đúng câu trên chính video đó: câu lạc đi chung một đề sửa với phiếu chấm; ở bản cuối thì chỉ ghi vào báo cáo | đạt: `<id>-FINAL.mp4`; chưa đạt: `<id>-CHUA-DAT-<điểm>.mp4`; `BAO_CAO.md` | trượt 3 lần: báo Sếp |
 | 8 | Đăng | Sếp xem và duyệt, kiểm lại nguồn, rồi đăng (mục 10) | | **chờ Sếp duyệt** |
 
 - **Người làm không tự chấm.** Người viết không tự soát bài mình, trừ bước khai rõ trong `config/model_buoc.json`. Model chính, dự phòng: [`MODEL_DU_PHONG.md`](MODEL_DU_PHONG.md). Không dùng Sonnet ở bước nào.
 - **Lời đã khoá thì không đổi một chữ.** Lỗi chỉ sửa được bằng đổi lời: máy ghi `CAN_DOI_LOI.md` hoặc ghi vào báo cáo, báo Sếp, không tự sửa. Sửa lời trong `narration.md` sau khi khoá thì khoá cũ hết hiệu lực, phải soát và duyệt lại.
 - Soát lời chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có. Không chấm văn phong.
+- **Lượt sửa chỉ được đổi hình của câu bị nêu.** Câu khác mà đổi ảnh hay đoạn phim thì máy trả lại hình cũ (`scripts/giu_anh.py`) và ghi vào báo cáo.
+- Máy đo, trình duyệt hỏng giữa chừng thì đo lại một lần rồi dừng và nói rõ là lỗi công cụ, không giao cho người viết cảnh sửa.
 - Lỗi chặn chỉ cần một bên bắt là sửa. Điểm thẩm mỹ lệch nhau thì Sếp quyết.
 
 ## 3. Lệnh

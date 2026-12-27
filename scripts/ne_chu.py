@@ -36,14 +36,19 @@ def _chrome() -> str:
     return doan_phim.tim_chrome()
 
 
-def do(k6: dict, viec: list[dict]) -> list[dict]:
-    """hộp chữ, hộp hình của từng khung và trạng thái cú của từng cách đặt"""
-    with tempfile.TemporaryDirectory(prefix="do_chu_", ignore_cleanup_errors=True) as tam:
-        p = subprocess.run(["node", str(ROOT / "scripts" / "do_chu" / "do.mjs")], input=json.dumps(dict(app=str(APP), chrome=_chrome(), tam=tam, k6=k6, viec=viec)),
-                           text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=150)
-        if p.returncode:
-            raise LoiDo(f"không đo được chữ trên thẻ: {p.stderr.strip()[-400:]}")
-        return json.loads(p.stdout)
+def do(k6: dict, viec: list[dict], bo_cu: bool = False) -> list[dict]:
+    """hộp chữ, hộp hình của từng khung và trạng thái cú của từng cách đặt. bo_cu: tính cả chữ, biểu tượng đang nằm sau con cú vẽ ở chỗ cũ"""
+    for lan in (1, 2):  # trình duyệt đứng máy thoáng qua: đo lại đúng một lần
+        with tempfile.TemporaryDirectory(prefix="do_chu_", ignore_cleanup_errors=True) as tam:
+            try:
+                p = subprocess.run(["node", str(ROOT / "scripts" / "do_chu" / "do.mjs")], input=json.dumps(dict(app=str(APP), chrome=_chrome(), tam=tam, k6=k6, viec=viec, boCu=bo_cu)),
+                                   text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=150)
+                if not p.returncode:
+                    return json.loads(p.stdout)
+                vi = p.stderr.strip()[-400:]
+            except subprocess.TimeoutExpired:
+                vi = "quá 150 giây"
+    raise LoiDo(f"không đo được chữ trên thẻ sau hai lần: {vi}")
 
 
 @lru_cache(maxsize=64)
@@ -92,8 +97,25 @@ def ra_ngoai(k6: dict, o: dict) -> float:
     return float(((x < 0) | (x > BS["khung"]["w"])).mean()) if x.size else 1.0
 
 
-def cac_cach(e: dict) -> list[dict]:
-    """các cách đặt cú cho một trò, gần chỗ cũ trước"""
+GOC = ((130, 1000), (950, 1000), (130, 820), (950, 820), (130, 420), (950, 420))  # góc và mép thẻ: chỗ thường trống chữ, biểu tượng
+
+
+def cach_goc(e: dict) -> list[tuple]:
+    """bản 2: đáp thẳng vào góc gần nhất từ chính mép đó, hoặc giữ chỗ mà đổi lối vào để không bay ngang chữ. Trò chạm đúng một vật thì không dời"""
+    if "x" not in e or e["dong"] in ("xe", "ngoi", "keo") or e["dong"] in CHAM_VAT and (e["dong"] != "soi" or isinstance(e.get("di"), list)) or isinstance(e.get("di"), list):
+        return []
+    out, gan = [], lambda x: "edgeL" if x < 540 else "edgeR"
+    for h in SO["thu"]:
+        for x, y in [(e["x"], e["y"]), *GOC]:
+            for loi in dict.fromkeys((gan(x), "pop")):
+                for lat in (False, True):
+                    o = dict(x=x, y=y, loi=loi, ra=loi, **({"H": round(e["H"] * h)} if h != 1 else {}), **({"flip": not e.get("flip")} if lat else {}))
+                    out.append((0.4 * (abs(x - e["x"]) + abs(y - e["y"])) + (1 - h) * 500 + 60 + (40 if lat else 0) + (20 if loi == "pop" else 0), 10 ** 6 + len(out), o))
+    return out
+
+
+def cac_cach(e: dict, goc: bool = False) -> list[dict]:
+    """các cách đặt cú cho một trò, gần chỗ cũ trước. goc: thêm các cách đáp vào góc, đổi lối vào"""
     if "x" not in e or e["dong"] in ("xe", "ngoi", "keo"):  # chỗ đứng do vật quyết định: chỉ còn cỡ và bên
         nhich = [(0, 0)]
     elif e["dong"] in CHAM_VAT and (e["dong"] != "soi" or isinstance(e.get("di"), list)):
@@ -122,7 +144,7 @@ def cac_cach(e: dict) -> list[dict]:
                     if e.get("ra"):
                         o["ra"] = DOI_LOI.get(e["ra"], e["ra"])
                 out.append((abs(a) + abs(b) + (1 - h) * 500 + (140 if lat else 0), len(out), o))
-    return [o for _, _, o in sorted(out, key=lambda q: q[:2])]
+    return [o for _, _, o in sorted(out + (cach_goc(e) if goc else []), key=lambda q: q[:2])]
 
 
 def khung_cua(e: dict) -> list[tuple[int, bool]]:
@@ -147,13 +169,13 @@ def _cham(k6: dict, khung: list, cu: list, chu: list) -> tuple[float, str]:
     return (min(0.99, luot / FPS), ten) if luot / FPS > SO["luot_giay"] else (0.0, "")
 
 
-def dat(k6: dict) -> None:
-    """dời từng trò cho khỏi đè chữ; ghi e["che"] = [phần bị che, chữ] khi không còn chỗ sạch"""
+def dat(k6: dict, goc: bool = False) -> None:
+    """dời từng trò cho khỏi đè chữ; ghi e["che"] = [phần bị che, chữ] khi không còn chỗ sạch. goc (bản 2): ưu tiên cả chỗ không che biểu tượng và không lướt ngang chữ"""
     if not k6["tro"]:
         return
     khung = [khung_cua(e) for e in k6["tro"]]
-    viec = [dict(khung=[f for f, _ in q], tro=i, thu=cac_cach(e)) for i, (e, q) in enumerate(zip(k6["tro"], khung))]
-    for e, q, v, kq in zip(k6["tro"], khung, viec, do(k6, viec)):
+    viec = [dict(khung=[f for f, _ in q], tro=i, thu=cac_cach(e, goc)) for i, (e, q) in enumerate(zip(k6["tro"], khung))]
+    for e, q, v, kq in zip(k6["tro"], khung, viec, do(k6, viec, goc)):
         chu, tot = [hop_chu(c) for c in kq["chu"]], None
         mep = lambda cu: max(ra_ngoai(k6, o) for o, (_, d) in zip(cu, q) if d)  # noqa: E731
         cho_phep = max(SO["ngoai_mep"], min(map(mep, kq["cu"])))
@@ -162,7 +184,11 @@ def dat(k6: dict) -> None:
                 continue
             c = _cham(k6, q, cu, chu)
             bieu = 0.0 if c[0] else max(che(k6, x, b)[0] for x, b in zip(cu, kq["bieu"]))
-            c = (c[0] if bieu < SO["che_bieu_tuong"] else 0.001, c[1])  # chữ sạch rồi thì ưu tiên chỗ không che biểu tượng, không có thì thôi
+            if goc and not c[0]:
+                luot = max((che(k6, x, b)[0] for x, b, (_, d) in zip(cu, chu, q) if not d), default=0.0)
+                c = (0.0004 if luot > SO["che_toi_da"] else 0.0, c[1])
+                bieu = max(bieu, SO["che_bieu_tuong"] if bieu > SO["bieu_tuong_nhe"] else 0.0)
+            c = (c[0] if bieu < SO["che_bieu_tuong"] else c[0] + 0.0005 if goc else 0.001, c[1])  # chữ sạch rồi thì ưu tiên chỗ không che biểu tượng, không có thì thôi
             if tot is None or c[0] < tot[0][0]:
                 tot = (c, o)
             if not c[0]:

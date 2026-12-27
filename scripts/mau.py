@@ -12,7 +12,8 @@ MAU = ROOT / "examples"
 
 
 def la_mau(ep_id: str | None) -> bool:
-    return bool(ep_id) and (MAU / ep_id / "episode.json").is_file()
+    """đang làm bài mẫu? Tập thật trùng tên một bài mẫu (có episodes/<tên>/episode.json) thì vẫn là tập thật"""
+    return bool(ep_id) and (MAU / ep_id / "episode.json").is_file() and not (ROOT / "episodes" / ep_id / "episode.json").is_file()
 
 
 def ban_lam(ep_path: Path) -> Path:

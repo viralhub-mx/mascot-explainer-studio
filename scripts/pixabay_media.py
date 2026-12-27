@@ -64,6 +64,7 @@ from subject_rule import main_subject  # noqa: E402  luật "subject" 1 vật ch
 import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng
 import vh_cache  # noqa: E402
 import vh_paths  # noqa: E402
+from bang_so import BS  # noqa: E402
 import noi_chinh_thuc  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> trang chính thức trước
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -485,8 +486,8 @@ class Ctx:
             print(msg, flush=True)
 
 
-def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple]) -> list[tuple]:
-    """vision check in rounds of BATCH (parallel inside a round); stop after the first round that has a pass.
+def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple], moi_dot: int = BATCH) -> list[tuple]:
+    """vision check in rounds of moi_dot (BATCH) (parallel inside a round); stop after the first round that has a pass.
     Returns the passing candidates of that round in score order."""
     from PIL import Image
     shapes = sorted({min(ctx.shapes[words]), max(ctx.shapes[words])})
@@ -510,10 +511,10 @@ def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple]) -> list[tuple]
             if not ok_:
                 return False, " | ".join(whys)
         return True, " | ".join(whys)
-    for i in range(0, len(cands), BATCH):
+    for i in range(0, len(cands), moi_dot):
         if ctx.late():
             break
-        rnd = cands[i:i + BATCH]
+        rnd = cands[i:i + moi_dot]
         with ThreadPoolExecutor(max_workers=len(rnd)) as ex:
             verdicts = list(ex.map(one, rnd))
         passed = []
@@ -558,6 +559,96 @@ def _rank(ctx: Ctx, spec: dict, words: str, hits: list[dict], q: str) -> list[tu
         cands.append((score, hit, q))
     cands.sort(key=lambda x: (de_lo_mat(x[1]), -x[0]))  # ảnh dễ lộ mặt xếp sau, khỏi chiếm hết lượt nhìn
     return cands[:TOP]
+
+
+_BO_CHU = set("a an the of on in with and to at for its it one from by no only into up down off is are".split())
+
+
+def _goc_chu(s) -> set[str]:
+    return {re.sub(r"(ing|es|s|ed)$", "", w) for w in re.findall(r"[a-z]+", str(s or "").lower())} - _BO_CHU
+
+
+def trung_tag(hit: dict, q: str) -> float:
+    """phần chữ của từ khoá có trong mô tả ảnh của kho. Đo 27/12/2026 trên 439 ảnh máy nhìn đã chấm: đoán đúng ảnh dùng được tốt hơn hẳn thứ tự tìm và tông màu (0,66 so với 0,54)"""
+    w = _goc_chu(q)
+    return len(w & _goc_chu(hit.get("tags"))) / max(1, len(w))
+
+
+TO_HOI = """Ảnh đính kèm là một tờ ghép {n} ảnh ứng viên, mỗi ô có số ở góc trái trên. Cần chọn ảnh thật minh hoạ một câu trong video giải thích (khán giả Việt Nam).
+Câu thoại: "{sentence}"
+Ảnh cần cho thấy: {meaning} (vật chính: {subject})
+Điều cấm: {forbid}
+Chọn các ô mà người xem liếc 1 giây là nhận ra đúng vật chính và đúng ý câu, không thấy rõ mặt người, không bản đồ, cờ, chữ tiếng Anh to. Xếp ô hợp nhất trước, tối đa 4 ô. Không ô nào hợp thì để rỗng, đừng chọn cho có.
+Trả lời JSON một dòng: {{"chon": [3, 7]}}"""
+
+
+def _xem_to(ctx: "Ctx", spec: dict, words: str, cands: list[tuple]) -> list[tuple]:
+    """một lượt nhìn cả tờ ghép ảnh nhỏ để xếp thứ tự; ảnh được chọn vẫn phải qua vision_ok từng ảnh như cũ. Máy nhìn lỗi thì giữ thứ tự lọc rẻ"""
+    from PIL import Image, ImageDraw, ImageFont
+    if len(cands) < 3:
+        return cands
+    a_, w = sum(ctx.shapes[words]) / len(ctx.shapes[words]), 320
+    h, cot = round(w / a_), 4
+    to, chu = Image.new("RGB", (cot * (w + 8), -(-len(cands) // cot) * (h + 8)), "#777"), ImageFont.load_default(34)
+    for i, c in enumerate(cands):
+        x, y = i % cot * (w + 8), i // cot * (h + 8)
+        try:
+            to.paste(fit(open_rgb(_get(c[1].get("webformatURL") or c[1]["previewURL"], timeout=T_WEB, cache=True)), a_, c[1], spec.get("focus", "center")).resize((w, h)), (x, y))
+        except Exception:  # noqa: BLE001
+            continue
+        d = ImageDraw.Draw(to)
+        d.rectangle([x, y, x + 52, y + 42], fill="black")
+        d.text((x + 6, y), str(i + 1), fill="white", font=chu)
+    q = TO_HOI.format(n=len(cands), sentence=ctx.sentences.get(words, "") or "(không có)", meaning=spec.get("meaning") or "", subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or "",
+                      forbid=", ".join(cam_nguoi(spec.get("forbid"))))
+    try:
+        with VISION_SEM:
+            v = DM.nhin(q, [to], canh=(1400,), ten="to_ghep " + str(spec.get("subject") or "")[:50])
+        chon = [cands[i - 1] for i in dict.fromkeys(v["chon"]) if isinstance(i, int) and 0 < i <= len(cands)]
+    except (DM.DungModel, KeyError, TypeError):
+        return cands
+    ctx.log(f"[PHOTO] {words[:60]!r}: nhìn tờ ghép {len(cands)} ảnh, đáng xem kỹ {len(chon)}")
+    return chon
+
+
+def _pick_gon(ctx: "Ctx", spec: dict, words: str, web: bool = False) -> tuple[list[tuple], str]:
+    """khuôn v6, cu_ke, cu_ga: gom ứng viên của MỌI từ khoá, lọc rẻ (điều cấm, chữ mô tả, tông màu, phần bị cắt), giữ tối đa anh.ung_vien_toi_da ảnh cho một ô rồi mới cho máy nhìn.
+    Hết số đó mà không có ảnh qua thì thôi (ảnh AI, hoặc người viết đổi vật), không dò thêm từ khoá: từng có ô nhìn 33 ảnh.
+    web: người viết có đưa ảnh trang chính thức mà chưa thử thì thử giữa hai kho"""
+    qs = [spec["pixabay"], *spec.get("pixabayAlt", [])] if spec.get("pixabay") else []
+    co_commons = spec.get("wikimedia", spec.get("pixabay"))
+    con = int(BS["anh"]["ung_vien_toi_da"])
+    stage = "không ảnh nào qua"
+    for ten in ("stock", "commons"):
+        if ten == "commons" and web and (ok := _trang_that(ctx, spec, words)):
+            return ok, "web chính thức"
+        ds = qs if ten == "stock" else ([str(spec["wikimedia"])] if spec.get("wikimedia") else qs[:2]) if co_commons else []
+        if not ds or con <= 0 or ctx.late() or ten == "stock" and not (ctx.keys["pixabay"] or ctx.keys["pexels"]):
+            continue
+        nk = _nohit_key(spec, words, ctx.sentences.get(words, ""), f"gon-{ten}")
+        if not (ctx.force or os.environ.get("VH_IMG_RETRY") == "1") and _nohit_fresh(nk):
+            ctx.log(f"[PHOTO] {words!r}: {ten} đã trượt hết ở lần trước (bộ đệm) -> nguồn kế")
+            continue
+        loi0, gom = VISION_ERRORS[0], {}
+        for q in ds:
+            if ten == "stock":
+                with ThreadPoolExecutor(max_workers=2) as ex:
+                    f1, f2 = ex.submit(search, q, 0.0, spec.get("lang", "en"), ctx.keys["pixabay"]), ex.submit(search_pexels, q, ctx.keys["pexels"])
+                    hits = _interleave(f1.result(), f2.result())
+            else:
+                hits = search_commons(q)
+            for s, h, q_ in _rank(ctx, spec, words, hits, q):
+                diem = trung_tag(h, q) + 0.3 * s
+                if h["id"] not in gom or diem > gom[h["id"]][0]:
+                    gom[h["id"]] = (diem, h, q_)
+        cands = sorted(gom.values(), key=lambda x: (de_lo_mat(x[1]), -x[0]))[:con]
+        con -= len(cands)
+        ok = _screen(ctx, spec, words, _xem_to(ctx, spec, words, cands), moi_dot=2) if cands else []
+        if ok:
+            return ok, "pixabay/pexels" if ten == "stock" else "wikimedia"
+        if cands and not ctx.late() and VISION_ERRORS[0] == loi0:
+            vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
+    return [], LOI_NHIN if words in ctx.loi_nhin else "hết giờ" if ctx.late() else stage
 
 
 def _interleave(*lists):
@@ -630,6 +721,8 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
         ok = _screen(ctx, spec, words, [(1.0, hit, "library")])
         if ok:
             return ok, "kho"
+    if spec.get("cham") == "mat_thuong":
+        return _pick_gon(ctx, spec, words, web=not truoc)
     # 2 stock: Pixabay + Pexels (searched together, per query)
     if spec.get("pixabay") and (ctx.keys["pixabay"] or ctx.keys["pexels"]):
         nk = _nohit_key(spec, words, sentence, "stock")

@@ -36,11 +36,19 @@ def web_truoc(cau: str, loai: str | None = None) -> bool:
 _BUOC = re.compile(r"(?<!\w)(bấm|nhấn|(vào|mở|tìm|chọn) (đúng )?(mục|phần|trang|nút|ô|dòng|cài đặt|tài khoản|ứng dụng|app|menu|tab)|làm theo (hướng dẫn|các bước|từng bước)|tải (xuống|về)|dán (vào|link|đường)|quét mã)(?!\w)", re.I)
 
 
+_PHU_DINH = re.compile(r"(?<!\w)(đừng|chớ|cấm|tránh|không|khỏi|chưa)(?!\w)(?:\s+\w+){0,4}\s*$", re.I)
+
+
+def _co_buoc(t: str) -> bool:
+    """câu có chỉ một bước phải làm không; bước nằm sau chữ phủ định trong cùng vế ("đừng bấm link lạ") là lời dặn tránh, không cần màn hình"""
+    return any(not _PHU_DINH.search(re.split(r"[,.;:!?]", t[:m.start()])[-1]) for m in _BUOC.finditer(t))
+
+
 def cau_buoc(loi: list[str]) -> list[int]:
     """bài chỉ cách làm trên một nơi có thật: số thứ tự các câu chỉ một bước phải bấm, một chỗ phải vào. Bài không nhắc nơi nào, hoặc chỉ lướt qua một câu như vậy thì trả []"""
     if not any(nhac(t) for t in loi):
         return []
-    o = [i for i, t in enumerate(loi, 1) if _BUOC.search(unicodedata.normalize("NFC", t))]
+    o = [i for i, t in enumerate(loi, 1) if _co_buoc(unicodedata.normalize("NFC", t))]
     return o if len(o) >= 2 else []
 
 

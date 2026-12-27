@@ -67,5 +67,5 @@ Không áp dụng, có lý do:
 | R5 chuyển cảnh; S4, S11 (ảnh chụp) | như khuôn cu_ga |
 
 Trước khi dựng cả bài, `scripts/hop_cau.py` cắt hai khung mỗi câu cho một lượt nhìn độc lập xem hình và nét mặt cú có đúng điều câu nói không. Câu lạc hình thì trả về cho người
-viết cảnh sửa, không đổi lời. Số lượt ở `bang_so.json` → `gioi_han.soat_hop_cau`, `sua_hop_cau`; hết lượt hoặc máy nhìn hỏng thì dựng luôn, người chấm quyết định.
+viết cảnh sửa, không đổi lời. Số lượt ở `bang_so.json` → `gioi_han.soat_hop_cau`, `sua_hop_cau`; hết lượt hoặc máy nhìn hỏng thì dựng luôn, người chấm quyết định. Từ lần chấm đầu trở đi, máy soát trên chính video đang chấm; câu lạc đi chung một đề sửa với phiếu chấm, bản cuối thì chỉ ghi vào báo cáo.
 Câu sau vẫn nói về vật vừa hiện thì kéo dài cảnh qua các câu (`"cau": [1, 2, 3]`), đừng thay bằng đồ kho khác.

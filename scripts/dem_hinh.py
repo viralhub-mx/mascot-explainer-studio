@@ -61,13 +61,26 @@ def phan_loai(src: str, cr: dict | None = None, khai: str | None = None, pub: Pa
     return "man_hinh" if _CHUP_MAN.search(" ".join(str(cr.get(k) or "") for k in ("license", "provider", "tags", "note"))) else "anh_chup"
 
 
+def _anh_dau(f: Path):
+    """khung đầu của một đoạn phim"""
+    import cv2
+    from PIL import Image
+    c = cv2.VideoCapture(str(f))
+    ok, a = c.read()
+    c.release()
+    return Image.fromarray(cv2.cvtColor(a, cv2.COLOR_BGR2RGB)) if ok else None
+
+
 def mang_hinh(f: Path) -> float | None:
     """phần diện tích ảnh màn hình là ảnh, nút bấm, mảng màu (không phải nền trơn hay nét chữ): xoá nét mảnh rồi đếm chỗ còn khác màu nền"""
     import cv2
     import numpy as np
     from PIL import Image
     try:
-        with Image.open(f) as im:
+        im = _anh_dau(f) if _PHIM.search(f.name) else Image.open(f)
+        if im is None:
+            return None
+        with im:
             a = np.asarray(im.convert("RGB").resize((390, max(1, round(im.height * 390 / im.width))), Image.LANCZOS)).astype(np.int16)
     except OSError:
         return None
@@ -78,8 +91,8 @@ def mang_hinh(f: Path) -> float | None:
 
 
 def tach_chu(loai: str, f: Path) -> str:
-    """man_hinh -> trang_chu khi ảnh chỉ có chữ. Không mở được file thì giữ nguyên"""
-    if loai != "man_hinh" or not f.is_file() or f.suffix.lower() == ".svg":
+    """man_hinh, doan_phim -> trang_chu khi ảnh (khung đầu của phim) chỉ có chữ: quay một trang toàn chữ thành phim thì vẫn là trang chữ. Không mở được file thì giữ nguyên"""
+    if loai not in ("man_hinh", "doan_phim") or not f.is_file() or f.suffix.lower() == ".svg":
         return loai
     m = mang_hinh(f)
     return "trang_chu" if m is not None and m < BS["anh"]["trang_chu_mang_duoi"] else loai

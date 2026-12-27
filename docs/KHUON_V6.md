@@ -93,10 +93,10 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 
 ### Cú né chữ, máy quay trang web theo câu (mặc định của tập mới, Sếp giao 27/12/2026)
 
-`"ne_chu": true` ở đầu `canh.json`; tập mới quên khai thì máy tự ghi. Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
+`"ne_chu": 2` ở đầu `canh.json`; tập mới máy tự ghi (`true` là bản đầu, tập đã khoá asset giữ nguyên). Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
 
-- **Cú làm trò không đè chữ của thẻ.** Máy đo hộp từng dòng chữ bằng trình duyệt và bóng thật của cú, rồi chọn chỗ gần chỗ cũ nhất: nhích, lật bên, thu nhỏ. Tay cú vẫn chạm thẻ. Không còn chỗ nào sạch thì `khuon6.py kiem` và `--validate` báo lỗi: đổi trò, hoặc đổi `luc`. Mã: `scripts/ne_chu.py`.
-- **Trang web giữ trọn bề ngang**, không phóng, nên thanh đầu trang và câu chữ không bị cắt. Ảnh được chụp cao; máy quay đi dọc trang tới dòng trùng chữ với câu đang đọc và khoanh dòng đó, câu đổi ý thì đổi chỗ. Không dòng nào khớp thì không khoanh bừa. Một trang ghi nhiều bước thì gộp các câu vào một cảnh. Mã: `scripts/diem_nhin.py`.
+- **Cú làm trò không đè chữ của thẻ.** Máy đo hộp từng dòng chữ bằng trình duyệt và bóng thật của cú, rồi chọn chỗ gần chỗ cũ nhất: nhích, lật bên, thu nhỏ, đổi lối vào, đáp vào góc. Bản 2 còn tránh che biểu tượng và tránh bay ngang chữ. Tay cú vẫn chạm thẻ. Không còn chỗ nào sạch thì `khuon6.py kiem` và `--validate` báo lỗi: đổi trò, hoặc đổi `luc`. Mã: `scripts/ne_chu.py`.
+- **Trang web giữ trọn bề ngang**, không phóng, nên thanh đầu trang và câu chữ không bị cắt. Ảnh được chụp cao; máy quay đi dọc trang tới dòng trùng chữ với câu đang đọc và khoanh dòng đó, câu đổi ý thì đổi chỗ; khung dừng ở dấu chấm câu, không ôm sang câu kế. Không dòng nào khớp thì không khoanh bừa. Một trang ghi nhiều bước thì gộp các câu vào một cảnh. Mã: `scripts/diem_nhin.py`.
 - `"nhin": [{"luc": "8:chữ trong lời", "chu": "chữ y như trên trang"}]` ở cảnh `anh_lon` hoặc `doan_phim`: tự chỉ dòng cần khoanh.
 - **Nhãn `chu` không đè chữ của trang**: máy đổi góc, hết chỗ thì bỏ nhãn vì phụ đề đã có lời.
 - Ảnh chụp trang web chỉ dùng ở `anh_lon`; đặt vào thẻ khác thì `--validate` báo lỗi.
@@ -104,7 +104,7 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 
 Số ở `config/bang_so.json`, mục `ne_chu`, `diem_nhin`, `anh`.
 
-Trước khi dựng cả bài, `scripts/hop_cau.py` cho một lượt nhìn độc lập xem hình có đúng điều từng câu nói không; ảnh yếu nghĩa thì trả về cho người viết cảnh đổi.
+Trước khi dựng cả bài, `scripts/hop_cau.py` cho một lượt nhìn độc lập xem hình có đúng điều từng câu nói không; ảnh yếu nghĩa thì trả về cho người viết cảnh đổi. Mỗi lần chấm lại soát trên chính video đó.
 
 ### Bố cục to (mặc định của tập mới, Sếp chốt 27/12/2026)
 

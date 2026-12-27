@@ -168,6 +168,8 @@ def dat(ep: dict, C: dict, ten: str, M, c: dict, tu: float, hop: list | None = N
     o = dict(ten=ten, src=src, n=round(d["dai"] * FPS), w=f.get("w") or round(lg[2]), h=f.get("h") or round(lg[3]), khung=khung, hop=hop, long=lg, tu=round(tu, 3), thu=thu)
     if d.get("ghi"):
         o["ghi"] = d["ghi"]
+        if f.get("mep") and f.get("dong") and not d.get("phong"):  # phim quay từ 27/12/2026 tối: có kèm chỗ từng dòng chữ lúc đứng yên
+            o["dai"] = dai_nguon(o, f["dong"])
     if d.get("phong"):
         p = d["phong"]
         giay = lambda x: round(tu + x if _so(x) else M(x, c), 3)  # noqa: E731  số = giây tính từ đầu đoạn phim
@@ -288,10 +290,20 @@ def _dong_goc(d: dict, goc: Path) -> dict:
     if not d.get("quay") or d.get("cat") or not f.is_file():
         return {}
     j = json.loads(f.read_text(encoding="utf-8"))
-    return {k: j[k] for k in ("dong", "vung") if j.get(k)}
+    return {k: j[k] for k in ("dong", "vung", "mep") if j.get(k)}
 
 
-def nhin_theo_cau(o: dict, caps: list, d: dict, het: float, khai: list | None = None) -> None:
+def dai_nguon(o: dict, dong: list) -> int:
+    """bề cao dải ghi nguồn ở đáy khung phim: đủ cao để mép trên của dải rơi vào khe giữa hai dòng chữ lúc phim đã cuộn tới nơi, không dòng nào ló nửa thân trên dải"""
+    import dong_chu
+    goc = 92 if o["khung"] == "dien_thoai" else 78
+    w, h = o["long"][2:]
+    H = max(w, h * o["w"] / o["h"]) * o["h"] / o["w"]
+    hs = [(a * H - (H - h) / 2, b * H - (H - h) / 2) for a, b in dong_chu.hang({"dong": dong}, 1)]
+    return next((x for x in range(goc, goc + 91, 2) if not any(a - 3 < h - x < b + 3 for a, b in hs)), goc)
+
+
+def nhin_theo_cau(o: dict, caps: list, d: dict, het: float, khai: list | None = None, dau_cau: bool = False) -> None:
     """tập mới: phim quay trang thì giữ trọn bề ngang (không phóng, thanh đầu trang không bị cắt), cuộn tới nơi rồi khoanh đúng dòng câu đang nói"""
     import diem_nhin
     f = _phieu(o["src"])
@@ -299,8 +311,8 @@ def nhin_theo_cau(o: dict, caps: list, d: dict, het: float, khai: list | None = 
         return
     o.pop("phong", None)
     toi = o["tu"] + max(0.0, (d.get("tu", 0) + d["dai"]) * CUON_XONG - d.get("tu", 0)) + 0.1  # quay_web.mjs: cuộn xong ở 62 % phim gốc
-    ds, day = [], 1 - (92 if o["khung"] == "dien_thoai" else 78) / o["long"][3] if o.get("ghi") else 1
-    for x in diem_nhin.theo_cau(f["dong"], caps, f.get("vung"), khai):
+    ds, day = [], 1 - o.get("dai", 92 if o["khung"] == "dien_thoai" else 78) / o["long"][3] if o.get("ghi") else 1
+    for x in diem_nhin.theo_cau(f["dong"], caps, f.get("vung"), khai, dau_cau):
         x0, y0, x1, y1 = x["hop"]
         if y0 > 0.005 and y1 < day - 0.005:
             ds.append([round(max(x["t"], toi), 3), *(round(v, 5) for v in (x0, y0, x1 - x0, y1 - y0))])
@@ -521,7 +533,7 @@ def quay(url: str, ra: Path, khung: str = "trinh_duyet", khuon: str = "v6", dai:
         cfg = dict(url=url, ra=str(tam), chrome=tim_chrome(), hoSo=ho_so, rong=rong, cao=cao, dpr=dpr, fps=FPS, khung=round(dai * FPS), den=den, an=an, cho=cho, dienThoai=khung == "dien_thoai", thu=_thu)
         kq = _chay_trinh_duyet(cfg)
     os.replace(tam, ra)
-    kq = dict(url=url, tieu_de=kq.get("tieu_de", ""), quay_luc=time.strftime("%Y-%m-%d %H:%M"), khung=khung, co=f"{rong * dpr}x{cao * dpr}", chan=kq.get("chan", 0), **{x: kq[x] for x in ("dong", "vung") if kq.get(x)}, **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
+    kq = dict(url=url, tieu_de=kq.get("tieu_de", ""), quay_luc=time.strftime("%Y-%m-%d %H:%M"), khung=khung, co=f"{rong * dpr}x{cao * dpr}", chan=kq.get("chan", 0), **{x: kq[x] for x in ("dong", "vung", "mep") if kq.get(x)}, **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
     ra.with_suffix(".json").write_text(json.dumps(kq, ensure_ascii=False, indent=1), encoding="utf-8")
     return kq
 

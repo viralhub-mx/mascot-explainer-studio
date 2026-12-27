@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
 LUFS = BS["video"]["do_to_lufs"]
 ASSET_TRUOT = 3
+CONG_CU_HONG = 11  # máy đo, trình duyệt hỏng: không phải lỗi file cảnh
 
 
 def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, chi_tieng: bool = False) -> Path:
@@ -231,6 +232,9 @@ def dung(ep_path: Path, a) -> int:
     except khuon6.LoiCanh as e:
         print(f"[KHUON6] LỖI: {e}")
         return 2
+    except khuon6.LoiCongCu as e:
+        print(f"[CÔNG CỤ] DỪNG: {e}")
+        return CONG_CU_HONG
     loi = [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)")]
     for x in khuon6.soat(k6, mix):
         print("[KHUON6]", x)
@@ -262,17 +266,13 @@ def dung(ep_path: Path, a) -> int:
         with T("soát khung tĩnh"):
             r = soat_khung.soat(ep_path)
         soat_khung.in_ra(r)
-        if not r["dat"] and getattr(a, "soat_khung", False):
-            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": r["gates"]}, ensure_ascii=False, indent=1), encoding="utf-8")
-            T.table()
-            return soat_khung.TRUOT
         import hop_cau
-        lac = []
-        if getattr(a, "hop_cau", False) and ep.get("khuon") in hop_cau.KHUON:  # không chạy thì không ghi giờ: bảng giờ không được báo một bước chưa làm
+        lac, truot = [], not r["dat"] and getattr(a, "soat_khung", False)
+        if getattr(a, "hop_cau", False) and ep.get("khuon") in hop_cau.KHUON and hop_cau.con_luot(od):  # không chạy thì không ghi giờ: bảng giờ không được báo một bước chưa làm
             with T("soát hình đúng câu"):
                 lac = hop_cau.soat(ep, ep_path, k6["caps"], od, soat_khung.FPS)
-        if lac:
-            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {hop_cau.CONG: {"pass": False, "blocking": True, "ten": "hình và nét mặt cú đúng ý từng câu", "cau": lac}}}, ensure_ascii=False, indent=1), encoding="utf-8")
+        if lac or truot:  # hai loại lỗi đi chung một đề sửa
+            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {**(r["gates"] if truot else {}), **({hop_cau.CONG: {"pass": False, "blocking": True, "ten": "hình và nét mặt cú đúng ý từng câu", "cau": lac}} if lac else {})}}, ensure_ascii=False, indent=1), encoding="utf-8")
             T.table()
             return soat_khung.TRUOT
     with slot("render"):

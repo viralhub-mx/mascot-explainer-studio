@@ -56,7 +56,9 @@ class SoatHinh(unittest.TestCase):
         self.ep.write_text("{}")
         (self.od / "canh.json").write_text("{}")
 
-    def soat(self, phieu, khuon="cu_ke"):
+    def soat(self, phieu, khuon="cu_ke", moi=True):
+        if moi:  # tính như lượt soát đầu của tập
+            (self.od / "qc" / "hop_cau" / "hop_cau.json").unlink(missing_ok=True)
         kq = phieu if isinstance(phieu, Exception) else None
         with mock.patch.object(DM, "hoi", return_value={"parsed": phieu}) as hoi, contextlib.redirect_stdout(io.StringIO()) as ra, \
                 mock.patch.object(DM, "chay_buoc", side_effect=kq or (lambda b, lam, **k: lam("m"))):
@@ -71,20 +73,21 @@ class SoatHinh(unittest.TestCase):
         self.assertTrue(all(f.exists() for f in hoi.call_args[1]["files"]))
         self.assertIn("KHÔNG đề nghị đổi lời", hoi.call_args[0][1])
 
-    def test_het_luot_thi_dung_luon_cham_xong_lai_co_luot(self):
-        for _ in range(HC.LUOT[0]):
-            self.assertTrue(self.soat(PHIEU)[0])
-        loi, hoi, _ = self.soat(PHIEU)
+    def test_het_luot_thi_dung_luon(self):
+        for _ in range(HC.LUOT):
+            self.assertTrue(self.soat(PHIEU, moi=False)[0])
+        loi, hoi, _ = self.soat(PHIEU, moi=False)
         self.assertEqual(loi, [])
         hoi.assert_not_called()
+
+    def test_da_cham_thi_khong_soat_khung_tinh_nua(self):
         (self.od / "_make" / "state.json").write_text(json.dumps({"qc": [{}]}))
-        self.assertTrue(self.soat(PHIEU)[0])
-        self.assertEqual(self.soat(PHIEU)[0], [])
+        self.assertFalse(HC.con_luot(self.od))  # từ đây soát trên chính video đang chấm (soat_video)
 
     def test_da_qua_va_canh_khong_doi_thi_khong_hoi_lai(self):
         tot = {"cau": [{"cau": 1, "hop": True}, {"cau": 2, "hop": True}]}
         self.assertEqual(self.soat(tot)[0], [])
-        self.soat(tot)[1].assert_not_called()
+        self.soat(tot, moi=False)[1].assert_not_called()
 
     def test_khuon_khac_va_may_nhin_hong_thi_khong_chan(self):
         self.soat(PHIEU, "cu_ga")[1].assert_not_called()

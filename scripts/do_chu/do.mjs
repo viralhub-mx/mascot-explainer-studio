@@ -1,5 +1,5 @@
 // do.mjs — đo hộp chữ thật trên khung hình của khuôn v6. scripts/ne_chu.py gọi, đưa JSON qua stdin:
-// {"app", "chrome", "tam": thư mục tạm, "k6", "viec": [{"khung": [số khung], "tro"?, "thu"?}]} -> [{"chu": [mỗi khung [[x0,y0,x1,y1,chữ], …]], "hinh": [mỗi khung [[src,x0,y0,x1,y1,rộng gốc,cao gốc], …]], "bieu": hộp biểu tượng, "cu": […]}]
+// {"app", "chrome", "tam": thư mục tạm, "k6", "boCu"?, "viec": [{"khung": [số khung], "tro"?, "thu"?}]} -> [{"chu": [mỗi khung [[x0,y0,x1,y1,chữ], …]], "hinh": [mỗi khung [[src,x0,y0,x1,y1,rộng gốc,cao gốc], …]], "bieu": hộp biểu tượng, "cu": […]}]
 // Không ra mạng: chỉ mở một trang trống trong máy, chữ và phông lấy từ repo.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -33,16 +33,17 @@ await goi('Emulation.setDeviceMetricsOverride', { width: 1080, height: 1920, dev
 await goi('Page.navigate', { url: pathToFileURL(`${C.tam}/t.html`).href }); await tai;
 const js = async (f, ...a) => { const q = await goi('Runtime.evaluate', { expression: `(${f})(${a.map((x) => JSON.stringify(x)).join(',')})`, returnByValue: true, awaitPromise: true }); if (q.exceptionDetails) hong(q.exceptionDetails.exception?.description || 'lỗi trong trang'); return q.result.value; };
 await js(async () => { await Promise.all([400, 600, 700, 800, 900].map((w) => document.fonts.load(`${w} 40px "Be Vietnam Pro"`, 'Tiếng Việt ạ ỹ ữ ậ'))); if (!document.fonts.check('900 40px "Be Vietnam Pro"')) throw new Error('không nạp được phông'); });
-const do1 = async (html) => {
+const do1 = async (html, boCu) => {
   const g = document.getElementById('g'); g.innerHTML = html;
   await Promise.all([...g.querySelectorAll('img')].map((i) => i.decode().catch(() => {})));
   const mo = (e) => { let o = 1; for (let q = e; q && q !== g; q = q.parentElement) o *= +getComputedStyle(q).opacity; return o; };
   // chữ có đang lộ ra không: đi từ lớp trên cùng xuống tại giữa hộp, gặp ảnh hay nền đặc trước khi gặp chữ thì là bị che
+  // boCu: bỏ qua chính con cú (đang vẽ ở chỗ CŨ), không thì chữ, biểu tượng nằm sau nó bị tính là không có và máy chọn đúng chỗ đang che
   const lo = (e, x, y) => {
     if (x < 1 || x > 1079 || y < 1 || y > 1919) return false;
     for (const q of document.elementsFromPoint(x, y)) {
       if (q === e || e.contains(q)) return true;
-      if (q.contains(e)) { continue; }
+      if (q.contains(e) || boCu && q.tagName === 'IMG' && /^mascot/.test(q.getAttribute('src') || '')) { continue; }
       const c = getComputedStyle(q), m = c.backgroundColor.match(/[\d.]+/g) || [];
       if (q.tagName === 'IMG' || ((m.length === 3 || +m[3] > 0.9) && +c.opacity > 0.9) || /gradient/.test(c.backgroundImage)) return false;
     }
@@ -60,5 +61,5 @@ const do1 = async (html) => {
   return { chu, hinh, bieu };
 };
 const out = [];
-for (const v of ra) { const d = []; for (const h of v.khung) d.push(await js(do1, h)); out.push({ chu: d.map((x) => x.chu), hinh: d.map((x) => x.hinh), bieu: d.map((x) => x.bieu), cu: v.cu }); }
+for (const v of ra) { const d = []; for (const h of v.khung) d.push(await js(do1, h, !!C.boCu)); out.push({ chu: d.map((x) => x.chu), hinh: d.map((x) => x.hinh), bieu: d.map((x) => x.bieu), cu: v.cu }); }
 process.stdout.write(JSON.stringify(out), () => process.exit(0));

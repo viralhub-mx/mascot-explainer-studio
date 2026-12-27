@@ -148,7 +148,7 @@ class AnhManHinh(unittest.TestCase):
                 return ds.pop(0)
             r = mock.Mock(ep_json=t / "episode.json", no_fix=False, s={}, mk=t, out=t)
             with mock.patch.object(AT, "da_khoa", return_value=(False, "")), mock.patch.object(AT, "kiem", return_value=["thiếu ảnh x"]), mock.patch.object(ME, "sh", sh), \
-                    mock.patch.object(ME, "het_may_ve", return_value=[]), mock.patch.object(ME, "writer", lambda r, v, ten: giao.append((ten, v))), \
+                    mock.patch.object(ME, "het_may_ve", return_value=[]), mock.patch.object(ME, "writer", lambda r, v, ten, **k: giao.append((ten, v))), \
                     mock.patch.object(ME, "stop", side_effect=lambda r, m, *a: sys.exit(m)):
                 try:
                     ME.asset_step(r)

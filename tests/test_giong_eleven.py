@@ -239,6 +239,104 @@ class DocLai(Nen):
         self.assertEqual((len(self.may.nhan), self.bao["summary"]["giong"]["luot"]), (tran + 1, tran + 1))
 
 
+class DocSom(Nen):
+    """27/12/2026: đọc và nghe lại ngay sau khi khoá lời, chưa có cảnh, chưa có nhạc; chữ sai thì tự đổi cách viết ở bản gửi giọng"""
+
+    def som(self, hong=lambda gui, cau: [], phay=None):
+        def nghe(ffmpeg, wav, text, keys, pron):
+            r = Nen.nghe_cau(self, ffmpeg, wav, text, keys, pron)
+            return {**r, "both": hong(self.may.nhan[-1][2]["text"], text)}
+        f = self.d / "episode.json"
+        f.write_text(json.dumps(tap()), encoding="utf-8")
+        with mock.patch.object(BA, "flow_check", nghe), mock.patch.object(BA, "them_phay", return_value=phay or (lambda ds: {})), \
+                mock.patch.object(BA, "nen_nhac", side_effect=AssertionError("đọc sớm không được cần nhạc")):
+            return BA.doc_som(f, self.d / "w")
+
+    def test_doc_mot_luot_la_du_lan_dung_dung_lai(self):
+        self.assertEqual(self.som(), {"cach": {}, "luot": 1})
+        self.chay()
+        self.assertEqual(len(self.may.nhan), 1)
+
+    def test_chu_cuoi_cau_sai_thi_doi_dau_cau_roi_dung_lai_khi_dung(self):
+        kq = self.som(lambda gui, cau: ["giá"] if cau == CAU[2] and "giá..." not in gui else [])
+        self.assertEqual(kq["cach"], {CAU[2]: "Cả quầy không có lấy một tấm bảng giá..."})
+        self.assertEqual(len(self.may.nhan), 2)
+        ep = tap()
+        ep["segments"][1]["phrases"][0]["ttsEleven"] = kq["cach"][CAU[2]]
+        t = self.chay(ep)
+        self.assertEqual(len(self.may.nhan), 2)  # lần dựng trúng bản đã trả tiền
+        self.assertEqual([c["text"] for s in t["segments"] for c in s["captions"]], CAU)  # phụ đề đúng lời đã khoá
+
+    def test_het_tran_thi_dung_va_khong_tra_them(self):
+        for _ in range(2):
+            with self.assertRaises(GE.GiongTruot) as e:
+                self.som(lambda gui, cau: ["quầy"] if cau == CAU[0] else [])
+            self.assertEqual(len(self.may.nhan), bang_so.giong_doc("eleven")["tran_luot_doc"])
+        self.assertIn(GE.HET_LUOT, str(e.exception))
+        self.assertIn("chưa viết cảnh", str(e.exception))
+
+    def cau_nhanh(self, ban):
+        with mock.patch.object(GE, "tran_toc_do", side_effect=lambda k: 5.2 if len(self.may.nhan) > 1 else 1.0):
+            return self.som(phay=lambda ds: {CAU[2]: ban})["cach"]
+
+    def test_cau_nhanh_nhan_ban_them_dau_phay(self):
+        self.assertEqual(len(self.cau_nhanh("Cả quầy, không có lấy một tấm bảng giá.")), 1)
+
+    def test_cau_nhanh_khong_nhan_ban_doi_chu(self):
+        self.assertEqual(self.cau_nhanh("Cả quầy bánh không có lấy một tấm bảng giá."), {})
+
+    def test_chi_hut_chu_khi_co_nhac_thi_khong_dung_luong(self):
+        with mock.patch.object(BA, "music_flow", return_value=(["quầy"], 1)):
+            self.chay()  # cổng G4 sau khi trộn nhạc vẫn nghe lại bản thật
+        self.assertEqual(len(self.may.nhan), bang_so.giong_doc("eleven")["tran_luot_doc"])
+
+    def test_cach_viet_khac(self):
+        c = "Còn chuyện cái ấm, chuyện cái chén."
+        self.assertEqual(GE.cach_khac(c, ["chén"], 1, {c}), "Còn chuyện cái ấm, chuyện cái chén...")
+        self.assertIsNone(GE.cach_khac(c, ["ấm"], 1, {c}))  # mới sai một lượt, giữa câu: đọc lại đã
+        self.assertEqual(GE.cach_khac(c, ["ấm"], 2, {c}), "Còn chuyện cái ẤM, chuyện cái chén.")
+        self.assertIsNone(GE.cach_khac("Ai cũng biết mà.", ["ai"], 3, set()))
+        self.assertEqual(GE.tu_dien("Rồi mang hết lên sàn."), "Rồi mang hết lên sàn...")
+        self.assertIsNone(GE.tu_dien("Lau sàn nhà cho sạch."))
+        self.assertEqual(GE.chia_cach(["Còn chuyện", "cái ấm."], "Còn chuyện, cái ấm..."), ["Còn chuyện,", "cái ấm..."])
+        self.assertIsNone(GE.chia_cach(["Còn chuyện"], "Còn"))
+
+    def test_buoc_1c_trong_luong(self):
+        import types
+        import make_episode as ME
+        import narration as nr
+        d = self.d / "ep"
+        (d / "mk").mkdir(parents=True)
+        nr.save(d, {"id": "zz", "parts": [{"part": "than", "cau": CAU[:2]}, {"part": "cta", "cau": CAU[2:]}]})
+        nar = nr.load(d)
+        r = types.SimpleNamespace(id="zz", ep_dir=d, ep_json=d / "episode.json", mk=d / "mk", s={}, step=mock.Mock(), save=lambda: None)
+        cach = {CAU[1]: CAU[1][:-1] + "..."}
+
+        def sh(cmd, log):
+            Path(cmd[-1]).write_text(json.dumps({"cach": cach}), encoding="utf-8")
+            return 0
+        with mock.patch.object(nr, "lock_valid", return_value={"sha": "s1", "cau": nr.sentences(nar)}), mock.patch.object(ME, "sh", side_effect=sh) as goi:
+            ME.giong_som(r)
+            ME.giong_som(r)
+            self.assertEqual(goi.call_count, 1)  # --resume không đọc lại
+            dau, cuoi = CAU[1].split(", ")
+            r.ep_json.write_text(json.dumps({"segments": [{"phrases": [{"text": CAU[0], "ttsEleven": "khác hẳn"}, {"text": dau + ","}, {"text": cuoi, "noi": True}]}]}), encoding="utf-8")
+            ME.dat_cach_doc(r)
+            ph = json.loads(r.ep_json.read_text())["segments"][0]["phrases"]
+            self.assertEqual([p.get("ttsEleven") for p in ph], [None, None, cuoi[:-1] + "..."])
+            r.s.clear()  # tập cũ đã có file cảnh khớp lời, chưa từng qua bước này: đi đường cũ
+            with mock.patch.object(nr, "mismatch", return_value=""):
+                ME.giong_som(r)
+            self.assertEqual(goi.call_count, 1)
+
+            goi.side_effect = lambda cmd, log: Path(log).write_text("...\n[STOP] câu 2 đọc sai", encoding="utf-8") and 1
+            r.ep_json.unlink()
+            with mock.patch.object(ME, "stop", side_effect=SystemExit) as st, self.assertRaises(SystemExit):
+                ME.giong_som(r)
+            self.assertEqual(st.call_args[0][1], 7)
+            self.assertIn("câu 2 đọc sai", st.call_args[0][3])
+
+
 class ChuyenGiong(Nen):
     """chỉ chuyển khi KHÔNG TẠO ĐƯỢC giọng; đã chuyển thì cả bài là Hải Đăng"""
 

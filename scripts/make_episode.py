@@ -57,6 +57,7 @@ KHUÔN cu_ga (--khuon cu_ga, docs/KHUON_CU_GA.md): kể chuyện hai nhân vật
 KHUÔN cu_ke (--khuon cu_ke, docs/KHUON_CU_KE.md): một mình cú luật sư kể chuyện của chính cú, cùng bộ dựng với cu_ga, không có câu chữ ký.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -78,6 +79,7 @@ import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản 
 import viet_loi as VL  # noqa: E402  đề viết, đề đọc lại, đề soát lời
 import chia_cau as CC  # noqa: E402  câu dài -> cụm phụ đề
 from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_MOI, KHUON_V6, bua_dau_v5, ke_chuyen, tran_toc_do  # noqa: E402
+import giu_anh  # noqa: E402  lượt sửa không được đổi hình của câu không bị nêu
 import hop_cau  # noqa: E402  soát hình có đúng câu không (cu_ke, v6)
 import soat_khung  # noqa: E402  soát khung tĩnh trước khi dựng cả bài
 import kenh as KE  # noqa: E402
@@ -261,6 +263,57 @@ def loi_cum(ep: dict) -> list[str]:
     return [("" if co else "cảnh báo: ") + e for e in CC.loi_cum(ep)]
 
 
+def dat_cach_doc(r: "Run") -> None:
+    """giọng đã đọc đạt từ sớm: bản gửi giọng của từng câu do máy giữ, khớp bản đọc trong bộ đệm. Người viết cảnh có thêm "ttsEleven" khác cũng bị trả về, không thì phải đọc lại cả bài"""
+    s = r.s.get("giong_som") or {}
+    if not s.get("dat") or not r.ep_json.exists():
+        return
+    try:
+        ep = json.loads(r.ep_json.read_text(encoding="utf-8-sig"))
+    except ValueError:
+        return  # --validate báo
+    cu = json.dumps(ep, ensure_ascii=False)
+    for seg in ep.get("segments", []):
+        ph = seg.get("phrases", [])
+        for g, vt in CC.gop_cau(ph):
+            chia = GE.chia_cach([ph[i].get("text", "") for i in vt], s["cach"][g["text"]]) if g.get("text") in s.get("cach", {}) else None
+            for j, i in enumerate(vt):
+                if chia and chia[j] != ph[i]["text"]:
+                    ph[i]["ttsEleven"] = chia[j]
+                else:
+                    ph[i].pop("ttsEleven", None)
+    if json.dumps(ep, ensure_ascii=False) != cu:
+        r.ep_json.write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def giong_som(r: "Run") -> None:
+    """bước 1c: lời vừa khoá là đọc và nghe lại luôn. Trước đây giọng đọc sau khi viết cảnh, tìm ảnh: một chữ đọc hỏng làm mất cả phần tiền đó (27/12/2026).
+    Tập đã có file cảnh từ trước khi có bước này thì bỏ qua, đi đường cũ"""
+    lk = nr.lock_valid(r.ep_dir)
+    s = r.s.get("giong_som") or {}
+    if not lk or s.get("sha") == lk["sha"] and s.get("dat"):
+        return
+    cu = {}
+    if r.ep_json.exists():
+        with contextlib.suppress(ValueError):
+            cu = json.loads(r.ep_json.read_text(encoding="utf-8-sig"))
+        if not s and not nr.mismatch(lk["cau"], [p.get("text", "") for q in cu.get("segments", []) for p in q.get("phrases", [])]):
+            return
+    ep = {"schema": 2, "id": r.id, **{k: cu[k] for k in ("voice",) if cu.get(k)},
+          "segments": [{"id": f"s{i}", "phrases": [{"text": c} for c in p["cau"]]} for i, p in enumerate((nr.load(r.ep_dir) or {}).get("parts") or [{"cau": lk["cau"]}])]}
+    vao, ra, log = r.mk / "giong_som.episode.json", r.mk / "giong_som.json", r.mk / "giong_som.log"
+    vao.write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
+    t0, dau = time.time(), log.stat().st_size if log.exists() else 0
+    rc = sh([PY, ROOT / "scripts" / "build_audio.py", vao, "--doc-som", ra], log)
+    r.step("1c đọc và nghe lại giọng ngay sau khi khoá lời", time.time() - t0, "đạt" if rc == 0 else f"rc {rc}")
+    if rc:
+        chu = log.read_bytes()[dau:].decode("utf-8", "replace")
+        stop(r, 7, "giọng chưa đọc được bài này; dừng trước khi viết cảnh và tìm ảnh", (chu.rpartition("[STOP]")[2] if "[STOP]" in chu else chu[-600:]).strip()
+             + f"\nSửa đúng câu bị nêu ở episodes/{r.id}/narration.md, chạy --resume rồi duyệt lại lời. Nhật ký: {log}")
+    r.s["giong_som"] = {"sha": lk["sha"], "dat": True, "cach": json.loads(ra.read_text(encoding="utf-8")).get("cach") or {}}
+    r.save()
+
+
 def dat_cum(r: "Run") -> list[str]:
     """tập có cảnh làm từ 26/12/2026: máy đánh dấu cụm nối tiếp ("noi") theo lời đã khoá -> lỗi chia cụm còn lại. Tập dựng từ trước: không đụng"""
     lk = nr.lock_valid(r.ep_dir)
@@ -317,6 +370,8 @@ def validate_v6(ep_path: Path) -> list[str]:
             errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
         except khuon6.LoiCanh as e:
             errs.append(f"canh.json: {e}")
+        except khuon6.LoiCongCu as e:  # người viết không chữa được: chỉ báo, lúc dựng máy đo lại
+            errs.append(f"cảnh báo: {e}")
     ky = nr.co_dinh_cuoi(nr.load(ep_path.parent) or {})
     if ky and ep.get("khuon") != KHUON_CU_GA:
         errs.append(f"lời của tập viết cho khuôn {KHUON_CU_GA} (có câu chữ ký) nhưng episode.json khai \"khuon\": {ep.get('khuon')!r}")
@@ -419,8 +474,9 @@ def validate(ep_path: Path) -> list[str]:
 def lint_words(ep: dict, lines: list[str], lint: dict) -> list[str]:
     """words the voice cannot say (config/tts_lexicon.json 'avoid' = error, 'fallback' = warning; config/vieneu_hard_words.json). Both lists were
     measured on the VieNeu voice: they block only an episode read by it, and only warn for the main voice"""
-    from vi_text import lexicon_hits, loi_asr_alias, loi_doc_ai
-    errs = loi_doc_ai(ep) + loi_asr_alias(ep)
+    from vi_text import lexicon_hits, load_lexicon, loi_asr_alias, loi_doc_ai
+    errs = loi_doc_ai(ep) + loi_asr_alias(ep) + ([] if giong_cua(ep) == "vieneu" else [f"cảnh báo: câu {n}: {e['word']} hay bị {giong_doc('eleven')['ten']} đọc sai; máy gửi giọng bằng cách viết đã đo được, muốn chắc hẳn thì {' / '.join(e.get('use_instead') or [])}"
+             for n, t in enumerate(lines, 1) for e in load_lexicon() if e["when"] == "eleven" and re.search(e["match"], t, re.IGNORECASE)])
     vieneu = giong_cua(ep) == "vieneu"
     dau = "" if vieneu else "cảnh báo: "
     if giong_cua(ep) != DM.chinh("giong").khoa:
@@ -490,7 +546,7 @@ def lint_numbers(ep: dict, ep_dir: Path) -> list[str]:
         C = json.loads((ep_dir / "canh.json").read_text(encoding="utf-8"))
         try:
             canh = khuon6.ghep(ep, C, khuon6._caps_gia(ep, C), dang_ao=C.get("dang_moi"))[0]["canh"]
-        except khuon6.LoiCanh:
+        except (khuon6.LoiCanh, khuon6.LoiCongCu):
             canh = []  # validate_v6 đã báo lỗi ghép cảnh
         errs += [f"số trên màn «{s}» (cảnh {c['id']}): «{d}» không có trong research.json — dùng số có nguồn, hoặc khai \"viDu\": true cho cảnh minh hoạ"
                  for c in canh if not c.get("viDu") for s in khuon_cu_ga.chu_canh(c) for d in _digits(s) if len(d) > 1 and d not in src_digits]
@@ -654,7 +710,7 @@ ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ 
 BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây đầu) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
-BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề) và "ne_chu": true (cú né chữ của thẻ, máy quay trang web theo câu). Tập mới nào cũng có hai dòng này.
+BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề) và "ne_chu": 2 (cú né chữ của thẻ, máy quay trang web theo câu). Tập mới nào cũng có hai dòng này.
 ẢNH LỚN: 2–5 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được. Hai ảnh chụp đồ vật thì không để liền nhau.
 TRANG WEB: ảnh chụp trang chỉ dùng ở thẻ "anh_lon", không đặt trong thẻ khác. Máy tự chụp cao, đưa máy quay tới dòng trùng chữ với câu đang đọc và khoanh dòng đó,
 nên một trang ghi nhiều bước thì gộp các câu ấy vào MỘT cảnh ("cau": [7, 8, 9]). Muốn chỉ đích dòng: "nhin": [{"luc": "8:chữ trong lời", "chu": "chữ y như trên trang"}]. Nhãn "chu" đè lên chữ của trang thì máy tự dời hoặc bỏ.
@@ -964,9 +1020,37 @@ def locked_split(r: "Run", step: str, items: list, is_word) -> list:
     return [x for x in items if not is_word(x)]
 
 
-def writer(r: Run, task: str, name: str, model: str | None = None):
+def moc_cau(r) -> list[dict]:
+    """mốc giây từng dòng phụ đề của lần dựng gần nhất; chưa có giọng thì rỗng"""
+    import active
+    f = active.src_dir(r.id) / "k6_props.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))["k6"]["caps"]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def neu_ten(r, dong: list[str], giay: list = (), cau: list = ()) -> dict | None:
+    """câu, ảnh được nêu trong đề sửa -> phạm vi được đổi hình. None = không khoanh được (lỗi chung cả tập, khuôn không có canh.json): không chặn"""
+    f = r.ep_dir / "canh.json" if isinstance(getattr(r, "ep_dir", None), Path) else None
+    if not getattr(r, "v6", False) or f is None or not f.exists():
+        return None
+    try:
+        neu = giu_anh.bi_neu(dong, json.loads(f.read_text(encoding="utf-8")), moc_cau(r), giay)
+    except ValueError:
+        return None
+    neu["cau"] |= {int(c) for c in cau if str(c).isdigit()}
+    return neu if neu["cau"] or neu["hinh"] else None
+
+
+def writer(r: Run, task: str, name: str, model: str | None = None, neu: dict | None = None):
     """one writer call + one fix pass with the exact --validate errors (same model). After the word lock (C0 QUA) a
-    change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json."""
+    change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json.
+    neu (neu_ten): chỉ câu, ảnh trong đó được đổi hình; câu khác mà đổi thì máy trả lại đúng hình cũ (scripts/giu_anh.py)"""
+    f_canh = r.ep_dir / "canh.json" if neu else None
+    canh_cu, lan_giu = json.loads(f_canh.read_text(encoding="utf-8")) if neu else None, [0]
+    if neu:
+        task += "\nCHỈ đổi ảnh, đoạn phim ở các câu bị nêu. Câu khác giữ nguyên ảnh và khai báo ảnh đang có: máy so từng cảnh, đổi thì bị trả lại. Chữ, dáng cú, mốc giờ của cảnh bị nêu thì sửa tự do."
     locked = r.s.get("locked_sha")
     t_start = time.time()
     import khuon6
@@ -975,18 +1059,39 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
     ok, text = call_opus(r, task, name, model)
     if not ok:
         manual_stop(r, task, name, text)
+    def giu_hinh() -> list[str]:
+        if not neu:
+            return []
+        try:
+            moi, da, con = giu_anh.tra_lai(canh_cu, json.loads(f_canh.read_text(encoding="utf-8")), neu, ep_buoc=lan_giu[0] > 0)
+        except (ValueError, KeyError, TypeError):
+            return []  # --validate báo file hỏng
+        if da:
+            f_canh.write_text(json.dumps(moi, ensure_ascii=False, indent=1), encoding="utf-8")
+            print(f"[MAKE] {name}: câu không bị nêu mà đổi hình, máy trả lại {', '.join(da)}")
+            r.s.setdefault("tra_hinh", []).append({"buoc": name, "tra": da})
+        lan_giu[0] += bool(con)
+        return con
+
     def hard_errs():
         NL.dong_bo(r.ep_json)
+        con = giu_hinh()
         bo_bua_cuoi(r)
         khuon6.dat_bo_cuc(r.ep_json, bo_cuc)
         khuon6.dat_ne_chu(r.ep_json, ne)
         cum = dat_cum(r)
-        return locked_split(r, name, list(dict.fromkeys([*cum, *(e for e in validate(r.ep_json) if not e.startswith("cảnh báo"))])), is_word_error)
+        dat_cach_doc(r)
+        return locked_split(r, name, list(dict.fromkeys([*con, *cum, *(e for e in validate(r.ep_json) if not e.startswith("cảnh báo"))])), is_word_error)
     kiem = (f"\n\nSửa xong tự kiểm, gõ đúng nguyên văn, không thêm `cd` hay `VH_MODE=` ở đầu (máy đặt sẵn, thêm vào là bị từ chối): "
             f"`.venv/bin/python scripts/make_episode.py --validate episodes/{r.ep_json.parent.name}/episode.json`. Còn lỗi, kể cả lỗi mới do lượt sửa này, thì sửa tiếp.")
+    def mo_rong(loi: list[str]):
+        if neu:  # lỗi mới gọi tên ảnh hay cảnh khác (vd trùng ảnh tập trước): phải cho sửa chỗ đó
+            neu.update(giu_anh.gop(neu, giu_anh.bi_neu([e for e in loi if "KHÔNG được đổi hình" not in e], json.loads(f_canh.read_text(encoding="utf-8")) if f_canh.exists() else {}, moc_cau(r))))
+
     errs = hard_errs()
     if errs:  # one more pass with the exact errors (after the lock: layout errors only)
         viec = "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs)
+        mo_rong(errs)
         ok, vi = call_opus(r, viec + kiem, name + "_fix", model)
         if not ok:
             manual_stop(r, viec, name + "_fix", vi)
@@ -1007,6 +1112,7 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
         con = [e for e in hard_errs() if e not in truoc]
         if con:  # lượt sửa để lại lỗi mới: trả lại đúng lỗi thêm một lượt, vẫn còn thì dừng, không dựng bằng file hỏng
             t2 = time.time()
+            mo_rong(con)
             viec = "File cảnh vẫn còn lỗi kiểm tự động sau lượt sửa, sửa hết, giữ nguyên phần còn lại, KHÔNG đổi lời:\n- " + "\n- ".join(con)
             ok, vi = call_opus(r, viec + kiem, name + "_fix2", model)
             if not ok:
@@ -1300,9 +1406,19 @@ def mo_dau_het_cach(r: Run, het_luot: bool = False):
 
 def cham(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int) -> tuple[int, dict]:
     """chấm lần n; phiếu bị bỏ vì tả sai quá nhiều thì chấm lại ngay đúng video đó, mỗi lần đều tính vào trần -> (số lần đã chấm, phiếu dùng được)"""
+    from concurrent.futures import ThreadPoolExecutor
+    hop = None
+    if getattr(r, "v6", False) and not getattr(r, "no_fix", False) and khuon_tap(r.ep_json) in hop_cau.KHUON and (caps := moc_cau(r)):  # soát hình đúng câu trên chính video này, chạy cùng lúc với người chấm
+        may = ThreadPoolExecutor(1)
+        hop = may.submit(hop_cau.soat_video, r.ep_json, mp4, r.out, caps, n, r.so)
+        may.shutdown(wait=False)
     while True:
         t0 = time.time()
         q = qc(r, n, mp4, gates_ok, tran)
+        if hop and not q.get("bo"):
+            q["hop"] = hop.result()
+            r.save()
+            print(f"[MAKE] soát hình đúng câu trên video lần {n}: " + (q["hop"]["hong"] and f"chưa soát được ({q['hop']['hong'][:120]})" or f"{len(q['hop']['lac'])}/{q['hop']['so_cau']} câu lạc"))
         r.step(f"7 QC K5 lần {n}", time.time() - t0, f"{q['diem']} điểm, {'BỎ PHIẾU: ' + q['bo'] if q.get('bo') else 'ĐẠT' if q['pass'] else 'chưa đạt'}")
         if not q.get("bo"):
             return n, q
@@ -1314,6 +1430,7 @@ def cham(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int) -> tuple[int, dic
 # ---------------------------------------------------------------- build steps
 QUA_DAI = f"video ngoài khung độ dài ({NL.doan_dai()} s): lời đã khoá quá dài, phải cắt bớt hoặc tách tập rồi duyệt lại lời"
 DUNG_BUILD = {4: "bước 8 (Kiểm ảnh): hết máy nhìn ảnh, chưa chấm xong ảnh; đợi hạn mức rồi chạy lại với --resume",
+              11: "máy đo chữ trên thẻ (trình duyệt) hỏng hoặc quá giờ, không phải lỗi file cảnh nên không giao người viết sửa; chạy lại với --resume, vẫn lỗi thì báo người giữ máy",
               9: "bước 11 hoặc 12 (Giọng, Nghe lại giọng) dừng: công cụ lỗi, hoặc đọc lại rồi mà vẫn có câu nghe sai chữ hay đọc quá nhanh; lý do ở dòng [STOP] cuối build.log, báo Sếp"}
 
 
@@ -1323,7 +1440,7 @@ def build(r: Run, mode: str) -> int:
     args = [PY, ROOT / "scripts" / "build_episode.py", r.ep_json]
     args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau bước asset, câu đã đọc lấy từ bộ đệm
     args += ["--soat-khung"] if mode == "render" and r.v6 and not r.no_fix and r.s.get("khung_fixes", 0) < CAP_KHUNG else []  # hết lượt sửa thì dựng luôn để còn có bản xem
-    args += ["--hop-cau"] if mode == "render" and r.v6 and not r.no_fix and khuon_tap(r.ep_json) in hop_cau.KHUON and r.s.get("hop_fixes", 0) < GH["sua_hop_cau"] else []
+    args += ["--hop-cau"] if mode == "render" and r.v6 and not r.no_fix and khuon_tap(r.ep_json) in hop_cau.KHUON and r.s.get("hop_fixes", 0) < GH["sua_hop_cau"] and hop_cau.con_luot(r.out) else []
     rc = sh(args, log, env)
     tj = r.out / "_work" / "timing.json"
     if tj.exists():
@@ -1426,7 +1543,8 @@ def asset_step(r: Run):
             stop(r, 7, f"máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm hết ảnh, không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại với --resume. Xem {r.mk / 'asset.log'}")
         if rc == 3 and lan <= sua and not r.no_fix:
             loi = dict.fromkeys([*het_may_ve(r), *loi_trong_so(so, cu), *asset_tap.kiem(r.ep_json)])
-            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời; ảnh không bị nêu tên thì giữ nguyên). " + DAN_GIU_HINH_THAT + "\n- " + "\n- ".join(loi), "asset_fix" if lan == 1 else f"asset_fix{lan}")
+            neu = neu_ten(r, list(loi)) if r.s.get("qc") or r.s.get("last_candidate") or r.s.get("hop_fixes") else None  # lần tìm ảnh đầu tiên chưa có gì để giữ
+            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời; ảnh không bị nêu tên thì giữ nguyên). " + DAN_GIU_HINH_THAT + "\n- " + "\n- ".join(loi), "asset_fix" if lan == 1 else f"asset_fix{lan}", neu=neu)
             continue
         if rc:
             stop(r, 7, f"bước tạo asset chưa xong hoặc máy tự kiểm trượt (rc {rc}), xem {r.mk / 'asset.log'}")
@@ -1566,7 +1684,7 @@ def gate_failures(r: Run, fixable_only: bool = False) -> tuple[str, list[str]]:
         keep = locked_split(r, "gate", [f"{k}: {json.dumps(v, ensure_ascii=False)[:300]}" for k, v in bad.items()],
                             lambda t: is_word_gate(t.split(":", 1)[0], bad[t.split(":", 1)[0]]))
         bad = {k: bad[k] for k in (t.split(":", 1)[0] for t in keep)}
-    return json.dumps(bad, ensure_ascii=False)[:3500], list(bad)
+    return json.dumps(bad, ensure_ascii=False)[:12000 if hop_cau.CONG in bad else 3500], list(bad)
 
 
 GATE_HINTS = """Gợi ý theo cổng: G4 (cả 2 mô hình nghe sai 1 từ) -> thêm "ttsText" cho câu đó theo bảng từ điển; nếu từ đó nằm trong
@@ -1604,6 +1722,7 @@ def sua_doc_nhanh(r: Run, so: str) -> bool:
     cu, t0 = r.ep_json.read_text(encoding="utf-8-sig"), time.time()
     cu_eleven = {p["text"]: p["ttsEleven"] for s in json.loads(cu)["segments"] for p in s["phrases"] if p.get("ttsEleven")}
     r.s["doc_nhanh_fixes"] = r.s.get("doc_nhanh_fixes", 0) + 1
+    r.s.pop("giong_som", None)  # bản đọc sớm không dùng được nữa: từ đây người viết giữ "ttsEleven"
     r.save()
     writer(r, "Giọng đọc quá nhanh ở các câu dưới (đọc lại nhiều lượt vẫn vậy). CHỈ sửa episode.json: ở mỗi dòng thuộc các câu này, thêm \"ttsEleven\" = ĐÚNG NGUYÊN CHỮ của \"text\", "
               "chỉ thêm một dấu phẩy ở chỗ người nói tự nhiên lấy hơi (vd \"Pha trà thế này.\" -> \"Pha trà, thế này.\"). Không thêm, bớt, đổi chữ nào; không sửa \"text\", không sửa canh.json:\n- "
@@ -1642,8 +1761,10 @@ def gate_fix(r: Run) -> bool:
     r.save()
     writer(r, f"LỚP MÁY (1 báo cáo qa_report.json): video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
               f"{txt}\n{GATE_HINTS.format(out=r.out)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
-              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"{TEN_SUA[o][0]}_fix{k}")
+              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"{TEN_SUA[o][0]}_fix{k}", neu=neu_ten(r, [txt]))
     r.s[o] = k
+    if hop_cau.CONG in names:
+        r.s["hop_fixes"] = max(r.s.get("hop_fixes", 0), 1)
     r.s["pending_gate_fix"] = False
     r.s.pop("gate_fix_from", None)
     r.step(f"6b Opus sửa theo {TEN_SUA[o][1]} lượt {k} ({', '.join(names)})", time.time() - t0)
@@ -1656,7 +1777,8 @@ def qc_fix(r: Run, q: dict) -> bool:
     when every reported issue lives in the locked words: they go to BAO_CAO for Sếp."""
     n = q["round"]
     issues = locked_split(r, f"qc{n}", q["issues"], is_word_qc)
-    if not issues:
+    lac = (q.get("hop") or {}).get("loi") or []
+    if not issues and not lac:
         r.s["fixed_after_qc"] = n
         r.save()
         return False
@@ -1666,8 +1788,9 @@ def qc_fix(r: Run, q: dict) -> bool:
               "không sửa lời:\n" +
            "\n".join(f"- {x.get('giay')}s câu {x.get('cau', '?')}: {x.get('loi') or x.get('mo_ta')}"
                      + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in issues) +
+           ("\nHÌNH LẠC CÂU (người soát khác xem từng câu của chính video này; câu nào cả hai cùng nêu thì sửa một lần): đổi vật, ảnh hoặc dáng cú của đúng câu đó cho khớp điều câu nói:\n- " + "\n- ".join(lac) if lac else "") +
            f"\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào episodes/{r.id}/LOI_KY_THUAT.md.",
-           f"qc_fix{n}")
+           f"qc_fix{n}", neu=neu_ten(r, [*(f"{x.get('loi') or x.get('mo_ta')} {x.get('de_xuat') or ''}" for x in issues), *lac], [x["giay"] for x in issues if _la_so(x.get("giay"))], [x.get("cau") for x in issues]))
     r.s["fixed_after_qc"] = n
     r.step(f"7b Opus sửa sau QC lần {n}", time.time() - t0)
     ensure_c0(r)
@@ -1823,7 +1946,7 @@ def chi_them(r) -> None:
     model_dung.jsonl. Mỗi dòng sổ chỉ tính một lần, nên --resume không cộng trùng. r: có .s và .so"""
     ds = r.so.doc()
     for x in ds[r.s.get("chi_den_dong", 0):]:
-        if x["viec"] == "goi" and x.get("usd") and (x["buoc"] not in TU_GHI or str(x.get("ten") or "").startswith("truoc_dang")):
+        if x["viec"] == "goi" and x.get("usd") and (x["buoc"] not in TU_GHI or str(x.get("ten") or "").startswith(("truoc_dang", "doc_som"))):
             _account_claude(r, f"{x['buoc']}:{x.get('ten') or ''}".rstrip(":"), {"sec": x.get("sec") or 0, "usd": x["usd"], "id_that": x.get("id_that") or x.get("id")})
     r.s["chi_den_dong"] = len(ds)
 
@@ -2108,7 +2231,7 @@ def ep_lines(ep_json: Path) -> list[str]:
 def loi_moi_vong_moi(r: "Run"):
     """Sếp duyệt lời khác lời đã dựng: gỡ khoá cũ, cất các lần chấm của lời cũ sang bên (video cũ không được lấy làm bản tốt nhất cho lời mới)"""
     r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
-    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "hop_fixes", "final_moi", "dung_som", "loi_canh_con", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
+    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "hop_fixes", "final_moi", "dung_som", "loi_canh_con", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate", "tra_hinh"):
         r.s.pop(k, None)
     if r.s.get("qc"):
         cu = r.out / "rounds"
@@ -2117,6 +2240,8 @@ def loi_moi_vong_moi(r: "Run"):
             cu.rename(moi)
         r.s.setdefault("qc_loi_cu", []).extend({**q, "mp4": str(moi / Path(q["mp4"]).name)} for q in r.s["qc"])
         r.s["qc"] = []
+    if (f := (getattr(r, "out", None) or Path("/khong_co")) / "qc" / "hop_cau" / "hop_cau.json").exists():  # lời mới thì được soát hình lại từ đầu
+        f.replace(f.with_name(f"hop_cau.loi-cu-{datetime.now():%Y%m%d-%H%M%S}.json"))
     r.save()
 
 
@@ -2298,11 +2423,14 @@ def write_report(r: Run, stopped: str = ""):
             if bc:
                 L.append(f"- Phần {k}: {(best.get('diem_phan') or {}).get(k)}/{CHAM['phan'][k]} · " + "; ".join(bc))
         L += bao_doi_chieu(best)
+        if h := best.get("hop"):
+            L += ["", "## Soát hình đúng câu trên bản này (chỉ báo, không sửa thêm)"] + ([f"- **Chưa soát được:** {h['hong']}"] if h["hong"] else [f"- {x}" for x in h["loi"]] or [f"- cả {h['so_cau']} câu có hình đúng ý"])
         if best["issues"]:
             L += ["", f"## Điểm còn tồn đọng ({best.get('nguoi_cham', 'Neon')}, bản tốt nhất)"] + [f"- {x.get('giay')}s: {x.get('loi') or x.get('mo_ta')}"
                                                                       + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in best["issues"]]
         if any("số liệu" in str(x.get("loi")) or "bản quyền" in str(x.get("loi")) for x in best["issues"]):
             L.append("\n**KHÔNG ĐĂNG** — còn lỗi số liệu / bản quyền.")
+    L += [f"- Bước {x['buoc']} đổi hình ở câu không bị nêu, máy đã trả lại: {', '.join(x['tra'])}" for x in r.s.get("tra_hinh", [])]
     L += hinh_that_md(r)
     L += nghe_lai_md(r)
     L += DM.bang_md(r.so) if isinstance(getattr(r, "so", None), DM.So) else []
@@ -2449,8 +2577,11 @@ def main():
             write_report(r, stopped="dừng theo --until narration (lời đã khoá)")
             sys.exit(0)
         r.cap_time()
+        giong_som(r)
+        r.cap_time()
         t0 = time.time()
         how = script_step(r)
+        dat_cach_doc(r)
         r.step("2 kịch bản từ lời đã khoá (Opus): chia cảnh, thẻ, ảnh, hiệu ứng", time.time() - t0, how)
         r.done("write")
     else:

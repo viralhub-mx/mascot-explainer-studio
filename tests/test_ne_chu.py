@@ -161,7 +161,7 @@ class CuNeChu(unittest.TestCase):
         ep, C = mau("mau_v6_chup_anh")
         cu, _ = ghep(ep, C)
         for bc in ("goc", "lon"):
-            k6, mix = ghep(ep, {**C, "bo_cuc": bc, "ne_chu": True})
+            k6, mix = ghep(ep, {**C, "bo_cuc": bc, "ne_chu": 2 if bc == "lon" else True})
             self.assertEqual([x for x in K.soat(k6, mix) if "đè lên chữ" in x], [])
             self.assertLessEqual(max(self.do_lai(k6)), N.SO["che_toi_da"])
         self.assertEqual([e["ten"] for e in cu["tro"]], [e["ten"] for e in k6["tro"]])  # không bỏ trò nào
@@ -174,6 +174,14 @@ class CuNeChu(unittest.TestCase):
         self.assertGreater(self.do_lai(xau)[i], .2)  # bài mẫu vốn để cú che một con số
         tot, _ = ghep(ep, {**C, "ne_chu": True})
         self.assertLessEqual(self.do_lai(tot)[i], N.SO["che_toi_da"])
+
+    def test_bieu_tuong_nam_sau_lung_cu_van_do_duoc(self):
+        """đo khi cú đang vẽ ở chỗ cũ: chữ, biểu tượng nó che vẫn phải có trong danh sách, không thì máy chọn đúng chỗ đang che"""
+        ep, C = mau("mau_v6_chup_anh")
+        k6, _ = ghep(ep, copy.deepcopy(C))
+        viec = [dict(khung=[f for f, d in N.khung_cua(e) if d], tro=i, thu=[{}]) for i, e in enumerate(k6["tro"])]
+        dem = lambda kq: sum(len(x) for r in kq for k in ("chu", "bieu") for x in r[k])  # noqa: E731
+        self.assertGreater(dem(N.do(k6, viec, True)), dem(N.do(k6, viec)))
 
     def test_het_cho_thi_chan(self):
         ep, C = mau("mau_v6_chup_anh")

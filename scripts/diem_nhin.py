@@ -26,12 +26,13 @@ def hang_chu(dong: list) -> list[dict]:
     for x0, y0, x1, y1, co, *chu in sorted((d for d in dong if len(d) > 5 and str(d[5]).strip()), key=lambda d: (d[1], d[0])):
         h = next((q for q in reversed(out[-4:]) if min(q["y1"], y1) - max(q["y0"], y0) > 0.6 * min(q["y1"] - q["y0"], y1 - y0)), None)
         if h:
-            h["manh"].append((x0, chu[0]))
+            h["manh"].append((x0, x1, chu[0]))
             h.update(x0=min(h["x0"], x0), x1=max(h["x1"], x1), y0=min(h["y0"], y0), y1=max(h["y1"], y1))
         else:
-            out.append(dict(x0=x0, y0=y0, x1=x1, y1=y1, co=co, manh=[(x0, chu[0])]))
+            out.append(dict(x0=x0, y0=y0, x1=x1, y1=y1, co=co, manh=[(x0, x1, chu[0])]))
     for h in out:
-        h["chu"] = " ".join(t for _, t in sorted(h.pop("manh")))
+        h["manh"].sort()
+        h["chu"] = " ".join(t for *_, t in h["manh"])
     return out
 
 
@@ -68,18 +69,50 @@ def khop(cau: str, hang: list[dict]) -> tuple[int, int, set[str]] | None:
     return i, j, q
 
 
-def theo_cau(dong: list, caps: list[dict], vung: list | None, khai: list | None = None) -> list[dict]:
+_HET_CAU = re.compile(r"(?<=\w\w)[.!?…](?=\s)")
+
+
+def _x_tai(h: dict, vt: int) -> float:
+    """chỗ của ký tự thứ `vt` của hàng, theo bề ngang ảnh: chia đều trong từng mảnh chữ"""
+    for x0, x1, t in h["manh"]:
+        if vt <= len(t):
+            return x0 + (x1 - x0) * vt / max(1, len(t))
+        vt -= len(t) + 1
+    return h["x1"]
+
+
+def hop_theo_dau_cau(hang: list[dict], a: int, b: int, trung: set[str]) -> list[float]:
+    """hộp khoanh các hàng a..b, bỏ câu trước nằm ở đầu hàng đầu và câu sau nằm ở cuối hàng cuối: khung dừng ở dấu chấm câu, không ôm chữ của câu khác.
+    Phần còn lại phải có đủ các tiếng khớp (trung); không rõ thì giữ trọn hàng"""
+    x0, x1 = min(x["x0"] for x in hang[a:b + 1]), max(x["x1"] for x in hang[a:b + 1])
+    dau, cuoi = hang[a], hang[b]
+    co = lambda s: bool(set(tieng(s)) & trung)  # noqa: E731
+    if trung:
+        for m in _HET_CAU.finditer(cuoi["chu"]):
+            truoc, sau = cuoi["chu"][:m.end()], cuoi["chu"][m.end():]
+            if not co(sau) and (co(truoc) or b > a and any(co(h["chu"]) for h in hang[a:b])):
+                x1 = max([_x_tai(cuoi, m.end()), *(h["x1"] for h in hang[a:b])])
+                break
+        for m in reversed(list(_HET_CAU.finditer(dau["chu"]))):
+            truoc, sau = dau["chu"][:m.end()], dau["chu"][m.end():]
+            if not co(truoc) and co(sau):
+                x0 = min([_x_tai(dau, m.end() + 1), *(h["x0"] for h in hang[a + 1:b + 1])])
+                break
+    return [x0, dau["y0"], x1, cuoi["y1"]]
+
+
+def theo_cau(dong: list, caps: list[dict], vung: list | None, khai: list | None = None, dau_cau: bool = False) -> list[dict]:
     """điểm nhìn của một cảnh: [{"t": giây, "hop": [x0, y0, x1, y1] theo phần của ảnh}], đổi mỗi khi câu đổi ý.
-    vung: đoạn chứa chữ người viết khai cần cuộn tới. khai: [{"t", "chu"}] người viết tự chỉ dòng"""
+    vung: đoạn chứa chữ người viết khai cần cuộn tới. khai: [{"t", "chu"}] người viết tự chỉ dòng. dau_cau: khung dừng ở dấu chấm câu (tập mới)"""
     hang, out = hang_chu(dong), []
     if not hang:
         return out
-    hop = lambda a, b: [min(x["x0"] for x in hang[a:b + 1]), hang[a]["y0"], max(x["x1"] for x in hang[a:b + 1]), hang[b]["y1"]]  # noqa: E731
+    hop = lambda a, b, q=frozenset(): hop_theo_dau_cau(hang, a, b, set(q)) if dau_cau else [min(x["x0"] for x in hang[a:b + 1]), hang[a]["y0"], max(x["x1"] for x in hang[a:b + 1]), hang[b]["y1"]]  # noqa: E731
     tay = []
     for k in khai or []:
         q = khop(k["chu"], hang) or next(((i, i, set()) for i, h in enumerate(hang) if " ".join(tieng(k["chu"])) in " ".join(tieng(h["chu"]))), None)
         if q:
-            tay.append(dict(t=k["t"], hop=hop(*q[:2])))
+            tay.append(dict(t=k["t"], hop=hop(*q[:2], q[2] or set(tieng(k["chu"])))))
     truoc = None
     for i, c in enumerate(caps):
         if any(c["start"] - 0.3 <= x["t"] < c["end"] for x in tay):
@@ -87,7 +120,7 @@ def theo_cau(dong: list, caps: list[dict], vung: list | None, khai: list | None 
         q = khop(c["text"], hang)
         if q:
             t = next((w["start"] for w in c.get("words", []) if set(tieng(w["w"])) & q[2]), c["start"]) - SO["som_giay"]
-            m = dict(t=min(max(t, c["start"] - 0.05), c["start"] + SO["muon_nhat"]), hop=hop(*q[:2]))
+            m = dict(t=min(max(t, c["start"] - 0.05), c["start"] + SO["muon_nhat"]), hop=hop(*q))
         elif not i and vung:  # câu đầu không trùng chữ nào: vẫn đi tới đoạn người viết đã chỉ, khoanh hàng đầu của đoạn
             trong = [j for j, h in enumerate(hang) if vung[1] - 0.003 <= (h["y0"] + h["y1"]) / 2 <= vung[1] + vung[3] + 0.003]
             if not trong:

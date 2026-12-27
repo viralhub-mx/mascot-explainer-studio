@@ -5,13 +5,16 @@ Cổng máy đo được chữ nhỏ, chỗ trống, chữ đè nhau, nhưng kh�
 bộ khung thưa của soat_khung.py, ghép thành vài tờ, rồi nhờ một lượt nhìn độc lập (bước "kiem_anh" trong config/model_buoc.json, phiên mới, không thấy file cảnh) xem từng câu.
 Câu lạc thì trả về cho người viết cảnh sửa, chưa dựng cả bài. Chỉ xét hình và nét mặt cú, không xét lời.
 
-Trước lần chấm đầu soát tối đa gioi_han.soat_hop_cau[0] lượt, sau mỗi lần chấm thêm [1] lượt; hết lượt thì dựng luôn, người chấm vẫn là nơi quyết định.
-Máy nhìn hỏng hay hết hạn mức thì bỏ qua, ghi rõ, không chặn. Kết quả: outputs/<id>/qc/hop_cau/ (hop_cau.json, to_*.jpg).
+Hai chỗ dùng: (1) trước lần chấm đầu, trên khung tĩnh, gioi_han.soat_hop_cau lượt; (2) cùng lúc với MỖI lần chấm, trên chính video đang chấm (soat_video): điều soát được đi chung
+đề với phiếu chấm, một lượt viết, một lần tìm ảnh. Bản cuối cũng được soát như vậy, kết quả nằm trong BAO_CAO.md, không sửa thêm.
+Máy nhìn hỏng hay hết hạn mức thì bỏ qua, ghi rõ, không chặn. Kết quả: outputs/<id>/qc/hop_cau/ (hop_cau.json, lan_<n>.json, to_*.jpg).
 """
 from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -54,22 +57,39 @@ def moc(caps: list, so_khung: int, fps: int) -> list[tuple[int, int]]:
     return [tuple(min(so_khung - 1, max(0, round((c["start"] + (c["end"] - c["start"]) * p) * fps))) for p in (0.25, 0.85)) for c in caps]
 
 
-def ghep_to(caps: list, thua: Path, fps: int, out: Path) -> list[Path]:
-    from PIL import Image, ImageDraw, ImageFont
+def khung_thua(caps: list, thua: Path, fps: int) -> list[tuple[Path, ...]]:
+    """hai khung của mỗi câu, lấy từ bộ khung thưa của soat_khung"""
     khung = {int(f.stem.split("-")[-1]): f for f in thua.glob("element-*.jpeg")}
-    so = max(khung) * fps // FPS_VIDEO + 1
+    return [tuple(khung[i * FPS_VIDEO // fps] for i in cap) for cap in moc(caps, max(khung) * fps // FPS_VIDEO + 1, fps)]
+
+
+def khung_video(caps: list, mp4: Path, out: Path) -> list[tuple[Path, ...]]:
+    """hai khung của mỗi câu, cắt từ video đã dựng: một lượt ffmpeg, không giải mã lại từng khung"""
+    ds = moc(caps, 10 ** 9, FPS_VIDEO)
+    so = sorted({i for cap in ds for i in cap})
+    for f in out.glob("k_*.jpg"):
+        f.replace(f.with_suffix(".cu"))
+    subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(mp4), "-an", "-vf", "select='" + "+".join(f"eq(n\\,{i})" for i in so) + "'", "-fps_mode", "passthrough", "-q:v", "3", str(out / "k_%04d.jpg")],
+                   stdin=subprocess.DEVNULL, check=True)
+    co = sorted(out.glob("k_*.jpg"))
+    if not co:
+        raise OSError(f"không cắt được khung nào từ {mp4.name}")
+    return [tuple(co[min(so.index(i), len(co) - 1)] for i in cap) for cap in ds]
+
+
+def ghep_to(khung: list[tuple[Path, ...]], out: Path) -> list[Path]:
+    from PIL import Image, ImageDraw, ImageFont
     w, h, le, ra = 330, 500, 64, []
     chu = ImageFont.load_default(40)
-    ms = moc(caps, so, fps)
-    for k in range(0, len(caps), MOI_TO):
-        phan = ms[k:k + MOI_TO]
+    for k in range(0, len(khung), MOI_TO):
+        phan = khung[k:k + MOI_TO]
         to = Image.new("RGB", (2 * (le + 2 * w + 20), -(-len(phan) // 2) * (h + 12)), "#777")
         for j, cap in enumerate(phan):
             x, y = j % 2 * (le + 2 * w + 20), j // 2 * (h + 12)
             ImageDraw.Draw(to).text((x + 6, y + 10), str(k + j + 1), fill="white", font=chu)
-            for n, i in enumerate(cap):
-                with Image.open(khung[i * FPS_VIDEO // fps]) as im:
-                    to.paste(im.convert("RGB").crop((0, 0, 1080, 1636)).resize((w, h)), (x + le + n * (w + 4), y))
+            for n, f in enumerate(cap):
+                with Image.open(f) as im:
+                    to.paste(im.convert("RGB").resize((1080, 1920)).crop((0, 0, 1080, 1636)).resize((w, h)), (x + le + n * (w + 4), y))
         f = out / f"to_{k // MOI_TO + 1}.jpg"
         to.save(f, quality=88)
         ra.append(f)
@@ -88,45 +108,62 @@ def _dau(ep_path: Path) -> str:
     return hashlib.sha1(b"".join(f.read_bytes() for f in (ep_path, ep_path.parent / "canh.json") if f.exists())).hexdigest()
 
 
-def _so_cham(od: Path) -> int:
-    f = od / "_make" / "state.json"
-    return len(json.loads(f.read_text(encoding="utf-8")).get("qc", [])) if f.exists() else 0
+def con_luot(od: Path) -> bool:
+    """còn lượt soát trên khung tĩnh không (chỉ trước lần chấm đầu)"""
+    f, st = od / "qc" / "hop_cau" / "hop_cau.json", od / "_make" / "state.json"
+    cham = json.loads(st.read_text(encoding="utf-8")).get("qc") if st.exists() else []
+    return not cham and (json.loads(f.read_text(encoding="utf-8")).get("so_luot", 0) if f.exists() else 0) < LUOT
 
 
-def soat(ep: dict, ep_path: Path, caps: list, od: Path, fps: int) -> list[str]:
-    """-> các dòng lỗi giao cho người viết cảnh; [] = qua, hết lượt, hoặc máy nhìn không chạy được"""
-    if ep.get("khuon") not in KHUON:
-        return []
-    out = od / "qc" / "hop_cau"
-    out.mkdir(parents=True, exist_ok=True)
-    f, vong = out / "hop_cau.json", _so_cham(od)
-    cu = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
-    luot = {int(k): v for k, v in (cu.get("luot") or {}).items()}
-    tran = LUOT[0] if vong == 0 else LUOT[1]
-    if cu.get("dau") == _dau(ep_path) and not cu.get("lac"):
-        print("[HỢP CÂU] cảnh không đổi từ lượt soát đã qua")
-        return []
-    if luot.get(vong, 0) >= tran:
-        print(f"[HỢP CÂU] đã soát {tran} lượt trước lần chấm này, dựng luôn")
-        return []
-    tos = ghep_to(caps, od / "qc" / "soat_khung" / "thua", fps, out)
+def _hoi(ep: dict, caps: list, tos: list[Path], ten: str, so) -> dict:
+    """một lượt nhìn -> {"lac", "parsed"}; ném DungModel khi không máy nào trả phiếu đủ câu"""
     hoi = (HOI_V6 if ep["khuon"] == KHUON_V6 else HOI).format(ds="\n".join(f"Câu {i}: «{c['text']}»" for i, c in enumerate(caps, 1)))
 
     def lam(m):
-        kq = DM.hoi(m, hoi, f"hop_cau_{vong}_{luot.get(vong, 0) + 1}", ep["id"], files=tos, timeout=600)
+        kq = DM.hoi(m, hoi, ten, ep["id"], files=tos, timeout=600)
         kq["lac"] = doc_phieu(kq.get("parsed"), len(caps))
         if kq["lac"] is None:
             raise DM.LoiModel(DM.LA, "phiếu soát hình thiếu câu hoặc sai mẫu")
         return kq
+    return DM.chay_buoc("kiem_anh", lam, so=so, ten="hop_cau")
+
+
+def _dong(caps: list, lac: list[dict]) -> list[str]:
+    return [f"câu {x['cau']} «{caps[x['cau'] - 1]['text']}»: đang thấy {x['thay']}. {x['vi_sao']}" + (f" → {x['sua']}" if x["sua"] else "") for x in lac]
+
+
+def soat(ep: dict, ep_path: Path, caps: list, od: Path, fps: int) -> list[str]:
+    """trên khung tĩnh, trước khi dựng -> các dòng lỗi giao cho người viết cảnh; [] = qua, hết lượt, hoặc máy nhìn không chạy được"""
+    if ep.get("khuon") not in KHUON or not con_luot(od):
+        return []
+    out = od / "qc" / "hop_cau"
+    out.mkdir(parents=True, exist_ok=True)
+    f = out / "hop_cau.json"
+    luot = json.loads(f.read_text(encoding="utf-8")).get("so_luot", 0) if f.exists() else 0
     try:
-        kq = DM.chay_buoc("kiem_anh", lam, so=DM.So(od / "_make" / "model_dung.jsonl"), ten="hop_cau")
+        kq = _hoi(ep, caps, ghep_to(khung_thua(caps, od / "qc" / "soat_khung" / "thua", fps), out), f"hop_cau_0_{luot + 1}", DM.So(od / "_make" / "model_dung.jsonl"))
     except DM.DungModel as e:
         print(f"[HỢP CÂU] BỎ QUA, máy nhìn không chạy được: {e}")
         return []
-    luot[vong] = luot.get(vong, 0) + 1
-    f.write_text(json.dumps({"dau": _dau(ep_path), "luot": luot, "lac": kq["lac"], "phieu": kq["parsed"]}, ensure_ascii=False, indent=1), encoding="utf-8")
-    loi = [f"câu {x['cau']} «{caps[x['cau'] - 1]['text']}»: đang thấy {x['thay']}. {x['vi_sao']}" + (f" → {x['sua']}" if x["sua"] else "") for x in kq["lac"]]
+    f.write_text(json.dumps({"dau": _dau(ep_path), "so_luot": luot + 1, "lac": kq["lac"], "phieu": kq["parsed"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    loi = _dong(caps, kq["lac"])
     for x in loi:
         print("[HỢP CÂU] LẠC", x)
     print(f"[HỢP CÂU] {'QUA, hình đúng ý cả' if not loi else f'{len(loi)} câu lạc hình trên'} {len(caps)} câu")
     return loi
+
+
+def soat_video(ep_path: Path, mp4: Path, od: Path, caps: list, n: int, so=None) -> dict:
+    """soát chính video của lần chấm n -> {"lac": [số câu], "loi": [dòng lỗi], "so_cau", "hong": lý do không soát được}. Không chặn, không sửa: người gọi gộp vào đề sửa hoặc ghi báo cáo"""
+    ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
+    if ep.get("khuon") not in KHUON:
+        return {}
+    out = od / "qc" / "hop_cau" / f"lan_{n}"
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        kq = _hoi(ep, caps, ghep_to(khung_video(caps, mp4, out), out), f"hop_cau_{n}", so or DM.So(od / "_make" / "model_dung.jsonl"))
+    except (DM.DungModel, OSError, subprocess.CalledProcessError) as e:
+        return {"lac": [], "loi": [], "so_cau": len(caps), "hong": str(e)[:300]}
+    ra = {"lac": [x["cau"] for x in kq["lac"]], "loi": _dong(caps, kq["lac"]), "so_cau": len(caps), "hong": ""}
+    (out.parent / f"lan_{n}.json").write_text(json.dumps({**ra, "phieu": kq["parsed"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ra

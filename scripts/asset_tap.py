@@ -237,7 +237,7 @@ def dai_video(ep: dict, C: dict, du: bool = True) -> float:
     caps, that = _caps(ep, C)
     try:
         return khuon6.ghep(ep, C, caps)[1]["dur"] if that else nhac.uoc_dai(ep, du)
-    except khuon6.LoiCanh:
+    except (khuon6.LoiCanh, khuon6.LoiCongCu):
         return nhac.uoc_dai(ep, du)
 
 
@@ -600,6 +600,8 @@ def kiem(ep_path: Path) -> list[str]:
         k6, mix = khuon6.ghep(ep, C, _caps(ep, C)[0])
     except khuon6.LoiCanh as e:
         return [str(e)]
+    except khuon6.LoiCongCu as e:
+        raise SystemExit(f"[CÔNG CỤ] DỪNG: {e}. Không phải lỗi file cảnh, chạy lại lệnh này") from None
     if ke_chuyen(ep):
         loi += khuon_cu_ga.loi_vai(C, _credits(ep_path))
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]

@@ -307,7 +307,8 @@ class QuayTrang(unittest.TestCase):
         class May(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 den.append(("GET", self.path))
-                than = "<input type=password>" if "kin" in self.path else "".join(f"<p style='font-size:22px;margin:40px 0'>Dòng số {i} của trang thử</p>" for i in range(60)) + "<h2>Bảng giá ở đây</h2>" + "<p>cuối</p>" * 60 + \
+                than = "<input type=password>" if "kin" in self.path else "".join(f"<p style='font-size:22px;margin:{8 if 'dinh' in self.path else 40}px 0'>Dòng số {i} của trang thử</p>" for i in range(60)) + "<h2>Bảng giá ở đây</h2>" + "<p>cuối</p>" * 60 + \
+                    ("<meta name=viewport content='width=device-width'><div style='position:fixed;top:0;left:0;right:0;height:57px;background:#fff'>Thanh</div>" if "dinh" in self.path else "") + \
                     "<script>fetch('/gui',{method:'POST',body:'x'});navigator.sendBeacon('/gui','x')</script>"
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -334,6 +335,11 @@ class QuayTrang(unittest.TestCase):
             self.assertAlmostEqual(kq["cho_can_xem"]["y"], 0.42, delta=0.05)
             self.assertEqual({x[0] for x in den}, {"GET"})
             self.assertGreaterEqual(kq["chan"], 1)
+            kq = DP.quay(goc + "/dinh", ra, "dien_thoai", "cu_ke", 1, "bảng giá", cho=0.2, _thu=True)  # thanh dính đầu trang: không dòng nào bị mép thanh cắt ngang
+            self.assertEqual(kq["mep"], 1)
+            cao = 57 / (int(kq["co"].split("x")[1]) / 4)
+            self.assertFalse([x for x in kq["dong"] if x[5].startswith("Dòng") and x[1] + 0.003 < cao < x[3] - 0.003])
+            self.assertTrue(any(x[5].startswith("Dòng") for x in kq["dong"]))
             with self.assertRaisesRegex(DP.LoiQuay, "đăng nhập"):
                 DP.quay(goc + "/kin", ra, cho=0.1, _thu=True)
             with self.assertRaisesRegex(DP.LoiQuay, "không có chữ"):

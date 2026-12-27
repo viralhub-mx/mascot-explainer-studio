@@ -104,6 +104,6 @@ Mỗi khung của video lấy đúng một hình của đoạn phim (`Freeze` + 
 
 ## 6. Mở trang web an toàn
 
-`scripts/quay_web.mjs` mở Chrome trên máy bằng hồ sơ trắng, dùng một lần. Không đăng nhập; chỉ cho lệnh đọc (GET, HEAD, OPTIONS) đi qua, còn lệnh gửi dữ liệu và trang theo dõi thì chặn. Từ chối trang có ô mật khẩu, địa chỉ đăng nhập, địa chỉ kèm khoá và máy trong mạng nội bộ.
+`scripts/quay_web.mjs` mở Chrome trên máy bằng hồ sơ trắng, dùng một lần. Không đăng nhập; chỉ cho lệnh đọc (GET, HEAD, OPTIONS) đi qua, còn lệnh gửi dữ liệu và trang theo dõi thì chặn. Chỗ dừng cuộn và mép trên của dải ghi nguồn tự rơi vào khe giữa hai dòng chữ, kể cả khi trang có thanh dính ở đầu. Từ chối trang có ô mật khẩu, địa chỉ đăng nhập, địa chỉ kèm khoá và máy trong mạng nội bộ.
 Trang cần gửi dữ liệu mới hiện nội dung thì quay ra thiếu: xem lại phim trước khi dùng.
 Trang công khai không có nghĩa là được dùng tuỳ ý: người khai chịu trách nhiệm câu `quyen`.
