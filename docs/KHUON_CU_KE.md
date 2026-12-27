@@ -33,6 +33,8 @@ Hai ví dụ đủ một bài: `examples/mau_cu_ke_anh_mien_phi/` (nhiều ảnh
   `"vat": {"do": "khay_banh"}` | `{"anh": "…"}`. Cảnh `moi_nhom` chỉ khai `cu` (`go_bang`, `bung`, `choc`) và `ben`; tên nhóm, link máy lấy ở `config/kenh.json`.
 - **Cảnh màn hình**: `anh_lon`, `trang_web`, `chat`, `lenh`, `hai_cot`, `cong_cu`. Câu nhắc tới thứ có thật (công cụ, trang web, văn bản, món hàng) thì dùng các kiểu này cho ảnh thật chiếm từ 35 % màn hình,
   phóng đúng chỗ đang nói bằng `phong`. Cách khai: bảng tra và `docs/KHUON_CU_GA.md` mục 3b.
+- **Trang web có chữ để đọc**: cú và nhãn không đè lên chữ. Kiểu `trang_web`, `anh_lon` tự đặt cú cao 300, đừng khai `cuCao`; đặt trang tự do trong `lop` thì cú cao tối đa khoảng 270, nhãn nằm dưới khung hoặc ở chỗ trống. Máy đo chữ trên ảnh thật và chặn.
+- **Phụ đề tối đa hai dòng**: máy tự thu chữ hoặc ngắt giữa cụm từ khoá để dòng đầu không chạm chân cú. Vị trí phụ đề không đổi.
 - Ảnh màn hình tự chụp và đoạn phim 2–5 giây (lớp `{"doan": "<tên>"}`): [`DOAN_PHIM.md`](DOAN_PHIM.md).
 - `chu_de`, `khong_khi`, `nhac`, `anh`: như khuôn v6. `dinh`: các cụm từ không được tách dòng trong phụ đề.
 - `canh`: cảnh đầu là `bua_mo`, cảnh cuối là `moi_nhom`, ở giữa là `dien` (mặc định). Câu nào cũng phải có cảnh.

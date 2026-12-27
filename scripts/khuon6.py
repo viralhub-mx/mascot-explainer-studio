@@ -327,6 +327,36 @@ def phu_de_lon(cap: dict, dinh: list) -> tuple[int, int] | None:
     return None
 
 
+def co_chu_duoi(anh: Path, khung: list, hop: tuple) -> bool:
+    """phần ảnh trang web nằm dưới `hop` có chữ, hình hay không: đếm điểm khác hẳn màu nền của chính phần đó. khung, hop: [x0, y0, x1, y1] màn hình; ảnh phủ kín khung, cắt đều hai phía"""
+    from PIL import Image
+    x0, y0, x1, y1 = khung
+    with Image.open(anh) as im:
+        k = max((x1 - x0) / im.width, (y1 - y0) / im.height)
+        lx, ly = (im.width * k - (x1 - x0)) / 2 - x0, (im.height * k - (y1 - y0)) / 2 - y0
+        v = im.convert("L").crop([round(z / k) for z in (max(hop[0], x0) + lx, max(hop[1], y0) + ly, min(hop[2], x1) + lx, min(hop[3], y1) + ly)])
+    if min(v.size) < 4:
+        return False
+    h = v.histogram()
+    nen = max(range(256), key=h.__getitem__)
+    return sum(n for i, n in enumerate(h) if abs(i - nen) > 60) / (v.width * v.height) > 0.012
+
+
+def nhan_de_trang(c: dict) -> bool:
+    """cảnh anh_lon chiếu trang web: băng chữ có nằm trên chữ của trang không (cùng cách đặt với Bang trong anh_lon.tsx)"""
+    f = PUB / c["anh"]
+    if not c.get("man_hinh") or not f.is_file():
+        return False
+    tren, day = TK["man_hinh_tu"], TK["day_hinh"]
+    doc, ngang = c["cho"].split("_")
+    dong = c["chu"].split("\n")
+    co = min([108, *(int(((520 if doc == "duoi" else 920) - 60) / max(.1, rong_chu(x, 1))) for x in dong)])
+    w, h = max(rong_chu(x, co) for x in dong) + 70, len(dong) * co * 1.46 + 12 * (len(dong) - 1)
+    y = day - (88 if c.get("nguon") else 44) - h if doc == "duoi" else (424 if c.get("muc") and not c.get("anMuc") else tren + 84)
+    x = 1080 - 48 - w if ngang == "phai" else 48
+    return co_chu_duoi(f, [0, tren, 1080, day], (x, y, x + w, y + h))
+
+
 def loi_tran_khung(k6: dict) -> list[str]:
     that = [c for c in k6["canh"] if c["kieu"] != "lap"]
     n, (it, nhieu), loi = sum(c["kieu"] == "anh_lon" for c in that), TK["so_canh"], []
@@ -337,6 +367,8 @@ def loi_tran_khung(k6: dict) -> list[str]:
             continue
         loi += [f"cảnh {c['id']} ({c['kieu']}): phụ đề câu {i} dài quá chỗ cạnh cú (tối đa {TK['phu_de']['dong']} dòng), dùng thẻ khác cho câu này" for i in c["cau"] if not phu_de_lon(k6["caps"][i - 1], k6["glue"])]
         if c["kieu"] == "anh_lon":
+            if nhan_de_trang(c):
+                loi.append(f"(nhắc) cảnh {c['id']} (anh_lon): chữ «{c['chu']}» đè lên chữ của trang web: đổi \"cho\" sang chỗ trống, hoặc đổi \"den\" để đoạn cần đọc nằm phía trên và phía dưới trống")
             for x in c["chu"].split("\n"):
                 rong = 432 if c["cho"].startswith("duoi") else 832
                 if rong_chu(x, 54) > rong:

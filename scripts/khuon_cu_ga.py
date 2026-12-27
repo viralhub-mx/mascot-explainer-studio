@@ -27,7 +27,7 @@ import khuon6  # noqa: E402
 import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
 from bang_so import BS, KHUON_CU_GA, KHUON_CU_KE  # noqa: E402
-from khuon6 import FPS, PUB, LoiCanh, Moc, doc_kho, rong_chu  # noqa: E402
+from khuon6 import FPS, PUB, LoiCanh, Moc, doc_kho, dong_phu_de, rong_chu  # noqa: E402
 
 MA = KHUON_CU_GA
 DAU = 0.09                       # cảnh cắt trước chữ đầu của câu bấy nhiêu giây
@@ -313,6 +313,8 @@ class _Ghep:
             o.update(n=n, w=l.get("rong", 240), r=l.get("r", 0), lat=bool(l.get("lat")), dong=self.dong(l.get("dong"), c, o["tu"], o["den"]))
         elif loai == "anh":
             o.update(n=self.nap(f"anh:{v}"), w=l.get("rong", 640), h=l.get("cao", 480), r=l.get("r", 0), y=l.get("y", 640))
+            if MH.la_trang(self, v):
+                o["trang"] = [o["x"] - o["w"] / 2, o["y"] - o["h"] / 2, o["x"] + o["w"] / 2, o["y"] + o["h"] / 2]
         elif loai == "doan":
             w, h = (l.get(a, b) for a, b in zip(("rong", "cao"), doan_phim.HOP_KE.get((self.C.get("doan", {}).get(v) or {}).get("khung", "trinh_duyet"), (984, 880))))
             hop = [o["x"] - w / 2, l["y"] - h / 2 if "y" in l else doan_phim.TREN_KE, w, h]
@@ -320,6 +322,8 @@ class _Ghep:
             if phim.get("ghi") and any(q.get("cu") and q.get("x", 540) < 450 for q in c.get("lop") or []):  # cú đứng góc trái thì che mất nhãn nguồn
                 phim["ghiPhai"] = True
             o.update(phim=phim, y=round(hop[1] + h / 2, 1))
+            if (self.C["doan"][v].get("quay")) and phim["khung"] == "trinh_duyet":
+                o["trang"] = [hop[0], hop[1], hop[0] + w, hop[1] + h]
         elif loai == "so":
             co = self.chu_vua(v, l.get("co", 176), 930, 64, c, -2)
             o.update(chu=v, co=co, mau=mau, w=1080, y=l.get("y", 342 if vd else 296), hop=[rong_chu(v, co, -2) + 8, co * 1.2])
@@ -589,7 +593,22 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         k6["dai"] = list(kh.dai)
     if G.doi == 2:
         k6["doi"] = 2
+        for c in k6["caps"]:
+            c.update(phu_de(c, k6["glue"]))
     return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"], bua_dau=True)
+
+
+def phu_de(cap: dict, dinh: list) -> dict:
+    """phụ đề 3 dòng thì dòng đầu chạm bàn chân cú. Vị trí giữ nguyên, nên đổi cách xuống dòng: thu chữ một chút, vẫn 3 dòng thì cho ngắt giữa cụm từ khoá.
+    -> {} khi 2 dòng sẵn; {"co": cỡ chữ, "tachHl": True nếu cho ngắt giữa cụm}"""
+    if dong_phu_de(cap, dinh, 50, 968) <= 2:
+        return {}
+    for them, z in (({}, cap), ({"tachHl": True}, {**cap, "hl": []})):
+        for co in (50, 48, 46, 44):
+            dong, nhom = dong_phu_de(z, dinh, co, 968, True)
+            if dong <= 2 and nhom <= 968:
+                return {"co": co, **them}
+    return {"co": 44, "tachHl": True, "dai": True}
 
 
 def _ket(G: _Ghep, ky: dict, muc: int, het: float) -> None:
@@ -684,6 +703,22 @@ def _de(a: tuple, b: tuple, cho: float = 10) -> bool:
     return min(a[2], b[2]) - max(a[0], b[0]) > cho and min(a[3], b[3]) - max(a[1], b[1]) > cho and min(a[6], b[6]) - max(a[5], b[5]) > 0.1
 
 
+def che_trang(k6: dict, c: dict, nguoi: list[tuple], chu: list[tuple]) -> list[str]:
+    """cú hay nhãn đè lên chữ của trang web đặt tự do trong "lop". Nhãn bay đi chỗ khác (di) thì tính chỗ hiện ra"""
+    loi = []
+    for l in c.get("lop", []):
+        if l["k"] not in ("anh", "doan") or not l.get("trang"):
+            continue
+        x0, y0, x1, y1 = l["trang"]
+        f = PUB / k6["hinh"][l["n"]]["src"] if l["k"] == "anh" else None
+        for ten, ds in (("cú (dáng {})", [(*g[:4], g[4][3:], *g[5:]) for g in nguoi]), ("nhãn «{}»", chu)):
+            for h in ds:
+                if not _de((x0, y0, x1, y1, "", l["tu"], l["den"]), h, 20) or (f and not (f.is_file() and khuon6.co_chu_duoi(f, l["trang"], h))) or (not f and not _de((x0, y0, x1, y1, "", l["tu"], l["den"]), h, MH.DE_TRANG)):
+                    continue
+                loi.append(f"cảnh {c['id']}: {ten.format(h[4])} đè lên chữ của trang web: " + (f"để cú cao tối đa {int(SAN + 6 - y1 + MH.DE_TRANG)}" + (", hoặc thu \"cao\" của ảnh, hoặc dùng kiểu \"trang_web\"" if f else "") if ds is not chu else f"đặt nhãn dưới khung (y từ {int(y1 + 16)}) hoặc vào chỗ trống của trang"))
+    return list(dict.fromkeys(loi))
+
+
 def chu_canh(c: dict) -> list[str]:
     """mọi chữ vẽ trên cảnh (không kể phụ đề)"""
     o = list(c.get("chu") or []) if c["kieu"] == "rieng" else []
@@ -722,6 +757,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     thieu = [i for i in range(1, len(caps) + 1) if i not in dung]
     if thieu:
         loi.append(f"câu chưa có cảnh: {', '.join(map(str, thieu))}")
+    loi += [f"(nhắc) phụ đề câu {i} dài quá 2 dòng, chạm chân cú: tách câu đó làm hai phrases" for i, c in enumerate(caps, 1) if c.get("dai")]
     muc, cach = 0, []
     for c in k6["canh"]:
         dai = c["het"] - max(0, c["t"])
@@ -754,6 +790,8 @@ def soat(k6: dict, mix: dict) -> list[str]:
                 if not g[4].startswith("cu:") and _de(h, g, 40):
                     loi.append(f"(nhắc) cảnh {c['id']}: {g[4]} có thể che chữ «{h[4]}»")
         loi += MH.vung_khong_che(k6, c, cu)
+        if k6.get("doi") == 2:
+            loi += che_trang(k6, c, cu, chu)
         for i, a in enumerate(chu):
             for b in chu[i + 1:]:
                 if _de(a, b, 6):

@@ -127,9 +127,64 @@ class KieuCanh(unittest.TestCase):
 
     def test_cu_che_cho_dang_doc_thi_bao(self):
         ep, C = tap(dict(kieu="anh_lon", anh=A, phong=[["1:nhất", 0, 0, 1, 1]]))
+        C["anh"] = {A: {"vat": "giỏ táo"}}
         self.assertTrue(any("che chỗ đang phóng" in x for x in nang(ep, C)))
         C["canh"][1]["phong"] = [["1:nhất", .3, .1, .4, .3]]
         self.assertEqual(nang(ep, C), [])
+
+    def test_cu_khong_dung_len_chu_trang_web(self):
+        """ảnh trang web có chữ để đọc: cú mặc định chỉ chạm mép dưới khung; người viết tự kéo cú cao lên thì bị chặn"""
+        for kieu in ("anh_lon", "trang_web"):
+            dia = {"dia_chi": "vidu.example"} if kieu == "trang_web" else {}
+            ep, C = tap(dict(kieu=kieu, anh=A, **dia))
+            self.assertEqual(nang(ep, C), [], kieu)
+            k6, _ = ghep(ep, C)
+            c = k6["canh"][1]
+            day = next(l["trang"][3] for l in c["lop"] if l.get("trang"))
+            self.assertGreater(cu_hop(k6, c)[0][1], day - MH.DE_TRANG)
+            C["canh"][1]["cuCao"] = 470
+            self.assertTrue(any("đè lên chữ của trang" in x for x in nang(ep, C)), kieu)
+
+    def test_trang_web_dat_tu_do(self):
+        """trang web đặt trong "lop": cú và nhãn đè đúng chỗ có chữ thì chặn, đè chỗ trống thì thôi"""
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as d:
+            im = Image.new("RGB", (900, 900), "white")
+            for y in range(400, 860, 40):
+                ImageDraw.Draw(im).rectangle([60, y, 840, y + 16], fill="black")
+            f = Path(d) / "trang.png"
+            im.save(f)
+            anh = {"anh": str(f), "x": 540, "y": 740, "rong": 900, "cao": 900}
+
+            def loi(*lop, loai="man_hinh"):
+                ep, C = tap(dict(kieu="dien", lop=[anh, *lop]))
+                C["anh"] = {str(f): {"loai": loai}}
+                return [x for x in nang(ep, C) if "trang web" in x]
+            self.assertTrue(any("nhãn «Bấm đây»" in x for x in loi({"the": "Bấm đây", "x": 540, "y": 800}, {"cu": "nhin", "x": 250, "cao": 200})))
+            self.assertEqual(loi({"the": "Bấm đây", "x": 540, "y": 400}, {"cu": "nhin", "x": 250, "cao": 200}), [])
+            self.assertTrue(any("cú (dáng nhin)" in x for x in loi({"cu": "nhin", "x": 300, "cao": 500})))
+            self.assertEqual(loi({"cu": "nhin", "x": 300, "cao": 500}, loai="vat"), [])
+
+    def test_cu_dien_nhan_khong_de_chu_trang(self):
+        from PIL import Image, ImageDraw
+        with tempfile.TemporaryDirectory() as d:
+            im = Image.new("RGB", (1440, 960), "white")
+            for y in range(40, 480, 60):
+                ImageDraw.Draw(im).rectangle([60, y, 1380, y + 26], fill="black")
+            im.save(Path(d) / "t.png")
+            c = dict(anh=str(Path(d) / "t.png"), man_hinh=True, chu="Bấm đây", cho="tren_trai", nguon="Trang thử")
+            self.assertTrue(khuon6.nhan_de_trang(c))
+            self.assertFalse(khuon6.nhan_de_trang({**c, "cho": "duoi_phai"}))
+            self.assertFalse(khuon6.nhan_de_trang({**c, "man_hinh": False}))
+
+    def test_phu_de_toi_da_hai_dong(self):
+        """ba dòng thì chạm chân cú: thu chữ hoặc cho ngắt giữa cụm từ khoá, không dời phụ đề; hai dòng sẵn thì để nguyên"""
+        self.assertEqual(CG.phu_de({"text": "Câu ngắn thôi nhé.", "hl": []}, []), {})
+        cap = {"text": "Chiều nay ta đem hết chỗ bánh vừa nướng, ra bày ở đầu ngõ.", "hl": ["hết chỗ bánh vừa nướng,"]}
+        self.assertEqual(khuon6.dong_phu_de(cap, [], 50, 968), 3)
+        kq = CG.phu_de(cap, [])
+        self.assertTrue(44 <= kq["co"] <= 50 and not kq.get("dai"), kq)
+        self.assertLessEqual(khuon6.dong_phu_de({**cap, "hl": [] if kq.get("tachHl") else cap["hl"]}, [], kq["co"], 968), 2)
 
     def test_cac_kieu_con_lai_sach(self):
         for c in (dict(kieu="chat", ten="Khách", tin=[["kia", "Còn hàng không shop?", "1:nhất"], ["ban", "Còn bạn nhé", "2:thứ"], ["ban", {"tep": "bao-gia.pdf"}, "2:đúng"]]),

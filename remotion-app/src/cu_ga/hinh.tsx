@@ -5,7 +5,7 @@ import { A, abs, BG, bo, cl, CS, eio, eo, IN, INK, lerp, mid, P, ring } from '..
 
 export type Hinh = { src: string; w: number; h: number; fx?: number; fy?: number; fig?: number; ext?: string; mo?: boolean };
 export type Tu = { w: string; start: number; end: number };
-export type Cap = { text: string; hl: string[]; start: number; end: number; words: Tu[] };
+export type Cap = { text: string; hl: string[]; start: number; end: number; words: Tu[]; co?: number; tachHl?: boolean };
 export type Lop = { k: string; tu: number; den: number; [x: string]: any };
 export type Canh = { id: string; kieu: string; t: number; het: number; m: Record<string, any>; lop: Lop[]; [x: string]: any };
 export type KCG = { caps: Cap[]; dur: number; canh: Canh[]; hinh: Record<string, Hinh>; bua: any; glue: string[]; clip?: [number, number] };

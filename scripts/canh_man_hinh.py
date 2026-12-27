@@ -16,6 +16,8 @@ VIEN, THANH = 10, 74              # viền khung ảnh, thanh địa chỉ của
 MONO = 0.602                      # bề rộng một chữ của phông đều nét, theo cỡ chữ
 PHONG_MAX = 2.0                   # ảnh không phóng quá hai lần cỡ gốc (vỡ hạt)
 CU_CHAN = 1382
+CU_TRANG = 300                    # cú đứng cạnh ảnh trang web: chỉ chóp mũ chạm mép dưới khung, không che chữ của trang
+DE_TRANG = 60                     # cú, nhãn lấn vào khung trang web tối đa bấy nhiêu px
 MAU_COT = {"xanh_la": "#3E5F2B", "do": "#93330F", "xanh": "#2F5478", "cam": "#CC6B49", "den": "#1F1F1F"}
 
 # kiểu cảnh -> (tả cho người viết cảnh, trường riêng)
@@ -60,6 +62,11 @@ def soat_truong(c: dict) -> None:
     la = set(c) - CHUNG_CANH - {"ga"} - set(KIEU_MOI[c["kieu"]][1].split())
     if la:
         raise LoiCanh(f"cảnh {c['id']} ({c['kieu']}): không hiểu trường {', '.join(sorted(la))}; được dùng: {', '.join(KIEU_MOI[c['kieu']][1].split())}")
+
+
+def la_trang(G, anh: str) -> bool:
+    """ảnh chụp trang web, tài liệu: có chữ để người xem đọc"""
+    return (G.C.get("anh", {}).get(anh) or {}).get("loai") == "man_hinh"
 
 
 def _cu(G, c: dict, mac_dinh: str, cao: int = 470) -> dict:
@@ -124,7 +131,8 @@ def khung(G, c: dict, anh: str, y: float, h: float, tu: float, den: float, dia_c
     iw, ih = G.co_anh(anh)
     thanh = THANH if dia_chi else 0
     fw, fh = w - 2 * VIEN, h - 2 * VIEN - thanh
-    che = max(0, y + h - VIEN - (CU_CHAN - c.get("cuCao", 470)))
+    trang = la_trang(G, anh)
+    che = max(0, y + h - VIEN - (CU_CHAN - c.get("cuCao", CU_TRANG if trang else 470)))
     if xem is not None:
         _so_phan(c, xem, 3, "\"xem\"")
     dau = _khung_nhin(iw, ih, fw, fh, None, che, xem)
@@ -151,6 +159,8 @@ def khung(G, c: dict, anh: str, y: float, h: float, tu: float, den: float, dia_c
     can = [[round(a, 1) for a in (x - w / 2 + VIEN + ox + vx * k, y + VIEN + thanh + oy + vy * k, x - w / 2 + VIEN + ox + (vx + vw) * k, y + VIEN + thanh + oy + (vy + vh) * k)] + [a0 + 0.4, a1]
            for (_, k, ox, oy), (a0, a1, vx, vy, vw, vh) in zip(cam[1:], vung)]
     o = dict(k="khung", n=n, tu=round(tu, 3), den=round(den, 3), no=False, x=x, y=y, w=w, h=h, iw=iw, ih=ih, cam=cam, vung=vung, can=can, phan=round(fw * fh / (W * H), 3), **them)
+    if trang:
+        o["trang"] = [x - w / 2, y, x + w / 2, y + h]
     if dia_chi:
         co = min(40, int(700 / max(.1, rong_chu(dia_chi, 1))))
         if co < 34:
@@ -176,7 +186,7 @@ def anh_lon(G, c: dict) -> list[dict]:
     G.keu("vut", c["t"] + 0.04, f"{c['id']}: ảnh trượt vào", 0.4)
     for p in a["vung"]:
         G.keu("cham", p[0] + 0.3, f"{c['id']}: khoanh chỗ cần xem", 0.4)
-    return [a, *_nhan(G, c, y + h), _cu(G, c, "go_bang" if web else "moi_vao")]
+    return [a, *_nhan(G, c, y + h), _cu(G, c, "go_bang" if web else "moi_vao", CU_TRANG if la_trang(G, c["anh"]) else 470)]
 
 
 # ---------------------------------------------------------------- khung chat
@@ -306,7 +316,8 @@ def cong_cu(G, c: dict) -> list[dict]:
     muc = [dict(ten=d["ten"], t=ts[i], y=round(y0 + h + 14 + i * buoc)) for i, d in enumerate(ds)]
     out.append(dict(k="muc", tu=c["t"], den=c["het"], no=False, x=x, y=muc[0]["y"], w=w, h=buoc - 12, co=co, ds=muc, chus=[d["ten"] for d in ds],
                     hops=[[x + 80, m["y"], x + 80 + rong_chu(m["ten"], co), m["y"] + buoc - 12, m["ten"], m["t"], c["het"]] for m in muc]))
-    return [*out, _cu(G, c, "moi_vao", 400 if len(ds) > 3 or c.get("viDu") else 440)]
+    cao = 400 if len(ds) > 3 or c.get("viDu") else 440
+    return [*out, _cu(G, c, "moi_vao", min(cao, CU_CHAN - y0 - h + DE_TRANG) if any(la_trang(G, d["anh"]) for d in ds) else cao)]
 
 
 # ---------------------------------------------------------------- mời vào nhóm: bình luận được ghim, cú chỉ đúng chỗ bấm
@@ -393,5 +404,12 @@ def vung_khong_che(k6: dict, c: dict, cu: list[tuple]) -> list[str]:
             for g in cu:
                 if min(x1, g[2]) - max(x0, g[0]) > 10 and min(y1, g[3]) - max(y0, g[1]) > 10 and min(b, g[6]) - max(a, g[5]) > 0.1:
                     loi.append(f"cảnh {c['id']}: cú (dáng {g[4][3:]}) che chỗ đang phóng to: đổi \"ben\", giảm \"cuCao\", hoặc chọn vùng phóng thấp hơn chiều cao ảnh")
+                    break
+    for l in c.get("lop", []):
+        if l["k"] == "khung" and l.get("trang"):  # ảnh, đoạn quay đặt tự do thì đo theo chữ thật trên ảnh (khuon_cu_ga.che_trang)
+            x0, y0, x1, y1 = l["trang"]
+            for g in cu:
+                if min(x1, g[2]) - max(x0, g[0]) > DE_TRANG and min(y1, g[3]) - max(y0, g[1]) > DE_TRANG and min(l["den"], g[6]) - max(l["tu"], g[5]) > 0.1:
+                    loi.append(f"cảnh {c['id']}: cú (dáng {g[4][3:]}) đứng đè lên chữ của trang web: để cú cao tối đa {int(CU_CHAN - y1 + DE_TRANG)} (bỏ \"cuCao\" thì máy tự đặt)")
                     break
     return loi
