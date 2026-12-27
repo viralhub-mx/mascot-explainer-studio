@@ -123,12 +123,13 @@ def nhac_hinh_that(ep: dict, C: dict) -> list[str]:
 
 
 def _tim_kho(spec: dict, ep_id: str, da: set) -> dict | None:
-    """ảnh trong kho khớp vật chính, chưa dùng ở 3 tập gần nhất và chưa dùng ở ô khác của tập này"""
-    gan = {f["id"] for f in _gan_day(ep_id)} | {ep_id}
+    """ảnh trong kho khớp vật chính, chưa dùng trong các tập mà luật R4 so (cùng cửa sổ, không thì máy đưa ảnh ra rồi chính máy chặn) và chưa dùng ở ô khác của tập này"""
+    truoc = _gan_day(ep_id, AR.LIMITS["media_window"])
+    gan, da_dung = {f["id"] for f in truoc} | {ep_id}, {x["id"] for f in truoc for x in f.get("media", [])}
     can = set(re.findall(r"[a-z]{3,}", " ".join([spec.get("vat", ""), *spec.get("tu_khoa", [])]).lower()))
     tot = None
     for m in kho_doc():
-        if m["loai"] != "anh" or _cam_anh(m.get("vat"), m.get("tu_khoa"), (m.get("credit") or {}).get("tags")) or m["ma"] in da or gan & set(m.get("tap", [])) or not (Path(m["_goc"]) / m["file"]).exists():
+        if m["loai"] != "anh" or _cam_anh(m.get("vat"), m.get("tu_khoa"), (m.get("credit") or {}).get("tags")) or m["ma"] in da or gan & set(m.get("tap", [])) or AR.media_id(m["file"], m.get("credit") or {}) in da_dung or not (Path(m["_goc"]) / m["file"]).exists():
             continue
         co = set(re.findall(r"[a-z]{3,}", " ".join([m.get("vat", ""), *m.get("tu_khoa", [])]).lower()))
         diem = len(can & co) / max(1, len(can))

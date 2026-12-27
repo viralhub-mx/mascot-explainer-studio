@@ -121,7 +121,7 @@ Thêm trò mới vào `assets/kho/tro.json`: `va` = [lực về phía trước, 
 
 1. `python scripts/asset_tap.py lam episodes/<id>/episode.json`
    - lập bảng asset theo câu: ảnh, logo, trò, dáng, tiếng, 1 bài nhạc;
-   - tìm trong kho chung trước (ảnh chưa dùng ở 3 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
+   - tìm trong kho chung trước (ảnh chưa dùng ở 10 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
      ảnh của 10 tập trước; vẫn thiếu mới vẽ AI và ghi rõ là ảnh AI; quá nửa phải là ảnh thật;
    - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng; vẽ xong máy so với cú gốc, trượt thì sang máy vẽ kế (`docs/MODEL_DU_PHONG.md`);
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
