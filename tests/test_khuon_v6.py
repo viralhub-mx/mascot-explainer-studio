@@ -552,7 +552,8 @@ class TrungKieuMoDau(unittest.TestCase):
         self.assertIn("R1_hook", r["fails"])
         self.assertIn("hookType", AR.mo_ta("R1_hook", r["rules"]["R1_hook"]))
 
-    def test_validate(self):
+    @mock.patch.object(AR, "khong_so", return_value=False)  # coi bài mẫu như tập thật
+    def test_validate(self, _):
         import make_episode as ME
         for m in ("mau_v6_chup_anh", "mau_khuon_cu"):
             f = ROOT / "examples" / m / "episode.json"

@@ -54,7 +54,7 @@ Dừng giữa chừng vì lý do gì thì đọc dòng lỗi, sửa đúng chỗ
 | Cờ khác | Việc |
 |---|---|
 | `--validate <episode.json>` | soát file cảnh, không dựng |
-| `--until narration` · `c0` · `stills` | dừng sớm |
+| `--until narration` · `c0` · `stills` | dừng sớm (`stills` là ảnh tĩnh của tập thật: đã có giọng, ảnh, nhạc). Xem thử hình khi chưa có gì: `scripts/anh_thu.py`, xem README mục 4 |
 | `--writer manual` | không gọi AI viết; in việc cần viết ra `outputs/<id>/_make/VIEC_CAN_VIET_*.md` |
 | `--no-fix --dry-warn --max-qc 1` | dựng lại tập cũ bằng bộ đệm, không sửa nội dung |
 | `--unlock` | bỏ khoá lời khi Sếp đã cho đổi lời |

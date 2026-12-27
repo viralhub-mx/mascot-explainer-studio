@@ -55,6 +55,19 @@ $PY scripts/make_episode.py --id bh01_ten_ngan --resume                         
 
 Tên nhóm và link nhóm hiện ở cuối video: `config/kenh.json`. Bài mẫu bịa để học cách khai: `examples/`.
 
+**Dựng thử ảnh tĩnh**, một lệnh cho cả năm format, không cần giọng, nhạc, ảnh hay duyệt lời:
+
+| Format | Lệnh |
+|---|---|
+| Cú Diễn | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_v6_dong_goi/episode.json` |
+| Cú Kể Chuyện | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_cu_ke_anh_mien_phi/episode.json` |
+| Cú và Gà | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_cu_ga_gio_qua/episode.json` |
+| Cú Soi Ảnh | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_v5_xep_ke/episode.json` |
+| Cú Giảng Bài | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_khuon_cu/episode.json` |
+
+Mỗi câu một khung, gộp ở `outputs/_anh_thu/<id>/to.jpg`; chỉ vài câu thì thêm `--cau 3,7`. Ảnh chưa có hiện ô xám "ẢNH CHƯA CÓ"; giây là ước theo lời, chưa phải giọng thật.
+`examples/` chỉ để đọc: lệnh nào cần ghi thì tự làm trên bản chép ở `outputs/_mau/<id>/`. Bài mẫu không so trùng và không ghi vào kho dấu vân tay chung.
+
 ## 5. Dữ liệu nằm ở đâu
 
 Repo chỉ có code, linh vật, phông, logo, cấu hình và test. Không có dữ liệu tập nào, không có file nhạc, không có khoá.

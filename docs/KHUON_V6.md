@@ -87,9 +87,13 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 | `ben` | `phai` (mặc định) hoặc `trai`: cú đứng bên nào. Chọn bên không có vật chính của ảnh |
 | `tem`, `mau`, `pos` | nhãn nhỏ trên chữ; màu A/B/G/Y; phần ảnh cần giữ khi cắt (`"50% 30%"`) |
 | `nguon` | tên trang ghi ở góc ảnh màn hình; bỏ trống thì máy lấy tên miền. Ảnh khai là ảnh màn hình thì máy tự vẽ cửa sổ trình duyệt và ẩn thanh đề mục, nên mở mục mới bằng thẻ khác |
-| `soi`, `khung` | phóng vào `{"x", "y", "to"}`, khoanh `[x, y, rộng, cao]`, đều tính theo % của ảnh; mỗi thứ cần mốc cùng tên trong `m` |
+| `soi`, `khung` | phóng vào `{"x", "y", "to"}`, khoanh `[x, y, rộng, cao]`, đều tính theo % của ảnh; mỗi thứ cần mốc cùng tên trong `m`. Ảnh màn hình không khai `soi` mà chữ còn nhỏ thì máy tự phóng vào đoạn có chữ `den`; `khung` tự nới cho ôm trọn dòng chữ |
 
 Ảnh màn hình thật: khai `"loai": "man_hinh"` ở mục `anh`, máy tự chụp trang. Cách khai chung cho mọi format: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1.
+
+### Bố cục to (đang chờ Sếp chọn, tắt sẵn)
+
+`"bo_cuc": "lon"` ở đầu `canh.json`: khối thẻ to hơn và hạ xuống gần phụ đề, cú nhỏ lại để nhường chỗ. Không khai thì giữ bố cục đã duyệt. Cảnh tràn khung và cảnh nhóm không đổi. Số ở `config/bang_so.json`, mục `bo_cuc_lon`.
 
 **`ghim_nhom`: khung kết mời vào nhóm.** Bình luận được ghim có ô link mang tên nhóm; cú chỉ tay chạm đúng ô link từ chữ mời bấm.
 Chỉ cần mốc `bam`. Tên và link nhóm máy lấy ở `config/kenh.json`; chưa có link thì máy ghi chữ chung "Link vào nhóm", đừng tự nghĩ ra link.

@@ -114,7 +114,7 @@ class NhanChongAnh(unittest.TestCase):
 class BinhLuanChoMoc(unittest.TestCase):
     def ghep(self, **m):
         ep, C = mau()
-        C["canh"][-1].update(kieu="binh_luan", m={**dict(gui="16:lót", link="17:nhóm", nut="17:vào", tra="17:cao"), **m})
+        C["canh"][-1].update(kieu="binh_luan", m={**dict(gui="16:lót", link="17:nhóm", nut="17:vào", tra="17:hỏi"), **m})
         k6, mix = K.ghep(ep, C, K._caps_gia(ep))
         return next(c for c in k6["canh"] if c["kieu"] == "binh_luan")["m"], mix
 
@@ -124,8 +124,8 @@ class BinhLuanChoMoc(unittest.TestCase):
         self.assertGreater(next(c["hinh"] for c in mix["cues"] if "nút tham gia" in c["n"]), m["nut"])
 
     def test_nut_sau_link_thi_giu(self):
-        m, _ = self.ghep(link="17:vào", nut="17:cao", tra="17:chỉ")
-        self.assertEqual(m["nut"], K.Moc(K._caps_gia(mau()[0]))("17:cao"))
+        m, _ = self.ghep(link="17:vào", nut="17:hỏi", tra="17:nhé")
+        self.assertEqual(m["nut"], K.Moc(K._caps_gia(mau()[0]))("17:hỏi"))
 
     def test_khung_nhom_hien_theo_moc_link(self):
         t = (V6 / "mo_ket.tsx").read_text(encoding="utf-8")

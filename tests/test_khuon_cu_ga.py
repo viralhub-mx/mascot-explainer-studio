@@ -165,7 +165,7 @@ class DanNhanVat(unittest.TestCase):
         """chỉ cảnh chữ ký cố định được miễn luật khung kết"""
         ep, C = khong_ga()
         fp = AR.fingerprint_from(ep, khuon6.ban_do(ep, *ghep(ep, C)), hook_type="ke_chuyen")
-        with mock.patch.object(AR, "all_fingerprints", return_value=[{**copy.deepcopy(fp), "id": "khac", "made_at": "2026-01-01T00:00"}]):
+        with mock.patch.object(AR, "all_fingerprints", return_value=[{**copy.deepcopy(fp), "id": "khac", "made_at": "2026-01-01T00:00"}]), mock.patch.object(AR, "khong_so", return_value=False):  # coi bài mẫu như tập thật
             self.assertIn("R8_end_frame", AR.check(fp)["fails"])
 
 
@@ -223,7 +223,7 @@ class Cong(unittest.TestCase):
         ep, sc, _ = self.scene()
         a = AR.fingerprint_from(ep, sc, hook_type="ke_chuyen")
         b = {**copy.deepcopy(a), "id": "khac", "made_at": "2026-01-01T00:00"}
-        with mock.patch.object(AR, "all_fingerprints", return_value=[b]):
+        with mock.patch.object(AR, "all_fingerprints", return_value=[b]), mock.patch.object(AR, "khong_so", return_value=False):  # coi bài mẫu như tập thật
             r = AR.check(a)
         self.assertTrue(r["rules"]["R8_end_frame"]["pass"])
         self.assertIn("khong_ap_dung", r["rules"]["R8_end_frame"])
