@@ -16,6 +16,8 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 4. `outputs/<id>/qc/qc_image_slots.jpg` + `image_check.json`, `outputs/<id>/qc/qc_coverage.png`, `qc_closeup_1x1.jpg`, `qc_mascot_pairs.jpg`.
 5. `outputs/<id>/_work/voice_report.json` (câu nào cả 3 bản đều lệch), `episodes/<id>/episode.json`, `episodes/<id>/BRIEF.md`, `episodes/<id>/script_review.json` (phiếu soát kịch bản), `docs/VIENEU_TU_KHO.md`.
 
+`HINH_THAT` trong `qa_report.json` đếm hình thật (ảnh chụp, ảnh màn hình, đoạn phim; ảnh kho, logo, ảnh AI đếm riêng). Dưới 4 hình là lời **nhắc**, không phải lỗi chặn. Cổng ghi `khong_do` là tập không có gì để đo, không phải đạt.
+
 Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) lấy ở `config/bang_so.json`; máy đo sẵn ở các cổng `S1`–`S12` trong `qa_report.json` (`docs/KHUON_V5.md` mục 3).
 
 ## A. Lỗi chặn (có 1 lỗi = TRƯỢT, bất kể điểm)
@@ -28,7 +30,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |
 | X7 | Độ dài dưới 45 s hoặc từ 120 s trở lên (tập có `ngoaiLe` kèm `choPhep` trong `episode.json`: theo khoảng khai ở đó), hoặc cảnh cuối đứng yên > 3 s. Mức ưu tiên là 45–60 s, nhưng dài hơn 60 s mà dưới 120 s thì **không phải lỗi chặn và không trừ điểm** ở phần nào chỉ vì dài |
-| X12 | **18 % đáy khung (y ≥ 1574) có bất cứ thứ gì** ngoài nền giấy: cú, bảng, chữ, thẻ, ảnh (chỉ chấm tập khai `"khuon": "v5"`) |
+| X12 | **18 % đáy khung (y ≥ 1574) có bất cứ thứ gì** ngoài nền của khuôn: cú, bảng, chữ, thẻ, ảnh, đồ vật. **Áp cho mọi khuôn.** Ngoại lệ duy nhất: mặt bàn gỗ trơn ở cảnh gõ búa được chạy liền xuống đáy (Sếp duyệt 22/12/2026) |
 | X8 | Một cổng **chặn** (G2–G13) trong `qa_report.json` không `pass` (G1 và mục W_ chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |
 | X10 | Hình đang nói ý **khác** câu đang đọc (vd câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hoặc vế so sánh thứ hai chỉ hiện ở câu sau |
@@ -41,7 +43,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | Phần | Điểm | Chấm gì | Trừ điểm |
 |---|---|---|---|
 | 1. Đúng sự thật & nguồn | 10 | Mọi con số khớp `BRIEF.md`, phép tính đúng (ví dụ 6 % × 20.000 = 1.200) | −3 mỗi chỗ diễn đạt dễ hiểu lầm (lỗi sai số = X1) |
-| 2. Giọng đọc | 10 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −2 mỗi chữ đọc lệch không đổi nghĩa; −3 nếu nhịp gấp/vấp rõ hoặc có câu > 4,5 tiếng/giây; −2 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
+| 2. Giọng đọc | 10 | Rõ, đúng chữ, ngắt nghỉ tự nhiên, không méo | −2 mỗi chữ đọc lệch không đổi nghĩa; −3 nếu nhịp gấp/vấp rõ hoặc có câu vượt trần tiếng/giây của **giọng tập đang dùng** (Quoc Thinh 5,2; Hải Đăng 4,5; máy đo sẵn ở cổng `S3`, giọng ghi trong `voice_report.json`); −2 nếu sang mục mà không nghỉ rõ hơn giữa câu (0,52 s so với 0,22 s) |
 | 3. Hình khớp câu | 15 | Mỗi câu có hình/thẻ riêng nói đúng ý câu (câu dài chia nhiều cụm phụ đề: hình theo ý của cụm đang đọc, hai cụm cùng ý dùng chung một hình thì không trừ); thẻ, số, bước hiện **đúng lúc** giọng đọc tới | −3 mỗi câu thiếu hình riêng; −2 mỗi thẻ hiện lệch > 0,7 s so với chữ |
 | 4. Bố cục & dễ đọc | 15 | Vùng thẻ đầy đặn, không khoảng trống lớn giữa thẻ và phụ đề; câu hỏi/twist có một thẻ lớn giữa vùng; chuyển cảnh không có khung chỉ còn tiêu đề mờ/thẻ xám; chữ đủ lớn đọc được trên điện thoại (xem `qc_phone_390.jpg`); tô cam đúng từ khoá | −3 mỗi khung lộn xộn/chồng chữ; −3 nếu cỡ chữ khó đọc; −3 mỗi đoạn vùng thẻ trống/chỉ còn mảnh lẻ > 0,5 s (cảnh báo G1 — khung viền đỏ trên `qc_contact_30.jpg`; không còn là lỗi chặn theo Sếp 17/12/2026, Checker tự xem và chấm) |
 | 5. Ảnh | 10 | Ảnh đúng ý, vật chính trọn trong ô, cùng tông kem, không chữ | −3 mỗi ảnh yếu ý hoặc bị cắt nhẹ |
@@ -66,7 +68,7 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 | 3–4 | Hết giây 3 vẫn chưa rõ chuyện gì; hoặc khung đầu gần trống, chỉ có tiêu đề |
 | 0–2 | Chào hỏi, giới thiệu kênh, hoặc mở không liên quan tới nội dung |
 
-**Búa mở màn** (khuôn v6, mặc định từ 24/12/2026; người chấm được báo khi tập có búa này): trong 1 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
+**Búa mở màn** (mọi khuôn mới, từ 24/12/2026; khuôn v5 từ 27/12/2026; người chấm được báo khi tập có búa này): trong 1 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
 - mốc giây 0–1 vẫn phải ghi: thẻ mở đầu phía trên bàn đã có vật thật hoặc con số đúng chuyện chưa (điều a), hình lúc gõ có rõ không;
 - "3 giây", "hình chính vào sau giây 1,5" và mốc giây 2–3 tính **từ lúc bắt đầu đọc câu 1**;
 - quá 1 giây mới đọc câu 1, gõ quá 1 phát, hoặc phụ đề hiện khi chưa đọc: ghi vào lỗi cần sửa.

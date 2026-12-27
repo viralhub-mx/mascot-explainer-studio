@@ -1,0 +1,42 @@
+"""noi_chinh_thuc.py — câu có nhắc tên sàn, ứng dụng, công cụ, cơ quan không, và trang chính thức nào nên lấy ảnh màn hình (config/noi_chinh_thuc.json)."""
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
+
+FILE = Path(__file__).resolve().parent.parent / "config" / "noi_chinh_thuc.json"
+THAT = ("man_hinh", "anh_chup", "doan_phim")
+THU_TU = "ảnh màn hình hoặc trang chính thức -> kho kênh -> ảnh kho (Pixabay, Pexels, Wikimedia) -> ảnh AI"
+
+
+@lru_cache(maxsize=1)
+def _bang() -> list[tuple]:
+    ds = [(t, n) for n in json.loads(FILE.read_text(encoding="utf-8"))["noi"] for t in n["ten"]]
+    return [(re.compile(rf"(?<!\w){re.escape(t)}(?!\w)", re.I), t, n) for t, n in sorted(ds, key=lambda x: -len(x[0]))]
+
+
+def nhac(cau: str) -> list[dict]:
+    """các nơi được nhắc trong câu -> [{"ten", "loai", "trang"}], mỗi nơi một lần"""
+    cau, out = unicodedata.normalize("NFC", cau or ""), {}
+    for rx, t, n in _bang():
+        if rx.search(cau):
+            out.setdefault(n["ten"][0], dict(ten=t, loai=n["loai"], trang=n["trang"]))
+    return list(out.values())
+
+
+def web_truoc(cau: str, loai: str | None = None) -> bool:
+    """ô này lấy trang chính thức trước kho và ảnh kho: câu nhắc tên một nơi, hoặc người viết khai là ảnh màn hình / ảnh chụp thật"""
+    return loai in THAT or bool(nhac(cau))
+
+
+def nhac_nho(loi: list[str], co_that: set[int]) -> list[str]:
+    """loi = các câu; co_that = số thứ tự câu đã có hình thật -> dòng nhắc (không chặn), mỗi nơi một dòng"""
+    gom: dict[str, tuple] = {}
+    for i, t in enumerate(loi, 1):
+        for n in nhac(t):
+            gom.setdefault(n["trang"][0], (n, []))[1].append(i)
+    return [f"cảnh báo: câu {', '.join(map(str, cau))} nhắc {n['ten']} mà chưa có hình thật nào của nơi đó: ưu tiên ảnh màn hình hoặc trang chính thức ({', '.join(n['trang'])}) trước ảnh kho, ảnh AI"
+            for n, cau in gom.values() if not co_that & set(cau)]

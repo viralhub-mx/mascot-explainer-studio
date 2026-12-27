@@ -4,6 +4,8 @@ pixabay_media.py — REAL pictures for image slots (Sếp 18/12/2026: "thiếu �
 hoạ phải chân thực, rõ ràng" + "tải Pixabay mất ~21 phút").
 
 Thứ tự nguồn cho 1 ô ảnh (Sếp chốt 20/12/2026):
+  0. Câu nhắc tên sàn, ứng dụng, công cụ, cơ quan (config/noi_chinh_thuc.json) hoặc ô khai "loai": "man_hinh" | "anh_chup":
+     "webSrc" (mục 3a) lên TRƯỚC, không được mới xuống các nguồn dưới (27/12/2026)
   1. KHO ẢNH SẴN     assets/LIBRARY.json (asset_library.find_for_slot; bỏ ảnh đã dùng 10 tập gần, bỏ ảnh AI)
   2. ẢNH KHO MIỄN PHÍ Pixabay (PIXABAY_API_KEY) + Pexels (PEXELS_API_KEY — thiếu khoá thì bỏ qua êm), tìm song song
   3. NGUỒN THẬT TRÊN MẠNG
@@ -61,6 +63,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from subject_rule import main_subject  # noqa: E402  luật "subject" 1 vật chính (Sếp duyệt 20/12/2026)
 import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng
 import vh_cache  # noqa: E402
+import noi_chinh_thuc  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> trang chính thức trước
 
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
@@ -566,10 +569,28 @@ def _nohit_fresh(nk: str, now: float | None = None) -> bool:
 LOI_NHIN = "máy nhìn lỗi, chưa chấm hết ảnh thật"
 
 
+def _trang_that(ctx: Ctx, spec: dict, words: str) -> list[tuple]:
+    """ảnh "webSrc" người viết đưa (trang chính thức, ảnh giao diện thật)"""
+    ws = spec.get("webSrc") or {}
+    if not ws.get("url") or ctx.late():
+        return []
+    if not ws.get("license"):
+        ctx.log(f"[PHOTO] webSrc {ws['url']}: thiếu \"license\" (nguồn/giấy phép) -> bỏ qua")
+        return []
+    return _screen(ctx, spec, words, [(1.0, {"provider": "web", "id": "web:" + ws["url"], "webformatURL": ws["url"], "largeImageURL": ws["url"], "pageURL": ws.get("page") or ws["url"], "user": ws.get("author"),
+                                             "tags": "", "license": ws["license"], "license_url": ws.get("license_url")}, "webSrc")])
+
+
 def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
     """-> (passing candidates in preference order, stage name). Stages follow the source order in the header."""
     sentence = ctx.sentences.get(words, "")
     retry = ctx.force or os.environ.get("VH_IMG_RETRY") == "1"
+    # 0 câu nhắc tên sàn, ứng dụng, công cụ, cơ quan (hoặc người viết khai ảnh thật): trang chính thức đứng trước kho và ảnh kho (27/12/2026)
+    truoc = noi_chinh_thuc.web_truoc(sentence, spec.get("loai"))
+    if truoc and (ok := _trang_that(ctx, spec, words)):
+        return ok, "web chính thức"
+    if spec.get("loai") in noi_chinh_thuc.THAT:  # khai là hình thật: không thay bằng ảnh kho
+        return [], (LOI_NHIN if words in ctx.loi_nhin else "hết giờ" if ctx.late() else "ảnh thật khai trong webSrc không dùng được")
     # 1 library (real pictures only; AI pictures of the library are not "real")
     try:
         from asset_library import find_for_slot
@@ -608,17 +629,8 @@ def pick(ctx: Ctx, spec: dict, words: str) -> tuple[list[tuple], str]:
             if finished and screened and not ctx.late() and VISION_ERRORS[0] == verr0:
                 vh_cache.put("img_nohit", nk, {"at": time.time(), "words": words})
     # 3a official web picture given by the writer
-    ws = spec.get("webSrc") or {}
-    if ws.get("url") and not ctx.late():
-        if not ws.get("license"):
-            ctx.log(f"[PHOTO] webSrc {ws['url']}: thiếu \"license\" (nguồn/giấy phép) -> bỏ qua")
-        else:
-            hit = {"provider": "web", "id": "web:" + ws["url"], "webformatURL": ws["url"], "largeImageURL": ws["url"],
-                   "pageURL": ws.get("page") or ws["url"], "user": ws.get("author"), "tags": "", "license": ws["license"],
-                   "license_url": ws.get("license_url")}
-            ok = _screen(ctx, spec, words, [(1.0, hit, "webSrc")])
-            if ok:
-                return ok, "web chính thức"
+    if not truoc and (ok := _trang_that(ctx, spec, words)):
+        return ok, "web chính thức"
     # 3b Wikimedia Commons (free licences only)
     cq = spec.get("wikimedia", spec.get("pixabay"))
     if cq and not ctx.late():

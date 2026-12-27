@@ -37,7 +37,7 @@ from pathlib import Path
 
 import librosa
 import numpy as np
-from bang_so import BS, giong_cua, giong_doc, ho_v6, nhip_moi, so_tieng, ten_vieneu  # noqa: E402
+from bang_so import BS, bua_dau_v5, giong_cua, giong_doc, ho_v6, nhip_moi, so_tieng, ten_vieneu  # noqa: E402
 import giong_eleven as GE  # noqa: E402  giọng chính, đọc cả bài một lượt
 import nhac  # noqa: E402  đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
@@ -784,7 +784,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     import khuon6
     # khuôn v6: chừa chỗ cho búa mở màn; tập cũ ghi búa cuối thì vào lời như lúc dựng
     fc = khuon6.tim_canh(episode_json)
-    mo_man = ho_v6(ep) and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
+    mo_man = bua_dau_v5(ep) or ho_v6(ep) and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
     lead = float(BS["cu"]["bua_dau"]["cau_1"] if mo_man else prof["lead_sec"])
     cursor = lead
     lead_p = audio_parts / "_lead.wav"

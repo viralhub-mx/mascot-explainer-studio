@@ -1,0 +1,636 @@
+{
+ "_doc": "Ví dụ mẫu tự đặt để đọc cách khai khuôn v5 và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "v5",
+ "buaDau": true,
+ "id": "mau_v5_xep_ke",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Quoc Thinh",
+ "khongKhi": "nhẹ/giải thích",
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "tailHoldSec": 1.5,
+ "hookType": "cau_hoi",
+ "validNumbers": [
+  "3",
+  "3 phút",
+  "10",
+  "10 giây",
+  "01",
+  "02",
+  "03",
+  "2",
+  "2 bước"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "pose": "curious",
+   "phrases": [
+    {
+     "text": "Tìm một món hàng mà mất ba phút, bạn có bị vậy không?",
+     "hl": [
+      "ba phút"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "key": "h0",
+       "type": "header",
+       "num": "",
+       "icon": "📦",
+       "title": "Kệ hàng ở nhà",
+       "pill": "VÍ DỤ",
+       "pillNghia": "vi_du",
+       "subtitle": ""
+      },
+      {
+       "key": "m1",
+       "type": "hienThi",
+       "kieu": "anh_so",
+       "so": "3 phút",
+       "nhan": "Ví dụ: tìm một món",
+       "phu": "mỗi đơn",
+       "image": {
+        "pixabay": "messy shelf boxes",
+        "subject": "một kệ hàng bừa",
+        "aspect": "4:3",
+        "meaning": "kệ bừa, tìm món nào cũng lâu",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Lỗi thường nằm ở cái kệ, sắp lại một buổi là xong.",
+     "hl": [
+      "cái kệ"
+     ],
+     "pose": "thumbsup",
+     "cards": [
+      {
+       "key": "h0"
+      },
+      {
+       "key": "m2",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Lỗi ở cái kệ",
+       "phu": "sắp lại một buổi",
+       "image": {
+        "pixabay": "warehouse shelf",
+        "subject": "một kệ kho gọn",
+        "aspect": "4:3",
+        "meaning": "kệ gọn gàng",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ],
+     "cuLam": {
+      "viec": "go",
+      "vao": "một buổi"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s01_nhan",
+   "pose": "pointing",
+   "phrases": [
+    {
+     "text": "Việc đầu tiên, bạn dán nhãn thật to ở ngay mép kệ.",
+     "hl": [
+      "dán nhãn"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "key": "h1",
+       "type": "header",
+       "num": "01",
+       "icon": "🏷️",
+       "title": "Dán nhãn",
+       "pill": "MÉP KỆ",
+       "pillNghia": "thong_tin",
+       "subtitle": ""
+      },
+      {
+       "key": "n1",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Nhãn to\nở mép kệ",
+       "image": {
+        "pixabay": "blank label",
+        "subject": "một nhãn trắng",
+        "aspect": "4:3",
+        "meaning": "nhãn dán mép kệ",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Chữ phải đọc được khi bạn đứng cách hai bước chân.",
+     "hl": [
+      "hai bước chân"
+     ],
+     "pose": "magnifier",
+     "cards": [
+      {
+       "key": "h1"
+      },
+      {
+       "key": "n2",
+       "type": "hienThi",
+       "kieu": "anh_so",
+       "so": "2 bước",
+       "nhan": "Vẫn đọc được",
+       "image": {
+        "pixabay": "measuring tape",
+        "subject": "một thước dây",
+        "aspect": "4:3",
+        "meaning": "khoảng cách đứng đọc",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Mỗi tối bạn dán một tầng thôi, làm từ tầng trên xuống.",
+     "hl": [
+      "một tầng"
+     ],
+     "pose": "thumbsup",
+     "cards": [
+      {
+       "key": "h1"
+      },
+      {
+       "key": "n4",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Mỗi tối\nmột tầng",
+       "image": {
+        "pixabay": "wooden shelf",
+        "subject": "một kệ gỗ",
+        "aspect": "4:3",
+        "meaning": "dán nhãn từng tầng",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Đừng ghi cái mã dài ngoằng ra đó, ghi tên món là đủ.",
+     "hl": [
+      "tên món"
+     ],
+     "pose": "warning",
+     "cards": [
+      {
+       "key": "h1"
+      },
+      {
+       "key": "n3",
+       "type": "hienThi",
+       "kieu": "lo_ra",
+       "chu": "Ghi tên món",
+       "che": "Mã dài ngoằng",
+       "image": {
+        "pixabay": "cardboard box",
+        "subject": "một hộp carton",
+        "aspect": "4:3",
+        "meaning": "hộp ghi tên món",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ],
+     "cuLam": {
+      "viec": "xe",
+      "vao": "ghi tên món"
+     }
+    }
+   ]
+  },
+  {
+   "id": "s02_vi_tri",
+   "pose": "book",
+   "phrases": [
+    {
+     "text": "Tiếp theo, món nào bán chạy thì bạn để ngang tầm mắt.",
+     "hl": [
+      "ngang tầm mắt"
+     ],
+     "pose": "book",
+     "cards": [
+      {
+       "key": "h2",
+       "type": "header",
+       "num": "02",
+       "icon": "📐",
+       "title": "Chỗ để",
+       "pill": "DỄ LẤY",
+       "pillNghia": "da_kiem",
+       "subtitle": ""
+      },
+      {
+       "key": "v1",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Bán chạy:\nngang tầm mắt",
+       "image": {
+        "pixabay": "store shelf",
+        "subject": "một kệ cửa hàng",
+        "aspect": "4:3",
+        "meaning": "món bán chạy ngang tầm mắt",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Món nặng để dưới cùng, món nhẹ thì để trên cao cho dễ với.",
+     "hl": [
+      "dưới cùng",
+      "trên cao"
+     ],
+     "pose": "eureka",
+     "cards": [
+      {
+       "key": "h2"
+      },
+      {
+       "key": "v2",
+       "type": "hienThi",
+       "kieu": "chong_anh",
+       "items": [
+        {
+         "nhan": "Nặng: dưới",
+         "at": "dưới cùng",
+         "image": {
+          "pixabay": "heavy box",
+          "subject": "một thùng hàng nặng",
+          "aspect": "1:1",
+          "meaning": "món nặng để dưới",
+          "forbid": [
+           "người",
+           "bàn tay",
+           "khuôn mặt",
+           "chữ tiếng Anh",
+           "chữ đọc được",
+           "logo thương hiệu",
+           "watermark"
+          ]
+         }
+        },
+        {
+         "nhan": "Nhẹ: trên",
+         "at": "món nhẹ",
+         "image": {
+          "pixabay": "cotton towel",
+          "subject": "một chiếc khăn",
+          "aspect": "1:1",
+          "meaning": "món nhẹ để trên",
+          "forbid": [
+           "người",
+           "bàn tay",
+           "khuôn mặt",
+           "chữ tiếng Anh",
+           "chữ đọc được",
+           "logo thương hiệu",
+           "watermark"
+          ]
+         }
+        }
+       ]
+      }
+     ],
+     "cuLam": {
+      "viec": "day",
+      "vao": "dưới cùng"
+     }
+    },
+    {
+     "text": "Mỗi ô bạn chỉ để một loại, đừng trộn hai màu với nhau.",
+     "hl": [
+      "một loại"
+     ],
+     "pose": "pointing",
+     "cards": [
+      {
+       "key": "h2"
+      },
+      {
+       "key": "v3",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Mỗi ô\nmột loại",
+       "image": {
+        "pixabay": "storage bin",
+        "subject": "một khay nhựa",
+        "aspect": "4:3",
+        "meaning": "mỗi ô một loại hàng",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Hàng mới về thì xếp phía sau, bán hàng cũ trước.",
+     "hl": [
+      "phía sau"
+     ],
+     "pose": "book",
+     "cards": [
+      {
+       "key": "h2"
+      },
+      {
+       "key": "v4",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Hàng mới:\nxếp phía sau",
+       "image": {
+        "pixabay": "stacked boxes",
+        "subject": "một chồng hộp",
+        "aspect": "4:3",
+        "meaning": "hàng mới xếp sau hàng cũ",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03_thu_lai",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Sắp xong hết rồi, bạn thử tìm lại đúng món lúc nãy.",
+     "hl": [
+      "thử tìm lại"
+     ],
+     "pose": "curious",
+     "cards": [
+      {
+       "key": "h3",
+       "type": "header",
+       "num": "03",
+       "icon": "🔦",
+       "title": "Thử lại",
+       "pill": "ĐO BẰNG ĐỒNG HỒ",
+       "pillNghia": "da_kiem",
+       "subtitle": ""
+      },
+      {
+       "key": "t1",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Thử tìm lại\nmột món",
+       "image": {
+        "pixabay": "stopwatch",
+        "subject": "một đồng hồ bấm giờ",
+        "aspect": "4:3",
+        "meaning": "đo thời gian tìm",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Ví dụ còn mười giây thì cái kệ đã làm đúng việc.",
+     "hl": [
+      "mười giây"
+     ],
+     "pose": "celebrate",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "t2",
+       "type": "hienThi",
+       "kieu": "anh_so",
+       "so": "10 giây",
+       "nhan": "Ví dụ: tìm lại",
+       "image": {
+        "pixabay": "alarm clock",
+        "subject": "một đồng hồ",
+        "aspect": "4:3",
+        "meaning": "tìm nhanh hơn",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Nếu vẫn lâu, xem lại nhãn nào còn mờ hoặc bị che.",
+     "hl": [
+      "bị che"
+     ],
+     "pose": "magnifier",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "t4",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Nhãn mờ,\nnhãn bị che",
+       "image": {
+        "pixabay": "price tag",
+        "subject": "một thẻ giấy",
+        "aspect": "4:3",
+        "meaning": "nhãn khó đọc",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "text": "Cuối ngày cất hàng về đúng ô, sáng mai khỏi phải sắp lại.",
+     "hl": [
+      "đúng ô"
+     ],
+     "pose": "book",
+     "cards": [
+      {
+       "key": "h3"
+      },
+      {
+       "key": "t3",
+       "type": "hienThi",
+       "kieu": "anh_tran",
+       "chu": "Cuối ngày:\nvề đúng ô",
+       "image": {
+        "pixabay": "organized closet",
+        "subject": "một tủ đồ gọn",
+        "aspect": "4:3",
+        "meaning": "cất hàng về chỗ cũ",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04_moi",
+   "pose": "thumbsup",
+   "phrases": [
+    {
+     "text": "Kệ nhà bạn đang vướng chỗ nào, vào nhóm hỏi thử nhé.",
+     "hl": [
+      "vào nhóm"
+     ],
+     "pose": "thumbsup",
+     "cards": [
+      {
+       "key": "h4",
+       "type": "header",
+       "num": "",
+       "icon": "📦",
+       "title": "Hỏi thêm",
+       "pill": "NHÓM",
+       "pillNghia": "thong_tin",
+       "subtitle": ""
+      },
+      {
+       "key": "k1",
+       "type": "khungCuoi",
+       "kieu": "the_nhom",
+       "tieuDe": "Kiến thức Ecom",
+       "phu": "Kệ nhà bạn vướng chỗ nào?",
+       "nut": "Vào nhóm",
+       "nutXong": "Đã vào",
+       "image": {
+        "pixabay": "small warehouse",
+        "subject": "một kho hàng nhỏ",
+        "aspect": "4:3",
+        "meaning": "kho hàng của người bán",
+        "forbid": [
+         "người",
+         "bàn tay",
+         "khuôn mặt",
+         "chữ tiếng Anh",
+         "chữ đọc được",
+         "logo thương hiệu",
+         "watermark"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

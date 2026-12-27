@@ -32,6 +32,7 @@
     "_doc": "Lời thuyết minh (Sếp chốt 26/12/2026): KHÔNG có số từ mỗi câu, số câu, câu giữ người xem hay thứ tự kết bài. Cách viết: docs/VIET_LOI.md. uoc_nen_duoi: lời ước trước khi đọc quá số giây này thì nhắc, vì giọng thật có thể vượt video.dai_tran.",
     "uoc_nen_duoi": 115
   },
+  "caption": { "_doc": "Caption bài đăng (Sếp chốt 27/12/2026): máy chỉ bắt đủ hashtag khác nhau, có hashtag kênh, không kêu gọi, không xưng «mình», phần chữ không quá toi_da_ky_tu. Không bắt câu hỏi hay emoji. Kiểm ở scripts/topics.py caption_issues().", "so_hashtag": 5, "hashtag_kenh": "#kienthucecom", "toi_da_ky_tu": 160 },
   "mo_dau": {
     "_doc": "Nhãn kiểu mở đầu (hookType), CHỈ để ghi sổ và so số liệu sau đăng; người làm cảnh gắn nhãn sau khi lời đã duyệt. Không đưa vào đề viết lời, không bắt phải khác kiểu. so_cau: phần mở đầu là mấy câu đầu.",
     "so_cau": 2,
@@ -54,15 +55,18 @@
   },
   "gioi_han": {
     "_doc": "Trần chất lượng và chống chạy lặp. KHÔNG có trần tiền mặc định (Sếp bỏ 24/12/2026); ai đặt VH_CAP_USD, --tran-usd, --max-usd thì vẫn có hiệu lực.",
-    "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "anh_ai": 10, "phut": 90
+    "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "anh_ai": 10, "phut": 90,
+    "cho_cham_giay": 900, "_doc_cho_cham": "một lượt chấm video chờ tối đa bấy nhiêu giây (15 phút, 27/12/2026); quá thì chuyển sang model kế trong config/model_buoc.json (bước khai qua_gio_thi_chuyen)."
   },
-  "chu": { "nho_nhat_px_390": 10, "dien_thoai_px": 390 },
-  "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5 },
+  "chu": { "nho_nhat_px_390": 10, "nhac_duoi_px_390": 12, "_doc_nhac": "chữ cần đọc nhỏ hơn mức nhac_duoi_px_390 (quy về điện thoại rộng 390 px) thì NHẮC, nhỏ hơn nho_nhat_px_390 mới chặn (27/12/2026).", "dien_thoai_px": 390 },
+  "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5, "hinh_that_nen_co": 4, "_doc_hinh_that": "số hình thật (ảnh chụp, ảnh màn hình, đoạn phim) nên có mỗi tập, mọi khuôn; ít hơn thì chỉ NHẮC (27/12/2026). Đếm ở scripts/dem_hinh.py." },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0, "_doc_trong": "khuôn v6: khoảng trống (mảng phẳng, không chữ, không hình) đứng yên trong_dung_yen_giay giây không được quá trong_dung_yen_toi_da diện tích vùng thẻ. Mốc đo 22/12/2026: bản đạt cao nhất 11 %, bản bị chê thẻ trống 18–21 %.", "trong_dung_yen_giay": 3.0, "trong_dung_yen_toi_da": 0.16 },
   "cu": {
     "_doc": "Sếp chốt 22/12/2026: cú chỉ hơi sống động. Lên khung thẻ khoảng 4 lần mỗi video, chỉ ở ý chốt, mỗi lần một động tác khác nhau; còn lại đứng dưới với nhiều dáng, không nhảy. Thêm dáng mới: đặt 2 ảnh mỏ vào public/mascot, thêm vào mascot_meta.json và vào nhóm dưới đây. Dáng gavel KHÔNG nằm trong nhóm nào: khuôn v5: búa chỉ gõ 1 phát ở khung cuối go_bua, ngay trước câu mời nhóm; khuôn v6: xem bua_dau.",
     "che_chu_toi_da_giay": 0.3,
     "tuong_tac_toi_da": 4,
+    "tuong_tac_toi_da_v6": 8,
+    "_doc_tuong_tac": "số lần cú lên thẻ tối đa mỗi video: tuong_tac_toi_da cho khuôn v5, tuong_tac_toi_da_v6 cho khuôn v6 (kể cả nhát búa).",
     "moi_viec_mot_lan": true,
     "bua": { "_doc": "CHỈ khuôn v5: nhát búa trước lời mời. go_vao: mat = gõ lên mặt khung chữ, canh = hất vào cạnh dưới thẻ. bo_dang: cu = dáng gavel có sẵn, moi = bộ dáng vung búa ở public/mascot_new (chờ Sếp duyệt mới đặt làm mặc định). tu_chon: máy xoay vòng có được tự chọn go_bua không; Sếp chốt 22/12/2026: false.", "go_vao": "canh", "bo_dang": "cu", "tu_chon": false },
     "bua_dau": { "_doc": "Khuôn v6, mặc định từ 24/12/2026 (Sếp chốt): búa mở màn ở ĐẦU video, gói trong 1 giây đầu (Sếp chốt 26/12/2026). Giây tính từ khung đầu: bàn, đế, cú cầm búa có sẵn ở giây 0; nang = nhấc búa, gio = giơ cao, go = gõ, ra = bàn bắt đầu rút, cau_1 = câu 1 bắt đầu đọc, cau_1_toi_da = trần cổng máy (quá là chặn); cổng đo tiếng nói thật, thường muộn hơn cau_1 khoảng 0,04 giây. to_bang_giong: tiếng búa bằng bấy nhiêu lần giọng đọc (1,2 = 120 % = cao hơn 1,6 dB; Sếp chốt 26/12/2026), so đỉnh 50 ms của búa với đỉnh 50 ms của riêng giọng trong bản đã trộn; to_sai_so_db: lệch tối đa. Tập cũ ghi búa cuối trong dữ liệu của nó thì không dùng mục này.", "nang": 0.03, "gio": 0.06, "go": 0.4, "ra": 0.6, "cau_1": 0.92, "cau_1_toi_da": 1.0, "to_bang_giong": 1.2, "to_sai_so_db": 0.5 },

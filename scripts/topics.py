@@ -32,8 +32,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from bang_so import BS  # noqa: E402
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
-import ai_style  # noqa: E402
 import doi_model as DM  # noqa: E402
 import neon  # noqa: E402
 import ngoai_le as NL  # noqa: E402
@@ -103,13 +103,17 @@ DANH SÁCH:
 {items}
 """
 
-LUAT_CAPTION = """LUẬT CAPTION (máy kiểm từng điều):
-- Dòng 1: ĐÚNG 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), kết bằng "?" rồi 1 emoji. Cả caption chỉ 1 emoji.
-- Dòng 2 trống. Dòng 3: đúng 5 hashtag khác nhau, 4 tag đúng chủ đề và luôn có #kienthucecom.
-- Không CTA (vào nhóm, bình luận, theo dõi…), không giải thích hay lộ đáp án, không xưng "mình", không văn phong AI, không nêu điều
-  hay con số chưa có trong nguồn, không "hot / trending / viral".
-- Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔"
-- Khung câu: "<việc đang làm>: <điều đã đủ>, <điều đã đủ>, sao vẫn <kết quả ngược ý>? 🤔\""""
+CAPTION = BS["caption"]
+LUAT_CAPTION = f"""LUẬT CAPTION (Sếp chốt 27/12/2026):
+- Viết như nói với bạn bán hàng: 1–2 câu ngắn, cả phần chữ không quá {CAPTION['toi_da_ky_tu']} ký tự. Hỏi hay nói thẳng đều được, có emoji hay không cũng được.
+- Giọng theo loại chuyện của tập:
+  · tập cảnh báo (dễ bị phạt, mất tiền, bị lừa, lỡ hạn): kiểu nhắc nhau coi chừng. Mẫu: "Ai đang gửi hàng thu hộ coi chừng, thiếu một tấm ảnh
+    thôi là có thể mất trắng. Bạn chụp đủ chưa?"
+  · tập chỉ cách làm hoặc giới thiệu công cụ: nói thẳng lợi ích người bán nhận được, KHÔNG cảnh báo, không doạ. Mẫu: "Một chiếc điện thoại cũ
+    là đủ chụp ảnh sản phẩm sáng và rõ."
+- Dòng trống, rồi đúng {CAPTION['so_hashtag']} hashtag khác nhau, luôn có {CAPTION['hashtag_kenh']}, còn lại đúng chủ đề.
+- Không kêu gọi (vào nhóm, bình luận, theo dõi…), không xưng "mình", không nêu điều hay con số chưa có trong nguồn.
+Máy chỉ kiểm: hashtag, kêu gọi, xưng "mình", độ dài."""
 
 CHAM_PROMPT = """Bạn là BIÊN TẬP chọn chủ đề cho kênh video ngắn "Kiến thức Ecom" (Facebook Reels {do_dai}). Thước đo chính: người xem
 xong muốn vào nhóm hỏi tiếp. Khán giả: {audience}.
@@ -134,7 +138,7 @@ Dùng cả thang điểm để phân biệt các chủ đề, đừng cho sát n
 
 Trả về DUY NHẤT một khối JSON: {{"cham": [{{"stt": 1, "diem": {{"group": 0, "nhieu_nguoi": 0, "hinh": 0}},
  "ly_do_diem": {{"group": "...", "nhieu_nguoi": "...", "hinh": "..."}}, "chu_de": "...", "tom_tat": "...", "vi_sao_nong": "...",
- "vi_sao_vao_group": "...", "video_lac": [], "trends_lac": false, "cau_hoi": [1], "cau_mo_dau": "...", "luu_y": "", "caption": "câu hỏi? 🤔\\n\\n#a #b #c #d #kienthucecom"}}]}}
+ "vi_sao_vao_group": "...", "video_lac": [], "trends_lac": false, "cau_hoi": [1], "cau_mo_dau": "...", "luu_y": "", "caption": "1–2 câu theo luật\\n\\n#a #b #c #d #kienthucecom"}}]}}
 
 DANH SÁCH:
 {items}
@@ -334,7 +338,6 @@ def dong_youtube(y: dict | None) -> str:
 
 
 # ---------------------------------------------------------------- caption
-EMOJI = re.compile("[\U0001F000-\U0001FAFF\u2600-\u27BF\u2B00-\u2BFF](?:[\uFE0F\U0001F3FB-\U0001F3FF]|\u200d[\U0001F000-\U0001FAFF\u2600-\u27BF])*")
 CTA = (r"vào (nhóm|group)|tham gia|bình luận|\bcomment|\binbox|nhắn tin|theo dõi|\bfollow|\blink\b|xem (ngay|video|hết|tiếp)|"
        r"chia sẻ (bài|video|ngay)|đăng ký ngay|\bbấm\b|hỏi (miễn phí|ngay)|cùng (xem|tìm hiểu)")
 
@@ -343,36 +346,28 @@ def so_trong(s: str) -> set[str]:
     return {re.sub(r"\D", "", x) for x in re.findall(r"\d[\d.,]*", s)} - {""}
 
 
-def caption_issues(cap: str, du_lieu: str | None = None) -> list[str]:
-    """Luật Caption (Sếp chốt 22/12/2026). du_lieu: chữ nguồn, để bắt con số không có trong nguồn"""
+KHONG_PHAI_MOI = re.compile(r"\b(đừng|chớ|không|chưa|tránh|bị|lỡ|khách)\b", re.I)  # «đừng bấm link lạ», «khách nhắn tin đòi hoàn» là nội dung, không phải lời kêu gọi
+
+
+def caption_issues(cap: str) -> list[str]:
+    """Luật Caption (Sếp chốt 27/12/2026): chỉ bắt hashtag, kêu gọi, xưng «mình», quá dài. Không bắt câu hỏi, không bắt emoji"""
     cap = (cap or "").strip()
-    doan = [d.strip() for d in re.split(r"\n\s*\n", cap)]
-    out = []
-    if len(doan) != 2 or "\n" in doan[0]:
-        out.append("phải gồm 1 câu hỏi, 1 dòng trống, 1 dòng hashtag")
-    cau = re.sub(r"#\w+", "", doan[0]).strip()
-    if not re.search(r"\?\s*" + EMOJI.pattern + r"$", cau):
-        out.append("câu hỏi phải kết bằng dấu ? rồi 1 emoji")
-    if len(EMOJI.findall(cap)) != 1:
-        out.append(f"{len(EMOJI.findall(cap))} emoji, cần đúng 1")
-    if cau.count("?") != 1 or re.search(r"[.!;…]\s+\S", cau.split("?")[0]):
-        out.append("chỉ được 1 câu hỏi, không thêm câu khác")
-    tags = [t.lower() for t in re.findall(r"#\w+", cap)]
-    if len(tags) != 5 or len(set(tags)) != 5:
-        out.append(f"{len(set(tags))} hashtag khác nhau, cần đúng 5")
-    if "#kienthucecom" not in tags:
-        out.append("thiếu #kienthucecom")
-    if len(doan) > 1 and re.sub(r"#\w+", "", doan[1]).strip():
-        out.append("dòng hashtag có chữ thừa")
-    if m := re.search(CTA, cau, re.I):
-        out.append(f"có CTA «{m.group(0)}»")
-    if re.search(r"\bmình\b", cau, re.I):
+    chu, tags, out = re.sub(r"#\w+", "", cap).strip(), [t.lower() for t in re.findall(r"#\w+", cap)], []
+    if not chu:
+        out.append("chưa có câu nào")
+    if len(tags) != CAPTION["so_hashtag"] or len(set(tags)) != len(tags):
+        out.append(f"{len(set(tags))} hashtag khác nhau, cần đúng {CAPTION['so_hashtag']}")
+    if CAPTION["hashtag_kenh"] not in tags:
+        out.append(f"thiếu {CAPTION['hashtag_kenh']}")
+    for ve in re.split(r"[,.;:!?…\n]+", chu):
+        m = re.search(CTA, ve, re.I)
+        if m and not KHONG_PHAI_MOI.search(ve[:m.start()]):
+            out.append(f"có lời kêu gọi «{m.group(0)}»")
+            break
+    if re.search(r"(?<!\bmột )(?<!\btự )(?<!\bchính )\bmình\b", chu, re.I):
         out.append("xưng «mình»")
-    if re.search(r"\b(hot|trending|viral)\b|gây bão", cap, re.I):
-        out.append("có chữ hot / trending / viral / gây bão")
-    out += [f"văn phong AI: {h['why']}" for h in ai_style.scan([cau]) if h["id"] != "liet_ke_the"]  # khung câu cho phép liệt kê
-    if du_lieu is not None and (la := so_trong(cau) - so_trong(du_lieu)):
-        out.append(f"số không có trong nguồn: {', '.join(sorted(la))}")
+    if len(chu) > CAPTION["toi_da_ky_tu"]:
+        out.append(f"dài {len(chu)} ký tự, tối đa {CAPTION['toi_da_ky_tu']}")
     return out
 
 
@@ -694,7 +689,7 @@ def main():
 
         # caption: máy kiểm, sai thì cho sửa đúng 1 lượt
         du_lieu = {p["stt"]: mo_ta(p["_raw"], True) for p in P}
-        sai = {p["stt"]: x for p in P if (x := caption_issues(p["caption"], du_lieu[p["stt"]]))}
+        sai = {p["stt"]: x for p in P if (x := caption_issues(p["caption"]))}
         if sai:
             try:
                 r = vi.opus(SUA_CAPTION.format(la_du_lieu=LA_DU_LIEU, luat_caption=LUAT_CAPTION, items="\n\n".join(
@@ -712,8 +707,8 @@ def main():
 
     for p, eid in zip(P, next_ids(a.series, len(P))):
         p["id"] = f"{eid}_{slug(p['chu_de'])}"
-        p["canh_bao"] = [f"Caption chưa đạt luật: {x}" for x in caption_issues(p["caption"], du_lieu[p["stt"]])]
-        la = so_trong(p["vi_sao_nong"] + " " + p["tom_tat"]) - so_trong(du_lieu[p["stt"]])
+        p["canh_bao"] = [f"Caption chưa đạt luật: {x}" for x in caption_issues(p["caption"])]
+        la = so_trong(f"{p['vi_sao_nong']} {p['tom_tat']} " + re.sub(r"#\w+", "", p["caption"])) - so_trong(du_lieu[p["stt"]])
         p["canh_bao"] += [f"Số chưa thấy trong dữ liệu, cần kiểm lại: {', '.join(sorted(la))}"] if la else []
     txt = out_dir / "topics.txt"
     txt.write_text("# Sếp chọn: giữ dòng muốn làm (sửa id/chủ đề nếu cần), xoá dòng không làm\n" + "".join(dong_topics(p) + "\n" for p in P), encoding="utf-8")

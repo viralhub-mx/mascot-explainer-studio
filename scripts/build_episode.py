@@ -156,7 +156,13 @@ def bgm_graph(bgm_in: str, mix_in: str, chain: str) -> str:
 
 
 def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
-    dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
+    scene = json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))
+    if scene.get("buaDau"):  # khuôn v5 có búa mở màn: cùng bản trộn với khuôn v6
+        import dung_v6
+        import khuon
+        dung_v6.tron(ffmpeg, raw_mp4, out, ep, voice_mp3, khuon.mix_bua(scene))
+        return
+    dur = float(scene["durationSec"])
     bgm_mp3, chain = loc_nhac(ffmpeg, ep, voice_mp3, dur)
     inputs = ["-i", str(raw_mp4), "-i", str(bgm_mp3)]
     pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, voice_mp3)
@@ -214,7 +220,8 @@ def render_stills(env: dict, active_src: Path, active_pub: Path, out_dir: Path, 
     t1 = _t.time()
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     dur = float(scene["durationSec"])
-    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur)
+    import khuon
+    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur, khuon.cat_nhac(scene))
     inputs = ["-i", str(active_pub / "voice.mp3"), "-i", str(bgm_mp3)]
     pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, active_pub / "voice.mp3")
     subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[a]", "-map", "[a]", "-ar", "48000", "-b:a", "192k",
@@ -297,6 +304,7 @@ def main():
                     help="soát ảnh tĩnh: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
+    ap.add_argument("--soat-khung", action="store_true", help="khuôn v6, cu_ga, cu_ke: soát khung tĩnh trước, có lỗi hình thì dừng mã 10, chưa dựng cả bài (scripts/soat_khung.py)")
     ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng để xem khi asset chưa đạt máy tự kiểm (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:

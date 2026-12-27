@@ -337,6 +337,9 @@ class TatCongCu(Nen):
 
     def test_cong_tac_tat_agy_thi_khong_lenh_nao_chay(self):
         mock.patch.stopall()
+        p = mock.patch.dict(os.environ)  # stopall vừa gỡ luôn lớp giữ môi trường của setUp: không giữ lại thì VH_TAT_CONG_CU lọt sang test khác và gọi model thật
+        p.start()
+        self.addCleanup(p.stop)
         os.environ["VH_TAT_CONG_CU"] = "agy"
         os.environ.pop("VH_CAM_GOI_MODEL", None)
         with mock.patch.object(D.subprocess, "run", side_effect=AssertionError("đã chạy lệnh")):

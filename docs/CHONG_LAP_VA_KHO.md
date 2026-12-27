@@ -43,6 +43,9 @@ chuyển cảnh, ảnh/video/logo đã dùng (định danh = nhà cung cấp:id 
 `assets/LIBRARY.local.json` (gitignore) do `asset_library.py build` sinh ra: thêm ảnh của các tập trên máy này và tập nào đã dùng.
 Mục **chưa rõ nguồn** ghi `usable: false`, không được lấy cho tập mới tới khi rõ. Ảnh AI ghi `TODO(Sếp)`: quyền thương mại của mô hình vẽ (9router; dự phòng Antigravity).
 
+**Câu nhắc tên sàn, ứng dụng, công cụ, cơ quan** (`config/noi_chinh_thuc.json`, 27/12/2026): `"webSrc"` (ảnh màn hình, trang chính thức) đứng đầu, không được mới
+tới thứ tự dưới đây. Ô khai `"loai": "man_hinh"` thì không bao giờ thay bằng ảnh kho hay ảnh AI.
+
 Thứ tự lấy ảnh 1 ô (Sếp chốt 20/12/2026, tự động trong `scripts/pixabay_media.py`): **kho trước** (`find_for_slot(spec, ep_id)`,
 bỏ ảnh đã dùng 10 tập gần, bỏ ảnh AI) → Pixabay + Pexels song song (Pexels chỉ khi có `PEXELS_API_KEY`; thiếu → bỏ qua êm)
 → **nguồn thật trên mạng**: `"webSrc"` (trang chính thức, logo thật, ảnh giao diện thật — bắt buộc ghi `license`) rồi

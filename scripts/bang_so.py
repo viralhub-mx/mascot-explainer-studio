@@ -36,6 +36,11 @@ def la_khuon_moi(ep: dict) -> bool:
     return True
 
 
+def bua_dau_v5(ep: dict | None) -> bool:
+    """tập v5 khai "buaDau": true = búa mở màn trong 1 giây đầu như mọi khuôn mới (27/12/2026). Tập v5 cũ không khai thì dựng y như lúc trước"""
+    return bool((ep or {}).get("buaDau")) and (ep or {}).get("khuon") == KHUON_MOI
+
+
 def nhip_moi(ep: dict) -> bool:
     """bộ chỉnh nhịp chuẩn là MẶC ĐỊNH; chỉ tập cũ (không khai khuôn mới) còn ghi "voiceTempo" mới đi đường 1 hệ số như lúc dựng"""
     return la_khuon_moi(ep) or ho_v6(ep) or "voiceTempo" not in ep

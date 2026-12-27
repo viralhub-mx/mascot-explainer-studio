@@ -39,7 +39,7 @@ def _strip(o):
 
 def renderer_sig() -> str:
     return vh_cache.key(APP / "src" / "MascotExplainer.tsx", APP / "src" / "design_tokens.json", APP / "src" / "Root.tsx",
-                        *sorted((APP / "src" / "khuon").glob("*.ts*")), ROOT / "config" / "bang_so.json")
+                        *sorted((APP / "src" / "khuon").glob("*.ts*")), APP / "src" / "khuon6" / "cu.tsx", ROOT / "config" / "bang_so.json")
 
 
 def layout_sig(beat: dict, rsig: str | None = None) -> str:
@@ -63,9 +63,9 @@ def fake_timings(ep: dict) -> dict:
     from vi_text import align_caption, dem_ai, load_pron
     pron = load_pron(ep)
     prof = json.loads((ROOT / "config" / "voice_profile.json").read_text(encoding="utf-8"))
-    from bang_so import nhip_uoc
+    from bang_so import BS, bua_dau_v5, nhip_uoc
     wps = nhip_uoc(ep)[0]
-    cur = float(prof.get("lead_sec", 0.18))
+    cur = float(BS["cu"]["bua_dau"]["cau_1"] if bua_dau_v5(ep) else prof.get("lead_sec", 0.18))
     segs = []
     for seg in ep["segments"]:
         caps, s0 = [], cur

@@ -104,6 +104,7 @@ CORE_GATES = {
 CORE_GATES["10 chuyển cảnh không cùng hướng 2 lần liền (PySceneDetect + scene.json)"] = ("G22_transition_direction",)
 # Sếp chốt 24/12/2026: luật nhạc chung mọi khuôn, đo riêng giọng và riêng nhạc trên video cuối (qa_nhac.py)
 CORE_GATES["11 nhạc và mức giọng (riêng giọng −14,5 LUFS, nhạc −14 dB dưới giọng, đều, đúng kho)"] = ("G23_nhac_va_giong", "R2_nhac_khac_tap_truoc")
+CORE_GATES["12 búa mở màn của khuôn v5 (gõ xong rồi đọc trong 1 giây, tiếng búa 120 % giọng)"] = ("V5_bua_mo_man", "V5_bua_to_nhat")
 ANTI_REPEAT_BLOCKING = False  # G20 chống lặp: cảnh báo tới khi Sếp bật (xem scripts/anti_repeat.py)
 if ANTI_REPEAT_BLOCKING:
     CORE_GATES["9 chống lặp (nhạc, cảnh thân bài, ảnh, chuyển cảnh)"] = ("G20_anti_repeat",)
@@ -583,7 +584,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     gates["R2_nhac_khac_tap_truoc"] = dict(r2)  # bài nhạc lặp thì chặn ở mọi khuôn, các luật lặp khác của khuôn cũ vẫn chỉ cảnh báo
     lap("G20 chống lặp (dấu vân tay)")
     import qa_nhac
-    gates["G23_nhac_va_giong"] = qa_nhac.cong(mp4, ep, act_pub / "voice.mp3", float(scene["durationSec"])) if ep else {"pass": True, "detail": "không có episode.json"}
+    from khuon import cat_nhac
+    gates["G23_nhac_va_giong"] = qa_nhac.cong(mp4, ep, act_pub / "voice.mp3", float(scene["durationSec"]), cat_nhac(scene)) if ep else {"pass": True, "detail": "không có episode.json"}
+    if scene.get("buaDau"):  # khuôn v5 có búa mở màn (27/12/2026): cùng hai cổng với khuôn v6
+        import qa_v6
+        B, t1 = BS["cu"]["bua_dau"], qa_v6.tu_dau_toi_loi(act_pub / "voice.mp3")
+        gates["V5_bua_mo_man"] = {"pass": scene["buaDau"]["go"] < t1 <= B["cau_1_toi_da"], "go_luc": round(scene["buaDau"]["go"], 2), "cau_1_luc": t1, "toi_da": B["cau_1_toi_da"]}
+        gates["V5_bua_to_nhat"] = qa_v6.muc_bua(mp4, scene["buaDau"]["go"], act_pub / "voice.mp3")
     lap("G23 nhạc và mức giọng")
     # item 47: nhịp cắt (G21, cảnh báo) + hướng chuyển cảnh (G22, chặn) — PySceneDetect trên video thật, cùng báo cáo
     from qa_cuts import run as cuts_run
@@ -593,10 +600,12 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from qa_safe import kiem as safe_run
     vr = out_dir / "_work" / "voice_report.json"
     safe = safe_run(mp4, scene, ep, None, json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None, ROOT / "remotion-app" / "public", qc / "qa_safe")
-    from bang_so import BS
     v5 = scene.get("khuon") == "v5"
     for k, g in safe["cong"].items():
-        gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"]}
+        gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"], **({"khong_do": True} if g["dat"] is None else {})}
+    if ep:
+        import dem_hinh
+        gates["HINH_THAT"] = dem_hinh.cong(ROOT / "episodes" / ep_id / "episode.json", scene, None, qc / "qa_safe" / "khung")
     lap("S1–S12 máy tự kiểm (qa_safe)")
     if not par:
         f_g10 = timed("G10 hình khớp câu (AI, song song)", g10_job)
@@ -648,7 +657,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     print("=== QA GATES ===")
     for k, g in gates.items():
         brief = {kk: vv for kk, vv in g.items() if kk not in ("pass", "phrases", "all_low_runs", "smallest_lines", "token_px_at_phone", "numbers_on_screen")}
-        tag = "PASS" if g["pass"] else ("WARN" if not g.get("blocking", True) else "FAIL")
+        tag = "—" if g.get("khong_do") else "PASS" if g["pass"] else ("WARN" if not g.get("blocking", True) else "FAIL")
         print(f"  [{tag}] {k}: {json.dumps(brief, ensure_ascii=False)[:300]}")
     print(f"[QA] {'ALL BLOCKING GATES PASS' if passed else 'BLOCKED'}{' · warnings: ' + ', '.join(warnings) if warnings else ''} -> {qc / 'qa_report.json'}")
     print(f"[QA] contact sheet (30 frames, every {step}s): {qc / 'qc_contact_30.jpg'}")

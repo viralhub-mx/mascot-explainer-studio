@@ -253,8 +253,19 @@ def dung(ep_path: Path, a) -> int:
         with T("ảnh tĩnh"):
             rev = od / "_review"
             print("[STILLS]", to_ghep(anh_tinh(props, k6, rev), rev / "stills_grid.jpg"))
+            import soat_khung
+            soat_khung.in_ra(soat_khung.soat(ep_path))
         T.table()
         return 0
+    if getattr(a, "soat_khung", False) and not (a.qa_only or a.audio_only or a.preview):  # luồng một lệnh còn lượt sửa: lỗi hình báo ngay, khỏi dựng cả bài
+        import soat_khung
+        with T("soát khung tĩnh"):
+            r = soat_khung.soat(ep_path)
+        soat_khung.in_ra(r)
+        if not r["dat"]:
+            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": r["gates"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+            T.table()
+            return soat_khung.TRUOT
     with slot("render"):
         if not (a.qa_only or a.audio_only):
             t = time.time()

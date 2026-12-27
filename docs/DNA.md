@@ -22,7 +22,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
 | Chữ | **Be Vietnam Pro** (`remotion-app/public/fonts/`, giấy phép OFL). Cỡ chữ chỉ lấy từ design tokens (thân ≥ 34, nhãn ≥ 30), không viết số `fontSize` thẳng trong TSX (cổng G2_fonts) |
 | Chuyển động | Thẻ dựng dần theo chữ đang đọc (`"at"` neo vào chữ trong giọng). Rung/giật chỉ **1–2 lần mỗi video**. Vùng thẻ không đứng yên quá 1,5 s |
 | Âm thanh | Giọng chính **Quoc Thinh** (ElevenLabs), đọc cả bài một lượt, tăng tốc 10 % ([`GIONG_DOC.md`](GIONG_DOC.md)). Dự phòng **VieNeu "Hải Đăng"**, **nhịp chuẩn**: từng câu chỉnh về **4,46 tiếng/giây**, trần **4,5**, **1 phiên đọc cho cả tập** (không chia câu ra nhiều tiến trình), nghỉ **0,22 s** giữa câu trong mục, **0,52 s** khi sang mục; trong câu chỉ nghỉ ở dấu phẩy, hai chấm (0,1–0,27 s). Nhạc **chỉ lấy trong kho 10 bài (`assets/kho/nhac.json`)**, 1 bài và 1 đoạn/tập khớp không khí, không có bài mặc định (file mp3 ngoài git, `scripts/nhac.py`), khoá **-14 dB dưới giọng** (= 20 % âm lượng giọng), giữ đều. Không tự tải nhạc lạ. SFX CC0 ở `public/sfx/` theo nghĩa câu |
-| Hình minh hoạ | Ưu tiên **ảnh thật / logo thật**. Thứ tự nguồn: kho kênh → Pixabay/Pexels → web chính thức (`webSrc`, bắt buộc ghi giấy phép) / Wikimedia (CC0, CC BY) → ảnh AI (9router, tối đa 10/tập). `subject` của ô ảnh chỉ ghi **1 vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) dùng **biểu đồ / bảng / thẻ icon**, không dùng ảnh stock. 0 người, 0 bàn tay, 0 chữ tiếng Anh, 0 watermark |
+| Hình minh hoạ | Ưu tiên **ảnh thật / logo thật**. Câu nhắc tên sàn, ứng dụng, công cụ, cơ quan: **ảnh màn hình hoặc trang chính thức trước**, rồi mới tới kho, ảnh kho, ảnh AI (27/12/2026, `config/noi_chinh_thuc.json`). Mỗi tập nên có từ 4 hình thật (chỉ nhắc, `scripts/dem_hinh.py`). Câu khác, thứ tự nguồn: kho kênh → Pixabay/Pexels → web chính thức (`webSrc`, bắt buộc ghi giấy phép) / Wikimedia (CC0, CC BY) → ảnh AI (9router, tối đa 10/tập). `subject` của ô ảnh chỉ ghi **1 vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) dùng **biểu đồ / bảng / thẻ icon**, không dùng ảnh stock. 0 người, 0 bàn tay, 0 chữ tiếng Anh, 0 watermark |
 | Logo | Logo thật lấy bằng `scripts/fetch_logo.py`, **commit** vào `remotion-app/public/logos/` cùng `credits.json` |
 | CTA | Mời vào nhóm ở bình luận. Không đọc tên nhóm. Không hiện số tim bịa (chỉ hiện khi file cảnh khai `heartTarget` thật) |
 
@@ -34,7 +34,7 @@ Tài liệu nào thắng khi mâu thuẫn: `docs/QUY_TRINH_CHUAN.md` (quy trình
    Tin, luật, chính sách nói rõ đang là đề xuất hay đã áp dụng, từ ngày nào.
 2. **Không hướng dẫn lách** (mượn giấy tờ, tài khoản ảo, shop phụ, IP giả).
 3. **Lời mời vào nhóm** chỉ hứa điều nhóm có thật (`config/chu_de.json`, mục `nhom_co_gi`), không đọc tên nhóm.
-4. **Caption:** 1 câu hỏi gây tò mò, nêu điều nghịch lý của chủ đề chính (không lấy ý phụ), 1 emoji cuối câu; dòng trống; đúng 5 hashtag, 4 tag theo chủ đề và luôn có #kienthucecom. Không CTA, không giải thích hay lộ đáp án, không xưng "mình". Khung câu: "<việc người bán đã làm đúng>, sao vẫn <kết quả ngược ý>? 🤔". *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
+4. **Caption** (Sếp chốt 27/12/2026): 1–2 câu ngắn, viết như nói với bạn bán hàng. Tập cảnh báo thì nhắc nhau coi chừng; tập chỉ cách làm hay công cụ thì nói lợi ích, không cảnh báo. Câu hỏi hay câu khẳng định, có emoji hay không đều được. Dòng trống, rồi đúng 5 hashtag, luôn có #kienthucecom. Không kêu gọi, không xưng "mình", phần chữ tối đa 160 ký tự (`config/bang_so.json` mục `caption`). *(Khâu 6, bàn giao. Luồng chưa tự viết caption; người bàn giao viết theo luật này.)*
 
 **Lời trước, kịch bản sau** (item 37, Sếp chốt 20/12/2026): lời viết và duyệt xong mới chia cảnh, thẻ, ảnh.
 
@@ -120,7 +120,7 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 - **Ảnh bìa** (khung dọc, chữ to, cùng màu kênh).
 - **Comment ghim** có link group.
 - **CTA mời vào group** ở cuối video, không đặt trong caption (không đọc tên nhóm trong lời).
-- Caption 1 câu hỏi gây tò mò + 5 hashtag, luôn có #kienthucecom (mục 2, luật 4).
+- Caption ngắn theo loại chuyện của tập + 5 hashtag, luôn có #kienthucecom (mục 2, luật 4).
 
 Chưa làm trong code (để sau, cần PR riêng): gộp code kiểm thành 1 lượt, chuyển thư mục xuất sang `data/<mã>/<Ma_viec>/`,
 cổng PySceneDetect, rembg, component hoá `docs/fx-samples/`.

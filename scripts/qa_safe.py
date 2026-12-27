@@ -9,7 +9,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S3b nghỉ rõ      nghỉ khi sang mục dài hơn nghỉ giữa câu
   S4 ảnh đủ lâu    ảnh minh hoạ ở trên màn >= 2,5 s
   S4b không dồn    hình trong vùng thẻ không đổi lớn 2 lần trong < 1,5 s
-  S5 chữ đủ to     chữ trên thẻ >= 10 px ở màn hình rộng 390 px, không châm chước
+  S5 chữ đủ to     chữ trên thẻ >= 10 px ở màn hình rộng 390 px, không châm chước; từ 10 tới dưới 12 px thì nhắc
   S6 thẻ có ruột   phần mực thật (trừ nền thẻ) đủ, không để thẻ gần trống > 1 s
   S6b khung trống  không khung nào vùng thẻ trống trơn
   S7 không che chữ phụ đề đọc được đủ; chữ trên thẻ không bị che giữa chừng > 0,3 s
@@ -20,7 +20,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S12 màu          không chỉ 1 màu nhấn suốt video
   S13 cú vừa phải  cú lên thẻ <= 4 lần, không lặp động tác, dáng không lặp 2 câu liền / không dồn 1 dáng (cảnh báo)
   S14 búa          búa đúng 1 phát: khuôn v6 mở màn, từ giây 0 tới câu 1 không quá 1 s, chưa đọc thì chưa có phụ đề (tập cũ ghi búa cuối
-                   và khuôn v5: ngay trước câu mời nhóm); không cầm búa ở cảnh khác, không dùng búa hiện chữ
+                   và khuôn v5 không khai "buaDau": ngay trước câu mời nhóm); không cầm búa ở cảnh khác, không dùng búa hiện chữ
 
   python scripts/qa_safe.py <video.mp4> [--scene scene.json] [--episode episode.json] [--props remotion_props.json] [--voice voice_report.json]
          [--public <remotion-app/public của workspace dựng video>] [--out thư_mục]
@@ -357,7 +357,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     if scene and scene.get("beats"):
         from khuon6 import anh_ngan
         ngan, span = anh_ngan(scene)
-        dat("S4", "ảnh hiện đủ lâu", not ngan, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
+        dat("S4", "ảnh hiện đủ lâu", (not ngan) if span else None, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
         if ngan:
             khung_loi.append((min(v[0] for k, v in span.items() if Path(k).name in ngan) + 0.6, "S4 ảnh ngắn"))
     vung = px[:, y(285):y(1030), int(48 / 3):int(1032 / 3)]
@@ -384,14 +384,16 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
             if L["conf"] < 0.5 or len(re.findall(r"[^\W\d_]", L["text"])) < 4 or not 285 <= L["y0"] <= Y_DAY:
                 continue
             p = co_chu_px(L["text"], L["y1"] - L["y0"]) * k390
-            if p < BS["chu"]["nho_nhat_px_390"] + 1:
+            if p < BS["chu"]["nhac_duoi_px_390"] + 1:
                 im = im if im is not None else np.asarray(Image.open(fs[i]).convert("L"))
                 if nam_trong_anh(im, L):
                     continue
             gom[(chuan(L["text"])[:14], round(L["y0"] / 40))].append((p, t_oc(i), L["text"]))
     do = sorted((float(np.median([x[0] for x in v])), v[0][1], v[0][2]) for v in gom.values() if len(v) >= 2)
     nho = [(round(p, 1), t, s) for p, t, s in do if p < BS["chu"]["nho_nhat_px_390"]]
-    dat("S5", "chữ đủ to trên điện thoại", not nho, f"nhỏ nhất {do[0][0]:.1f} px («{do[0][2]}»), {len(nho)} dòng dưới {BS['chu']['nho_nhat_px_390']} px" if do else "không đọc được chữ", nho=nho[:6])
+    nhac = [(round(p, 1), t, s) for p, t, s in do if BS["chu"]["nho_nhat_px_390"] <= p < BS["chu"]["nhac_duoi_px_390"]]
+    dat("S5", "chữ đủ to trên điện thoại", (not nho) if do else None, f"nhỏ nhất {do[0][0]:.1f} px («{do[0][2]}»), {len(nho)} dòng dưới {BS['chu']['nho_nhat_px_390']} px"
+        + (f"; NHẮC: {len(nhac)} dòng dưới {BS['chu']['nhac_duoi_px_390']} px" if nhac else "") if do else "không đọc được chữ", nho=nho[:6], nhac=nhac[:6])
     if nho:
         khung_loi.append((nho[0][1], f"S5 chữ {nho[0][0]} px"))
 
@@ -509,7 +511,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         import khuon
         C, bs = BS["cu"], scene["beats"]
         if v6:
-            C = {**C, "tuong_tac_toi_da": 8}
+            C = {**C, "tuong_tac_toi_da": C["tuong_tac_toi_da_v6"]}
         n, lap = ((v6.get("vung") or {}).get("so_tro", len(v6["tro"])) + 1, sorted({t for t in v6["tro"] if v6["tro"].count(t) > 1})) if v6 else khuon.viec_lap(bs)
         ps = [b["caption"].get("pose") or "pointing" for b in bs]
         lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]
@@ -522,12 +524,12 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
         # S14 búa: đúng một nhát, đúng chỗ (chặn với khuôn v5; tập khuôn cũ không có cảnh này nên chỉ báo)
         loi = khuon.loi_bua(bs) if not v6 else [x for x in v6["loi"] if "búa" in x and not x.startswith("(nhắc)")]
-        dau = (v6 or {}).get("bua_dau")
+        dau = (v6 or {}).get("bua_dau") or (scene.get("buaDau") or {}).get("cau_1")
         if dau:  # búa mở màn: chưa đọc thì chưa có phụ đề, đọc trên khung hình thật
-            pd_a, pd_b = (v6.get("vung") or {}).get("phu_de", (953, 1120))
+            pd_a, pd_b = (v6.get("vung") or {}).get("phu_de", (953, 1120)) if v6 else (1030, Y_DAY)
             som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.05 and L["y0"] > pd_a and L["y1"] < pd_b]
             loi += [f"phụ đề hiện trước khi đọc: {som[0]}"] if som else []
-        dat("S14", f"búa gõ 1 phát mở màn, câu 1 bắt đầu trong {BS['cu']['bua_dau']['cau_1_toi_da']:g} s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
+        dat("S14", f"búa gõ 1 phát mở màn, câu 1 bắt đầu trong {BS['cu']['bua_dau']['cau_1_toi_da']:g} s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or dau or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 
     chan = [k for k, g in G.items() if g["chan"] and g["dat"] is False]
     kq = {"video": str(mp4), "dai": round(dur, 2), "dat": not chan, "truot_chan": chan, "canh_bao": [k for k, g in G.items() if not g["chan"] and g["dat"] is False], "cong": G}

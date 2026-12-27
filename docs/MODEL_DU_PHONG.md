@@ -45,7 +45,7 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
 | Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách. Riêng bước giọng: thiếu khoá thì chuyển sang Hải Đăng (`thieu_khoa_thi_chuyen`) |
 | Tài khoản bị khoá (agy báo `disabled in this account…`, `violation of Terms of Service`) | Công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi lại |
-| Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
+| Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức. Riêng **chấm video**: chờ tối đa 15 phút (`gioi_han.cho_cham_giay`), quá thì chuyển sang model kế (27/12/2026) |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
 | Máy nghe lại giọng thấy sai chữ | Đọc lại cả bài, tối đa 3 lượt, rồi dừng. **Không đổi giọng** |
