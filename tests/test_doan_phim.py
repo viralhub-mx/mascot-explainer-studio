@@ -337,6 +337,42 @@ class QuayTrang(unittest.TestCase):
             with self.assertRaisesRegex(DP.LoiQuay, "không có chữ"):
                 DP.quay(goc + "/", ra, den="chữ không hề có", cho=0.1, _thu=True)
 
+    def test_chup_giua_trang_khong_cat_dong_chu(self):
+        """chụp giữa trang: thanh dính ở đầu trang bị ẩn, mép trên ảnh rơi vào khe giữa hai dòng chữ; chụp đầu trang thì giữ nguyên thanh"""
+        try:
+            DP.tim_chrome()
+        except DP.LoiQuay:
+            self.skipTest("máy không có Chrome")
+        from PIL import Image
+
+        class May(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                than = "".join(f"<p style='margin:0'>HHHHHHHH dòng {i}</p>" for i in range(80)) + "<b>Mười mã ở đây</b>" + "<p style='margin:0'>HHHHHHHH</p>" * 80
+                self.wfile.write(f"<title>Thử</title><body style='margin:0;background:#fff;color:#000;font:700 {co[0]}px/1.5 Arial'><div style='position:sticky;top:0;height:50px;background:#f00'></div>{than}".encode())
+
+            def log_message(self, *a):
+                pass
+        co = [30]
+        sv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), May)
+        threading.Thread(target=sv.serve_forever, daemon=True).start()
+        self.addCleanup(sv.server_close)
+        self.addCleanup(sv.shutdown)
+        goc = f"http://127.0.0.1:{sv.server_port}/"
+        with tempfile.TemporaryDirectory() as d:
+            ra = Path(d) / "a.png"
+            for co[0] in (30, 34, 41):
+                kq = DP.chup(goc, ra, den="mười mã", cho=0.1, _thu=True)
+                with Image.open(ra) as im:
+                    dau = im.convert("RGB").crop((0, 0, im.width, 9))
+                    self.assertEqual(dau.getextrema(), ((255, 255),) * 3, f"cỡ chữ {co[0]}: mép trên dính chữ hoặc thanh đầu trang")
+                self.assertTrue(0.3 < kq["cho_can_xem"]["y"] < 0.6, kq)
+            DP.chup(goc, ra, cho=0.1, _thu=True)
+            with Image.open(ra) as im:
+                self.assertEqual(im.convert("RGB").getpixel((im.width // 2, 20)), (255, 0, 0))
+
 
 class Pixabay(unittest.TestCase):
     def test_loc(self):

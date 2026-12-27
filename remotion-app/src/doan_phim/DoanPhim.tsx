@@ -42,6 +42,7 @@ export const DoanPhim: React.FC<{ p: Phim; s: number; vao?: number }> = ({ p, s,
           <div style={{ position: 'absolute', left: 172, top: thanh / 2 - 14, right: 34, height: 36, borderRadius: 18, background: '#FFFDF9', border: '3px solid #D8CDBB', boxSizing: 'border-box' }} /></>}
       <div style={{ position: 'absolute', left: lx - x, top: ly - y, width: lw, height: lh, overflow: 'hidden', borderRadius: dt ? '12px 12px 50px 50px' : 0 }}>
         <LongPhim p={p} s={s} w={lw} h={lh} />
+        {p.ghi && !dt && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 78, background: '#EDE3D3' }} />}
         {p.ghi && <div style={{ position: 'absolute', [p.ghiPhai ? 'right' : 'left']: dt ? 34 : 18, bottom: dt ? 26 : 16, background: 'rgba(31,23,18,0.86)', color: '#FFF', borderRadius: 14, padding: '4px 18px 7px', fontSize: 34, fontWeight: 800, whiteSpace: 'nowrap' }}>{p.ghi}</div>}
       </div>
     </div>

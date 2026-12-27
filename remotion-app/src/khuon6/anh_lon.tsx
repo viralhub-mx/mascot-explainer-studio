@@ -43,14 +43,14 @@ const Hinh: React.FC<{ s: number; c: Canh; h: number }> = ({ s, c, h }) => {
   );
 };
 
-/* ---- ảnh lớn: ảnh chụp phủ từ mép trên; ảnh màn hình nằm trong cửa sổ trình duyệt, phía trên là chính ảnh đó làm mờ */
+/* ---- ảnh lớn: ảnh chụp phủ từ mép trên; ảnh màn hình nằm trong cửa sổ trình duyệt trên nền giấy, nguồn ghi trên một dải đặc ở đáy cửa sổ nên không đè lên chữ của trang */
 export const AnhLon: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
   const may = !!c.man_hinh, y = may ? TK.man_hinh_tu : 0, tren = coMuc(c) ? 424 : may ? y + 84 : 290;
   return (
     <Man>
-      {may && <div style={{ ...abs(0, 0, 1080, y + 40), overflow: 'hidden', background: T.B.dk }}><Img src={staticFile(c.anh)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 20%', filter: 'blur(26px) brightness(0.62)', transform: 'scale(1.3)' }} /></div>}
-      {may && <div style={{ ...abs(0, y - 54, 1080, 58), background: '#E8E2D8', borderRadius: '26px 26px 0 0', display: 'flex', alignItems: 'center', gap: 14, paddingLeft: 34, boxSizing: 'border-box' }}>{[T.A.c, T.Y.c, T.G.c].map((x) => <div key={x} style={{ width: 20, height: 20, borderRadius: 20, background: x }} />)}<div style={{ height: 30, width: 720, marginLeft: 20, borderRadius: 20, background: WH }} /></div>}
+      {may && <div style={{ ...abs(0, y - 54, 1080, 58), background: '#E8E2D8', borderRadius: '26px 26px 0 0', display: 'flex', alignItems: 'center', gap: 14, paddingLeft: 34, boxSizing: 'border-box' }}>{[T.A.c, T.Y.c, T.G.c].map((x) => <div key={x} style={{ width: 20, height: 20, borderRadius: 20, background: x }} />)}<div style={{ height: 44, width: 860, marginLeft: 20, borderRadius: 22, background: WH, boxSizing: 'border-box', padding: '0 22px', color: INK, fontSize: vuaCo(32, c.nguon || '', 800, 24), fontWeight: 800, lineHeight: '42px', whiteSpace: 'nowrap', overflow: 'hidden' }}>{c.nguon}</div></div>}
       <div style={{ position: 'absolute', left: 0, top: y, width: 1080, height: DAY_HINH - y }}><Hinh s={s} c={c} h={DAY_HINH - y} /></div>
+      {may && c.nguon && <div style={{ ...abs(0, DAY_HINH - 80, 1080, 80), background: '#E8E2D8' }} />}
       <div style={{ ...abs(0, DAY_HINH - 8, 1080, 8), background: T[(c.mau || 'A') as Tone].c }} />
       <Bang s={s} c={c} tren={tren} />
       {c.nguon && <div style={{ ...abs(c.lon.ben === 'trai' ? 560 : 32, DAY_HINH - 70), background: 'rgba(31,31,31,0.78)', color: '#FFF', borderRadius: 12, padding: '4px 18px', fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap', ...vao(s, c.t + 0.4, 'no') }}>{c.nguon}</div>}

@@ -70,11 +70,26 @@ async function chay() {
   let dich = C.den ? await js(tim, C.den) : null;
   if (C.den && !dich) throw new Dung(`trên trang không có chữ «${C.den}»`);
   const toi = async () => js((y, h) => Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, y === null ? h * 0.6 : y - h * 0.42)), dich ? dich.y : null, C.cao);
+  // ảnh tĩnh chụp giữa trang: thanh dính ở mép trên che mất nửa dòng chữ, nên ẩn nó đi (tên trang đã có ở nhãn nguồn)
+  const boThanhDinh = () => { for (const e of document.querySelectorAll('body *')) { const p = getComputedStyle(e).position; if (p !== 'fixed' && p !== 'sticky') continue; const r = e.getBoundingClientRect(); if (r.height > 0 && r.top <= 4 && r.bottom > 0 && r.height < innerHeight * 0.4 && r.width > innerWidth * 0.5) e.style.setProperty('display', 'none', 'important'); } };
+  // mép trên không cắt ngang dòng chữ nào: lùi lên tới đầu dòng đang bị cắt, chừa một khe nhỏ
+  const dauDong = (y) => {
+    window.scrollTo(0, y); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange(), ds = [];
+    while (w.nextNode()) { const n = w.currentNode; if (!n.data.trim() || !n.parentElement.getClientRects().length) continue; k.selectNodeContents(n); for (const r of k.getClientRects()) if (r.width > 1 && r.height < innerHeight * 0.3 && r.bottom > -innerHeight && r.top < innerHeight) ds.push([r.top + scrollY, r.bottom + scrollY]); }
+    let v = y; for (let i = 0; i < 8; i++) { const c = ds.filter(([a, b]) => a < v && b > v); if (!c.length) break; v = Math.min(...c.map(([a]) => a)); }
+    const tren = Math.max(0, ...ds.map(([, b]) => b).filter((b) => b <= v)); // đuôi chữ của dòng phía trên
+    return v === y ? Math.ceil(y) : Math.max(0, Math.min(Math.floor(v), Math.max(Math.ceil(tren), Math.floor(v) - 6)));
+  };
   let Y = await toi();
   await js((y) => { window.scrollTo(0, y); }, Y); await cho(900); // cho ảnh tải muộn hiện ra, trang có thể dài thêm
   if (C.den) dich = (await js(tim, C.den)) || dich;
   Y = await toi();
   if (C.chup) { // một ảnh tĩnh đúng chỗ cần xem; không khai chữ cần tới thì chụp đầu trang
+    if (dich) {
+      await js((y) => { window.scrollTo(0, y); }, Y); await cho(300);
+      await js(boThanhDinh); dich = (await js(tim, C.den)) || dich; Y = await toi(); // bỏ thanh đầu trang làm trang ngắn lại
+      Y = await js(dauDong, Y);
+    }
     await js((y) => { window.scrollTo(0, y); }, dich ? Y : 0); await cho(500);
     const { data } = await goi('Page.captureScreenshot', { format: 'png' }), y0 = dich ? Y : 0;
     writeFileSync(C.ra, Buffer.from(data, 'base64'));

@@ -24,7 +24,7 @@ Trong `canh.json`, mục `anh`:
 | `web.an` | bộ chọn CSS cần ẩn. Bảng xin cookie máy tự ẩn |
 | `web.url` | link thẳng tới một file ảnh có sẵn trên trang chính thức; có thì máy tải file đó thay vì chụp |
 
-Máy chụp ở khổ hẹp 480 nên chữ thân bài khoảng 13 px trên điện thoại, đọc được mà không cần phóng. Giữ trọn bề ngang: `soi` không quá 1.15 lần, vùng `phong` rộng từ 0.85, đưa đúng đoạn vào khung bằng `web.den`; phóng hơn thì câu chữ bị cắt mép và `--validate` báo lỗi. Bài trợ giúp công khai kiểu `support.<tên>/accounts/answer/…` chụp được; trang đăng nhập thì không.
+Máy chụp ở khổ hẹp 480 nên chữ thân bài khoảng 13 px trên điện thoại, đọc được mà không cần phóng. Giữ trọn bề ngang: `soi` không quá 1.15 lần, vùng `phong` rộng từ 0.85, đưa đúng đoạn vào khung bằng `web.den`; phóng hơn thì câu chữ bị cắt mép và `--validate` báo lỗi. Bài trợ giúp công khai kiểu `support.<tên>/accounts/answer/…` chụp được; trang đăng nhập thì không. Chụp giữa trang thì máy tự ẩn thanh dính ở đầu trang và canh mép trên vào khe giữa hai dòng chữ. Nguồn ghi trên một dải riêng ở đáy cửa sổ, không đè lên chữ của trang.
 Máy mở trang bằng trình duyệt trắng, chụp nét gấp 3, đưa máy nhìn chấm, rồi ghi nguồn. Trang đòi đăng nhập, không mở được hay bị máy nhìn loại thì bước asset dừng và nói rõ.
 Rồi gọi ảnh trong cảnh: Cú Diễn dùng thẻ `anh_lon`, hai format hoạt hình dùng `trang_web` hoặc `anh_lon`. Cách khai cũ `"man_hinh": "<link>"` hay `"man_hinh": true` không nhận nữa, `--validate` chỉ cách đổi.
 Chụp thử: `python scripts/doan_phim.py chup <link> <ra.png> --ti-le 3:2 --den "Bảng phí"`.
