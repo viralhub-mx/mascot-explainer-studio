@@ -8,6 +8,8 @@ import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, mid, P, S
 import { BAN_LIEN, BUA, BUA_S, blinkAt, CanhBan, coBan, dangBay, dangBua, DAY, judge, K, mouthOpen, OW, Owl, owlState, Shadow, Y0, Y1 } from './cu';
 import { AnhThe, BangLat, BaO, DongTien, GiuLai, HoaDon, KP, Lech, Lich, mixHex, Nhom, Phieu, SoHai, TheLat, XeGiay } from './the';
 import { THE_MOI } from './the_moi';
+import { ConDau, VetMuc } from './dau';
+import { lunThe, moPhu } from './luc';
 
 /* ================================================================== THANH MỤC + FX-04 biến hình */
 type Pt = [number, number];
@@ -94,18 +96,21 @@ const VIEW: Record<string, React.FC<KP>> = {
 const MoDau: React.FC<{ s: number; c: Canh; ending?: boolean }> = (p) => { const X = VIEW[p.c.kieu] as React.FC<KP & { ending?: boolean }>; return <X {...p} />; };
 VIEW.lap = ({ s }) => <MoDau s={s} c={V.canh[0]} ending />; // tấm mở đầu trượt vào lại để video lặp liền
 export const DS_KIEU = Object.keys(VIEW);
+/** một cảnh: thẻ, vết mực của con dấu (nằm trên thẻ, dời cùng thẻ) */
+const MotCanh: React.FC<KP> = ({ s, c }) => { const X = VIEW[c.kieu]; return <><X s={s} c={c} /><VetMuc s={s} c={c} /></>; };
 /** đổi cảnh: cảnh cũ rút đi, cảnh mới chỉ lộ ra ở phần vừa trống và mới có đúng phần tử đầu tiên (nở ra), không trượt nguyên khối đã đủ nội dung */
 const Stage: React.FC<{ s: number; focus: number }> = ({ s, focus }) => {
   const SC = V.canh; let i = 0; SC.forEach((x, j) => { if (s >= x.t) i = j; });
-  const cur = SC[i], loop = cur.kieu === 'lap', k = i === 0 ? 1 : eio((s - cur.t) / (loop ? TR : 0.36)), Cur = VIEW[cur.kieu], Prev = i > 0 ? VIEW[SC[i - 1].kieu] : null, U = cur.huong === 'U', DY = cur.muc ? 640 : 790, dau = !!cur.muc && !SC[i - 1]?.muc;
-  const hx = dau ? (1 - k) * 1080 : loop ? -k * 1080 : 0, showH = (!!cur.muc || (loop && i > 0)) && !(loop && k >= 1), top = dau || loop || !cur.muc ? 0 : 430;
+  const cur = SC[i], loop = cur.kieu === 'lap', k = i === 0 ? 1 : eio((s - cur.t) / (loop ? TR : 0.36)), U = cur.huong === 'U', DY = cur.muc ? 640 : 790, dau = !!cur.muc && !SC[i - 1]?.muc;
+  const hx = dau ? (1 - k) * 1080 : loop ? -k * 1080 : 0, [lx, ly] = lunThe(s, cur), mo = Math.max(focus, moPhu(s)), showH = (!!cur.muc || (loop && i > 0)) && !(loop && k >= 1), top = dau || loop || !cur.muc ? 0 : 430;
   return (
     <>
       <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined }}>
-        <AbsoluteFill style={k < 1 || (!!cur.muc && !loop) ? (loop ? { transform: `translateX(${((1 - k) * 1080).toFixed(1)}px)` } : { clipPath: U ? `inset(${(k < 1 ? 1056 - DY * k : 0).toFixed(1)}px 0 ${cur.muc ? 858 : 0}px 0)` : `inset(0 0 ${cur.muc ? 858 : 0}px ${(1080 * (1 - k)).toFixed(1)}px)` }) : undefined}><Cur s={s} c={cur} /></AbsoluteFill>
-        {k < 1 && Prev && <AbsoluteFill style={{ clipPath: `inset(${top}px 0 ${U ? 1920 - 1056 : 0}px 0)` }}><AbsoluteFill style={{ transform: U ? `translateY(${(-DY * k).toFixed(1)}px)` : `translateX(${(-1080 * k).toFixed(1)}px)` }}><Prev s={s} c={SC[i - 1]} /></AbsoluteFill></AbsoluteFill>}
+        <AbsoluteFill style={lx || ly ? { transform: `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)` } : undefined}><AbsoluteFill style={k < 1 || (!!cur.muc && !loop) ? (loop ? { transform: `translateX(${((1 - k) * 1080).toFixed(1)}px)` } : { clipPath: U ? `inset(${(k < 1 ? 1056 - DY * k : 0).toFixed(1)}px 0 ${cur.muc ? 858 : 0}px 0)` : `inset(0 0 ${cur.muc ? 858 : 0}px ${(1080 * (1 - k)).toFixed(1)}px)` }) : undefined}><MotCanh s={s} c={cur} /></AbsoluteFill></AbsoluteFill>
+        <ConDau s={s} c={cur} tren={cur.muc ? 430 : 270} />
+        {k < 1 && i > 0 && <AbsoluteFill style={{ clipPath: `inset(${top}px 0 ${U ? 1920 - 1056 : 0}px 0)` }}><AbsoluteFill style={{ transform: U ? `translateY(${(-DY * k).toFixed(1)}px)` : `translateX(${(-1080 * k).toFixed(1)}px)` }}><MotCanh s={s} c={SC[i - 1]} /></AbsoluteFill></AbsoluteFill>}
       </AbsoluteFill>
-      {showH && <div style={{ position: 'absolute', inset: 0, transform: `translateX(${hx.toFixed(1)}px)`, filter: focus > 0.01 ? `blur(${(focus * 10).toFixed(2)}px)` : undefined, opacity: 1 - 0.22 * focus }}><Header s={s} /></div>}
+      {showH && <div style={{ position: 'absolute', inset: 0, transform: `translateX(${hx.toFixed(1)}px)`, filter: mo > 0.01 ? `blur(${(mo * 10).toFixed(2)}px)` : undefined, opacity: 1 - 0.22 * mo }}><Header s={s} /></div>}
     </>
   );
 };

@@ -2,7 +2,8 @@
 // Toạ độ trong thẻ giữ như v6 (khung 1080×1920 gốc); việc thu và kéo lên khỏi vùng đáy làm ở Khuon6.tsx.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, bo, Canh, card, cl, coChu, Coin, CS, eio, eo, F, Gr, hang, Ico, INK, lerp, Logo, LogoHinh, mid, Nhan, P, Photo, Pill, pulse, ring, rise, SH, Spark, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
+import { A, abs, bo, boT, Canh, card, cl, coChu, Coin, CS, eio, eo, F, Gr, hang, Ico, INK, lerp, Logo, LogoHinh, mid, Nhan, P, Photo, Pill, pulse, ring, rise, SH, Spark, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
+import { lun, lunVa, vaCua } from './luc';
 import { BOARD_X, CARD14, KNOCK_Y, taut, TEAR, tearAng, tearDx } from './diem';
 
 type Pt = [number, number];
@@ -26,7 +27,7 @@ export const XeGiay: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) =>
   const M = { rip: c.m.xe, grab: c.m.nam, end: V.nenLoop };
   const ph = ending ? s - M.end : s, tv = ending ? -9 : s;
   const sway = 0.7 * Math.sin((ph + 0.35) * 2.6) * (1 - P(tv, M.grab - 0.3, 0.3));
-  const tug = ending ? 0 : ring(s - M.grab, 0.07, 30) * 0.5 + 0.7 * taut(s, M) * (s < M.rip ? 1 : 0) + ring(s - M.rip, 0.1, 26) * 0.9;
+  const tug = ending ? 0 : ring(s - M.grab, 0.07, 30) * 0.5 + 0.7 * taut(s, M) * (s < M.rip ? 1 : 0) + (vaCua(c, M.rip) || c.nghiem ? 0 : ring(s - M.rip, 0.1, 26) * 0.9);
   const ang = ending ? 0 : tearAng(s, M), off = M.rip + 0.12;
   const fall = tv > off ? tv - off : 0;
   const torn = tv >= M.grab, gone = tv >= M.rip - 0.02;
@@ -62,11 +63,11 @@ export const BaO: React.FC<KP> = ({ s, c }) => {
   const cs = lerp(130, 84, k), cx0 = (i: number) => lerp(150 + i * 156, 546 + i * 86, Math.sqrt(k)), yb = lerp(y0 + H * 0.66, y0 + 95, k);
   return (
     <>
-      <div style={{ ...abs(48, y0, 984, bh), ...card('Y', 6), transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.06, 0.4), 1.2)).toFixed(4)})` }} />
+      <div style={{ ...abs(48, y0, 984, bh), ...card('Y', 6), transform: `scale(${lerp(0.9, 1, boT(s, t0 + 0.06, 0.4, 1.2)).toFixed(4)})` }} />
       <div style={{ ...abs(lerp(48, 62, k), y0, lerp(984, 440, k), lerp(H * 0.62, 190, k)), ...mid }}>{s >= tt && <div style={vao(s, tt, 'no')}><div style={{ transform: `scale(${lerp(1, 0.6, k).toFixed(4)})` }}>{title}</div></div>}</div>
       {R.map((r, i) => r.q > 0.01 && (
         <div key={i} style={{ ...abs(r.x, cy, r.w, ch), ...card(THREE[i].mau, 6), overflow: 'hidden', opacity: cl(r.q * 5) }}>
-          <div style={{ position: 'absolute', left: '50%', top: '50%', width: 300, marginLeft: -156, height: 330, marginTop: -171, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26, transform: `scale(${lerp(0.7, 1, bo(P(s, ts[i], 0.42), 1.8)).toFixed(4)})` }}>
+          <div style={{ position: 'absolute', left: '50%', top: '50%', width: 300, marginLeft: -156, height: 330, marginTop: -171, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26, transform: `scale(${lerp(0.7, 1, boT(s, ts[i], 0.42, 1.8)).toFixed(4)})` }}>
             <div style={{ width: 186, height: 186, borderRadius: 50, background: T[THREE[i].mau].c, ...mid, boxShadow: '0 10px 20px rgba(70,45,20,0.18)', transform: `scale(${pulse(s, ts[i] + 0.42, 0.1, 0.3)})` }}><Ico k={THREE[i].hinh} s={132} col={THREE[i].mau === 'Y' ? INK : '#FFF'} /></div>
             <div style={{ fontSize: vuaCo(60, THREE[i].chu, 280, 34), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{THREE[i].chu}</div>
           </div>
@@ -91,7 +92,7 @@ export const AnhThe: React.FC<KP> = ({ s, c }) => {
   const ph = lerp(600, 312, h);
   return (
     <>
-      <div style={{ position: 'absolute', inset: 0, transformOrigin: '540px 745px', transform: `scale(${lerp(0.88, 1, bo(P(s, t0 + 0.04, 0.42), 1.2)).toFixed(4)})` }}><Photo n={c.anh} s={s} t0={t0} t1={c.het} style={abs(48, 445, lerp(984, 484, k), ph)} pos={c.pos} z={[1.02, 1.08]} /></div>
+      <div style={{ position: 'absolute', inset: 0, transformOrigin: '540px 745px', transform: `scale(${lerp(0.88, 1, boT(s, t0 + 0.04, 0.42, 1.2)).toFixed(4)})` }}><Photo n={c.anh} s={s} t0={t0} t1={c.het} style={abs(48, 445, lerp(984, 484, k), ph)} pos={c.pos} z={[1.02, 1.08]} /></div>
       <div style={{ ...abs(78, 474), transformOrigin: '0 0', ...vao(s, c.m.nhan, 'no') }}><Pill solid size={50}>{c.nhan}</Pill></div>
       {s >= tA - 0.1 && <div style={{ ...abs(lerp(1032, 548, k), 445, lerp(0, 484, k), ph), ...card('N'), overflow: 'hidden' }}><div style={{ position: 'absolute', left: '50%', marginLeft: -205, top: 0, bottom: 0, width: 400, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}>
         <div style={vao(s, tA, 'nay')}><LogoHinh o={c} w={390} h={150} t="Y" /></div><div style={{ fontSize: 46, fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, tA + 0.14, 'no') }}>{c.phu}</div></div></div>}
@@ -124,14 +125,14 @@ const Flap: React.FC<{ a: string; b: string; p: number }> = ({ a, b, p }) => {
 const cot = (a: string, b: string) => { const p = a.replace(/\./g, ''), q = b.replace(/\./g, ''), n = Math.max(p.length, q.length); return Array.from({ length: n }, (_, i) => [p.padStart(n)[i], q.padStart(n)[i]]); };
 export const BangLat: React.FC<KP> = ({ s, c }) => {
   const t0 = c.t, tA = c.m.logo, t15 = c.m.so, t5 = c.m.mo, REEL = cot(c.tu, c.den), cham = REEL.length > 3 ? REEL.length - 3 : -1;
-  const a = eio(P(s, tA - 0.1, 0.45)), b = eio(P(s, t5, 0.55)), ks = s - c.m.go, hit = ring(ks, 0.13, 26);
+  const a = eio(P(s, tA - 0.1, 0.45)), b = eio(P(s, t5, 0.55)), ks = s - c.m.go, va = vaCua(c, c.m.go), hit = va || c.nghiem ? 0 : ring(ks, 0.13, 26), [lx, ly] = lunVa(s, va);
   const pw = lerp(lerp(984, 484, a), 352, b), bx = lerp(lerp(1062, 552, a), BOARD_X, b), bw = 1032 - lerp(552, BOARD_X, b);
   return (
     <>
       <Photo fl={c.fl} n={c.anh} s={s} t0={t0} t1={c.het} style={abs(48, 445, pw, 600)} pos={c.pos} />
       <div style={{ ...abs(78, 474), opacity: 1 - cl(b * 3) }}><div style={rise(s, c.m.nhan)}><Pill solid t="B" size={46}>{c.nhan}</Pill></div></div>
       {s >= tA - 0.1 && (
-        <div style={{ ...abs(bx, 445, bw, 600), ...card(b > 0.22 ? (ks > 0.3 ? 'G' : 'Y') : 'A', 6), overflow: 'hidden', transformOrigin: '0% 60%', transform: `translateX(${(hit * 13).toFixed(2)}px) rotate(${(hit * 1).toFixed(3)}deg)` }}>
+        <div style={{ ...abs(bx, 445, bw, 600), ...card(b > 0.22 ? (ks > 0.3 ? 'G' : 'Y') : 'A', 6), overflow: 'hidden', transformOrigin: '0% 60%', transform: `translate(${(hit * 13 + lx).toFixed(2)}px,${ly.toFixed(2)}px) rotate(${(hit * 1).toFixed(3)}deg)` }}>
           {b < 0.25 && <div style={{ ...abs(0, 0, 468, 588), opacity: 1 - cl(b * 4.5), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <Gr s={s} t={tA} h={138} k="nay"><LogoHinh o={c} w={350} h={120} t="Y" /></Gr>
             <Gr s={s} t={c.m.truoc} h={78}><div style={{ fontSize: 60, fontWeight: 900, color: INK }}>{c.pct[0]}</div></Gr>
@@ -184,16 +185,16 @@ export const HoaDon: React.FC<KP> = ({ s, c }) => {
 
 /* ---- lịch hai tuần, phóng to kín khung; đồng tiền nằm dưới số 14 */
 export const Lich: React.FC<KP> = ({ s, c }) => {
-  const t0 = c.t, t1 = c.m.dem, t2 = c.m.chot, D = c.soNgay || 14, n = cl((s - t1) / (c.m.tra - 0.1 - t1)) * (D - 1), hit = ring(s - c.m.tra, 0.12, 24), kp = eio(P(s, t2 - 0.05, 0.4)), ch = lerp(228, 178, kp);
+  const t0 = c.t, t1 = c.m.dem, t2 = c.m.chot, D = c.soNgay || 14, rung = c.nghiem ? 0 : 1, n = cl((s - t1) / (c.m.tra - 0.1 - t1)) * (D - 1), hit = rung * ring(s - c.m.tra, 0.12, 24), kp = eio(P(s, t2 - 0.05, 0.4)), ch = lerp(228, 178, kp);
   return (
-    <div style={{ ...abs(48, 459, 984, 586), ...card('B'), transformOrigin: '50% 0%', transform: `rotate(${(hit * 0.15).toFixed(3)}deg) scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
+    <div style={{ ...abs(48, 459, 984, 586), ...card('B'), transformOrigin: '50% 0%', transform: `rotate(${(hit * 0.15).toFixed(3)}deg) scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }}>
       <div style={{ ...abs(-5, -5, 984, 108), background: T.B.c, borderRadius: '30px 30px 0 0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 40px 0', boxSizing: 'border-box' }}>
         <span style={{ fontSize: 54, fontWeight: 900, color: '#FFF' }}><Nhan s={c.tieuDe} /></span>
         {c.logo && <div style={{ background: '#FFF', borderRadius: 14, padding: '9px 20px' }}><Img src={staticFile(c.logo)} style={{ height: 52, display: 'block' }} /></div>}
       </div>
       {[120, 320, 640, 840].map((x) => <div key={x} style={{ ...abs(x, -24, 18, 48), borderRadius: 10, background: T.B.dk }} />)}
       {Array.from({ length: D }, (_, i) => {
-        const last = i === D - 1, past = !last && n > i + 0.35, pay = last ? bo(P(s, c.m.tra, 0.4), 2.2) : 0, v = vao(s, t0 + 0.14 + i * 0.022, 'no');
+        const last = i === D - 1, past = !last && n > i + 0.35, pay = last ? boT(s, c.m.tra, 0.4, 2.2) : 0, v = vao(s, t0 + 0.14 + i * 0.022, 'no');
         return (
           <div key={i} style={{ ...abs(24 + (i % 7) * 133, 114 + Math.floor(i / 7) * (ch + 8), 127, ch), opacity: v.opacity, transform: `${v.transform || ''} scale(${1 + 0.04 * pay})`, borderRadius: 22, background: last && pay ? T.Y.mid : past ? T.B.mid : WH, border: `4px solid ${last ? T.Y.c : past ? T.B.c : 'rgba(31,31,31,0.12)'}`, boxSizing: 'border-box', zIndex: last ? 3 : 1 }}>
             <div style={{ position: 'absolute', left: 0, right: 0, top: 6, textAlign: 'center', fontSize: 54, fontWeight: 900, lineHeight: 1.1, color: past ? T.B.dk : INK }}>{i + 1}</div>
@@ -208,13 +209,13 @@ export const Lich: React.FC<KP> = ({ s, c }) => {
 };
 /* ---- Amazon giữ lại: đồng tiền hiện từng đồng, một đồng trượt vào ô khoá; ảnh hàng trả nở ra khi nói tới */
 export const GiuLai: React.FC<KP> = ({ s, c }) => {
-  const t0 = c.t, SNAP = c.m.sap, tP = c.m.anh, k = eio(P(s, tP, 0.44)), tL = c.m.giu - 0.3, l = eio(P(s, tL, 0.36)), inn = s - SNAP, lock = eo(P(s, SNAP - 0.02, 0.1));
+  const t0 = c.t, SNAP = c.m.sap, tP = c.m.anh, k = eio(P(s, tP, 0.44)), tL = c.m.giu - 0.3, l = eio(P(s, tL, 0.36)), inn = s - SNAP, va = vaCua(c, SNAP), [rx, ry] = lunVa(s, va), rung = va || c.nghiem ? 0 : 1, lock = eo(P(s, SNAP - 0.02, 0.1));
   const h = lerp(600, 292, k), cs = lerp(lerp(150, 112, l), 100, k), y = 445 + lerp(360, 190, k), sp = lerp(lerp(172, 118, l), 118, k), x = (i: number) => lerp(196, 122, l) + i * sp, lw = 282 * l, lx = lerp(892, 1016, k) - lw, gx = lx + lw / 2, cx = i5(s, c.m.giu);
   return (
     <>
-      <div style={{ ...abs(48, 445, 984, h), ...card('Y'), overflow: 'hidden', transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }} />
+      <div style={{ ...abs(48, 445, 984, h), ...card('Y'), overflow: 'hidden', transform: `scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }} />
       <div style={{ ...abs(76, 445 + lerp(56, 22, k)), display: 'flex', alignItems: 'center', gap: 22, transformOrigin: '0 0' }}><div style={vao(s, t0 + 0.12, 'nay')}>{c.logo && <Img src={staticFile(c.logo)} style={{ height: lerp(lerp(86, 62, l), 56, k), display: 'block' }} />}</div><span style={{ fontSize: lerp(lerp(50, 42, l), 42, k), fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, t0 + 0.24, 'no') }}>{c.chu}</span></div>
-      {l > 0.01 && <div style={{ ...abs(lx, 461, lw, h - 32), overflow: 'hidden', borderRadius: 28, border: `6px ${lock > 0.5 ? 'solid' : 'dashed'} ${A}`, background: lock > 0.5 ? T.A.mid : T.A.tint, boxSizing: 'border-box', transform: `translateX(${(9 * ring(inn, 0.1, 55)).toFixed(1)}px) scale(${1 + 0.05 * ring(inn, 0.12, 22)})` }}>
+      {l > 0.01 && <div style={{ ...abs(lx, 461, lw, h - 32), overflow: 'hidden', borderRadius: 28, border: `6px ${lock > 0.5 ? 'solid' : 'dashed'} ${A}`, background: lock > 0.5 ? T.A.mid : T.A.tint, boxSizing: 'border-box', transform: `translate(${(9 * rung * ring(inn, 0.1, 55) + rx).toFixed(1)}px,${ry.toFixed(1)}px) scale(${1 + 0.05 * rung * ring(inn, 0.12, 22)})` }}>
         <div style={{ position: 'absolute', left: 22, top: lerp(30, 14, k), fontSize: 50, fontWeight: 900, color: T.A.dk, whiteSpace: 'nowrap' }}>{c.ngan}</div>
         <div style={{ position: 'absolute', left: '50%', marginLeft: -50, bottom: lerp(36, 18, k), opacity: lock * (1 - k), transform: `scale(${lerp(1.5, 1, lock)})` }}><Ico k="lock" s={92} col={T.A.dk} /></div>
         <div style={{ position: 'absolute', right: 10, top: 14, opacity: k }}><Ico k="lock" s={58} col={T.A.dk} /></div>
@@ -240,13 +241,13 @@ export const DongTien: React.FC<KP> = ({ s, c: q0 }) => {
     <svg style={{ position: 'absolute', left: 0, bottom: -4, width: 150, height: 54, opacity: cl(a * 2) }} viewBox="0 0 150 54"><path d="M8 4h134L75 52z" fill={i && hot ? A : T.B.c} /></svg>
   </div>;
   /* đồng tiền: chặng 1 chạy từ khi gắn ví; chặng 2 chạy từ khi có ngân hàng; tới câu 11 đồng tiền lớn hơn, rơi mất một mẩu giữa chặng rút */
-  const run = (i: number, st: number, end: number, per: number, big: number) => { const out: React.ReactNode[] = []; for (let n = 0; n < 12; n++) { const q = st + n * per; if (q > end) break; const u = (s - q) / 0.86; if (u < 0 || u > 1.12) continue; const e = eio(u), y = lerp(c(i), c(i + 1), e); out.push(<div key={`${i}-${n}`} style={{ ...abs(LANE - big / 2, y - big / 2, big, big), zIndex: 8, opacity: cl(u * 10) * cl((1.12 - u) * 9) }}><Coin s={big} style={i && hot && e > 0.5 ? { clipPath: 'polygon(0 0,42% 0,30% 30%,8% 44%,0 72%,18% 100%,100% 100%,100% 0,42% 0,0 0)', clip: 'auto' } : undefined} /></div>);
+  const run = (i: number, st: number, end: number, per: number, big: number) => { const out: React.ReactNode[] = []; for (let n = 0; n < 12; n++) { const q = st + n * per; if (q > end) break; const u = (s - q) / 0.86; if (u < 0 || u > 1.12) continue; const e = i === 0 && n === 0 && vaCua(q0, FLICK) ? 1 - Math.pow(1 - cl(u + 0.04), 2) : eio(u), y = lerp(c(i), c(i + 1), e); out.push(<div key={`${i}-${n}`} style={{ ...abs(LANE - big / 2, y - big / 2, big, big), zIndex: 8, opacity: cl(u * 10) * cl((1.12 - u) * 9) }}><Coin s={big} style={i && hot && e > 0.5 ? { clipPath: 'polygon(0 0,42% 0,30% 30%,8% 44%,0 72%,18% 100%,100% 100%,100% 0,42% 0,0 0)', clip: 'auto' } : undefined} /></div>);
     if (i && q >= tR - 0.3) { const v = (u - 0.5) / 0.42; if (v > 0 && v < 1) out.push(<div key={`v${n}`} style={{ ...abs(lerp(LANE - 34, 560, v) - 27, Y[1] + Hh[1] + g2 / 2 + 46 * v * v - 40 * Math.sin(Math.PI * v) - 27, 54, 54), zIndex: 9, opacity: cl((1 - v) * 5) }}><Coin s={54} style={{ transform: `rotate(${(-300 * v).toFixed(0)}deg)` }} /></div>); } } return out; };
   const ym = Y[1] + Hh[1];
   return (
     <>
       {arrow(0, a1, 445 + R, g1)}{arrow(1, a2, ym, g2)}
-      {nd.map(([t, lg, lb], i) => { if (i && Hh[i] < 4) return null; const h = Hh[i], tall = cl((h - 260) / 320), v = i ? { opacity: cl(P(s, tn[i], 0.1)), transform: 'none' } : { opacity: 1, transform: `scale(${lerp(0.9, 1, bo(P(s, tn[0], 0.42), 1.2)).toFixed(4)})` }, av = Math.max(16, h - lerp(32, 56, cl((h - 140) / 70))), lab = i === 2 ? 0 : cl((h - 188) / 46), q = i === 1 ? eio(P(s, M.logo2 - 0.06, 0.34)) : 1, asp = i ? 0.2 : 0.336, ih = Math.max(0, Math.min(150, av - 78 * lab)) * q, iw = Math.min(i ? 560 : 500, ih / asp);
+      {nd.map(([t, lg, lb], i) => { if (i && Hh[i] < 4) return null; const h = Hh[i], tall = cl((h - 260) / 320), v = i ? { opacity: cl(P(s, tn[i], 0.1)), transform: 'none' } : { opacity: 1, transform: `scale(${lerp(0.9, 1, boT(s, tn[0], 0.42, 1.2)).toFixed(4)})` }, av = Math.max(16, h - lerp(32, 56, cl((h - 140) / 70))), lab = i === 2 ? 0 : cl((h - 188) / 46), q = i === 1 ? eio(P(s, M.logo2 - 0.06, 0.34)) : 1, asp = i ? 0.2 : 0.336, ih = Math.max(0, Math.min(150, av - 78 * lab)) * q, iw = Math.min(i ? 560 : 500, ih / asp);
         return (
           <div key={i} style={{ ...abs(48, Y[i], 984, h), ...card(t, 7), overflow: 'hidden', ...v }}>
             <div style={{ position: 'absolute', left: lerp(34, 172, tall), top: '50%', height: 0, width: 630, display: 'flex', alignItems: 'center', gap: 26 }}>
@@ -270,26 +271,28 @@ export const DongTien: React.FC<KP> = ({ s, c: q0 }) => {
 };
 /* ---- phiếu rút: từng dòng hiện theo lời, rồi bấm nút */
 export const Phieu: React.FC<KP> = ({ s, c }) => {
-  const t0 = c.t, PRESS = c.m.bam, tN = c.m.sang, tX = c.m.xem, tB = c.m.nut, on = eo(P(s, tN, 0.3)), pr = P(s, PRESS - 0.02, 0.05) * (1 - P(s, PRESS + 0.14, 0.12)), ok = s >= PRESS;
+  const t0 = c.t, PRESS = c.m.bam, tN = c.m.sang, tX = c.m.xem, tB = c.m.nut, on = eo(P(s, tN, 0.3)), pr = P(s, PRESS - 0.02, 0.05) * (1 - P(s, PRESS + 0.14, 0.12)), ok = s >= PRESS, va = vaCua(c, PRESS), an = va ? lun(s, va.t, va.manh) : 8 * pr;
   const row: CS = { width: 900, display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 34px', borderRadius: 26, boxSizing: 'border-box', fontSize: 52, fontWeight: 900, color: INK, whiteSpace: 'nowrap' };
   return (
-    <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
+    <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }}>
       <Gr s={s} t={t0} h={118} k="nay"><div style={{ width: 900, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>{c.logo ? <Img src={staticFile(c.logo)} style={{ width: 410, maxHeight: 100, objectFit: 'contain' }} /> : <Ico k={c.hinh} s={92} col={T.B.dk} />}<span style={{ fontSize: coChu(c, 'tieuDe', 58), fontWeight: 900, color: T.B.dk, whiteSpace: 'nowrap' }}><Nhan s={c.tieuDe} /></span></div></Gr>
       <Gr s={s} t={t0 + 0.22} h={112}><div style={{ ...row, height: 98, background: T.Y.tint, border: `4px solid ${T.Y.c}` }}><span style={{ fontSize: coChu(c, 'dong', 52, 0) }}>{c.dong[0]}</span><span style={{ fontSize: coChu(c, 'dong', 60, 1) }}>{c.dong[1]}</span></div></Gr>
       <Gr s={s} t={c.m.muc} h={118}><div style={{ ...row, height: 104, background: on > 0 ? T.A.mid : WH, border: `${4 + 3 * on}px solid ${on > 0 ? A : T.N.c}` }}><span style={{ fontSize: coChu(c, 'muc2', 58, 0) }}>{c.muc2[0]}</span><span style={{ fontSize: coChu(c, 'muc2', 52, 1), color: T.A.dk, display: 'flex', alignItems: 'center', gap: 16, ...vao(s, tN, 'lat') }}><Ico k="eye" s={74} col={T.A.dk} />{c.muc2[1]}</span></div></Gr>
       <Gr s={s} t={tX} h={106}><div style={{ ...mid, gap: 18, fontSize: coChu(c, 'xem', 54), whiteSpace: 'nowrap', fontWeight: 900, color: T.G.dk }}><Ico k="check" s={76} col={T.G.c} />{c.xem}</div></Gr>
-      <Gr s={s} t={tB} h={120}><div style={{ width: 900, height: 100, borderRadius: 28, background: ok ? T.G.dk : T.G.c, ...mid, fontSize: coChu(c, 'nut', 60), whiteSpace: 'nowrap', fontWeight: 900, color: '#FFF', transform: `translateY(${(8 * pr).toFixed(1)}px) scale(${(1 - 0.03 * pr).toFixed(3)})`, boxShadow: `0 ${lerp(9, 2, pr)}px 0 ${T.G.dk}` }}>{c.nut}</div></Gr>
+      <Gr s={s} t={tB} h={120}><div style={{ width: 900, height: 100, borderRadius: 28, background: ok ? T.G.dk : T.G.c, ...mid, fontSize: coChu(c, 'nut', 60), whiteSpace: 'nowrap', fontWeight: 900, color: '#FFF', transform: `translateY(${an.toFixed(1)}px) scale(${(va ? 1 : 1 - 0.03 * pr).toFixed(3)})`, boxShadow: `0 ${lerp(9, 2, pr)}px 0 ${T.G.dk}` }}>{c.nut}</div></Gr>
     </div>
   );
 };
 
+/** thẻ bị hất: nhanh nhất ngay khung va rồi chậm dần. 0 -> 1 */
+export const batLat = (s: number, t: number, d: number) => 1 - Math.pow(1 - P(s, Math.round(t * 30) / 30 - 1 / 30, d), 2);
 /** ảnh thật rõ dần, thẻ hai mặt được hất lật */
 export const TheLat: React.FC<KP> = ({ s, c }) => {
-  const t0 = c.t, tT = c.m.nhan, tF = c.m.the, k = eio(P(s, tF, 0.42)), f = eio(P(s, c.m.lat + 0.06, 0.6)), lift = Math.sin(f * Math.PI), dong: string[] = c.truoc.chu.split('\n');
+  const t0 = c.t, tT = c.m.nhan, tF = c.m.the, k = eio(P(s, tF, 0.42)), va = vaCua(c, c.m.lat), f = va ? batLat(s, va.t, 0.6) : eio(P(s, c.m.lat + 0.06, 0.6)), lift = Math.sin(f * Math.PI), dong: string[] = c.truoc.chu.split('\n');
   const face: CS = { position: 'absolute', inset: 0, borderRadius: 34, backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', boxSizing: 'border-box', overflow: 'hidden', display: 'flex', alignItems: 'center', gap: 30, paddingLeft: 66, boxShadow: '0 20px 40px rgba(70,45,20,0.28)' };
   return (
     <>
-      <div style={{ filter: `blur(${(7 * (1 - eo(P(s, c.m.ro + 0.1, 0.8)))).toFixed(2)}px)`, transformOrigin: '540px 745px', transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}><Photo n={c.anh} s={s} t0={t0} t1={c.het} style={abs(48, 445, 984, 600)} pos={c.pos} /></div>
+      <div style={{ filter: `blur(${(7 * (1 - eo(P(s, c.m.ro + 0.1, 0.8)))).toFixed(2)}px)`, transformOrigin: '540px 745px', transform: `scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }}><Photo n={c.anh} s={s} t0={t0} t1={c.het} style={abs(48, 445, 984, 600)} pos={c.pos} /></div>
       {s >= tT && <div style={{ ...abs(lerp(48, 372, k), lerp(850, 888, k), lerp(984, 660, k)), ...mid }}><div style={vao(s, tT, 'lat')}><Pill t="Y" size={lerp(72, 62, k)}><Ico k={c.hinh} s={70} col={T.Y.dk} /> <span style={{ whiteSpace: 'pre' }}><Nhan s={c.nhan} c={T.B.c} /></span></Pill></div></div>}
       {s >= tF && (
         <div style={{ ...abs(CARD14.x, CARD14.y, CARD14.w, CARD14.h), perspective: 1900, transformOrigin: '60% 50%', ...vao(s, tF, 'no') }}>
@@ -310,12 +313,12 @@ export const TheLat: React.FC<KP> = ({ s, c }) => {
 };
 /* ---- câu 15-16: khoảng lệch vẽ đúng cỡ (300 đ chỉ hơn 1 % thanh), ô phóng to riêng mới thấy rõ; rồi phép tính */
 export const Lech: React.FC<KP> = ({ s, c }) => {
-  const t0 = c.t, M = { gap: c.m.lech, focus: c.m.ro }, LEAN = c.m.dua, tD = c.m.tinh, tH = c.m.kq, k = eio(P(s, tD - 0.1, 0.42)), f = eio(P(s, M.focus - 0.12, 0.45)), bl = f * 3, tM = c.m.de, t3 = c.m.so, zz = eio(P(s, M.gap, 0.42)), full = 928, vi = full * (1 - c.tiLe * eo(P(s, M.gap, 0.3))), xs = 76 + vi;
+  const t0 = c.t, M = { gap: c.m.lech, focus: c.m.ro }, LEAN = c.m.dua, va = vaCua(c, LEAN), [dx] = lunVa(s, va), tD = c.m.tinh, tH = c.m.kq, k = eio(P(s, tD - 0.1, 0.42)), f = eio(P(s, M.focus - 0.12, 0.45)), bl = f * 3, tM = c.m.de, t3 = c.m.so, zz = eio(P(s, M.gap, 0.42)), full = 928, vi = full * (1 - c.tiLe * eo(P(s, M.gap, 0.3))), xs = 76 + vi;
   const e1 = eio(P(s, tH - 0.22, 0.26));
   return (
     <>
       <div style={{ position: 'absolute', inset: 0, filter: bl > 0.05 ? `blur(${bl.toFixed(2)}px)` : undefined, opacity: 1 - 0.1 * f }}>
-        <Photo n={c.anh} s={s} t0={t0} t1={c.het} style={{ ...abs(48, 781, lerp(984, 484, zz), 264), transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }} pos={`${lerp(0, 62, zz).toFixed(1)}% 66%`} z={[1.3, 1.36]} pan={[0, -6]} />
+        <Photo n={c.anh} s={s} t0={t0} t1={c.het} style={{ ...abs(48, 781, lerp(984, 484, zz), 264), transform: `scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }} pos={`${lerp(0, 62, zz).toFixed(1)}% 66%`} z={[1.3, 1.36]} pan={[0, -6]} />
         {zz > 0.01 && <div style={{ ...abs(1032 - 484 * zz, 781, 484 * zz, 264), ...card('A', 7), overflow: 'hidden', opacity: cl(zz * 5) }}>
           <div style={{ position: 'absolute', right: 0, top: 0, width: 470, height: 250 }}>
             <div style={{ ...abs(0, 26, 470, 84), background: T.G.c }} /><div style={{ ...abs(0, 130, 150, 84), background: T.B.c }} />
@@ -339,7 +342,7 @@ export const Lech: React.FC<KP> = ({ s, c }) => {
           </div>
         </div>}
       </div>
-      {s >= tH - 0.02 && <div style={{ ...abs(44, 566, 790, 186), zIndex: 70, transform: `translateX(${(-12 * eo(P(s, LEAN, 0.1)) * (1 - 0.6 * P(s, LEAN + 0.1, 0.25))).toFixed(1)}px) rotate(${(-1.6 * ring(s - LEAN, 0.16, 20)).toFixed(2)}deg)` }}>
+      {s >= tH - 0.02 && <div style={{ ...abs(44, 566, 790, 186), zIndex: 70, transform: va ? `translateX(${dx.toFixed(1)}px)` : `translateX(${(-12 * eo(P(s, LEAN, 0.1)) * (1 - 0.6 * P(s, LEAN + 0.1, 0.25))).toFixed(1)}px) rotate(${(-1.6 * (c.nghiem ? 0 : ring(s - LEAN, 0.16, 20))).toFixed(2)}deg)` }}>
         <div style={{ width: '100%', height: '100%', ...vao(s, tH - 0.02, 'no'), background: WH, border: `${lerp(5, 8, f)}px solid ${A}`, borderRadius: 34, boxSizing: 'border-box', ...mid, gap: 18, boxShadow: `0 ${lerp(10, 34, f)}px ${lerp(20, 70, f)}px rgba(90,45,20,${lerp(0.15, 0.36, f)})` }}>
           <Pill solid t="Y" size={32} style={{ boxShadow: 'none', padding: '8px 20px' }}>VÍ DỤ</Pill>
           <span style={{ fontSize: vuaCo(96, c.kq, 560, 50), fontWeight: 900, color: A, letterSpacing: -4, whiteSpace: 'nowrap', lineHeight: 1, filter: `blur(${(10 * (1 - eo(P(s, M.focus - 0.05, 0.42)))).toFixed(2)}px)` }}>{c.kq}</span>
@@ -356,7 +359,7 @@ export const SoHai: React.FC<KP> = ({ s, c }) => {
     <>
       <div style={{ ...abs(48, 445, 984, 90), ...mid }}><div style={vao(s, pT, 'no')}><Pill t="Y" size={56}>{c.nhan}</Pill></div></div>
       {R.map((r, i) => { if (r.q < 0.01) return null; const [t, lb] = it[i], tt = i ? tb : t0, wide = cl((r.w - 484) / 480); return (
-        <div key={i} style={{ ...abs(r.x, 445 + top, r.w, 600 - top), ...card(t, 7), overflow: 'hidden', opacity: cl(r.q * 5), transform: i ? undefined : `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
+        <div key={i} style={{ ...abs(r.x, 445 + top, r.w, 600 - top), ...card(t, 7), overflow: 'hidden', opacity: cl(r.q * 5), transform: i ? undefined : `scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }}>
           <div style={{ position: 'absolute', left: '50%', marginLeft: -235, width: 456, top: 0, bottom: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transform: `scale(${lerp(1, 1.62 - 0.22 * eio(P(s, tr, 0.34)) - 0.24 * eio(P(s, c.m.dong - 0.04, 0.34)), wide).toFixed(4)})` }}>
             <div style={{ height: 148, ...mid, ...vao(s, tt + 0.06, 'nay') }}><LogoHinh o={c.hai[i]} w={416} h={142} t={t} /></div>
             <Gr s={s} t={i ? tt + 0.08 : tr} h={104}><div style={{ fontSize: vuaCo(i ? 48 : 58, lb, 400, 34), fontWeight: 900, color: T[t].dk, whiteSpace: 'nowrap' }}>{lb}</div></Gr>
@@ -373,7 +376,7 @@ export const SoHai: React.FC<KP> = ({ s, c }) => {
 export const Nhom: React.FC<KP> = ({ s, c }) => {
   const t0 = c.t, tJ = c.m.nut, tL = c.m.link, tQ = c.m.hoi, tR = c.m.tra, j = eio(P(s, tJ, 0.4)), sh = eo(P(s, tL, 0.34)) * 0.3 + eo(P(s, tQ, 0.34)) * 0.3 + eo(P(s, tR, 0.34)) * 0.4, cov = lerp(lerp(330, 300, j), 92, sh), av = lerp(150, 104, Math.max(j, sh));
   return (
-    <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', transform: `scale(${lerp(0.9, 1, bo(P(s, t0 + 0.05, 0.42), 1.2)).toFixed(4)})` }}>
+    <div style={{ ...abs(48, 445, 984, 600), ...card('B', 6), overflow: 'hidden', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', transform: `scale(${lerp(0.9, 1, boT(s, t0 + 0.05, 0.42, 1.2)).toFixed(4)})` }}>
       <div style={{ width: '100%', height: cov, flex: 'none', overflow: 'hidden' }}><Img src={staticFile(c.anh)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 34%', transform: `scale(${1.03 + 0.018 * (s - t0)})` }} /></div>
       <div style={{ flex: 1, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ height: lerp(200, 128, sh), flex: 'none', display: 'flex', alignItems: 'center', gap: 22 }}>
