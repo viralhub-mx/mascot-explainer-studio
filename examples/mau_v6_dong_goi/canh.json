@@ -47,25 +47,15 @@
   },
   {
    "id": "lot",
-   "kieu": "chong_anh",
+   "kieu": "anh_lon",
    "cau": 4,
    "muc": "nhu_truoc",
-   "nen": "G",
-   "anhs": [
-    {
-     "anh": "episodes/mau_v6_dong_goi/giay_vun.jpg",
-     "nhan": "Giấy vụn",
-     "mau": "Y"
-    },
-    {
-     "anh": "episodes/mau_v6_dong_goi/tam_xop.jpg",
-     "nhan": "Tấm xốp",
-     "mau": "B"
-    }
-   ],
+   "anh": "episodes/mau_v6_dong_goi/tam_xop.jpg",
+   "chu": "Giấy vụn\n*Tấm xốp*",
+   "mau": "B",
    "m": {
-    "anh": [
-     "S4-0.1",
+    "chu": [
+     "4:giấy",
      "4:tấm"
     ]
    }
@@ -131,18 +121,15 @@
   },
   {
    "id": "mua",
-   "kieu": "anh_so",
+   "kieu": "anh_lon",
    "cau": 9,
    "muc": "nhu_truoc",
    "anh": "episodes/mau_v6_dong_goi/bang_keo.jpg",
-   "tag": "Đồ cần mua",
-   "tagMau": "Y",
-   "so": "3 món",
-   "nhan": "thùng, keo\nvà giấy lót",
+   "tem": "Đồ cần mua",
+   "chu": "*3 món*",
    "mau": "B",
    "m": {
-    "so": "9:thùng",
-    "tag": "S9+0.1"
+    "chu": "9:thùng"
    }
   },
   {
@@ -446,20 +433,6 @@
     "chữ tiếng Anh to"
    ]
   },
-  "episodes/mau_v6_dong_goi/giay_vun.jpg": {
-   "cau": 4,
-   "vat": "shredded paper",
-   "tu_khoa": [
-    "shredded paper",
-    "crumpled paper"
-   ],
-   "y": "giấy vụn để lót",
-   "ti_le": "4:3",
-   "cam": [
-    "người",
-    "chữ tiếng Anh to"
-   ]
-  },
   "episodes/mau_v6_dong_goi/tam_xop.jpg": {
    "cau": 4,
    "vat": "bubble wrap",
@@ -559,5 +532,6 @@
    ]
   }
  },
- "dang_moi": {}
+ "dang_moi": {},
+ "nhip_dau": true
 }
