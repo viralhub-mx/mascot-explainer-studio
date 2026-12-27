@@ -109,6 +109,32 @@ class SoatHinh(unittest.TestCase):
             self.assertEqual("--hop-cau" in [str(x) for x in sh.call_args[0][0]], co, khuon)
 
 
+class CanhHong(unittest.TestCase):
+    def chay(self, *lan, no_fix=False):
+        r = mock.Mock(no_fix=no_fix, ep_json=Path("x"))
+        with mock.patch.object(ME, "validate", side_effect=[list(x) for x in lan]), mock.patch.object(ME, "writer") as w, \
+                mock.patch.object(ME, "stop", side_effect=SystemExit) as st:
+            with contextlib.suppress(SystemExit):
+                ME.canh_ghep_duoc(r)
+        return w, st
+
+    def test_con_loi_thi_sua_them_khong_vang(self):
+        loi = ["canh.json: chữ «Một nhãn rất dài» quá dài", "cảnh báo: gì đó"]
+        w, st = self.chay(loi, ["cảnh báo: gì đó"])
+        self.assertIn("quá dài", w.call_args[0][1])
+        self.assertNotIn("gì đó", w.call_args[0][1])
+        st.assert_not_called()
+        self.assertEqual(self.chay(loi, loi)[1].call_args[0][1], 7)
+
+    def test_canh_tot_thi_khong_goi_ai(self):
+        w, st = self.chay([])
+        w.assert_not_called()
+        st.assert_not_called()
+        w, st = self.chay(["canh.json: hỏng"], no_fix=True)
+        w.assert_not_called()
+        self.assertEqual(st.call_args[0][1], 7)
+
+
 class KhoangTrong(unittest.TestCase):
     def test_bao_so_chua_lam_tron_giay_va_cho(self):
         z = np.zeros((40, 228, 326, 3), np.uint8)

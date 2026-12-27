@@ -1333,6 +1333,19 @@ def thu_nghiem(r: Run) -> bool:
     return bool(r.v6) and bool(asset_tap.khong_final(r.ep_json))
 
 
+def canh_ghep_duoc(r: Run):
+    """file cảnh không ghép nổi (chữ quá dài, mốc sai...) mà lượt sửa trước còn bỏ sót: người viết sửa thêm một lượt, vẫn hỏng thì dừng, nói rõ lý do"""
+    hong = lambda: [e for e in validate(r.ep_json) if e.startswith("canh.json: ")]  # noqa: E731
+    errs = hong()
+    if errs and not r.no_fix:
+        t0 = time.time()
+        writer(r, "File cảnh chưa ghép được, sửa đúng chỗ bị nêu trong canh.json, giữ nguyên phần còn lại, KHÔNG đổi lời:\n- " + "\n- ".join(errs), "canh_fix")
+        r.step("3b Opus sửa file cảnh chưa ghép được", time.time() - t0, "; ".join(errs)[:200])
+        errs = hong()
+    if errs:
+        stop(r, 7, "file cảnh không ghép được sau lượt sửa", "\n".join(errs))
+
+
 def asset_step(r: Run):
     """khuôn v6, bước 3c: tạo asset theo tập. Máy tự kiểm đạt -> khoá, chạy tiếp sang dựng, không chờ ai duyệt (Sếp chốt 23/12/2026). Đã khoá và
     không đổi gì -> qua ngay. Tập cũ dừng ở mã 12: chạy lại bước này trên asset có sẵn (không tốn thêm) rồi đi tiếp."""
@@ -1388,6 +1401,7 @@ def stills_and_dry(r: Run, fix_left: list):
     if thieu:  # trước khi tốn tiền ảnh, giọng: sửa cảnh hay đổi model đều không chữa được
         stop(r, 7, "máy này chưa đủ đồ làm tiếng, cài xong chạy lại với --resume:\n- " + "\n- ".join(thieu))
     if r.v6:
+        canh_ghep_duoc(r)
         return asset_step(r)
     return _stills_and_dry(r, fix_left)
 
