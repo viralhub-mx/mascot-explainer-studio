@@ -213,6 +213,8 @@ def bo_bua_cuoi(r: "Run") -> bool:
         C.update({"bua": {"ban": ban}} if ban else {})
         fc.write_text(json.dumps(C, ensure_ascii=False, indent=1), encoding="utf-8")
         doi = True
+    if C and ep.get("khuon") == "v6" and "nhip_dau" not in C:  # tập viết mới: 10 giây đầu không để hình đứng yên quá 1,5 giây
+        fc.write_text(json.dumps({**C, "nhip_dau": True}, ensure_ascii=False, indent=1), encoding="utf-8")
     return doi
 
 
@@ -584,6 +586,8 @@ ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ 
 BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây đầu) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
+ẢNH LỚN: 2–3 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được, không để hai cảnh này liền nhau.
+Câu nói về một trang, một quy định thì ưu tiên ảnh màn hình thật của đúng trang đó (cách khai: docs/KHUON_V6.md, "Cảnh tràn khung"), không lấy ảnh kho chung chung.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; màn hình đầy biểu tượng app, logo mạng xã hội.
 Muốn nói "nước ngoài" thì dùng vật khác: hộ chiếu, máy bay, cây cầu hay toà nhà nổi tiếng. Muốn nói "trễ hạn" thì dùng đồng hồ, đồng hồ cát.

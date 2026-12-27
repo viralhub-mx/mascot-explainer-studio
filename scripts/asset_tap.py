@@ -259,6 +259,12 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     if thua:
         print(f"[ASSET] không tìm ảnh khai thừa, không thẻ nào vẽ: {thua}")
         anh = {k: v for k, v in anh.items() if k in dung_anh}
+    # ảnh màn hình thật ("man_hinh": <link trang>) phải là đúng trang đó: thiếu thì dừng, không lấy ảnh kho hay ảnh AI thế vào
+    man = {k: v["man_hinh"] for k, v in anh.items() if v.get("man_hinh") and not (PUB / k).exists()}
+    if man:
+        for k, v in man.items():
+            print(f"[ASSET] LỖI thiếu ảnh màn hình thật {k}: chụp trang {v}, đặt đúng tên đó và ghi nguồn vào credits.json")
+        return 2
     # kho chung trước
     import pixabay_media as PM
     da: set = set()
