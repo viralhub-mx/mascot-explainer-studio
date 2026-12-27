@@ -596,7 +596,10 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     from bang_so import BS
     v5 = scene.get("khuon") == "v5"
     for k, g in safe["cong"].items():
-        gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"]}
+        gates[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "chan_v5": g["chan"], **({"khong_do": True} if g["dat"] is None else {})}
+    if ep:
+        import dem_hinh
+        gates["HINH_THAT"] = dem_hinh.cong(ROOT / "episodes" / ep_id / "episode.json", scene, None, qc / "qa_safe" / "khung")
     lap("S1–S12 máy tự kiểm (qa_safe)")
     if not par:
         f_g10 = timed("G10 hình khớp câu (AI, song song)", g10_job)
@@ -648,7 +651,7 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     print("=== QA GATES ===")
     for k, g in gates.items():
         brief = {kk: vv for kk, vv in g.items() if kk not in ("pass", "phrases", "all_low_runs", "smallest_lines", "token_px_at_phone", "numbers_on_screen")}
-        tag = "PASS" if g["pass"] else ("WARN" if not g.get("blocking", True) else "FAIL")
+        tag = "—" if g.get("khong_do") else "PASS" if g["pass"] else ("WARN" if not g.get("blocking", True) else "FAIL")
         print(f"  [{tag}] {k}: {json.dumps(brief, ensure_ascii=False)[:300]}")
     print(f"[QA] {'ALL BLOCKING GATES PASS' if passed else 'BLOCKED'}{' · warnings: ' + ', '.join(warnings) if warnings else ''} -> {qc / 'qa_report.json'}")
     print(f"[QA] contact sheet (30 frames, every {step}s): {qc / 'qc_contact_30.jpg'}")

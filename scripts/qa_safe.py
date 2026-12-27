@@ -357,7 +357,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     if scene and scene.get("beats"):
         from khuon6 import anh_ngan
         ngan, span = anh_ngan(scene)
-        dat("S4", "ảnh hiện đủ lâu", not ngan, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
+        dat("S4", "ảnh hiện đủ lâu", (not ngan) if span else None, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
         if ngan:
             khung_loi.append((min(v[0] for k, v in span.items() if Path(k).name in ngan) + 0.6, "S4 ảnh ngắn"))
     vung = px[:, y(285):y(1030), int(48 / 3):int(1032 / 3)]

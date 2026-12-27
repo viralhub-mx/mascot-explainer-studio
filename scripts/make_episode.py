@@ -77,6 +77,7 @@ import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản 
 import viet_loi as VL  # noqa: E402  đề viết, đề đọc lại, đề soát lời
 import chia_cau as CC  # noqa: E402  câu dài -> cụm phụ đề
 from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_V6, ke_chuyen, tran_toc_do  # noqa: E402
+import noi_chinh_thuc as NCT  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> ảnh trang chính thức trước
 import ngoai_le as NL  # noqa: E402  ngoại lệ thời lượng khai theo tập
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -283,7 +284,7 @@ def validate_v6(ep_path: Path) -> list[str]:
                          for a, s in khuon6.anh_ngan(khuon6.ban_do(ep, k6, mix), them=0.2)[0].items()]
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
-            errs += asset_tap.loi_khai_anh(C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
+            errs += asset_tap.nhac_hinh_that(ep, C) + asset_tap.loi_khai_anh(C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
             dung = {a for c in asset_tap.lap(ep, C)["cau"] for a in c["anh"]}
             errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
         except khuon6.LoiCanh as e:
@@ -374,6 +375,11 @@ def validate(ep_path: Path) -> list[str]:
     errs += lint_numbers(ep, ep_path.parent)
     from subject_rule import subject_issues  # "subject" chỉ 1 vật chính (Sếp duyệt 20/12/2026): cảnh báo, máy tự rút gọn
     errs += subject_issues(ep)
+    from pixabay_media import iter_specs
+    that = {t for sp, t in iter_specs(ep, with_sentence=True) if (sp.get("webSrc") or {}).get("url") or sp.get("loai") in NCT.THAT}
+    errs += [f"ảnh {sp.get('src')}: khai \"loai\": \"{sp['loai']}\" (hình thật) thì phải có \"webSrc\" (url, page, license) hoặc file đã đặt sẵn" for sp in iter_specs(ep)
+             if sp.get("loai") in NCT.THAT and not (sp.get("webSrc") or {}).get("url") and not (sp.get("src") and (ROOT / "remotion-app" / "public" / sp["src"]).exists())]
+    errs += NCT.nhac_nho(lines, {i for i, t in enumerate(lines, 1) if t in that})
     n_ai = len(ai_images(ep))
     if n_ai > CAP_AI_IMG:
         errs.append(f"{n_ai} ảnh AI > trần {CAP_AI_IMG}/tập — thay bằng thẻ dữ liệu / ảnh kho / Pixabay")
@@ -510,7 +516,7 @@ def ai_images(ep: dict) -> list[str]:
         for ph in seg.get("phrases", []):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
                 for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "mid", "right", "before", "after")]:
-                    if spec and not spec.get("pixabay") and not (spec.get("webSrc") or {}).get("url") and spec.get("src") \
+                    if spec and spec.get("loai") not in NCT.THAT and not spec.get("pixabay") and not (spec.get("webSrc") or {}).get("url") and spec.get("src") \
                             and not (pub / spec["src"]).exists():
                         out.append(spec["src"])
     return out
@@ -536,7 +542,9 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - KHÔNG ghi voiceTempo, pauseAfter, pause (máy tự chỉnh nhịp).
 - Mỗi phần (segment) mở bằng thẻ "header" num "01".."04", tiêu đề trung tính KHÔNG lộ đáp án; trong 1 phần chỉ dựng dần.
 - Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) -> thẻ dữ liệu, không ảnh stock. Ảnh chỉ cho đồ vật cụ thể; mỗi ảnh dùng 1 lần.
-  Ảnh phải CHÂN THỰC, RÕ (Sếp chốt 20/12/2026). Thứ tự nguồn: kho kênh (lệnh tìm ở dưới) -> "pixabay": "<từ khoá tiếng Anh>"
+  Ảnh phải CHÂN THỰC, RÕ (Sếp chốt 20/12/2026). Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: ưu tiên ẢNH MÀN HÌNH hoặc ẢNH TRANG CHÍNH THỨC trước
+  mọi nguồn khác: khai "webSrc" + "loai": "man_hinh" cho ô đó (máy lấy nó đầu tiên); link lấy ở nguồn trong research.json / BRIEF.md, không bịa link.
+  Mỗi tập nên có từ <<hinh_that>> hình thật (ảnh chụp, ảnh màn hình, đoạn phim; ảnh kho không tính). Các ô khác, thứ tự nguồn: kho kênh (lệnh tìm ở dưới) -> "pixabay": "<từ khoá tiếng Anh>"
   (+ "pixabayAlt"; máy tìm cả Pixabay lẫn Pexels) -> nguồn thật trên mạng: "webSrc": {{"url": "<link ảnh>", "page": "<trang>",
   "author": "...", "license": "<giấy phép / cơ sở dùng, BẮT BUỘC>"}} cho logo thật, ảnh giao diện thật, ảnh trang chính thức;
   Wikimedia Commons máy tự tìm bằng từ khoá (chỉ CC0/PD/CC BY/BY-SA, tự ghi credit) -> ảnh AI chỉ khi không có cách khác:
@@ -576,6 +584,11 @@ trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ư
 """)
 WRITER_STATIC = WRITER_HEAD + LUAT_CANH + WRITER_TAIL
 
+DAN_HINH_THAT = f"""HÌNH THẬT: mỗi tập nên có từ {BS['anh']['hinh_that_nen_co']} hình thật (ảnh chụp thật, ảnh màn hình thật, đoạn phim thật; ảnh kho, logo, ảnh AI không tính).
+Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn là {NCT.THU_TU}.
+Khai ở "anh": "loai": "man_hinh" + "web": {{"url": "<link thẳng tới file ảnh>", "page": "<trang chính thức>", "license": "<cơ sở dùng>"}}. Link lấy ở nguồn trong research.json / BRIEF.md,
+không bịa link. Ảnh khai "man_hinh" thì máy không thay bằng ảnh kho hay ảnh AI. Không có link ảnh thì dùng đoạn quay trang đó nếu BẢNG TRA có mục đoạn phim, không có nữa mới tới ảnh kho."""
+
 WRITER_HEAD_V6 = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng "Quoc Thinh",
 linh vật cú luật sư), dùng KHUÔN v6. Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao: `episode.json` (lời, tên kênh,
 validNumbers, "khuon": "v6") và `canh.json` (cảnh, trò, dáng, ảnh). KHÔNG sửa code, docs, config, assets/kho. KHÔNG đọc code dựng cảnh.
@@ -587,11 +600,13 @@ BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
-ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; màn hình đầy biểu tượng app, logo mạng xã hội.
+{hinh_that}
+ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; ảnh kho chụp màn hình đầy biểu tượng app, logo mạng xã hội
+(ảnh màn hình THẬT của đúng nơi đang nói thì được, khai như mục HÌNH THẬT ở trên).
 Muốn nói "nước ngoài" thì dùng vật khác: hộ chiếu, máy bay, cây cầu hay toà nhà nổi tiếng. Muốn nói "trễ hạn" thì dùng đồng hồ, đồng hồ cát.
 CHỈ dùng dáng cú và trò có trong BẢNG TRA bên dưới; dáng thấy trong ví dụ mẫu mà bảng không có thì KHÔNG dùng.
 6 dáng curious, pointing, shocked, magnifier, eureka, sign đã ẩn: `--validate` chặn, kể cả khi tài liệu khuôn cũ có nhắc.
-Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" của khuôn cũ thì bỏ qua."""
+Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" của khuôn cũ thì bỏ qua.""".replace("{hinh_that}", DAN_HINH_THAT)
 
 WRITER_HEAD_CU_GA = """Bạn là NGƯỜI VIẾT file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16, giọng "Quoc Thinh"), dùng KHUÔN
 cu_ga: gà là "Bạn", gặp chuyện; cú luật sư là người chốt. Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao: `episode.json` (lời, tên kênh,
@@ -600,9 +615,10 @@ Không bịa số liệu: số trên màn hình phải khớp lời và nguồn 
 Đọc ví dụ mẫu trước khi viết: `examples/mau_cu_ga_gio_qua/` (episode.json + canh.json). Chọn cảnh HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 Cảnh đầu là "bua_mo". Cảnh chữ ký máy tự đặt cho câu cuối, đừng khai. CHỈ dùng dáng, đồ vật, tiếng có trong BẢNG TRA bên dưới.
 Cần nhân vật phụ hay đồ vật chưa có: khai ở "vai" kèm "ve" (tả cần vẽ gì); máy sẽ dừng để người bổ sung ảnh, nên chỉ khai khi thật cần.
+{hinh_that}
 KHÔNG dùng kiểu cảnh "rieng": cảnh viết riêng bằng mã do người làm, không phải việc của bạn.
 Mỗi tập phải KHÁC 3 tập gần nhất về ảnh và dáng cú. Kiểu mở đầu được trùng.
-Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" và dáng cú của khuôn cũ, khuôn v6 thì bỏ qua."""
+Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" và dáng cú của khuôn cũ, khuôn v6 thì bỏ qua.""".replace("{hinh_that}", DAN_HINH_THAT)
 
 WRITER_HEAD_CU_KE = "\n".join(x for x in WRITER_HEAD_CU_GA.replace("cu_ga: gà là \"Bạn\", gặp chuyện; cú luật sư là người chốt.", "cu_ke: hoạt hình một mình cú luật sư; cú tự gặp chuyện, tự kể, tự chốt.")
                               .replace('"khuon": "cu_ga"', '"khuon": "cu_ke"').replace("mau_cu_ga_gio_qua", "mau_cu_ke_quay_banh").split("\n") if "Cảnh chữ ký" not in x) + """
@@ -681,7 +697,7 @@ def history_text(ep_id: str | None = None) -> str:
                 + " | ".join(MO["kieu"]) + "), được trùng tập trước; `--validate` kiểm luôn chống lặp")
     if (ROOT / "assets" / "LIBRARY.json").exists():
         txt += (". Kho ảnh/logo của kênh: tìm bằng `.venv/bin/python scripts/asset_library.py find <thẻ> [--kind photo]` "
-                "và dùng \"src\" của mục tìm được TRƯỚC Pixabay/ảnh AI (không dùng ảnh đã dùng 10 tập gần)")
+                "và dùng \"src\" của mục tìm được TRƯỚC Pixabay/ảnh AI, trừ câu nhắc tên sàn, ứng dụng, công cụ, cơ quan: ảnh màn hình hoặc trang chính thức đứng đầu (không dùng ảnh đã dùng 10 tập gần)")
     return txt
 
 
@@ -1090,7 +1106,7 @@ def ghi_chu_toc_do(r: Run) -> str:
     """dặn người chấm trần tốc độ đọc của đúng giọng tập đang dùng"""
     f = r.out / "_work" / "voice_report.json"
     g = ((json.loads(f.read_text(encoding="utf-8")).get("summary") or {}).get("giong") or {}) if f.exists() else {}
-    khoa = g.get("khoa") or giong_cua(json.loads(r.ep_json.read_text(encoding="utf-8-sig")))
+    khoa = g.get("khoa") or giong_cua(json.loads(r.ep_json.read_text(encoding="utf-8-sig")) if r.ep_json.exists() else None)
     return f"\nGiọng tập này: {g.get('ten') or giong_doc(khoa)['ten']}, trần tốc độ một câu là {tran_toc_do(khoa):g} tiếng/giây. Không trừ điểm câu nào dưới trần đó.\n"
 
 
@@ -1949,6 +1965,13 @@ def nghe_lai_md(r: Run) -> list[str]:
     return ["", "## Nghe thử (máy nghe lệch chỉ ở cặp âm đọc giống nhau r/d/gi, tr/ch, không chặn)"] + [f"- câu {x['cau']} «{x['text']}»: {'; '.join(x['lech'])} · file://{x['doan_nghe']}" for x in ds] if ds else []
 
 
+def hinh_that_md(r: Run) -> list[str]:
+    """số hình thật của bản dựng gần nhất (cổng HINH_THAT), mọi khuôn"""
+    f = r.out / "qc" / "qa_report.json"
+    g = (json.loads(f.read_text(encoding="utf-8")).get("gates") or {}).get("HINH_THAT") if f.exists() else None
+    return [f"- **Hình thật:** {g['chi_tiet']}"] if g else []
+
+
 def write_report(r: Run, stopped: str = ""):
     import asset_tap
     if isinstance(getattr(r, "so", None), DM.So):
@@ -2019,6 +2042,7 @@ def write_report(r: Run, stopped: str = ""):
                                                                       + (f" → {x['de_xuat']}" if x.get("de_xuat") else "") for x in best["issues"]]
         if any("số liệu" in str(x.get("loi")) or "bản quyền" in str(x.get("loi")) for x in best["issues"]):
             L.append("\n**KHÔNG ĐĂNG** — còn lỗi số liệu / bản quyền.")
+    L += hinh_that_md(r)
     L += nghe_lai_md(r)
     L += DM.bang_md(r.so) if isinstance(getattr(r, "so", None), DM.So) else []
     L += ["", "## Các lần QC"] + [f"- lần {q['round']} ({q.get('nguoi_cham', 'Neon')}): {q['diem']} điểm, {q.get('ket_luan')}, cổng máy {'qua' if q['gates_ok'] else 'trượt'}{', **BỎ PHIẾU** (' + q['bo'] + '), chấm lại, vẫn tính là 1 lần chấm' if q.get('bo') else ''}, "

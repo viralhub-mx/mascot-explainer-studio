@@ -1,0 +1,28 @@
+{
+ "_doc": "Tên sàn, ứng dụng, công cụ, cơ quan hay được nhắc trong lời -> trang chính thức nên lấy ảnh màn hình (27/12/2026). Câu nhắc một tên ở đây thì ảnh ưu tiên là ảnh màn hình hoặc trang chính thức, rồi mới tới kho, ảnh kho, ảnh AI. Máy đọc qua scripts/noi_chinh_thuc.py. Thêm tên mới: thêm một dòng, chỉ ghi tên miền chính thức đã kiểm.",
+ "noi": [
+  {"loai": "sàn", "ten": ["Shopee"], "trang": ["banhang.shopee.vn", "shopee.vn"]},
+  {"loai": "sàn", "ten": ["TikTok Shop", "TikTok"], "trang": ["seller-vn.tiktok.com", "tiktok.com"]},
+  {"loai": "sàn", "ten": ["Lazada"], "trang": ["lazada.vn"]},
+  {"loai": "sàn", "ten": ["Tiki"], "trang": ["tiki.vn"]},
+  {"loai": "sàn", "ten": ["Amazon"], "trang": ["sell.amazon.com", "amazon.com"]},
+  {"loai": "sàn", "ten": ["Etsy"], "trang": ["etsy.com"]},
+  {"loai": "sàn", "ten": ["eBay"], "trang": ["ebay.com"]},
+  {"loai": "ứng dụng", "ten": ["Facebook", "Meta"], "trang": ["facebook.com/business"]},
+  {"loai": "ứng dụng", "ten": ["Instagram"], "trang": ["instagram.com"]},
+  {"loai": "ứng dụng", "ten": ["YouTube"], "trang": ["youtube.com", "support.google.com/youtube"]},
+  {"loai": "ứng dụng", "ten": ["Zalo"], "trang": ["zalo.me", "oa.zalo.me"]},
+  {"loai": "ứng dụng", "ten": ["VNeID"], "trang": ["vneid.gov.vn"]},
+  {"loai": "công cụ", "ten": ["ChatGPT"], "trang": ["chatgpt.com"]},
+  {"loai": "công cụ", "ten": ["Claude"], "trang": ["claude.ai"]},
+  {"loai": "công cụ", "ten": ["Gemini"], "trang": ["gemini.google.com"]},
+  {"loai": "công cụ", "ten": ["Canva"], "trang": ["canva.com"]},
+  {"loai": "công cụ", "ten": ["CapCut"], "trang": ["capcut.com"]},
+  {"loai": "công cụ", "ten": ["Google"], "trang": ["google.com"]},
+  {"loai": "cơ quan", "ten": ["cơ quan thuế", "cục thuế", "chi cục thuế", "tổng cục thuế", "eTax"], "trang": ["gdt.gov.vn", "thuedientu.gdt.gov.vn"]},
+  {"loai": "cơ quan", "ten": ["hải quan"], "trang": ["customs.gov.vn"]},
+  {"loai": "cơ quan", "ten": ["Bộ Công Thương"], "trang": ["moit.gov.vn", "online.gov.vn"]},
+  {"loai": "cơ quan", "ten": ["cổng dịch vụ công", "dịch vụ công"], "trang": ["dichvucong.gov.vn"]},
+  {"loai": "cơ quan", "ten": ["nghị định", "thông tư", "chính phủ"], "trang": ["vbpl.vn", "chinhphu.vn"]}
+ ]
+}

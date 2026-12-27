@@ -62,6 +62,7 @@ STYLE = ("A real photograph, not an illustration or 3D render: shot on a full-fr
 
 
 def iter_images(ep: dict):
+    from noi_chinh_thuc import THAT
     from pixabay_media import fill_src
     fill_src(ep)  # real-picture slots ("pixabay" / "webSrc") get their derived src; drawn only when no real source passed
     for seg in ep["segments"]:
@@ -69,7 +70,7 @@ def iter_images(ep: dict):
             for card in (ph.get("cards") or []) + (ph.get("addCards") or []):
                 for spec in [card.get("image")] + [(card.get(sd) or {}).get("image") for sd in ("left", "mid", "right", "before", "after", "tu", "den")] + \
                         [it.get("image") for it in card.get("items") or [] if isinstance(it, dict)]:
-                    if spec:
+                    if spec and spec.get("loai") not in THAT:  # khai là ảnh màn hình, ảnh chụp thật thì không vẽ thay
                         yield ph["text"], spec
 
 

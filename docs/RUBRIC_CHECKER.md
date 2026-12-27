@@ -16,6 +16,8 @@ Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → 
 4. `outputs/<id>/qc/qc_image_slots.jpg` + `image_check.json`, `outputs/<id>/qc/qc_coverage.png`, `qc_closeup_1x1.jpg`, `qc_mascot_pairs.jpg`.
 5. `outputs/<id>/_work/voice_report.json` (câu nào cả 3 bản đều lệch), `episodes/<id>/episode.json`, `episodes/<id>/BRIEF.md`, `episodes/<id>/script_review.json` (phiếu soát kịch bản), `docs/VIENEU_TU_KHO.md`.
 
+`HINH_THAT` trong `qa_report.json` đếm hình thật (ảnh chụp, ảnh màn hình, đoạn phim; ảnh kho, logo, ảnh AI đếm riêng). Dưới 4 hình là lời **nhắc**, không phải lỗi chặn. Cổng ghi `khong_do` là tập không có gì để đo, không phải đạt.
+
 Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) lấy ở `config/bang_so.json`; máy đo sẵn ở các cổng `S1`–`S12` trong `qa_report.json` (`docs/KHUON_V5.md` mục 3).
 
 ## A. Lỗi chặn (có 1 lỗi = TRƯỢT, bất kể điểm)
