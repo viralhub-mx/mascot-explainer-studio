@@ -97,6 +97,12 @@ async function chay() {
       for (let q = e; q; q = q.parentElement) if (Math.abs(q.clientHeight - innerHeight) < innerHeight * 0.5 || q === e) dat(q, { height: 'auto', 'max-height': 'none', overflow: 'visible', ...(['fixed', 'absolute'].includes(getComputedStyle(q).position) ? { position: 'relative' } : {}) });
     }
   };
+  // thanh mục nằm ngang dài hơn màn hình: mục nào bị mép phải cắt nửa chừng thì ẩn hẳn mục đó
+  const boMucCut = () => {
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange();
+    const cut = []; while (w.nextNode()) { const n = w.currentNode; if (!n.data.trim() || !n.parentElement.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue; k.selectNodeContents(n); for (const r of k.getClientRects()) if (r.left < innerWidth - 1 && r.left > 1 && r.right > innerWidth + 1 && r.height < 60) { cut.push(n.parentElement); break; } }
+    for (let e of cut) { while (e.parentElement && e.parentElement !== document.body && e.parentElement.getBoundingClientRect().width <= e.getBoundingClientRect().width + 40 && e.parentElement.getBoundingClientRect().right > innerWidth + 1) e = e.parentElement; e.style.setProperty('visibility', 'hidden', 'important'); }
+  };
   // mép trên không cắt ngang dòng chữ nào: lùi lên tới đầu dòng đang bị cắt, chừa một khe nhỏ
   const dauDong = (y) => {
     window.scrollTo(0, y); const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange(), ds = [];
@@ -117,11 +123,13 @@ async function chay() {
   // chỗ từng dòng chữ và đoạn cần xem trên ảnh, theo phần của ảnh (scripts/dong_chu.py)
   const cacDong = (chu) => {
     const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), k = document.createRange(), ds = [], W = innerWidth, H = innerHeight, f = (v) => +v.toFixed(5);
+    const hien = (e, r) => { const q = document.elementFromPoint(Math.max(1, Math.min(W - 2, (r.left + r.right) / 2)), Math.max(1, Math.min(H - 2, (r.top + r.bottom) / 2))); return !q || q.contains(e) || e.contains(q) || !['fixed', 'sticky'].some((p) => { for (let x = q; x; x = x.parentElement) if (getComputedStyle(x).position === p) return !x.contains(e); return false; }); }; // chữ khuất dưới thanh dính thì không tính
     while (w.nextNode()) {
       const n = w.currentNode, e = n.parentElement; if (!n.data.trim() || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const cs = getComputedStyle(e);
+      const tu = []; for (const m of n.data.matchAll(/\S+/g)) { k.setStart(n, m.index); k.setEnd(n, m.index + m[0].length); const q = k.getBoundingClientRect(); tu.push([q.left, (q.top + q.bottom) / 2, m[0]]); }
       k.selectNodeContents(n);
-      for (const r of k.getClientRects()) if (r.width > 1 && r.height > 3 && r.bottom > 1 && r.top < H - 1 && r.right > 1 && r.left < W - 1) ds.push([f(Math.max(0, r.left / W)), f(r.top / H), f(Math.min(1, r.right / W)), f(r.bottom / H), +parseFloat(cs.fontSize).toFixed(1)]);
+      for (const r of k.getClientRects()) if (r.width > 1 && r.height > 3 && r.bottom > 1 && r.top < H - 1 && r.right > 1 && r.left < W - 1 && hien(e, r)) ds.push([f(Math.max(0, r.left / W)), f(r.top / H), f(Math.min(1, r.right / W)), f(r.bottom / H), +parseFloat(cs.fontSize).toFixed(1), tu.filter(([x, y]) => y > r.top && y < r.bottom && x >= r.left - 1 && x <= r.right + 1).map((q) => q[2]).join(' ')]);
     }
     let vung = null;
     if (chu) {
@@ -153,11 +161,12 @@ async function chay() {
       const c = await js(cuoiDong, y0, cao); if (c === cao || c > C.cao * 1.4) break;
       cao = c; await goi('Emulation.setDeviceMetricsOverride', { width: C.rong, height: cao, deviceScaleFactor: C.dpr, mobile: !!C.dienThoai }); await js((y) => { window.scrollTo(0, y); }, y0); await cho(300); await js(boLopPhu, dich ? C.den : null); y0 = await js(() => scrollY);
     }
+    await js(boMucCut);
     const { data } = await goi('Page.captureScreenshot', { format: 'png' }), { dong, vung } = await js(cacDong, dich ? C.den : null);
     writeFileSync(C.ra, Buffer.from(data, 'base64'));
     return xong({ tieu_de: await js(() => document.title), chan, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - y0) / cao).toFixed(3) } } : {}) });
   }
-  await js(() => { window.scrollTo(0, 0); }); await cho(400);
+  await js(() => { window.scrollTo(0, 0); }); await cho(400); await js(boMucCut);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(C.fps), '-i', '-', '-an', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'fast', '-crf', '12',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', C.ra], { stdio: ['pipe', 'ignore', 'inherit'] });
   const het = new Promise((ok, hong) => { ff.on('exit', (m) => (m ? hong(new Dung('ffmpeg không ghép được phim')) : ok())); ff.on('error', () => hong(new Dung('không có ffmpeg'))); });
@@ -170,8 +179,9 @@ async function chay() {
     const { data } = await goi('Page.captureScreenshot', { format: 'jpeg', quality: 94, optimizeForSpeed: true });
     if (!ff.stdin.write(Buffer.from(data, 'base64'))) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), het]);
   }
+  const { dong, vung } = await js(cacDong, dich ? C.den : null); // chữ trên màn lúc đã cuộn tới nơi
   ff.stdin.end(); await het;
   const td = await js(() => document.title);
-  xong({ tieu_de: td, chan, ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
+  xong({ tieu_de: td, chan, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
 }
 chay().catch((e) => xong({ loi: e instanceof Dung ? e.message : `lỗi khi quay: ${e.message}` }));

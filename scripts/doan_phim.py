@@ -39,6 +39,7 @@ SO = BS["doan_phim"]
 FPS = BS["khung"]["fps"]
 MAN = BS["khung"]["w"] * BS["khung"]["h"]
 MAY_NHIN_LOI = 6
+CUON_XONG = 0.62  # = `cuoi` trong quay_web.mjs
 BAN = 1  # đổi cách cắt thì tăng số này: phim cũ tự cắt lại
 
 LOAI = {"man_hinh": "quay màn hình", "phim": "phim quay thật"}
@@ -281,6 +282,37 @@ def file_goc(ep_path: Path, ten: str, d: dict) -> Path:
     return ep_path.parent / Path(d["file"]).expanduser()
 
 
+def _dong_goc(d: dict, goc: Path) -> dict:
+    """chữ trên màn lúc phim đã cuộn tới nơi (quay ghi cạnh phim); phim có cắt mép hay phim người đưa thì không có"""
+    f = goc.with_suffix(".json")
+    if not d.get("quay") or d.get("cat") or not f.is_file():
+        return {}
+    j = json.loads(f.read_text(encoding="utf-8"))
+    return {k: j[k] for k in ("dong", "vung") if j.get(k)}
+
+
+def nhin_theo_cau(o: dict, caps: list, d: dict, het: float, khai: list | None = None) -> None:
+    """tập mới: phim quay trang thì giữ trọn bề ngang (không phóng, thanh đầu trang không bị cắt), cuộn tới nơi rồi khoanh đúng dòng câu đang nói"""
+    import diem_nhin
+    f = _phieu(o["src"])
+    if not d.get("quay") or not f.get("dong"):
+        return
+    o.pop("phong", None)
+    toi = o["tu"] + max(0.0, (d.get("tu", 0) + d["dai"]) * CUON_XONG - d.get("tu", 0)) + 0.1  # quay_web.mjs: cuộn xong ở 62 % phim gốc
+    ds, day = [], 1 - (92 if o["khung"] == "dien_thoai" else 78) / o["long"][3] if o.get("ghi") else 1
+    for x in diem_nhin.theo_cau(f["dong"], caps, f.get("vung"), khai):
+        x0, y0, x1, y1 = x["hop"]
+        if y0 > 0.005 and y1 < day - 0.005:
+            ds.append([round(max(x["t"], toi), 3), *(round(v, 5) for v in (x0, y0, x1 - x0, y1 - y0))])
+    ds = [x for i, x in enumerate(ds) if i + 1 == len(ds) or ds[i + 1][0] - x[0] > 0.3]
+    if ds:
+        o["nhin"] = []
+        for x, sau in zip(ds, [*(y[0] for y in ds[1:]), het]):  # đứng lâu một dòng thì khoanh lại cho mắt có chỗ bám
+            while sau - x[0] > 0.7:
+                o["nhin"].append(x)
+                x = [round(x[0] + BS["diem_nhin"]["yen_giay"], 3), *x[1:]]
+
+
 def _khoa(d: dict, goc: Path) -> str:
     return hashlib.sha1(json.dumps([BAN, _sha(goc), d.get("tu", 0), d["dai"], d.get("cat"), SO["canh_toi_da"]]).encode()).hexdigest()
 
@@ -374,7 +406,7 @@ def lam(ep_path: Path, nhin_anh: bool = True) -> tuple[int, list[str]]:
                     loi.append(f"{w}: file gốc dài {m['dai']:.1f} giây, không đủ để lấy {d['dai']:g} giây từ giây {d.get('tu', 0):g}")
                     continue
                 rong, cao = cat(goc, ra, d.get("tu", 0), d["dai"], d.get("cat"))
-                p = dict(khoa=khoa, sha=_sha(ra), w=rong, h=cao, n=round(d["dai"] * FPS), goc=f"{m['w']}x{m['h']}", **do_net(khung_soat(ra, round(d["dai"] * FPS))))
+                p = dict(khoa=khoa, sha=_sha(ra), w=rong, h=cao, n=round(d["dai"] * FPS), goc=f"{m['w']}x{m['h']}", **do_net(khung_soat(ra, round(d["dai"] * FPS))), **_dong_goc(d, goc))
                 print(f"[ĐOẠN PHIM] {src}: {rong}×{cao}, {d['dai']:g} giây, {FPS} hình/giây, không tiếng, độ nét {p['net']:g}")
             e = loi_net(d, p, khuon or "v6")
             if p["dung"]:
@@ -489,7 +521,7 @@ def quay(url: str, ra: Path, khung: str = "trinh_duyet", khuon: str = "v6", dai:
         cfg = dict(url=url, ra=str(tam), chrome=tim_chrome(), hoSo=ho_so, rong=rong, cao=cao, dpr=dpr, fps=FPS, khung=round(dai * FPS), den=den, an=an, cho=cho, dienThoai=khung == "dien_thoai", thu=_thu)
         kq = _chay_trinh_duyet(cfg)
     os.replace(tam, ra)
-    kq = dict(url=url, tieu_de=kq.get("tieu_de", ""), quay_luc=time.strftime("%Y-%m-%d %H:%M"), khung=khung, co=f"{rong * dpr}x{cao * dpr}", chan=kq.get("chan", 0), **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
+    kq = dict(url=url, tieu_de=kq.get("tieu_de", ""), quay_luc=time.strftime("%Y-%m-%d %H:%M"), khung=khung, co=f"{rong * dpr}x{cao * dpr}", chan=kq.get("chan", 0), **{x: kq[x] for x in ("dong", "vung") if kq.get(x)}, **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
     ra.with_suffix(".json").write_text(json.dumps(kq, ensure_ascii=False, indent=1), encoding="utf-8")
     return kq
 

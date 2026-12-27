@@ -33,13 +33,14 @@ const Bang: React.FC<{ s: number; c: Canh; tren: number }> = ({ s, c, tren }) =>
 /** ảnh chụp trang web có kèm chỗ từng dòng chữ: đường máy quay, khung tô do scripts/khuon6.py (canh_trang) tính, mép không cắt ngang chữ */
 const HinhTrang: React.FC<{ s: number; c: Canh; h: number }> = ({ s, c, h }) => {
   let [, k, ox, oy] = c.cam[0] as number[];
-  (c.cam as number[][]).slice(1).forEach(([t, k1, x1, y1]) => { const u = eio(P(s, t, 0.5)); if (u > 0) { k = lerp(k, k1, u); ox = lerp(ox, x1, u); oy = lerp(oy, y1, u); } });
-  const z = 1 + c.troi * cl((s - c.t) / Math.max(0.5, c.het - c.t)), q = c.khungTrang as number[] | undefined;
+  (c.cam as number[][]).slice(1).forEach(([t, k1, x1, y1]) => { const u = eio(P(s, t, c.di ?? 0.5)); if (u > 0) { k = lerp(k, k1, u); ox = lerp(ox, x1, u); oy = lerp(oy, y1, u); } });
+  const z = 1 + c.troi * cl((s - c.t) / Math.max(0.5, c.het - c.t)), q = c.khungTrang as number[] | undefined, n = (c.nhinTrang as number[][] | undefined)?.filter((d) => s >= d[0]).pop();
   return (
     <div style={{ ...abs(0, 0, 1080, h), overflow: 'hidden', background: '#E9DFD0' }}>
       <div style={{ ...abs(0, 0, 1080, h), transformOrigin: '50% 45%', transform: `scale(${z.toFixed(4)})` }}>
         <Img src={staticFile(c.anh)} style={{ ...abs(ox, oy, c.iw * k, c.ih * k), maxWidth: 'none' }} />
         {q && s >= c.m.khung && <div style={{ ...abs(ox + q[0] * k, oy + q[1] * k, q[2] * k * eo(P(s, c.m.khung, 0.35)), q[3] * k), border: `${q[4]}px solid ${A}`, borderRadius: 14, boxSizing: 'border-box', background: 'rgba(204,107,73,0.12)' }} />}
+        {n && <div style={{ ...abs(ox + n[1] * k, oy + n[2] * k, n[3] * k * eo(P(s, n[0], 0.35)), n[4] * k), border: `${n[5]}px solid ${A}`, borderRadius: 14, boxSizing: 'border-box', boxShadow: '0 0 0 2400px rgba(245,241,232,0.42)' }} />}
       </div>
     </div>
   );
@@ -67,7 +68,7 @@ export const AnhLon: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
       <div style={{ position: 'absolute', left: 0, top: y, width: 1080, height: DAY_HINH - y }}>{c.cam ? <HinhTrang s={s} c={c} h={DAY_HINH - y} /> : <Hinh s={s} c={c} h={DAY_HINH - y} />}</div>
       {may && (c.nguon || c.cam) && <div style={{ ...abs(0, DAY_HINH - dai, 1080, dai), background: '#E8E2D8' }} />}
       <div style={{ ...abs(0, DAY_HINH - 8, 1080, 8), background: T[(c.mau || 'A') as Tone].c }} />
-      <Bang s={s} c={c} tren={tren} />
+      {!c.boNhan && <Bang s={s} c={c} tren={tren} />}
       {c.nguon && <div style={{ ...abs(c.lon.ben === 'trai' ? 560 : 32, DAY_HINH - 70), background: 'rgba(31,31,31,0.78)', color: '#FFF', borderRadius: 12, padding: '4px 18px', fontSize: 32, fontWeight: 800, whiteSpace: 'nowrap', ...vao(s, c.t + 0.4, 'no') }}>{c.nguon}</div>}
     </Man>
   );

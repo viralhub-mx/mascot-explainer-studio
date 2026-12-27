@@ -105,6 +105,7 @@ class AnhManHinh(unittest.TestCase):
             t = Path(t)
             ep = {"id": "thu", "segments": [{"phrases": [{"text": "Mở trang trợ giúp ra đọc."}]}]}
             with mock.patch.object(AT, "PUB", t / "pub"), mock.patch.object(DP, "chup", chup), mock.patch.object(PM, "vision_ok", return_value=nhin):
+                (t / "canh.json").write_text(json.dumps(self.C(web=web)))
                 ma = AT._chup_man_hinh(t / "episode.json", ep, self.C(web=web)["anh"], t / "od")
             cr = t / "credits.json"
             return ma, (t / "pub" / self.ANH).exists(), cr.read_text(encoding="utf-8") if cr.exists() else ""

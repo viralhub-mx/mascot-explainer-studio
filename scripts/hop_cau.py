@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hop_cau.py — tự soát HÌNH CÓ ĐÚNG CÂU KHÔNG trên khung tĩnh, trước khi dựng cả bài (khuôn cu_ke, 27/12/2026).
+"""hop_cau.py — tự soát HÌNH CÓ ĐÚNG CÂU KHÔNG trên khung tĩnh, trước khi dựng cả bài (khuôn cu_ke và v6, 27/12/2026).
 
 Cổng máy đo được chữ nhỏ, chỗ trống, chữ đè nhau, nhưng không biết hình có nói đúng điều câu đang nói không. Bước này cắt hai khung cho mỗi câu (lúc đầu và gần hết câu) từ
 bộ khung thưa của soat_khung.py, ghép thành vài tờ, rồi nhờ một lượt nhìn độc lập (bước "kiem_anh" trong config/model_buoc.json, phiên mới, không thấy file cảnh) xem từng câu.
@@ -18,10 +18,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import doi_model as DM  # noqa: E402
 import vh_paths  # noqa: E402
-from bang_so import BS, KHUON_CU_KE  # noqa: E402
+from bang_so import BS, KHUON_CU_KE, KHUON_V6  # noqa: E402
 
 LUOT = BS["gioi_han"]["soat_hop_cau"]
 CONG = "HOP_CAU"
+KHUON = (KHUON_CU_KE, KHUON_V6)  # khuôn có lượt soát này
 MOI_TO = 6  # số câu trên một tờ
 FPS_VIDEO = 30
 
@@ -39,6 +40,13 @@ KHÔNG xét lời đọc, KHÔNG đề nghị đổi lời, KHÔNG xét bố c�
 {ds}
 
 Trả về JSON, đủ mọi câu: {{"cau": [{{"cau": 1, "noi_ve": "...", "thay": "...", "hop": true, "vi_sao": "<1 câu, chỉ khi false>", "sua": "<nên thấy gì, chỉ khi false>"}}]}}"""
+
+# Cú Diễn kể bằng thẻ, ảnh chụp, trang web; cú đứng dưới dẫn chuyện nên tiêu chí khác khuôn cu_ke
+HOI_V6 = (HOI.replace("một video hoạt hình ngắn", "một video ngắn dạng thẻ minh hoạ").replace("Con cú là người kể chuyện.", "Phần trên là thẻ (ảnh, chữ, trang web), con cú đứng dưới dẫn chuyện.")
+          .replace("- vật trên hình là vật khác với vật câu đang nói, hoặc cú cầm một món không liên quan;",
+                   "- vật chính trong ảnh là vật khác với điều câu đang nói, hoặc chỉ liên quan xa phải đoán mới ra (vd câu nói mất máy mà ảnh là máy vỡ, câu nói dặn người nhà mà ảnh là một món đồ), hoặc cú cầm một món không liên quan;\n"
+                   "- biểu tượng trên thẻ ngược nghĩa với chữ hay lời (dấu tích xanh ở điều chưa xong, tam giác cảnh báo ở việc nên làm);\n"
+                   "- câu chỉ một bước phải bấm, một chỗ phải vào mà trên hình không có màn hình hay chữ nào chỉ đúng bước đó;"))
 
 
 def moc(caps: list, so_khung: int, fps: int) -> list[tuple[int, int]]:
@@ -87,7 +95,7 @@ def _so_cham(od: Path) -> int:
 
 def soat(ep: dict, ep_path: Path, caps: list, od: Path, fps: int) -> list[str]:
     """-> các dòng lỗi giao cho người viết cảnh; [] = qua, hết lượt, hoặc máy nhìn không chạy được"""
-    if ep.get("khuon") != KHUON_CU_KE:
+    if ep.get("khuon") not in KHUON:
         return []
     out = od / "qc" / "hop_cau"
     out.mkdir(parents=True, exist_ok=True)
@@ -102,7 +110,7 @@ def soat(ep: dict, ep_path: Path, caps: list, od: Path, fps: int) -> list[str]:
         print(f"[HỢP CÂU] đã soát {tran} lượt trước lần chấm này, dựng luôn")
         return []
     tos = ghep_to(caps, od / "qc" / "soat_khung" / "thua", fps, out)
-    hoi = HOI.format(ds="\n".join(f"Câu {i}: «{c['text']}»" for i, c in enumerate(caps, 1)))
+    hoi = (HOI_V6 if ep["khuon"] == KHUON_V6 else HOI).format(ds="\n".join(f"Câu {i}: «{c['text']}»" for i, c in enumerate(caps, 1)))
 
     def lam(m):
         kq = DM.hoi(m, hoi, f"hop_cau_{vong}_{luot.get(vong, 0) + 1}", ep["id"], files=tos, timeout=600)

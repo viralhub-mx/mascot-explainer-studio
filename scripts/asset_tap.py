@@ -41,7 +41,7 @@ import dong_chu  # noqa: E402
 import khuon6  # noqa: E402
 import mau  # noqa: E402
 import khuon_cu_ga  # noqa: E402
-from bang_so import ke_chuyen  # noqa: E402
+from bang_so import BS, ke_chuyen  # noqa: E402
 import nhac  # noqa: E402
 import noi_chinh_thuc as NCT  # noqa: E402
 import vh_paths  # noqa: E402
@@ -142,6 +142,38 @@ def nhac_hinh_that(ep: dict, C: dict) -> list[str]:
                                                                          for l in c.get("lop") or []):
             co |= set(c["cau"] if isinstance(c.get("cau"), list) else [c.get("cau")])
     return NCT.nhac_nho(loi, co)
+
+
+
+def _that(C: dict, c: dict) -> bool:
+    """cảnh có hình thật: đoạn phim, ảnh màn hình, ảnh chụp thật"""
+    ds = {k for k, v in (C.get("anh") or {}).items() if v.get("loai") in NCT.THAT}
+    return bool(c.get("doan") or c.get("hinh_that")) or any(json.dumps(k, ensure_ascii=False) in json.dumps(c, ensure_ascii=False) for k in ds)
+
+
+def loi_hinh_buoc(ep: dict, C: dict) -> list[str]:
+    """tập Cú Diễn mới, bài chỉ cách làm: câu nào chỉ một bước thì cảnh đó phải là màn hình thật của bước đó, có đủ rồi mới tới ảnh kho; và không quãng nào quá dài mà không có hình thật"""
+    if not C.get("ne_chu") or ep.get("khuon") != "v6":
+        return []
+    loi = [p["text"] for s in ep["segments"] for p in s["phrases"]]
+    buoc, canh = NCT.cau_buoc(loi), [(c, c["cau"] if isinstance(c.get("cau"), list) else [c.get("cau")]) for c in C.get("canh", [])]
+    if not buoc:
+        return []
+    o = []
+    for i in buoc:
+        c = next((c for c, cau in canh if i in cau), None)
+        man = c and (c.get("doan") or any((C["anh"].get(a) or {}).get("loai") == "man_hinh" for a in (C.get("anh") or {}) if json.dumps(a, ensure_ascii=False) in json.dumps(c, ensure_ascii=False)))
+        if c and not man and not str(c.get("khong_co_man_hinh") or "").strip():
+            o.append(f"câu {i} «{loi[i - 1]}» chỉ một bước phải làm mà cảnh {c.get('id')} ({c.get('kieu')}) không có màn hình thật: dùng thẻ \"anh_lon\" với ảnh \"loai\": \"man_hinh\" (một trang ghi nhiều bước thì gộp các câu vào một cảnh, "
+                     "máy tự đi tới và khoanh từng dòng) hoặc đoạn phim. Trang công khai không có bước đó thì ghi \"khong_co_man_hinh\": \"lý do\" ở cảnh")
+    caps = khuon6._caps_gia(ep, C)
+    that = [(caps[min(q) - 1]["start"], caps[max(q) - 1]["end"]) for c, q in canh if _that(C, c) and all(isinstance(x, int) and 0 < x <= len(caps) for x in q)]
+    import dem_hinh
+    g, a, b = dem_hinh.trong_dai(that, caps[-1]["end"])
+    if g > BS["anh"]["trong_hinh_that_chan_giay"]:
+        cau = [i for i, x in enumerate(caps, 1) if x["end"] > a + 0.3 and x["start"] < b - 0.3]
+        o.append(f"bài chỉ cách làm mà câu {cau[0]}–{cau[-1]} (khoảng {g:.0f} giây) không có hình thật nào, nhiều nhất {BS['anh']['trong_hinh_that_chan_giay']} giây: thêm ảnh màn hình hoặc đoạn phim vào quãng đó thay ảnh kho")
+    return o
 
 
 def _tim_kho(spec: dict, ep_id: str, da: set) -> dict | None:
@@ -287,6 +319,7 @@ def da_chi(ep_path: Path) -> float:
 
 def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     khuon6.dat_bo_cuc(ep_path)
+    khuon6.dat_ne_chu(ep_path)
     ep, C = _doc(ep_path), _canh(ep_path)
     od = vh_paths.out_root() / ep["id"] / "asset"
     od.mkdir(parents=True, exist_ok=True)
@@ -449,6 +482,8 @@ def _chup_man_hinh(ep_path: Path, ep: dict, anh: dict, od: Path) -> int:
     import pixabay_media as PM
     loi, cho = [], []
     cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
+    C = _canh(ep_path)
+    ne, lon = C.get("ne_chu"), {c.get("anh") for c in C.get("canh", []) if c.get("kieu") == "anh_lon"}  # ảnh trang ở thẻ anh_lon: chụp cao để máy quay đi dọc trang
     for k, v in anh.items():
         w = v.get("web") or {}
         if v.get("loai") != "man_hinh" or (PUB / k).exists() or w.get("url"):
@@ -458,7 +493,7 @@ def _chup_man_hinh(ep_path: Path, ep: dict, anh: dict, od: Path) -> int:
             continue
         tam = od / "chup" / Path(k).name
         try:
-            kq = doan_phim.den_co(lambda den: doan_phim.chup(w["page"], tam, v.get("ti_le", "3:2"), den, w.get("an")), w.get("den"))
+            kq = doan_phim.den_co(lambda den: doan_phim.chup(w["page"], tam, BS["diem_nhin"]["ti_le_chup"] if ne and k in lon else v.get("ti_le", "3:2"), den, w.get("an")), w.get("den"))
         except doan_phim.LoiQuay as e:
             loi.append(f"không chụp được {k} từ {w['page']}: {e}. Đổi trang, đổi \"den\", hoặc dùng ảnh khác")
             continue

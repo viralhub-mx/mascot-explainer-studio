@@ -92,16 +92,26 @@ class SoatHinh(unittest.TestCase):
         self.assertEqual(loi, [])
         self.assertIn("BỎ QUA", ra)
 
+    def test_cu_dien_co_soat_that_va_hoi_dung_khuon(self):
+        loi, hoi, _ = self.soat(PHIEU, "v6")
+        self.assertEqual(len(loi), 1)
+        hoi.assert_called_once()
+        cau = hoi.call_args[0][1]
+        self.assertIn("dạng thẻ minh hoạ", cau)
+        self.assertIn("mất máy mà ảnh là máy vỡ", cau)
+        self.assertIn("Câu 2: «Tưới xong cây tươi hẳn.»", cau)
+        self.assertNotIn("dạng thẻ", self.soat(PHIEU, "cu_ke")[1].call_args[0][1])
+
     def test_phieu_thieu_cau_khong_tinh(self):
         self.assertIsNone(HC.doc_phieu({"cau": PHIEU["cau"][:1]}, 2))
         self.assertIsNone(HC.doc_phieu("gì đó", 2))
 
-    def test_dem_luot_rieng_va_chi_cu_ke(self):
+    def test_dem_luot_rieng_cu_ke_va_v6(self):
         r = types.SimpleNamespace(s={"loi_khung": True, "gate_fail": [HC.CONG]})
         self.assertEqual(ME.so_sua(r), ("hop_fixes", BS["gioi_han"]["sua_hop_cau"]))
         r.s["gate_fail"] = ["S6_safe"]
         self.assertEqual(ME.so_sua(r)[0], "khung_fixes")
-        for khuon, hop, co in (("cu_ke", 0, True), ("cu_ga", 0, False), ("v6", 0, False), ("cu_ke", BS["gioi_han"]["sua_hop_cau"], False)):
+        for khuon, hop, co in (("cu_ke", 0, True), ("cu_ga", 0, False), ("v6", 0, True), ("v6", BS["gioi_han"]["sua_hop_cau"], False), ("cu_ke", BS["gioi_han"]["sua_hop_cau"], False)):
             self.ep.write_text(json.dumps({"khuon": khuon}))
             r = types.SimpleNamespace(mk=self.od, out=self.od, ep_json=self.ep, v6=True, no_fix=False, s={"steps": [], "hop_fixes": hop}, save=lambda: None)
             with mock.patch.object(ME, "sh", return_value=0) as sh:

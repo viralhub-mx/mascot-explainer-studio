@@ -1,4 +1,4 @@
-// thay cho gói remotion khi test: vẽ một khung của khuôn v6 ra HTML bằng react-dom/server, không cần trình duyệt (tests/test_luc.py)
+// thay cho gói remotion khi đo (scripts/ne_chu.py) và khi test: vẽ một khung của khuôn v6 ra HTML bằng react-dom/server, không cần trình duyệt (tests/test_luc.py)
 import React from 'react';
 const g = globalThis as any;
 export const getInputProps = () => g.PROPS;

@@ -76,7 +76,7 @@ class AnhLon(unittest.TestCase):
             ep, C = (json.loads((ROOT / "examples" / ten / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
             k6, mix = ghep(ep, C)
             self.assertEqual(nang(k6, mix), [], ten)
-            self.assertIn(sum(c["kieu"] == "anh_lon" for c in k6["canh"]), TK["so_canh"], ten)
+            self.assertTrue(TK["so_canh"][0] <= sum(c["kieu"] == "anh_lon" for c in k6["canh"]) <= TK["so_canh"][1], ten)
 
     def test_thieu_anh_lon_chi_nhac(self):
         k6, mix = ghep(*mau())

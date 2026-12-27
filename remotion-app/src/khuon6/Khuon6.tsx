@@ -134,7 +134,7 @@ export const Khuon6: React.FC = () => {
     <AbsoluteFill style={{ backgroundColor: BG, ...paperBackground(s), fontFamily: TOK.font.family, color: INK, overflow: 'hidden' }}>
       {IN.voiceSrc && !V.clip && <Audio src={staticFile(IN.voiceSrc)} />}
       <AbsoluteFill style={{ transform: shake ? `translate(${(shake * 3).toFixed(1)}px,${(shake * 13).toFixed(1)}px) scale(1.012)` : undefined }}>
-        {o.st.foot > 1100 && !(judging && !GOC && s > BUA_S + 0.2) && <Shadow st={o.st} />}
+        {o.st.foot > ((V as any).neChu ? 1200 : 1100) && !(judging && !GOC && s > BUA_S + 0.2) && <Shadow st={o.st} />}
         {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0 - (nm - 1) * 684}px) scale(${K * thuThe(s) * nm})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
         <Buc s={s} />
         <div style={{ position: 'absolute', inset: 0, zIndex: o.z || 40, clipPath: o.clip || !(GOC || (BAN_LIEN && judging)) ? `inset(0 0 ${1920 - (o.clip || DAY)}px 0)` : undefined }}><Owl st={o.st} pose={o.pose} open={on} nhay={!flying && blinkAt(s) && !(judging && s > M.block)} /></div>

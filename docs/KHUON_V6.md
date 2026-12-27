@@ -78,7 +78,7 @@ Va chạm và sức nặng của vật: mục "Chuyển động có lực" dư�
 Hai kiểu thẻ này để hình phủ hết bề ngang từ mép trên xuống y = 1000. Cú đứng to ở góc dưới, đầu đè góc hình; phụ đề đứng cạnh cú, canh trái.
 Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (số ở `config/bang_so.json`, mục `tran_khung`). Không khai trò ở hai kiểu này.
 
-**`anh_lon`: 2–3 cảnh mỗi tập** (thiếu hoặc thừa thì máy nhắc, không chặn).
+**`anh_lon`: 2–5 cảnh mỗi tập** (thiếu hoặc thừa thì máy nhắc, không chặn).
 
 | Trường | Cách khai |
 |---|---|
@@ -90,6 +90,21 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 | `soi`, `khung` | phóng vào `{"x", "y", "to"}`, khoanh `[x, y, rộng, cao]`, đều tính theo % của ảnh; mỗi thứ cần mốc cùng tên trong `m`. Ảnh màn hình không khai `soi` mà chữ còn nhỏ thì máy tự phóng vào đoạn có chữ `den`; `khung` tự nới cho ôm trọn dòng chữ |
 
 Ảnh màn hình thật: khai `"loai": "man_hinh"` ở mục `anh`, máy tự chụp trang. Cách khai chung cho mọi format: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1.
+
+### Cú né chữ, máy quay trang web theo câu (mặc định của tập mới, Sếp giao 27/12/2026)
+
+`"ne_chu": true` ở đầu `canh.json`; tập mới quên khai thì máy tự ghi. Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
+
+- **Cú làm trò không đè chữ của thẻ.** Máy đo hộp từng dòng chữ bằng trình duyệt và bóng thật của cú, rồi chọn chỗ gần chỗ cũ nhất: nhích, lật bên, thu nhỏ. Tay cú vẫn chạm thẻ. Không còn chỗ nào sạch thì `khuon6.py kiem` và `--validate` báo lỗi: đổi trò, hoặc đổi `luc`. Mã: `scripts/ne_chu.py`.
+- **Trang web giữ trọn bề ngang**, không phóng, nên thanh đầu trang và câu chữ không bị cắt. Ảnh được chụp cao; máy quay đi dọc trang tới dòng trùng chữ với câu đang đọc và khoanh dòng đó, câu đổi ý thì đổi chỗ. Không dòng nào khớp thì không khoanh bừa. Một trang ghi nhiều bước thì gộp các câu vào một cảnh. Mã: `scripts/diem_nhin.py`.
+- `"nhin": [{"luc": "8:chữ trong lời", "chu": "chữ y như trên trang"}]` ở cảnh `anh_lon` hoặc `doan_phim`: tự chỉ dòng cần khoanh.
+- **Nhãn `chu` không đè chữ của trang**: máy đổi góc, hết chỗ thì bỏ nhãn vì phụ đề đã có lời.
+- Ảnh chụp trang web chỉ dùng ở `anh_lon`; đặt vào thẻ khác thì `--validate` báo lỗi.
+- **Bài chỉ cách làm**: câu nào bảo bấm gì, vào đâu thì cảnh đó phải là màn hình thật của bước đó (`anh_lon` với ảnh màn hình, hoặc đoạn phim), và không quá 14 giây liền thiếu hình thật. Trang công khai không có bước đó thì ghi `"khong_co_man_hinh": "lý do"` ở cảnh.
+
+Số ở `config/bang_so.json`, mục `ne_chu`, `diem_nhin`, `anh`.
+
+Trước khi dựng cả bài, `scripts/hop_cau.py` cho một lượt nhìn độc lập xem hình có đúng điều từng câu nói không; ảnh yếu nghĩa thì trả về cho người viết cảnh đổi.
 
 ### Bố cục to (mặc định của tập mới, Sếp chốt 27/12/2026)
 

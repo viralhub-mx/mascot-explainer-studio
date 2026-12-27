@@ -6,6 +6,8 @@ import { Freeze, OffthreadVideo, staticFile } from 'remotion';
 export type Phim = {
   ten: string; src: string; n: number; w: number; h: number; khung: 'trinh_duyet' | 'dien_thoai';
   hop: [number, number, number, number]; long: [number, number, number, number]; tu: number; thu: number; ghi?: string; ghiPhai?: boolean;
+  /** [giây, x, y, rộng, cao] theo phần của phim: dòng chữ câu đang nói, khoanh sau khi trang đã cuộn tới nơi */
+  nhin?: number[][];
   phong?: { x: number; y: number; to: number; luc: number; ra?: number };
 };
 const FPS = 30, PHONG = 0.55, VIEN = '#30221A';
@@ -23,11 +25,20 @@ export const cuaSo = (p: Phim, s: number, w: number, h: number): [number, number
   return [-cl(cx * W * to - w / 2, 0, W * to - w), -cl(cy * H * to - h / 2, 0, H * to - h), W * to, H * to];
 };
 
+/** khung khoanh dòng đang nói: vẽ nhanh từ trái sang, phần còn lại của trang dịu xuống để mắt dồn vào dòng đó; câu đổi ý thì khung nhảy sang dòng mới */
+export const KhoanhDong: React.FC<{ ds: number[][]; s: number; x: number; y: number; W: number; H: number }> = ({ ds, s, x, y, W, H }) => {
+  const q = ds.filter((d) => s >= d[0]).pop();
+  if (!q) return null;
+  const k = 1 - Math.pow(1 - cl((s - q[0]) / 0.35), 3), le = 10;
+  return <div style={{ position: 'absolute', left: x + q[1] * W - le - 6, top: y + q[2] * H - le, width: (q[3] * W + 2 * le + 12) * k, height: q[4] * H + 2 * le, border: '7px solid #CC6B49', borderRadius: 14, boxSizing: 'border-box', boxShadow: '0 0 0 2400px rgba(245,241,232,0.42)' }} />;
+};
+
 /** riêng phần phim, phủ kín khối cha. Freeze + OffthreadVideo: mỗi khung hình của video lấy đúng một hình của đoạn phim, dựng lại lần nào cũng như nhau */
 export const LongPhim: React.FC<{ p: Phim; s: number; w: number; h: number }> = ({ p, s, w, h }) => {
   const [x, y, W, H] = cuaSo(p, s, w, h);
   return <div style={{ position: 'absolute', left: 0, top: 0, width: w, height: h, overflow: 'hidden', background: '#EFE6D6' }}>
     <Freeze frame={hinhThu(p, s)}><OffthreadVideo src={staticFile(p.src)} muted style={{ position: 'absolute', left: 0, top: 0, width: W, height: H, maxWidth: 'none', transformOrigin: '0 0', transform: `translate(${x.toFixed(2)}px,${y.toFixed(2)}px)` }} /></Freeze>
+    {p.nhin && <KhoanhDong ds={p.nhin} s={s} x={x} y={y} W={W} H={H} />}
   </div>;
 };
 

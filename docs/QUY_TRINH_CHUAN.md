@@ -28,7 +28,7 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 | 3 | Cảnh | viết cảnh từ lời đã khoá, so khớp chữ 100 %, số trên thẻ phải có nguồn | `episode.json`, `canh.json` | lệch 1 chữ |
 | 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; máy nhìn từng hình; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |
 | 5 | Giọng | đọc cả bài, hai máy nghe lại, sai chữ thì đọc lại | `voice.mp3`, `voice_report.json` | hết số lượt vẫn sai |
-| 6 | Dựng | soát khung tĩnh trước (Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
+| 6 | Dựng | soát khung tĩnh trước (Cú Diễn và Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
 | 7 | Chấm | người chấm khác người làm, theo [`RUBRIC_CHECKER.md`](RUBRIC_CHECKER.md); đạt khi từ 85 điểm, 0 lỗi chặn, mở đầu từ 7/10; tối đa 3 lần | đạt: `<id>-FINAL.mp4`; chưa đạt: `<id>-CHUA-DAT-<điểm>.mp4`; `BAO_CAO.md` | trượt 3 lần: báo Sếp |
 | 8 | Đăng | Sếp xem và duyệt, kiểm lại nguồn, rồi đăng (mục 10) | | **chờ Sếp duyệt** |
 
@@ -115,6 +115,7 @@ Trước khi dựng cả bài, `scripts/soat_khung.py` dựng thưa 6 khung mỗ
 ## 6. Hình
 
 - Câu nhắc tên sàn, ứng dụng, công cụ, cơ quan thì cho xem **trang thật**: ảnh màn hình hoặc đoạn phim quay trang, khai theo [`DOAN_PHIM.md`](DOAN_PHIM.md). Mỗi tập nên có từ 4 hình thật.
+- Bài chỉ cách làm thì tìm đủ màn hình cho từng bước trước, xong mới tới ảnh kho. Ảnh kho yếu nghĩa thì đổi hoặc bỏ, không giữ cho đủ số.
 - Câu khác, thứ tự tìm: kho ảnh của kênh, Pixabay và Pexels, trang chính thức có ghi giấy phép, Wikimedia (CC0, CC BY), cuối cùng mới vẽ AI. Quá nửa số hình phải là hình thật.
 - Ảnh màn hình và ảnh khai là hình thật thì không bao giờ bị thay bằng ảnh kho hay ảnh AI.
 - Ảnh khai đúng **một vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ) dùng thẻ số liệu, không dùng ảnh kho.

@@ -267,8 +267,10 @@ def dung(ep_path: Path, a) -> int:
             T.table()
             return soat_khung.TRUOT
         import hop_cau
-        with T("soát hình đúng câu"):
-            lac = hop_cau.soat(ep, ep_path, k6["caps"], od, soat_khung.FPS) if getattr(a, "hop_cau", False) else []
+        lac = []
+        if getattr(a, "hop_cau", False) and ep.get("khuon") in hop_cau.KHUON:  # không chạy thì không ghi giờ: bảng giờ không được báo một bước chưa làm
+            with T("soát hình đúng câu"):
+                lac = hop_cau.soat(ep, ep_path, k6["caps"], od, soat_khung.FPS)
         if lac:
             (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {hop_cau.CONG: {"pass": False, "blocking": True, "ten": "hình và nét mặt cú đúng ý từng câu", "cau": lac}}}, ensure_ascii=False, indent=1), encoding="utf-8")
             T.table()

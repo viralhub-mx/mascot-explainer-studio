@@ -1,5 +1,5 @@
 """Chuyển động có lực (khuôn v6): đường chuyển động từng khung, khung va trùng từ khoá và tiếng, giới hạn ý chốt, chữ không co giãn, canh.json cũ vẫn dựng được.
-Phần hình được vẽ thật bằng chính mã khuon6 (react-dom/server, gói remotion thay bằng tests/luc_remotion_gia.ts)."""
+Phần hình được vẽ thật bằng chính mã khuon6 (react-dom/server, gói remotion thay bằng scripts/do_chu/remotion_gia.ts)."""
 import json
 import os
 import re
@@ -58,7 +58,7 @@ class May:
             active.tao_mau()  # bản clone mới chưa có dữ liệu rỗng để biên dịch
             subprocess.run([str(NM / ".bin" / "esbuild"), str(ROOT / "tests" / "luc_kiem.tsx"), "--bundle", "--platform=node", "--loader:.json=json", "--jsx=automatic", f"--outfile={cls.d.name}/c.cjs", "--log-level=error",
                             "--banner:js=const [,,P_,V_]=process.argv;globalThis.PROPS=JSON.parse(require('fs').readFileSync(P_));globalThis.VIEC=JSON.parse(require('fs').readFileSync(V_));",
-                            f"--alias:remotion={ROOT}/tests/luc_remotion_gia.ts", f"--alias:react={NM}/react", f"--alias:react-dom={NM}/react-dom"], check=True, stdin=subprocess.DEVNULL)
+                            f"--alias:remotion={ROOT}/scripts/do_chu/remotion_gia.ts", f"--alias:react={NM}/react", f"--alias:react-dom={NM}/react-dom"], check=True, stdin=subprocess.DEVNULL)
         a, b = Path(cls.d.name) / "p.json", Path(cls.d.name) / "v.json"
         a.write_text(json.dumps(dict(k6=k6)), encoding="utf-8")
         b.write_text(json.dumps(viec), encoding="utf-8")

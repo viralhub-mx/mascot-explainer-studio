@@ -32,6 +32,18 @@ def web_truoc(cau: str, loai: str | None = None) -> bool:
     return loai in THAT or bool(nhac(cau))
 
 
+
+_BUOC = re.compile(r"(?<!\w)(bấm|nhấn|(vào|mở|tìm|chọn) (đúng )?(mục|phần|trang|nút|ô|dòng|cài đặt|tài khoản|ứng dụng|app|menu|tab)|làm theo (hướng dẫn|các bước|từng bước)|tải (xuống|về)|dán (vào|link|đường)|quét mã)(?!\w)", re.I)
+
+
+def cau_buoc(loi: list[str]) -> list[int]:
+    """bài chỉ cách làm trên một nơi có thật: số thứ tự các câu chỉ một bước phải bấm, một chỗ phải vào. Bài không nhắc nơi nào, hoặc chỉ lướt qua một câu như vậy thì trả []"""
+    if not any(nhac(t) for t in loi):
+        return []
+    o = [i for i, t in enumerate(loi, 1) if _BUOC.search(unicodedata.normalize("NFC", t))]
+    return o if len(o) >= 2 else []
+
+
 def nhac_nho(loi: list[str], co_that: set[int]) -> list[str]:
     """loi = các câu; co_that = số thứ tự câu đã có hình thật -> dòng nhắc (không chặn), mỗi nơi một dòng"""
     gom: dict[str, tuple] = {}

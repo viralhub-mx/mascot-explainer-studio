@@ -78,7 +78,7 @@ import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản 
 import viet_loi as VL  # noqa: E402  đề viết, đề đọc lại, đề soát lời
 import chia_cau as CC  # noqa: E402  câu dài -> cụm phụ đề
 from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_MOI, KHUON_V6, bua_dau_v5, ke_chuyen, tran_toc_do  # noqa: E402
-import hop_cau  # noqa: E402  soát hình có đúng câu không (cu_ke)
+import hop_cau  # noqa: E402  soát hình có đúng câu không (cu_ke, v6)
 import soat_khung  # noqa: E402  soát khung tĩnh trước khi dựng cả bài
 import kenh as KE  # noqa: E402
 import noi_chinh_thuc as NCT  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> ảnh trang chính thức trước
@@ -309,7 +309,7 @@ def validate_v6(ep_path: Path) -> list[str]:
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
             errs += canh_man_hinh.loi_doi(C, (ep_path.parent / "asset.lock.json").exists()) if ke_chuyen(ep) else []
-            errs += asset_tap.nhac_hinh_that(ep, C) + asset_tap.loi_khai_anh(C) + asset_tap.loi_cat_chu(C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
+            errs += asset_tap.nhac_hinh_that(ep, C) + asset_tap.loi_khai_anh(C) + asset_tap.loi_cat_chu(C) + khuon6.loi_trang_trong_the(C) + asset_tap.loi_hinh_buoc(ep, C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
             B = asset_tap.lap(ep, C)
             if not (ep_path.parent / "asset.lock.json").exists():
                 errs += asset_tap.anh_lap(B)
@@ -625,6 +625,8 @@ Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn l�
 ẢNH MÀN HÌNH khai MỘT cách, ở "anh": "loai": "man_hinh" + "web": {{"page": "<link trang công khai>", "license": "trang công khai, trích để minh hoạ, có ghi nguồn", "den": "<chữ có trên trang cần cuộn tới, bỏ trống = đầu trang>"}}.
 Máy tự mở trang đó và chụp đúng tỉ lệ "ti_le". Có sẵn link thẳng tới file ảnh thì thêm "url". Link lấy ở nguồn trong research.json / BRIEF.md, không bịa link, không dùng trang phải đăng nhập.
 Máy chụp ở khổ điện thoại và tự phóng vào đoạn có chữ "den" khi chữ còn nhỏ, nên chọn "den" đúng đoạn đang nói. Tự khai thì giữ trọn bề ngang ("soi" không quá 1.15 lần, vùng "phong" rộng từ 0.85).
+BÀI CHỈ CÁCH LÀM: chọn màn hình cho TỪNG BƯỚC trước, xong mới tính tới ảnh kho. Câu nào bảo bấm gì, vào đâu thì trên hình phải là trang có đúng bước đó. Lượt sửa không được bỏ màn hình của bước nào.
+ẢNH KHO YẾU NGHĨA thì đổi hoặc bỏ, không giữ cho đủ số: người xem tắt tiếng phải thấy ngay đó là điều câu đang nói. Mất máy không phải là máy vỡ; dặn người cùng làm không phải là một món đồ trên bàn.
 Ảnh màn hình không bao giờ bị thay bằng ảnh kho hay ảnh AI. Mỗi ảnh (mọi loại) chỉ dùng ở MỘT cảnh, cảnh sau cần hình thì khai ảnh khác. Mỗi tập nên có thêm một ĐOẠN PHIM thật (mục đoạn phim trong BẢNG TRA) ở câu nói tới một trang, một công cụ.
 {DAN_NGUOI}
 {KE.dan_viet()}"""
@@ -652,8 +654,11 @@ ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ 
 BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây đầu) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
-BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề). Đây là bố cục mặc định của tập mới.
-ẢNH LỚN: 2–3 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được, không để hai cảnh này liền nhau.
+BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề) và "ne_chu": true (cú né chữ của thẻ, máy quay trang web theo câu). Tập mới nào cũng có hai dòng này.
+ẢNH LỚN: 2–5 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được. Hai ảnh chụp đồ vật thì không để liền nhau.
+TRANG WEB: ảnh chụp trang chỉ dùng ở thẻ "anh_lon", không đặt trong thẻ khác. Máy tự chụp cao, đưa máy quay tới dòng trùng chữ với câu đang đọc và khoanh dòng đó,
+nên một trang ghi nhiều bước thì gộp các câu ấy vào MỘT cảnh ("cau": [7, 8, 9]). Muốn chỉ đích dòng: "nhin": [{"luc": "8:chữ trong lời", "chu": "chữ y như trên trang"}]. Nhãn "chu" đè lên chữ của trang thì máy tự dời hoặc bỏ.
+TRÒ: máy đo chữ trên thẻ rồi tự dời, lật, thu nhỏ cú cho khỏi đè chữ; không còn chỗ thì báo lỗi, khi đó đổi trò hoặc đổi lúc.
 Câu nói về một trang, một quy định thì ưu tiên ảnh màn hình thật của đúng trang đó (cách khai ở mục HÌNH THẬT bên dưới), không lấy ảnh kho chung chung.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 {hinh_that}
@@ -965,7 +970,7 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
     locked = r.s.get("locked_sha")
     t_start = time.time()
     import khuon6
-    bo_cuc = khuon6.dat_bo_cuc(r.ep_json)
+    bo_cuc, ne = khuon6.dat_bo_cuc(r.ep_json), khuon6.dat_ne_chu(r.ep_json)
     truoc = {e for e in validate(r.ep_json) if not e.startswith("cảnh báo")} if locked else set()  # lỗi có sẵn trước lượt này (tập cũ, luật mới) thì không bắt
     ok, text = call_opus(r, task, name, model)
     if not ok:
@@ -974,6 +979,7 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
         NL.dong_bo(r.ep_json)
         bo_bua_cuoi(r)
         khuon6.dat_bo_cuc(r.ep_json, bo_cuc)
+        khuon6.dat_ne_chu(r.ep_json, ne)
         cum = dat_cum(r)
         return locked_split(r, name, list(dict.fromkeys([*cum, *(e for e in validate(r.ep_json) if not e.startswith("cảnh báo"))])), is_word_error)
     kiem = (f"\n\nSửa xong tự kiểm, gõ đúng nguyên văn, không thêm `cd` hay `VH_MODE=` ở đầu (máy đặt sẵn, thêm vào là bị từ chối): "
@@ -1317,7 +1323,7 @@ def build(r: Run, mode: str) -> int:
     args = [PY, ROOT / "scripts" / "build_episode.py", r.ep_json]
     args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau bước asset, câu đã đọc lấy từ bộ đệm
     args += ["--soat-khung"] if mode == "render" and r.v6 and not r.no_fix and r.s.get("khung_fixes", 0) < CAP_KHUNG else []  # hết lượt sửa thì dựng luôn để còn có bản xem
-    args += ["--hop-cau"] if mode == "render" and r.v6 and not r.no_fix and khuon_tap(r.ep_json) == KHUON_CU_KE and r.s.get("hop_fixes", 0) < GH["sua_hop_cau"] else []
+    args += ["--hop-cau"] if mode == "render" and r.v6 and not r.no_fix and khuon_tap(r.ep_json) in hop_cau.KHUON and r.s.get("hop_fixes", 0) < GH["sua_hop_cau"] else []
     rc = sh(args, log, env)
     tj = r.out / "_work" / "timing.json"
     if tj.exists():
@@ -1570,7 +1576,7 @@ G18 lệch tâm -> mục đầu của thẻ dựng dần hiện ngay, các mục
 `{out}/_work/timing.json` / `{out}/_active/timings.json`; ảnh 1 khung/giây `{out}/qc/qc_contact_1s.jpg`.
 S4b_safe đổi hình dồn -> giãn mốc hai lần đổi hình cách nhau từ 1,5 s hoặc gộp làm một. S5_safe chữ nhỏ -> rút ngắn chữ trên thẻ cho chữ to lên.
 S6_safe, S6b_safe thẻ trống -> thêm hình, chữ vào chỗ trống hoặc cho nó hiện sớm hơn; báo cáo ghi giây nào, vượt bao nhiêu điểm %, ô trống nằm ở x y nào: sửa đúng chỗ đó.
-HOP_CAU hình lạc câu -> đổi vật, ảnh hoặc dáng cú của đúng câu bị nêu cho khớp điều câu nói; câu không bị nêu thì để nguyên, KHÔNG đổi lời. S1_safe -> không để vật gì ở 18 % đáy. Báo cáo có
+HOP_CAU hình lạc câu -> đổi vật, ảnh hoặc dáng cú của đúng câu bị nêu cho khớp điều câu nói (ảnh kho yếu nghĩa thì bỏ hẳn, thay bằng màn hình của đúng chỗ đang nói hoặc thẻ chữ, đừng giữ cho đủ số); câu không bị nêu thì để nguyên, KHÔNG đổi lời. S1_safe -> không để vật gì ở 18 % đáy. Báo cáo có
 "truoc_khi_dung": true nghĩa là lỗi thấy ở khung tĩnh ({out}/qc/soat_khung/qa_safe.jpg), chưa dựng cả bài.
 G22 2 lần chuyển cảnh liền cùng hướng -> đặt "enter" khác hướng cho câu mở cảnh sau (slide_left ← / slide_right → / drop_in ↓ /
 pop_up ↑ / zoom_slam / flip_card). FX (hiệu ứng đặc biệt) quá 3 hoặc mã bị loại -> bỏ bớt "fx"."""
