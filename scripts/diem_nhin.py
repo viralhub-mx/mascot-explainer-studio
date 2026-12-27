@@ -101,6 +101,17 @@ def hop_theo_dau_cau(hang: list[dict], a: int, b: int, trung: set[str]) -> list[
     return [x0, dau["y0"], x1, cuoi["y1"]]
 
 
+def hang_trung(dong: list, hop: list, cau: str, it_nhat: int = 0) -> dict | None:
+    """it_nhat: hàng phải trùng ít nhất bấy nhiêu cụm hai tiếng, ít hơn thì chưa chắc là dòng đang đọc -> None.
+    trong hộp khoanh nhiều hàng, hàng nào trùng câu nhiều nhất: chỗ mũi tên phải chỉ vào"""
+    t = tieng(cau)
+    cum, don = set(zip(t, t[1:])), {x for x in t if x not in BO}
+    ds = [h for h in hang_chu(dong) if hop[1] - 1e-6 <= h["y0"] and h["y1"] <= hop[3] + 1e-6]
+    trung = lambda h: len(cum & set(zip(h, h[1:])))  # noqa: E731
+    tot = max(ds, key=lambda h: (lambda x: (trung(x), len(don & set(x)), -h["y0"]))(tieng(h["chu"])), default=None)
+    return tot if tot and trung(tieng(tot["chu"])) >= it_nhat else None
+
+
 def theo_cau(dong: list, caps: list[dict], vung: list | None, khai: list | None = None, dau_cau: bool = False) -> list[dict]:
     """điểm nhìn của một cảnh: [{"t": giây, "hop": [x0, y0, x1, y1] theo phần của ảnh}], đổi mỗi khi câu đổi ý.
     vung: đoạn chứa chữ người viết khai cần cuộn tới. khai: [{"t", "chu"}] người viết tự chỉ dòng. dau_cau: khung dừng ở dấu chấm câu (tập mới)"""

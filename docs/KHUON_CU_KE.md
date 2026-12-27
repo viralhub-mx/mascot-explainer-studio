@@ -40,6 +40,8 @@ Hai ví dụ đủ một bài: `examples/mau_cu_ke_anh_mien_phi/` (nhiều ảnh
 - `canh`: cảnh đầu là `bua_mo`, cảnh cuối là `moi_nhom`, ở giữa là `dien` (mặc định). Câu nào cũng phải có cảnh.
 - Cảnh khai `lop`, lớp sau đè lớp trước: `{"cu": [["nguoc_nhin", null], ["vo_le", "11:hiểu"]], "x": 290}` là cú đổi dáng đúng chữ "hiểu" của câu 11.
 - Mốc neo vào chữ trong giọng: `"3:lấy"`, `"5:giật+0.3"`, `"S4"` (đầu câu 4), `"E4"` (hết câu 4).
+- **Mũi tên cạnh trang web**: khai `"chi": "chữ y như trên trang"`, máy tự đưa mũi tên tới đúng dòng. Không khai thì máy tìm dòng trùng chữ với câu đang đọc, câu đổi ý thì đi theo; không chắc thì bỏ mũi tên và nhắc.
+- **Bảng chữ không lộ đáp án**: trùng cụm từ mà tới câu sau lời mới đọc thì `--validate` chặn, so theo mốc từng từ.
 - Cảnh có số phải khai `"viDu": true` (máy in nhãn VÍ DỤ) hoặc `"nguon": "<mã trong research.json>"`.
 - Đồ vật phải nằm trên bàn (`{"ban": true}`), trên quầy, dưới đất hoặc trong tay, không lơ lửng. Tiền bay, tim bay đặt trước lớp cú để không che mặt.
 - `vai`: vai phụ, đồ vật riêng của tập, `{"<tên>": {"src": "episodes/<id>/….png", "mo_ta": …}}`: PNG hoặc WebP nguyên con, nền trong suốt, có dòng nguồn trong

@@ -227,6 +227,93 @@ class MepTrang(unittest.TestCase):
             self.assertAlmostEqual(ra["vung"][0], (.1 - .05) / .9, 4)
 
 
+class TieuDeLoDapAn(unittest.TestCase):
+    """tiêu đề không nói trước điều mà câu sau mới đọc"""
+    @staticmethod
+    def k6(tieu_de, t=0.0, **them):
+        caps, gio = [], 0.5
+        for cau in ("Sáng nay trời nắng gắt.", "Chậu cây héo rồi thì sao?", "Bạn thử tưới nhỏ giọt.", "Mỗi chậu chừng ba phút."):
+            ws = [{"w": w, "start": round(gio + .25 * i, 2), "end": round(gio + .25 * i + .2, 2)} for i, w in enumerate(cau.split())]
+            caps.append({"text": cau, "start": gio, "end": ws[-1]["end"], "words": ws})
+            gio = ws[-1]["end"] + .3
+        return dict(caps=caps, canh=[dict(id="mo", t=-1, het=1, m={}), dict(id="c", t=caps[t]["start"] - .4, het=99, m={}, mucMoi=True, muc=dict(ten=tieu_de), **them)])
+
+    def test_cau_sau_moi_doc_thi_chan(self):
+        o = K.loi_lo_dap_an(self.k6("Cách tưới nhỏ giọt", 1))
+        self.assertEqual(len(o), 1)
+        self.assertIn("«tưới nhỏ giọt»", o[0])
+
+    def test_dung_cau_trung_tinh_cau_hoi_thi_khong(self):
+        for ten, t in (("Cách tưới nhỏ giọt", 2), ("Khi cây héo", 1), ("Tưới nhỏ giọt?", 1), ("Chậu cây héo", 2), ("Cách 3", 0)):
+            self.assertEqual(K.loi_lo_dap_an(self.k6(ten, t)), [], ten)
+
+    def test_neo_moc_rieng(self):
+        k = self.k6("Khi cây héo", 1, tieuDe="Tưới nhỏ giọt")
+        self.assertEqual(len(K.loi_lo_dap_an(k)), 1)
+        k["canh"][1]["m"]["tieuDe"] = k["caps"][2]["start"]
+        self.assertEqual(K.loi_lo_dap_an(k), [])
+
+    def test_bang_chu_khuon_ke_chuyen(self):
+        k = dict(self.k6("x", 1), khuon="cu_ke")
+        k["canh"][1]["lop"] = [dict(k="bang", chu=["Tưới", "nhỏ giọt"], tu=k["caps"][1]["start"], den=9)]
+        self.assertEqual(len(K.loi_lo_dap_an(k)), 1)
+        k["canh"][1]["lop"][0]["tu"] = k["caps"][2]["start"]
+        self.assertEqual(K.loi_lo_dap_an(k), [])
+
+
+class MuiTenDungDong(unittest.TestCase):
+    """mũi tên cạnh trang web chỉ đúng dòng câu đang đọc"""
+    DONG = [[.08, .06 + .12 * i, .7, .10 + .12 * i, 16, t] for i, t in enumerate(("Mở vòi nước", "Chọn chậu cây", "Vặn van nhỏ giọt", "Hẹn giờ tưới", "Khoá van chính", "Cất ống dây", "Lau khô sân"))]
+
+    def chay(self, loi, dong=None, **mui):
+        import canh_man_hinh as MH
+        caps, gio = [], 1.0
+        for x in loi:
+            ws = [{"w": w, "start": round(gio + .25 * i, 2), "end": round(gio + .25 * i + .2, 2)} for i, w in enumerate(x.split())]
+            caps.append({"text": x, "start": gio, "end": ws[-1]["end"], "words": ws})
+            gio = ws[-1]["end"] + .3
+        G = types.SimpleNamespace(caps=caps, bo_mui=[], dong_chu=lambda n: {"dong": dong or self.DONG}, C={})
+        trang = dict(k="anh", n="anh:x.png", x=540, y=700, w=940, h=640, cam=[1.0, 0, 0], anh=[920, 620], tu=0.9, den=gio)
+        m = dict(k="mui", x=990, y=420, w=90, r=90, tu=1.0, den=gio, no=True)
+        m.update(mui)
+        lop = MH.nham_mui(G, {"id": "c", "cau": list(range(1, len(loi) + 1))}, [trang, m])
+        return next((z for z in lop if z["k"] == "mui"), None), G.bo_mui
+
+    @staticmethod
+    def giua(i):
+        return 390 + 620 * (.08 + .12 * i)
+
+    def test_keo_ve_dong_dang_doc(self):
+        m, bo = self.chay(["Rồi bạn vặn van nhỏ giọt."])
+        self.assertAlmostEqual(m["y"], self.giua(2), delta=1)
+        self.assertGreaterEqual(m["x"] - 45, 80 + .7 * 920)  # không đè lên chữ của dòng
+        self.assertTrue(m["ngang"])
+        self.assertEqual(bo, [])
+
+    def test_cau_doi_y_thi_di_theo(self):
+        m, _ = self.chay(["Rồi bạn vặn van nhỏ giọt.", "Xong thì hẹn giờ tưới."])
+        self.assertAlmostEqual(m["di"][0][2], self.giua(3), delta=1)
+
+    def test_khai_chi(self):
+        m, _ = self.chay(["Bước này dễ thôi."], chi="Khoá van chính")
+        self.assertAlmostEqual(m["y"], self.giua(4), delta=1)
+        self.assertNotIn("chi", m)
+
+    def test_khong_tim_ra_dong(self):
+        self.assertEqual(self.chay(["Bước này dễ thôi."], y=self.giua(1)), (None, ["c"]))  # đang chỉ vào một dòng khác: bỏ
+        m, bo = self.chay(["Bước này dễ thôi."], r=0, x=950, y=600)  # chỉ xuống chỗ không có chữ (biểu tượng): để nguyên
+        self.assertEqual((m["x"], m["y"], m.get("ngang"), bo), (950, 600, None, []))
+
+    def test_trung_mot_cum_hai_tieng_la_chua_chac(self):
+        self.assertEqual(self.chay(["Bạn hỏi vòi nước nhà bên."], y=self.giua(2)), (None, ["c"]))
+        self.assertAlmostEqual(self.chay(["Bạn hỏi vòi nước nhà bên."], chi="Mở vòi nước")[0]["y"], self.giua(0), delta=1)
+
+    def test_trang_chup_tu_truoc_giu_nguyen(self):
+        import canh_man_hinh as MH
+        lop = [dict(k="anh", n="anh:x.png", x=540, y=700, w=940, h=640, tu=0, den=9), dict(k="mui", x=990, y=420, w=90, r=90, tu=1.0, den=9)]
+        self.assertEqual(MH.nham_mui(types.SimpleNamespace(caps=[{}], bo_mui=[]), {"id": "c", "cau": [1]}, copy.deepcopy(lop)), lop)
+
+
 class ViecNho(unittest.TestCase):
     def test_cau_phu_dinh_khong_tinh_la_buoc(self):
         self.assertFalse(NCT._co_buoc("Đừng bao giờ bấm vào liên kết lạ."))

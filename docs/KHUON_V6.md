@@ -93,7 +93,7 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 
 ### Cú né chữ, máy quay trang web theo câu (mặc định của tập mới, Sếp giao 27/12/2026)
 
-`"ne_chu": 2` ở đầu `canh.json`; tập mới máy tự ghi (`true` là bản đầu, tập đã khoá asset giữ nguyên). Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
+`"ne_chu": 3` ở đầu `canh.json`; tập mới máy tự ghi (`true`, `2` là bản trước, tập đã khoá asset giữ nguyên). Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
 
 - **Cú làm trò không đè chữ của thẻ.** Máy đo hộp từng dòng chữ bằng trình duyệt và bóng thật của cú, rồi chọn chỗ gần chỗ cũ nhất: nhích, lật bên, thu nhỏ, đổi lối vào, đáp vào góc. Bản 2 còn tránh che biểu tượng và tránh bay ngang chữ. Tay cú vẫn chạm thẻ. Không còn chỗ nào sạch thì `khuon6.py kiem` và `--validate` báo lỗi: đổi trò, hoặc đổi `luc`. Mã: `scripts/ne_chu.py`.
 - **Trang web giữ trọn bề ngang**, không phóng, nên thanh đầu trang và câu chữ không bị cắt. Ảnh được chụp cao; máy quay đi dọc trang tới dòng trùng chữ với câu đang đọc và khoanh dòng đó, câu đổi ý thì đổi chỗ; khung dừng ở dấu chấm câu, không ôm sang câu kế. Không dòng nào khớp thì không khoanh bừa. Một trang ghi nhiều bước thì gộp các câu vào một cảnh. Mã: `scripts/diem_nhin.py`.
@@ -102,7 +102,9 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 - Ảnh chụp trang web chỉ dùng ở `anh_lon`; đặt vào thẻ khác thì `--validate` báo lỗi.
 - **Bài chỉ cách làm**: câu nào bảo bấm gì, vào đâu thì cảnh đó phải là màn hình thật của bước đó (`anh_lon` với ảnh màn hình, hoặc đoạn phim), và không quá 14 giây liền thiếu hình thật. Trang công khai không có bước đó thì ghi `"khong_co_man_hinh": "lý do"` ở cảnh.
 
-Số ở `config/bang_so.json`, mục `ne_chu`, `diem_nhin`, `anh`.
+- **Tiêu đề không lộ đáp án**: tiêu đề trùng cụm từ mà tới câu sau lời mới đọc thì `--validate` chặn, so theo mốc từng từ (đã có giọng thật thì theo giọng thật). Đổi thành tiêu đề trung tính, câu hỏi, hoặc cho tiêu đề vào ở đúng cảnh của câu đó.
+
+Số ở `config/bang_so.json`, mục `ne_chu`, `diem_nhin`, `anh`, `chu`.
 
 Trước khi dựng cả bài, `scripts/hop_cau.py` cho một lượt nhìn độc lập xem hình có đúng điều từng câu nói không; ảnh yếu nghĩa thì trả về cho người viết cảnh đổi. Mỗi lần chấm lại soát trên chính video đó.
 

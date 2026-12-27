@@ -361,6 +361,9 @@ def validate_v6(ep_path: Path) -> list[str]:
                          for a, s in khuon6.anh_ngan(khuon6.ban_do(ep, k6, mix), them=0.2)[0].items()]
             r = anti_repeat.check(asset_tap.van_tay(ep, k6, mix))
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
+            caps, that = asset_tap._caps(ep, C)  # đã đọc giọng thì so tiêu đề theo mốc từng từ của giọng thật
+            moi = int(C.get("ne_chu") or 0) > 2 or ke_chuyen(ep) and C.get("doi") == 2 and not (ep_path.parent / "asset.lock.json").exists()
+            errs += [("" if moi else "cảnh báo: ") + x for x in khuon6.loi_lo_dap_an(khuon6.ghep(ep, C, caps, dang_ao=C.get("dang_moi"))[0] if that else k6)]
             errs += canh_man_hinh.loi_doi(C, (ep_path.parent / "asset.lock.json").exists()) if ke_chuyen(ep) else []
             errs += asset_tap.nhac_hinh_that(ep, C) + asset_tap.loi_khai_anh(C) + asset_tap.loi_cat_chu(C) + khuon6.loi_trang_trong_the(C) + asset_tap.loi_hinh_buoc(ep, C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
             B = asset_tap.lap(ep, C)
@@ -710,11 +713,12 @@ ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ 
 BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây đầu) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
-BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề) và "ne_chu": 2 (cú né chữ của thẻ, máy quay trang web theo câu). Tập mới nào cũng có hai dòng này.
+BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề) và "ne_chu": 3 (cú né chữ của thẻ, máy quay trang web theo câu). Tập mới nào cũng có hai dòng này.
 ẢNH LỚN: 2–5 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được. Hai ảnh chụp đồ vật thì không để liền nhau.
 TRANG WEB: ảnh chụp trang chỉ dùng ở thẻ "anh_lon", không đặt trong thẻ khác. Máy tự chụp cao, đưa máy quay tới dòng trùng chữ với câu đang đọc và khoanh dòng đó,
 nên một trang ghi nhiều bước thì gộp các câu ấy vào MỘT cảnh ("cau": [7, 8, 9]). Muốn chỉ đích dòng: "nhin": [{"luc": "8:chữ trong lời", "chu": "chữ y như trên trang"}]. Nhãn "chu" đè lên chữ của trang thì máy tự dời hoặc bỏ.
 TRÒ: máy đo chữ trên thẻ rồi tự dời, lật, thu nhỏ cú cho khỏi đè chữ; không còn chỗ thì báo lỗi, khi đó đổi trò hoặc đổi lúc.
+TIÊU ĐỀ KHÔNG LỘ ĐÁP ÁN: tiêu đề (tên đề mục, tieuDe, bảng chữ) không nói trước điều mà câu sau mới đọc, nhất là ngay sau câu hỏi; ghi chủ đề trung tính hoặc câu hỏi, hoặc cho tiêu đề vào ở đúng cảnh của câu đó. Máy so theo từng từ và chặn.
 Câu nói về một trang, một quy định thì ưu tiên ảnh màn hình thật của đúng trang đó (cách khai ở mục HÌNH THẬT bên dưới), không lấy ảnh kho chung chung.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 {hinh_that}
@@ -735,6 +739,7 @@ Cảnh đầu là "bua_mo". Cảnh chữ ký máy tự đặt cho câu cuối, �
 (anh_lon, trang_web, chat, lenh, hai_cot, cong_cu) thay cho hình vẽ minh hoạ; ảnh khai ở "anh".
 Cần nhân vật phụ hay đồ vật chưa có: khai ở "vai" kèm "ve" (tả cần vẽ gì); máy sẽ dừng để người bổ sung ảnh, nên chỉ khai khi thật cần.
 {hinh_that}
+TIÊU ĐỀ KHÔNG LỘ ĐÁP ÁN: tiêu đề (tên đề mục, tieuDe, bảng chữ) không nói trước điều mà câu sau mới đọc, nhất là ngay sau câu hỏi; ghi chủ đề trung tính hoặc câu hỏi, hoặc cho tiêu đề vào ở đúng cảnh của câu đó. Máy so theo từng từ và chặn.
 KHÔNG dùng kiểu cảnh "rieng": cảnh viết riêng bằng mã do người làm, không phải việc của bạn.
 Mỗi tập phải KHÁC 3 tập gần nhất về ảnh và dáng cú. Kiểu mở đầu được trùng.
 Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" và dáng cú của khuôn cũ, khuôn v6 thì bỏ qua.""".replace("{hinh_that}", DAN_HINH_THAT)

@@ -105,7 +105,7 @@ tích > số/xu > pop > thẻ vào). Chuỗi CTA (gõ, gửi, tim) giữ nhịp 
 ## D2. Tiêu đề phần không lộ đáp án (người chấm hay bắt)
 Pill và phụ đề của tiêu đề số chỉ nêu **chủ đề hoặc câu hỏi trung tính** ("KHÁI NIỆM · Hiểu đúng một chữ",
 "AI TRẢ PHÍ? · Người bán hay người mua trả?", "LƯU Ý · Một trường hợp ngoại lệ"). Đáp án chỉ hiện ở thẻ/tem
-đúng lúc giọng đọc tới.
+đúng lúc giọng đọc tới. Máy chặn từ lúc viết cảnh: tiêu đề trùng cụm từ mà tới câu sau lời mới đọc (`khuon6.loi_lo_dap_an`, số ở `config/bang_so.json` mục `chu`).
 
 ## E. Code
 - Họ âm: `SFX_FAMILY`, `SFX_LIST`, `CARD_SFX`, `SFX_PRIORITY` trong `scripts/compose_scene.py`; tiếng mới tạo bằng

@@ -58,7 +58,7 @@ LOP = {
     "to_bay": ("tiền giấy bay tung: số tờ", "to"),
     "long_bay": ("lông bay: số cọng", "rong"),
     "hoi": ("dấu ? hoặc ! to", "co mau"),
-    "mui": ("mũi tên chỉ xuống, nảy", "rong r"),
+    "mui": ("mũi tên chỉ xuống, nảy; r 90 chỉ sang trái, -90 chỉ sang phải. Đặt cạnh trang web thì luôn khai \"chi\": chữ y như trên trang ở dòng cần chỉ, máy tự đưa mũi tên tới; không khai thì máy tìm dòng trùng chữ với câu, không chắc thì bỏ mũi tên", "rong r chi"),
     "tim": ("tim bay lên: số trái", ""),
     "phao": ("pháo giấy: số mảnh", ""),
     "den": ("đèn sân khấu: true, chùm sáng rọi xuống", "rong dai toa"),
@@ -197,6 +197,7 @@ class _Ghep:
         self.ma = ep.get("khuon") or MA
         self.K, self.cu_kho, self.hinh, self.tieng, self.cu = kho(self.ma), kho_cu(self.ma), {}, [], {}
         self.dan, self.pub = dan(C, self.ma), PUB
+        self.bo_mui: list[str] = []  # cảnh có mũi tên bị bỏ vì không chỉ đúng dòng đang đọc
         self.doi = C.get("doi", 1)  # đời khuôn: 2 = từ 27/12/2026 (chữ chủ đề ở khung 0, cảnh mời là bình luận ghim); không khai = dựng y như trước
         if self.doi not in (1, 2):
             raise LoiCanh(f"\"doi\": {self.doi!r} không có, tập mới khai \"doi\": 2")
@@ -368,7 +369,7 @@ class _Ghep:
         elif loai == "hoi":
             o.update(chu=str(v)[:2], co=l.get("co", 160), mau=mau, y=l.get("y", 560))
         elif loai == "mui":
-            o.update(w=l.get("rong", 130), r=l.get("r", 0))
+            o.update(w=l.get("rong", 130), r=l.get("r", 0), **({"chi": str(l["chi"])} if l.get("chi") else {}))
         elif loai in ("tim", "phao"):
             o.update(n=int(v))
         elif loai == "den":
@@ -555,7 +556,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
             c["may"] = {**c["may"], "rung": [M(t, c) for t in c["may"]["rung"]]}
         for ten, moc, *vol in c.get("tieng", []):
             G.keu(ten, M(moc, c), f"{c['id']}: {ten}", vol[0] if vol else None)
-        c["lop"] = them
+        c["lop"] = MH.nham_mui(G, c, them) if G.doi == 2 else them
         muc = max([muc] + [G.K["ga"][d]["long"] for d in _dang_ga(c)])
         for bo in ("vao", "chu_ky", "tieng", "vat", "truoc", "sau"):
             if not (bo == "vat" and c["kieu"] == "bua_mo" and G.doi == 2):
@@ -603,6 +604,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         k6["doi"] = 2
         for c in k6["caps"]:
             c.update(phu_de(c, k6["glue"]))
+    if G.bo_mui:
+        k6["boMui"] = G.bo_mui
     return k6, dict(dur=dur, music_cut=lang, speech_end=het, cues=tieng, hit=B["go"], bua_dau=True)
 
 
@@ -766,6 +769,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     if thieu:
         loi.append(f"câu chưa có cảnh: {', '.join(map(str, thieu))}")
     loi += [f"(nhắc) phụ đề câu {i} dài quá 2 dòng, chạm chân cú: tách câu đó làm hai phrases" for i, c in enumerate(caps, 1) if c.get("dai")]
+    loi += [f"(nhắc) cảnh {x}: mũi tên trên trang web không chỉ dòng câu đang đọc nên máy đã bỏ; muốn giữ thì khai \"chi\": chữ y như trên trang" for x in k6.get("boMui", [])]
     muc, cach = 0, []
     for c in k6["canh"]:
         dai = c["het"] - max(0, c["t"])

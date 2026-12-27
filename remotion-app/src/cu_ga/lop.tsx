@@ -52,7 +52,7 @@ export const VeLop: React.FC<{ l: Lop; s: number; mo: boolean }> = ({ l, s, mo }
     case 'tay': return <Tay x={x} y={y + (s > l.giat ? -70 * eo(P(s, l.giat, 0.2)) : 0)} r={s > l.giat ? 10 * sin((s - l.giat) * 20) : 0} phai={l.phai} cam={s >= l.giat} />;
     case 'no': return <Spark s={s} t={l.tu} x={x} y={y} dirs={l.huong} />;
     case 'hoi': return <Hoi s={s} t={t} x={x} y={y} co={l.co} mau={l.mau}>{l.chu}</Hoi>;
-    case 'mui': return <Mui s={s} x={x} y={y} w={l.w} r={l.r} />;
+    case 'mui': return <Mui s={s} x={x} y={y} w={l.w} r={l.r} ngang={l.ngang} />;
     case 'tim': return <Tim s={s} t={l.tu} x={x} y={y} n={l.n} />;
     case 'phao': return <PhaoGiay s={s} t={l.tu} n={l.n} />;
     case 'den': return <Den s={s} t={l.tu + 0.1} x={x} y={y} w={l.w} dai={l.dai} rong={l.rong} />;

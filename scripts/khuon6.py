@@ -15,6 +15,7 @@ import math
 import re
 import subprocess
 import sys
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -893,7 +894,7 @@ def tim_canh(ep_json: Path) -> Path:
 
 
 def dat_ne_chu(ep_json: Path, cu: int = 0) -> int:
-    """tập Cú Diễn mới: máy ghi "ne_chu": 2 vào canh.json (true: bản đầu trong ngày 27/12/2026, tập đã khoá thì giữ) (cú né chữ của thẻ, nhãn né chữ của trang, máy quay theo câu). Tập đã khoá asset, đã có FINAL
+    """tập Cú Diễn mới: máy ghi "ne_chu": 3 vào canh.json (true, 2: các bản trước trong ngày 27/12/2026, tập đã khoá thì giữ; 3 = bản 2 kèm cổng tiêu đề lộ đáp án) (cú né chữ của thẻ, nhãn né chữ của trang, máy quay theo câu). Tập đã khoá asset, đã có FINAL
     hoặc gõ búa cuối thì để nguyên, dựng lại y như trước. cu: trước lượt sửa đã có, người viết lỡ bỏ thì trả lại"""
     f = tim_canh(ep_json)
     try:
@@ -901,11 +902,11 @@ def dat_ne_chu(ep_json: Path, cu: int = 0) -> int:
     except (OSError, ValueError):
         return False
     co = int(C.get("ne_chu") or 0)
-    if ep.get("khuon") != "v6" or co == (cu or 2):
+    if ep.get("khuon") != "v6" or co == (cu or 3):
         return co
     if not cu and ((ep_json.parent / "asset.lock.json").exists() or any((vh_paths.out_root() / str(ep.get("id"))).glob("*-FINAL*.mp4")) or bua_cuoi(ep, C)):
         return co
-    moi = 2 if (cu or 2) == 2 else True
+    moi = cu if cu in (2, 3) else True if cu else 3
     f.write_text(json.dumps({"ne_chu": moi, **{k: v for k, v in C.items() if k != "ne_chu"}}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return int(moi)
 
@@ -1044,6 +1045,55 @@ def _nhin_khai(c: dict, M: "Moc") -> list:
     if not isinstance(c.get("nhin", []), list) or not all(isinstance(x, dict) and x.get("luc") and x.get("chu") for x in c.get("nhin", [])):
         raise LoiCanh(f"cảnh {c['id']}: \"nhin\" là danh sách {{\"luc\": \"4:chữ trong lời\", \"chu\": \"chữ có trên trang\"}}")
     return [dict(t=M(x["luc"], c), chu=x["chu"]) for x in c.get("nhin", [])]
+
+
+SO_CHU = {"một": "1", "hai": "2", "ba": "3", "bốn": "4", "năm": "5", "sáu": "6", "bảy": "7", "tám": "8", "chín": "9", "mười": "10"}
+
+
+def _tieng_so(x: str) -> list[str]:
+    return [SO_CHU.get(z, z) for z in re.findall(r"\w+", unicodedata.normalize("NFC", x).lower())]
+
+
+def _tieu_de(k6: dict) -> list[tuple]:
+    """(cảnh, tiêu đề, giây hiện, giây tắt) của mọi tiêu đề trên hình, trừ cảnh mở màn (chữ chủ đề treo sẵn là cố ý)"""
+    o = []
+    for c in k6["canh"][1:]:
+        if k6.get("khuon"):
+            o += [(c["id"], " ".join([l["chu"]] if isinstance(l["chu"], str) else l["chu"]), l["tu"], l["den"]) for l in c.get("lop", []) if l["k"] == "bang"]
+            continue
+        if c.get("mucMoi"):
+            o.append((c["id"], c["muc"].get("ten") or "", c["t"], c["het"]))
+        o += [(c["id"], c[k], c["m"].get(k, c["t"]), c["het"]) for k in ("tieuDe", "dauDe") if isinstance(c.get(k), str) and not isinstance(c.get("m", {}).get(k), list)]
+    return o
+
+
+def loi_lo_dap_an(k6: dict) -> list[str]:
+    """tiêu đề nói ra điều mà tới câu sau lời mới đọc: người xem biết đáp án trước khi nghe câu hỏi (lỗi chặn X11 của người chấm). So theo mốc từng từ của giọng.
+    Chỉ bắt khi quá nửa số tiếng của tiêu đề là một cụm liền có trong lời, và lần đầu lời đọc cụm đó nằm ở câu sau, hoặc trễ quá BS["chu"]["tieu_de_som_toi_da_giay"].
+    Tiêu đề là câu hỏi thì không tính"""
+    from diem_nhin import BO
+    ws, cau = [], 0
+    for c in k6["caps"]:
+        for w in c["words"]:
+            ws += [(t, w["start"], cau, c["text"]) for t in _tieng_so(w["w"])]
+        cau += bool(re.search(r"[.!?…][\"”»)]*$", c["text"].strip()))
+    o, tran = [], BS["chu"]["tieu_de_som_toi_da_giay"]
+    for canh, chu, tu, _ in _tieu_de(k6):
+        t = _tieng_so(chu)
+        if not t or chu.strip().endswith("?"):
+            continue
+        tu = max(0.0, tu)
+        gap = next(((n, i) for n in range(len(t), max(1, len(t) // 2), -1) for a in range(len(t) - n + 1) if len({z for z in t[a:a + n] if z not in BO and not z.isdigit()}) > 1 for i in range(len(ws) - n + 1) if [z[0] for z in ws[i:i + n]] == t[a:a + n]), None)
+        if not gap:
+            continue
+        n, i = gap  # lần đọc đầu tiên trong cả bài
+        doc, dang = ws[i][1], max((z[2] for z in ws if z[1] <= tu + 0.7), default=0)  # cảnh vào trước câu của nó khoảng nửa giây
+        som = doc - tu
+        if som > tran or (ws[i][2] > dang and som > 0.3):
+            cum = " ".join(z[0] for z in ws[i:i + n])
+            o.append(f"cảnh {canh}: tiêu đề «{chu}» hiện lúc {tu:.1f} s nhưng lời tới {doc:.1f} s mới đọc «{cum}» (sớm {som:.1f} s): lộ đáp án. Đổi thành tiêu đề trung tính hoặc câu hỏi, "
+                     f"hoặc cho tiêu đề đó vào ở cảnh của câu «{ws[i][3]}»")
+    return o
 
 
 def loi_trang_trong_the(C: dict) -> list[str]:

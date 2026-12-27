@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import doan_phim
 import dong_chu
 import kenh as KE
 from khuon6 import LoiCanh, rong_chu
@@ -450,6 +451,76 @@ def loi_doi(C: dict, da_dung: bool = False) -> list[str]:
     if C.get("doi") == 2 or da_dung:
         return []
     return ["canh.json thiếu \"doi\": 2 (đời khuôn từ 27/12/2026: chữ chủ đề có sẵn ở khung đầu, cảnh mời là bình luận được ghim)"]
+
+
+def _trang_cua(G, p: dict) -> dict | None:
+    """lớp là trang web có kèm chỗ từng dòng chữ (chụp, quay từ 27/12/2026 tối) -> cách đổi chỗ trên trang ra chỗ trên màn; ảnh, phim cũ: None"""
+    if p["k"] == "anh" and p.get("cam"):
+        k, ox, oy = p["cam"]
+        x, y, (iw, ih) = p["x"] - p["w"] / 2 + 10, p["y"] - p["h"] / 2 + 10, p["anh"]
+        return dict(dong=G.dong_chu(p["n"][4:])["dong"], x=x, y=y, w=p["w"] - 20, h=p["h"] - 20, X=x + ox, Y=y + oy, W=iw * k, H=ih * k, tu=p["tu"], day=0)
+    if p["k"] == "doan" and not p["phim"].get("phong"):
+        o, d = p["phim"], G.C["doan"][p["phim"]["ten"]]
+        f = doan_phim._phieu(o["src"])
+        if not (d.get("quay") and f.get("mep") and f.get("dong")):
+            return None
+        x, y, w, h = o["long"]
+        W = max(w, h * o["w"] / o["h"])
+        H = W * o["h"] / o["w"]
+        return dict(dong=f["dong"], x=x, y=y, w=w, h=h, X=x - (W - w) / 2, Y=y - (H - h) / 2, W=W, H=H, tu=doan_phim.luc_yen(o, d), day=o.get("dai", 0) if o.get("ghi") else 0)
+    return None
+
+
+def nham_mui(G, c: dict, lop: list[dict]) -> list[dict]:
+    """mũi tên đặt trên trang web: người viết cảnh gõ toạ độ khi chưa thấy ảnh chụp nên hay chỉ sai dòng. Máy tự đưa mũi tên về đúng dòng câu đang đọc (diem_nhin.py),
+    câu đổi ý thì mũi tên đi theo. Mũi tên ngang nảy theo chiều chỉ, không trôi xuống dòng dưới. Mũi tên đang chỉ vào một dòng mà máy không tìm ra dòng nào chắc chắn
+    là dòng đang đọc (trùng từ ba tiếng liền trở lên): bỏ mũi tên. Người viết khai "chi" thì theo "chi\""""
+    import diem_nhin
+    out, caps = [], [G.caps[i - 1] for i in c["cau"]]
+    for m in lop:
+        chi = m.pop("chi", None) if m["k"] == "mui" else None
+        ngang = m["k"] == "mui" and abs(m["r"]) == 90
+        z = None
+        for p in lop if m["k"] == "mui" else ():
+            if p["k"] in ("anh", "doan") and p["tu"] <= m["tu"] + 0.05 < p["den"]:
+                q = _trang_cua(G, p)
+                if q and q["y"] - 20 <= m["y"] <= q["y"] + q["h"] + 20 and q["x"] - m["w"] <= m["x"] <= q["x"] + q["w"] + m["w"]:
+                    z = q
+        if not z:
+            out.append(m)
+            continue
+        tren = lambda v: z["Y"] + v * z["H"]  # noqa: E731
+        dinh = m["y"] + (0 if ngang else 0.5 * m["w"])  # đầu mũi tên người viết đặt
+        cham = any(tren(h["y0"]) - 6 <= dinh <= tren(h["y1"]) + 6 and (ngang or z["X"] + h["x0"] * z["W"] <= m["x"] <= z["X"] + h["x1"] * z["W"]) for h in diem_nhin.hang_chu(z["dong"]))
+        if not (ngang or cham or chi):
+            out.append(m)  # chỉ xuống biểu tượng hay chỗ trống của trang: máy không biết đó là gì, để nguyên
+            continue
+        dich = []
+        for x in diem_nhin.theo_cau(z["dong"], [k for k in caps if k["end"] > m["tu"] and k["start"] < m["den"]], None, [dict(t=m["tu"], chu=chi)] if chi else None, True):
+            cau = chi or next((k["text"] for k in reversed(caps) if k["start"] - 0.5 <= x["t"]), "")
+            h = diem_nhin.hang_trung(z["dong"], x["hop"], cau, 0 if chi else 2)
+            if h and z["y"] <= tren(h["y0"]) and tren(h["y1"]) <= z["y"] + z["h"] - z["day"]:
+                dich.append((round(max(x["t"], m["tu"], z["tu"]), 3), h))
+        dich = [x for i, x in enumerate(dich) if i + 1 == len(dich) or dich[i + 1][0] - x[0] > 0.5]
+        if not dich or dich[0][0] > m["den"] - 0.5:
+            if cham or chi:
+                G.bo_mui.append(c["id"])
+            else:
+                out.append(m)
+            continue
+        trai = m["r"] == -90  # đứng bên trái, chỉ sang phải
+        m.update(r=-90 if trai else 90, ngang=True, tu=dich[0][0], no=True)
+        m.pop("di", None)
+        cho = []
+        for t, h in dich:
+            x0, x1, r = z["X"] + h["x0"] * z["W"], z["X"] + h["x1"] * z["W"], m["w"] / 2
+            x = min(m["x"], x0 - r - 14) if trai else max(m["x"], x1 + r + 14)
+            cho.append([t, round(max(r + 10, min(1070 - r, x)), 1), round((tren(h["y0"]) + tren(h["y1"])) / 2, 1)])
+        m.update(x=cho[0][1], y=cho[0][2])
+        if len(cho) > 1:
+            m["di"] = cho[1:]
+        out.append(m)
+    return out
 
 
 def vung_khong_che(k6: dict, c: dict, cu: list[tuple]) -> list[str]:

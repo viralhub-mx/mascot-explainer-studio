@@ -329,6 +329,11 @@ def dai_nguon(o: dict, dong: list) -> int:
     return next((x for x in range(goc, goc + 91, 2) if not any(a - 3 < h - x < b + 3 for a, b in hs)), goc)
 
 
+def luc_yen(o: dict, d: dict) -> float:
+    """giây trang đã cuộn xong và đứng yên (quay_web.mjs: cuộn xong ở 62 % phim gốc)"""
+    return o["tu"] + max(0.0, (d.get("tu", 0) + d["dai"]) * CUON_XONG - d.get("tu", 0)) + 0.1
+
+
 def nhin_theo_cau(o: dict, caps: list, d: dict, het: float, khai: list | None = None, dau_cau: bool = False) -> None:
     """tập mới: phim quay trang thì giữ trọn bề ngang (không phóng, thanh đầu trang không bị cắt), cuộn tới nơi rồi khoanh đúng dòng câu đang nói"""
     import diem_nhin
@@ -336,7 +341,7 @@ def nhin_theo_cau(o: dict, caps: list, d: dict, het: float, khai: list | None = 
     if not d.get("quay") or not f.get("dong"):
         return
     o.pop("phong", None)
-    toi = o["tu"] + max(0.0, (d.get("tu", 0) + d["dai"]) * CUON_XONG - d.get("tu", 0)) + 0.1  # quay_web.mjs: cuộn xong ở 62 % phim gốc
+    toi = luc_yen(o, d)
     ds, day = [], 1 - o.get("dai", 92 if o["khung"] == "dien_thoai" else 78) / o["long"][3] if o.get("ghi") else 1
     for x in diem_nhin.theo_cau(f["dong"], caps, f.get("vung"), khai, dau_cau):
         x0, y0, x1, y1 = x["hop"]
