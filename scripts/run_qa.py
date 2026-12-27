@@ -277,14 +277,15 @@ def loudness(mp4: Path) -> float:
     return float(m[-1]) if m else 0.0
 
 
-def wer_gate(mp4: Path, timings: dict, chi: set | None = None):
+def wer_gate(mp4: Path, timings: dict, chi: set | None = None, pron: dict | None = None):
     """Vòng 6: every sentence is cut from the FINAL mix (window = middle of the pause before -> middle of the pause after)
     and transcribed by BOTH models (mlx large-v3-turbo + faster-whisper medium, like the checker's per-sentence pass).
     A script word that both models mis-hear at the same position blocks (g4_accept in voice_profile = ignored words).
-    r/d/gi, tr/ch (đọc như nhau) chỉ vào "cung_am" để cảnh báo. chi = chỉ nghe các câu có số thứ tự này (đếm từ 0)."""
+    r/d/gi, tr/ch (đọc như nhau) chỉ vào "cung_am" để cảnh báo. chi = chỉ nghe các câu có số thứ tự này (đếm từ 0).
+    pron = load_pron(ep) của tập, để cách chép riêng của tập ("asr_alias" trong episode.json) có hiệu lực."""
     import asr  # cached by audio content + model
     from vi_text import both_wrong, cung_am, load_pron, wer_vs_script, wrong_words
-    pron = load_pron()
+    pron = pron or load_pron()
     accept = PROFILE.get("g4_accept", {})
     raw = subprocess.run([FFMPEG, "-v", "error", "-i", str(mp4), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
                          stdout=subprocess.PIPE, check=True).stdout
@@ -430,8 +431,12 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     timings = json.loads((act_src / "timings.json").read_text(encoding="utf-8"))
     scene = json.loads((act_src / "scene.json").read_text(encoding="utf-8"))
 
+    from vi_text import load_pron
+    ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
+    ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
+
     def g4_job():
-        rows = wer_gate(mp4, timings)
+        rows = wer_gate(mp4, timings, pron=load_pron(ep))
         return rows, wer_gate.last_word_end
 
     def g10_job():
@@ -549,8 +554,6 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
                               "redrawn_after_check": stale}
 
     # G9 numbers on screen / G2b phone text / G10 picture says the sentence (qa_extra.py)
-    ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
-    ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
     gates["G9_numbers"] = g9_numbers(scene, ep.get("validNumbers", []))
     from qa_extra import g11_order, g2c_font
     gates["G11_order_timing"] = g11_order(scene)

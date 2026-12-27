@@ -15,6 +15,7 @@ Không có VH_ACTIVE_EP -> thư mục chung cũ (giữ chạy được các lệ
 """
 import json
 import os
+import platform
 from pathlib import Path
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
@@ -76,6 +77,34 @@ def props_file(ep_id: str | None = None, extra: dict | None = None) -> Path:
 def props_args(ep_id: str | None = None, extra: dict | None = None) -> list[str]:
     """extra args for `npx remotion render|still`: this episode's scene / beak cues / beats / voice"""
     return [f"--props={props_file(ep_id, extra)}"]
+
+
+def tao_mau(dich: Path | None = None) -> list[str]:
+    """chép file mẫu rỗng cho file nào còn thiếu trong src/active_episode/ (không nằm trong git). MascotExplainer.tsx import thẳng các file này, mà khuôn nào
+    cũng dùng MascotExplainer.tsx, nên thiếu là Remotion không đóng gói được. File đã có thì không bao giờ ghi đè, kể cả khi hai tiến trình cùng tạo.
+    -> tên các file vừa tạo"""
+    dich = dich or APP / "src" / "active_episode"
+    dich.mkdir(parents=True, exist_ok=True)
+    made = []
+    for f in sorted((APP / "src" / "active_episode.template").glob("*.json")):
+        if (dich / f.name).exists():
+            continue
+        tmp = dich / f".{f.name}.{os.getpid()}.tmp"
+        tmp.write_bytes(f.read_bytes())
+        try:
+            os.link(tmp, dich / f.name)  # chỉ thành khi file chưa có, và hiện ra là đã đủ nội dung
+            made.append(f.name)
+        except FileExistsError:
+            pass
+        finally:
+            tmp.unlink()
+    return made
+
+
+def remotion(*args) -> list[str]:
+    """dòng lệnh `npx remotion …`. Mọi script gọi Remotion qua đây, nhờ vậy worktree mới tinh luôn có đủ file mẫu trước khi đóng gói"""
+    tao_mau()
+    return ["npx.cmd" if platform.system() == "Windows" else "npx", "remotion", *map(str, args)]
 
 
 def adopt_legacy(ep_id: str) -> list[str]:

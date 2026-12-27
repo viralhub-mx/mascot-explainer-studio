@@ -302,7 +302,7 @@ Thời gian mỗi khâu in cuối lượt chạy (bảng "THỜI GIAN TỪNG KH�
 Mã thoát `build_episode.py`: 0 có FINAL · 1 trượt 1 trong 6 cổng · 2 lỗi dữ liệu (chữ neo không có trong lời đọc, thiếu ảnh/`aspect`, loại thẻ lạ) · 3 video từ 120 s trở lên (khuôn cũ, v5; họ v6 báo ở bước ghép cảnh, thoát 4) · 6 kịch bản chưa được soát (C0). Luật hình, ô ảnh lệch tỷ lệ, độ dài dưới 45 s, ảnh trượt kiểm: **chỉ cảnh báo** (thoát 2/3/4 như cũ khi đặt `VH_STRICT_RULES=1`).
 Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`. Từ khó đọc: `docs/VIENEU_TU_KHO.md`.
 
-**Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm. Mỗi mục mới phải thử bằng
+**Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm; `asr_alias_theo_loi` cũng vậy nhưng chỉ ở đúng vị trí lời có chữ đó (tên riêng, vd "Claude"); tên chỉ một tập dùng thì khai `asr_alias` trong `episode.json` của tập (`docs/GIONG_DOC.md` mục 5). Mỗi mục mới phải thử bằng
 `cd scripts && ../.venv/bin/python pron_test.py "câu gốc" "câu viết lại" --takes 3` và chỉ giữ khi hạ WER trên cả 3 bản (kết quả ghi vào `_tests`). Ví dụ đã thử: viết "Sốp pi / Tích tóc Sốp" làm **tệ hơn** (nghe thành "Soapy"), đã bỏ; "Thủ phạm, là" (thêm ngắt) sửa được "Thu phạm".
 
 **Câu nào mọi bản đều lệch** được in `[WARN]` và ghi `summary.phrases_all_takes_deviate` trong `voice_report.json` — maker phải nêu trong báo cáo cho Checker/Sếp.

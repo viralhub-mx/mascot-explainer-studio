@@ -103,6 +103,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     from bang_so import BS, ke_chuyen
     from qa_safe import kiem as safe
     from qa_v38 import g5b_lipsync
+    from vi_text import load_pron
     qc = od / "qc"
     qc.mkdir(parents=True, exist_ok=True)
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
@@ -113,7 +114,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     voice = json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None
     G: dict[str, dict] = {}
     with ThreadPoolExecutor(5) as ex:
-        f_loi = ex.submit(RQ.wer_gate, mp4, timings) if chep_loi else None
+        f_loi = ex.submit(RQ.wer_gate, mp4, timings, pron=load_pron(ep)) if chep_loi else None
         f_safe = ex.submit(safe, mp4, scene, ep, None, voice, PUB, qc / "qa_safe")
         f_lufs, f_bua = ex.submit(RQ.loudness, mp4), ex.submit(muc_bua, mp4, mix["hit"], pub / "voice.mp3") if k6["bua"].get("dau") else ex.submit(bua_to_nhat, mp4, mix["hit"])
         f_mo = ex.submit(cap_mo, k6)

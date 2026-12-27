@@ -61,7 +61,7 @@ def render_probe(out_dir: Path) -> list[Path]:
     import time
     out_dir = out_dir / f"r{int(time.time() * 1000)}"
     out_dir.mkdir(parents=True, exist_ok=True)
-    cmd = ["npx", "remotion", "render", "src/index.ts", "Slot-Probe", str(out_dir), "--sequence", "--image-format=png",
+    cmd = [*active.remotion("render", "src/index.ts", "Slot-Probe", out_dir), "--sequence", "--image-format=png",
            "--concurrency=2", "--log=error", *active.props_args()]
     print("[PROBE] rendering Slot-Probe frames...")
     subprocess.run(cmd, cwd=APP, check=True)

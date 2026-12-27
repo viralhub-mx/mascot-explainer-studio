@@ -46,7 +46,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chia_cau import gop_cau  # noqa: E402
 import doi_model  # noqa: E402  sổ ghi giọng, credit của tập
 from vi_text import (align_caption, apply_alias, apply_pronunciation, both_wrong, cer_vs_script, dem_ai, doc_ai, expand_numbers,  # noqa: E402
-                     load_pron, loi_doc_ai, loi_vieneu, norm_display, timed_hyp, tokenize, wer_vs_script, wrong_words)
+                     load_pron, loi_asr_alias, loi_doc_ai, loi_vieneu, norm_display, timed_hyp, tokenize, wer_vs_script, wrong_words)
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE = ROOT / "config" / "voice_profile.json"
@@ -710,7 +710,7 @@ def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict 
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
     if giong_cua(ep) != "eleven":
         return None
-    prof, pron, ffmpeg, so = load_profile(), load_pron(), find_ffmpeg(), DM.so_tap(ep["id"])
+    prof, pron, ffmpeg, so = load_profile(), load_pron(ep), find_ffmpeg(), DM.so_tap(ep["id"])
     nen_nhac(ffmpeg, episode_json, ep)  # nhạc lỗi thì dừng ở đây, chưa tốn credit
     cau, nhip = [], {k: v for k, v in ep.items() if k != "voiceTempo"}  # voiceTempo là hệ số của giọng VieNeu ở tập cũ
     for seg in ep["segments"]:
@@ -741,9 +741,10 @@ def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: P
     khoá máy "voice" (1 tập một lúc) — không đọc xen kẽ câu của tập khác, không chia câu ra nhiều tiến trình.
     (Khoá "tts" bên trong vẫn giữ từng lượt VieNeu như cũ.)"""
     from proc_slot import slot
-    mo_ho = loi_doc_ai(json.loads(episode_json.read_text(encoding="utf-8-sig")))
-    if mo_ho:
-        raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(mo_ho))
+    ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    loi = loi_doc_ai(ep) + loi_asr_alias(ep)
+    if loi:
+        raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(loi))
     ca_bai = doc_eleven(episode_json, work_dir, fresh)
     if ca_bai:
         return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes, ca_bai=ca_bai)
@@ -755,9 +756,9 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                       fresh: bool = False, takes: int | None = None, ca_bai: dict | None = None) -> dict:
     """ca_bai: bản đọc cả bài của giọng chính (doc_eleven); None = đọc từng câu bằng VieNeu"""
     prof = load_profile()
-    pron = load_pron()
     ffmpeg = find_ffmpeg()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    pron = load_pron(ep)
     if ho_v6(ep):  # khuôn v6 luôn đọc theo luồng 1 bản/câu, kể cả khi người viết quên khai (thiếu thì trước đây rơi về 3 bản/câu)
         ep.setdefault("voiceTakes", 1)
     if ep.get("voiceTakes"):  # make_episode.py flow: 1 take/sentence, at most voiceRetakes re-reads of a bad one
