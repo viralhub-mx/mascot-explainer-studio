@@ -2,7 +2,8 @@
 """dem_hinh.py — đếm HÌNH THẬT của một tập, mọi khuôn (27/12/2026): bao nhiêu hình, hiện tổng bao nhiêu giây, cái to nhất chiếm mấy phần màn hình.
 
 Hình thật = ảnh chụp thật, ảnh màn hình thật (giao diện, trang web, văn bản chính thức), đoạn phim thật. Ảnh kho miễn phí (Pixabay, Pexels, Wikimedia…),
-logo, ảnh AI và hình vẽ đếm riêng, không tính là hình thật. Dưới anh.hinh_that_nen_co (config/bang_so.json) thì NHẮC, không chặn.
+logo, ảnh AI và hình vẽ đếm riêng, không tính là hình thật. Ảnh màn hình toàn chữ (trang trợ giúp, điều khoản) là "trang chữ": đếm riêng, không tính vào số hình thật
+nên có, vì nó không sinh động bằng màn hình công cụ đang được nói tới. Quãng dài nhất không có hình thật nào quá anh.trong_hinh_that_nhac_giay thì cũng nhắc. Dưới anh.hinh_that_nen_co (config/bang_so.json) thì NHẮC, không chặn.
 
 Máy tự xếp loại theo credits.json. Hình nằm ở chỗ máy không tự thấy thì khai:
   canh.json "anh":  {"<file>": {…, "loai": "man_hinh" | "anh_chup"}}
@@ -28,6 +29,7 @@ from bang_so import BS  # noqa: E402
 
 PUB = Path(__file__).resolve().parent.parent / "remotion-app" / "public"
 THAT = {"man_hinh": "ảnh màn hình", "anh_chup": "ảnh chụp", "doan_phim": "đoạn phim"}
+CHU = {"trang_chu": "trang chữ"}  # ảnh màn hình thật nhưng chỉ có chữ
 KHAC = {"anh_kho": "ảnh kho", "logo": "logo", "ai": "ảnh AI", "ve": "hình vẽ", "khong_ro": "chưa rõ nguồn"}
 KHO = ("pixabay", "pexels", "wikimedia", "commons", "unsplash", "library", "mixkit")
 DO_NGHE = ("mascot", "cu_ga/", "cu_ke/", "sfx/", "fonts/")  # cú, gà, đồ vật của khuôn: không phải hình minh hoạ
@@ -36,7 +38,7 @@ _CHUP_MAN = re.compile(r"chụp màn|màn hình|giao diện|quay web|screenshot|
 
 
 def phan_loai(src: str, cr: dict | None = None, khai: str | None = None, pub: Path = PUB) -> str:
-    """-> khoá của THAT hoặc KHAC. Khai chỉ làm rõ thêm, không biến ảnh AI, ảnh kho, logo thành hình thật"""
+    """-> khoá của THAT hoặc KHAC (ảnh màn hình toàn chữ: tach_chu xếp lại sau). Khai chỉ làm rõ thêm, không biến ảnh AI, ảnh kho, logo thành hình thật"""
     cr, khai = cr or {}, {"phim": "doan_phim"}.get(khai, khai)
     nha, kind = str(cr.get("provider") or "").lower(), cr.get("kind")
     if kind == "ai" or nha in ("9router", "ai-fallback") or (pub / src).with_suffix(".prompt.txt").exists():
@@ -57,6 +59,40 @@ def phan_loai(src: str, cr: dict | None = None, khai: str | None = None, pub: Pa
     if not cr:
         return "khong_ro"
     return "man_hinh" if _CHUP_MAN.search(" ".join(str(cr.get(k) or "") for k in ("license", "provider", "tags", "note"))) else "anh_chup"
+
+
+def mang_hinh(f: Path) -> float | None:
+    """phần diện tích ảnh màn hình là ảnh, nút bấm, mảng màu (không phải nền trơn hay nét chữ): xoá nét mảnh rồi đếm chỗ còn khác màu nền"""
+    import cv2
+    import numpy as np
+    from PIL import Image
+    try:
+        with Image.open(f) as im:
+            a = np.asarray(im.convert("RGB").resize((390, max(1, round(im.height * 390 / im.width))), Image.LANCZOS)).astype(np.int16)
+    except OSError:
+        return None
+    nen = np.bincount((a // 8 * np.array([1024, 32, 1])).sum(2).ravel()).argmax()
+    nen = np.array([nen // 1024, nen // 32 % 32, nen % 32]) * 8 + 4
+    khac = (np.abs(a - nen).max(2) > 26).astype(np.uint8)
+    return round(float(cv2.morphologyEx(khac, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)).mean()), 3)
+
+
+def tach_chu(loai: str, f: Path) -> str:
+    """man_hinh -> trang_chu khi ảnh chỉ có chữ. Không mở được file thì giữ nguyên"""
+    if loai != "man_hinh" or not f.is_file() or f.suffix.lower() == ".svg":
+        return loai
+    m = mang_hinh(f)
+    return "trang_chu" if m is not None and m < BS["anh"]["trang_chu_mang_duoi"] else loai
+
+
+def trong_dai(doan: list, dai: float) -> tuple[float, float, float]:
+    """(số giây, từ, tới) của quãng dài nhất không có đoạn nào"""
+    het, tot = 0.0, (0.0, 0.0, 0.0)
+    for a, b in [*sorted(doan), (dai, dai)]:
+        if a - het > tot[0]:
+            tot = (a - het, het, a)
+        het = max(het, b)
+    return tuple(round(x, 1) for x in tot)
 
 
 def _muc_scene(scene: dict) -> list[dict]:
@@ -147,9 +183,9 @@ def dem(scene: dict, credits: dict, them: list[dict] = (), khung=None, pub: Path
         g["doan"].append((max(0.0, float(m["tu"])), min(float(m["den"]), float(scene.get("durationSec") or m["den"]))))
         g["phan"], g["khai"] = max(g["phan"], m.get("phan") or 0.0), g["khai"] or m.get("loai")
     for g in gom.values():
-        g["loai"], g["giay"] = phan_loai(g["src"], credits.get(g["src"]), g["khai"], pub), _tong(g["doan"])
-    that = [g for g in gom.values() if g["loai"] in THAT]
-    for g in that:
+        g["loai"], g["giay"] = tach_chu(phan_loai(g["src"], credits.get(g["src"]), g["khai"], pub), pub / g["src"]), _tong(g["doan"])
+    that, chu = ([g for g in gom.values() if g["loai"] in x] for x in (THAT, CHU))
+    for g in [*that, *chu]:
         f = pub / g["src"]
         if not g["phan"] and khung and f.is_file() and not _PHIM.search(g["src"]) and f.suffix != ".svg":
             from PIL import Image
@@ -157,8 +193,11 @@ def dem(scene: dict, credits: dict, them: list[dict] = (), khung=None, pub: Path
             g["phan"] = max([do_phan(khung(t), Image.open(f)) or 0.0 for t in {round(a + (b - a) * q, 2) for q in (0.5, 0.85)}], default=0.0)
     n, can = Counter(g["loai"] for g in gom.values()), BS["anh"]["hinh_that_nen_co"]
     to = max(that, key=lambda g: g["phan"], default=None)
+    dai = float(scene.get("durationSec") or max([b for g in gom.values() for _, b in g["doan"]], default=0.0))
+    trong = trong_dai([d for g in [*that, *chu] for d in g["doan"]], dai)
     kq = dict(so=len(that), can=can, du=len(that) >= can, giay=_tong([d for g in that for d in g["doan"]]), to_nhat=round(to["phan"], 3) if to and to["phan"] else None, to_nhat_la=Path(to["src"]).name if to and to["phan"] else None,
-              dem={k: n[k] for k in (*THAT, *KHAC) if n[k]}, hinh=[dict(src=g["src"], loai=g["loai"], giay=g["giay"], phan=round(g["phan"], 3) or None) for g in sorted(gom.values(), key=lambda g: g["doan"][0])])
+              so_chu=len(chu), giay_chu=_tong([d for g in chu for d in g["doan"]]), trong=list(trong), trong_qua=trong[0] > BS["anh"]["trong_hinh_that_nhac_giay"],
+              dem={k: n[k] for k in (*THAT, *CHU, *KHAC) if n[k]}, hinh=[dict(src=g["src"], loai=g["loai"], giay=g["giay"], phan=round(g["phan"], 3) or None) for g in sorted(gom.values(), key=lambda g: g["doan"][0])])
     kq["chu"] = _chu(kq)
     return kq
 
@@ -177,8 +216,11 @@ def _chu(k: dict) -> str:
     o = f"{k['so']} hình thật"
     if k["so"]:
         o += f" ({', '.join(f'{k['dem'][x]} {t}' for x, t in THAT.items() if x in k['dem'])}), hiện tổng {vi(k['giay'])} giây, " + (f"to nhất chiếm {k['to_nhat']:.0%} màn hình ({k['to_nhat_la']})" if k["to_nhat"] else "chưa đo được cỡ")
+    if k["so_chu"]:
+        o += f"; {k['so_chu']} trang chữ ({vi(k['giay_chu'])} giây, đếm riêng)"
     khac = ", ".join(f"{k['dem'][x]} {t}" for x, t in KHAC.items() if x in k["dem"])
-    return o + (f"; không tính: {khac}" if khac else "") + ("" if k["du"] else f". NHẮC: nên có từ {k['can']} hình thật")
+    return o + (f"; không tính: {khac}" if khac else "") + ("" if k["du"] else f". NHẮC: nên có từ {k['can']} hình thật" + (", ưu tiên màn hình công cụ đang được nói tới; trang toàn chữ không tính" if k["so_chu"] else "")) \
+        + (f". NHẮC: {vi(k['trong'][0])} giây liền không có hình thật nào (giây {vi(k['trong'][1])}–{vi(k['trong'][2])}), nên thêm một ảnh hoặc đoạn phim vào quãng đó" if k["trong_qua"] else "")
 
 
 def cong(ep_path: Path, scene: dict, k6: dict | None, khung_dir: Path) -> dict:
@@ -187,7 +229,7 @@ def cong(ep_path: Path, scene: dict, k6: dict | None, khung_dir: Path) -> dict:
     from qa_safe import FPS_OCR
     fs = sorted(khung_dir.glob("k*.jpg"))
     r = cua_tap(ep_path, scene, k6, (lambda t: Image.open(fs[min(len(fs) - 1, max(0, int(t * FPS_OCR)))])) if fs else None)
-    return {"pass": r["du"], "blocking": False, "ten": "đếm hình thật", "chi_tiet": r["chu"], **{k: r[k] for k in ("so", "can", "giay", "to_nhat", "to_nhat_la", "dem", "hinh")}}
+    return {"pass": r["du"] and not r["trong_qua"], "blocking": False, "ten": "đếm hình thật", "chi_tiet": r["chu"], **{k: r[k] for k in ("so", "can", "giay", "to_nhat", "to_nhat_la", "so_chu", "giay_chu", "trong", "dem", "hinh")}}
 
 
 def cua_tap(ep_path: Path, scene: dict, k6: dict | None = None, khung=None) -> dict:

@@ -9,7 +9,7 @@ from pathlib import Path
 
 FILE = Path(__file__).resolve().parent.parent / "config" / "noi_chinh_thuc.json"
 THAT = ("man_hinh", "anh_chup", "doan_phim")
-THU_TU = "ảnh màn hình hoặc trang chính thức -> kho kênh -> ảnh kho (Pixabay, Pexels, Wikimedia) -> ảnh AI"
+THU_TU = "màn hình của chính công cụ đang được nói tới (trang giới thiệu, trang tính năng có giao diện thật; đoạn phim quay trang đó) -> trang trợ giúp, văn bản toàn chữ, chỉ khi câu nói đúng nội dung trang -> kho kênh -> ảnh kho (Pixabay, Pexels, Wikimedia) -> ảnh AI"
 
 
 @lru_cache(maxsize=1)
@@ -38,5 +38,5 @@ def nhac_nho(loi: list[str], co_that: set[int]) -> list[str]:
     for i, t in enumerate(loi, 1):
         for n in nhac(t):
             gom.setdefault(n["trang"][0], (n, []))[1].append(i)
-    return [f"cảnh báo: câu {', '.join(map(str, cau))} nhắc {n['ten']} mà chưa có hình thật nào của nơi đó: ưu tiên ảnh màn hình hoặc trang chính thức ({', '.join(n['trang'])}) trước ảnh kho, ảnh AI"
+    return [f"cảnh báo: câu {', '.join(map(str, cau))} nhắc {n['ten']} mà chưa có hình thật nào của nơi đó: ưu tiên màn hình của chính nơi đó, trang trợ giúp toàn chữ đứng sau ({', '.join(n['trang'])}) trước ảnh kho, ảnh AI"
             for n, cau in gom.values() if not co_that & set(cau)]
