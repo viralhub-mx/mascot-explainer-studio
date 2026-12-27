@@ -187,6 +187,6 @@ async function chay() {
   const { dong, vung } = await js(cacDong, dich ? C.den : null); // chữ trên màn lúc đã cuộn tới nơi
   ff.stdin.end(); await het;
   const td = await js(() => document.title);
-  xong({ tieu_de: td, chan, mep: 1, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
+  xong({ tieu_de: td, chan, mep: 2, dong, ...(vung ? { vung } : {}), ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
 }
 chay().catch((e) => xong({ loi: e instanceof Dung ? e.message : `lỗi khi quay: ${e.message}` }));

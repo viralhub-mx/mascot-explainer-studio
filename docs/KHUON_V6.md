@@ -93,7 +93,7 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 
 ### Cú né chữ, máy quay trang web theo câu (mặc định của tập mới, Sếp giao 27/12/2026)
 
-`"ne_chu": 3` ở đầu `canh.json`; tập mới máy tự ghi (`true`, `2` là bản trước, tập đã khoá asset giữ nguyên). Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
+`"ne_chu": 4` ở đầu `canh.json`; tập mới máy tự ghi (`true`, `2`, `3` là các bản trước, tập đã khoá asset giữ nguyên). Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
 
 - **Cú làm trò không đè chữ của thẻ.** Máy đo hộp từng dòng chữ bằng trình duyệt và bóng thật của cú, rồi chọn chỗ gần chỗ cũ nhất: nhích, lật bên, thu nhỏ, đổi lối vào, đáp vào góc. Bản 2 còn tránh che biểu tượng và tránh bay ngang chữ. Tay cú vẫn chạm thẻ. Không còn chỗ nào sạch thì `khuon6.py kiem` và `--validate` báo lỗi: đổi trò, hoặc đổi `luc`. Mã: `scripts/ne_chu.py`.
 - **Trang web giữ trọn bề ngang**, không phóng, nên thanh đầu trang và câu chữ không bị cắt. Ảnh được chụp cao; máy quay đi dọc trang tới dòng trùng chữ với câu đang đọc và khoanh dòng đó, câu đổi ý thì đổi chỗ; khung dừng ở dấu chấm câu, không ôm sang câu kế. Không dòng nào khớp thì không khoanh bừa. Một trang ghi nhiều bước thì gộp các câu vào một cảnh. Mã: `scripts/diem_nhin.py`.
@@ -103,6 +103,8 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 - **Bài chỉ cách làm**: câu nào bảo bấm gì, vào đâu thì cảnh đó phải là màn hình thật của bước đó (`anh_lon` với ảnh màn hình, hoặc đoạn phim), và không quá 14 giây liền thiếu hình thật. Trang công khai không có bước đó thì ghi `"khong_co_man_hinh": "lý do"` ở cảnh.
 
 - **Tiêu đề không lộ đáp án**: tiêu đề trùng cụm từ mà tới câu sau lời mới đọc thì `--validate` chặn, so theo mốc từng từ (đã có giọng thật thì theo giọng thật). Đổi thành tiêu đề trung tính, câu hỏi, hoặc cho tiêu đề vào ở đúng cảnh của câu đó.
+- **Đổi cảnh không đẩy chữ vào 14 % đầu khung (bản 4)**: máy tự chọn hướng, không cần khai `huong`. Chỉ trượt lên khi cả hai cảnh cùng có thanh đề mục (cảnh cũ bị cắt ở mép dưới thanh); còn lại trượt ngang, xen trái phải. Không mờ chồng. Mã: `huong_an_toan` trong `scripts/khuon6.py`.
+- **Thanh trình duyệt của `anh_lon` để trống (bản 4)** vì thanh nằm trong 14 % đầu; tên trang đã ghi ở nhãn nguồn dưới đáy cửa sổ. Bóng dưới chân cú to không lan xuống 18 % đáy.
 
 Số ở `config/bang_so.json`, mục `ne_chu`, `diem_nhin`, `anh`, `chu`.
 

@@ -109,13 +109,26 @@ class DoiChieuHinh(Nen):
 
     def test_nguoi_cham_khong_tu_doi_chieu(self):
         self.assertEqual(DM.cfg()["buoc"][DCH.BUOC]["soat_bai_cua"], ["cham_video"])
-        self.assertEqual(DM.thu_tu(DCH.BUOC), ["opus", "neon"])
+        self.assertEqual(DM.thu_tu(DCH.BUOC), ["neon", "opus"])
         self.cham(phieu(9))
         self.assertEqual(self.nhin.call_args[0][5], {"neon"})  # nói thẳng ai vừa chấm, không trông vào sổ
         goi = []
         for cham, mong in (("neon", "opus"), ("opus", "neon")):
             DM.chay_buoc(DCH.BUOC, lambda m: goi.append(m.khoa) or {"text": "{}"}, so=DM.So(self.tmp / f"{cham}.jsonl"), viet={cham})
             self.assertEqual(goi[-1], mong)
+
+    def test_gemini_tat_thi_opus_doi_chieu_o_phien_moi(self):
+        """Opus vừa chấm, Gemini tắt: Opus vẫn đối chiếu, mỗi lượt gọi là một phiên claude riêng, không nối phiên cũ, mức medium"""
+        goi, lenh = [], []
+        with mock.patch.dict(os.environ, {"VH_TAT_CONG_CU": "agy"}):
+            DM.chay_buoc(DCH.BUOC, lambda m: goi.append(m.khoa) or {"text": "{}"}, so=DM.So(self.tmp / "tat.jsonl"), viet={"opus"})
+        self.assertEqual(goi, ["opus"])
+        ra = mock.Mock(stdout=json.dumps({"result": "{}", "is_error": False}), stderr="", returncode=0)
+        with mock.patch.object(DM, "_cam_goi"), mock.patch.object(DM.shutil, "which", return_value="claude"), mock.patch.object(DM.subprocess, "run", side_effect=lambda c, **k: lenh.append(c) or ra):
+            DM.goi_claude(DM.model("opus"), "x", self.tmp)
+        self.assertIn("--no-session-persistence", lenh[0])
+        self.assertFalse({"--resume", "-r", "--continue", "-c", "--session-id"} & set(lenh[0]))
+        self.assertEqual(lenh[0][lenh[0].index("--effort") + 1], "medium")
 
 
 # ---------------------------------------------------------------- 3. cặp âm đọc giống nhau

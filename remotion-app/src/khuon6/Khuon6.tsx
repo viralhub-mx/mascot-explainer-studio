@@ -106,17 +106,17 @@ const MotCanh: React.FC<KP> = ({ s, c }) => { const X = VIEW[c.kieu]; return <><
 /** đổi cảnh: cảnh cũ rút đi, cảnh mới chỉ lộ ra ở phần vừa trống và mới có đúng phần tử đầu tiên (nở ra), không trượt nguyên khối đã đủ nội dung */
 const Stage: React.FC<{ s: number; focus: number }> = ({ s, focus }) => {
   const SC = V.canh; let i = 0; SC.forEach((x, j) => { if (s >= x.t) i = j; });
-  const cur = SC[i], tr = SC[i - 1], co = coMuc(cur), loop = cur.kieu === 'lap', k = i === 0 ? 1 : eio((s - cur.t) / (loop ? TR : 0.36)), U = cur.huong === 'U', dau = co && !coMuc(tr);
-  const hx = dau ? (1 - k) * 1080 : loop || (cur.lon && !co) ? -k * 1080 : 0, [lx, ly] = lunThe(s, cur), mo = Math.max(focus, moPhu(s)), showH = (co || (loop && i > 0 && !(tr.lon && !coMuc(tr)))) && !(loop && k >= 1), raH = !!cur.lon && !co && coMuc(tr) && k < 1, top = dau || loop || !co || tr?.lon ? (tr?.lon ? -20 : 0) : 430;
+  const cur = SC[i], tr = SC[i - 1], co = coMuc(cur), loop = cur.kieu === 'lap', k = i === 0 ? 1 : eio((s - cur.t) / (loop ? TR : 0.36)), U = cur.huong === 'U', R = cur.huong === 'R', ng = R ? -1 : 1, dau = co && !coMuc(tr);
+  const hx = ng * (dau ? (1 - k) * 1080 : loop || (cur.lon && !co) ? -k * 1080 : 0), [lx, ly] = lunThe(s, cur), mo = Math.max(focus, moPhu(s)), showH = (co || (loop && i > 0 && !(tr.lon && !coMuc(tr)))) && !(loop && k >= 1), raH = !!cur.lon && !co && coMuc(tr) && k < 1, top = dau || loop || !co || tr?.lon ? (tr?.lon ? -20 : 0) : 430;
   // cảnh tràn khung (lon) rộng hơn khối thẻ 60 px mỗi bên và cao từ mép trên màn hình, nên vùng cắt và quãng trượt cũng rộng hơn
   const DY = cur.lon ? DAY_GOC + 20 : cur.muc ? 640 : 790, day = cur.lon ? DAY_GOC : 1056, xa = cur.lon ? 1200 : 1080, ben = cur.lon ? -60 : 0, duoi = cur.lon ? 1920 - DAY_GOC : co ? 858 : 0;
   const DYc = tr?.lon ? DAY_GOC + 20 : DY, xc = tr?.lon || cur.lon ? 1200 : 1080, bc = tr?.lon ? -60 : 0;
   return (
     <>
       <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined }}>
-        <AbsoluteFill style={lx || ly ? { transform: `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)` } : undefined}><AbsoluteFill style={k < 1 || cur.lon || (co && !loop) ? (loop ? { transform: `translateX(${((1 - k) * 1080).toFixed(1)}px)` } : { clipPath: U ? `inset(${(k < 1 ? day - DY * k : cur.lon ? -20 : 0).toFixed(1)}px ${ben}px ${duoi}px ${ben}px)` : `inset(${cur.lon ? -20 : 0}px ${ben}px ${duoi}px ${(ben + xa * (1 - k)).toFixed(1)}px)` }) : undefined}><MotCanh s={s} c={cur} /></AbsoluteFill></AbsoluteFill>
+        <AbsoluteFill style={lx || ly ? { transform: `translate(${lx.toFixed(2)}px,${ly.toFixed(2)}px)` } : undefined}><AbsoluteFill style={k < 1 || cur.lon || (co && !loop) ? (loop ? { transform: `translateX(${((1 - k) * 1080).toFixed(1)}px)` } : { clipPath: U ? `inset(${(k < 1 ? day - DY * k : cur.lon ? -20 : 0).toFixed(1)}px ${ben}px ${duoi}px ${ben}px)` : `inset(${cur.lon ? -20 : 0}px ${R ? (ben + xa * (1 - k)).toFixed(1) : ben}px ${duoi}px ${R ? ben : (ben + xa * (1 - k)).toFixed(1)}px)` }) : undefined}><MotCanh s={s} c={cur} /></AbsoluteFill></AbsoluteFill>
         <ConDau s={s} c={cur} tren={cur.muc ? 430 : 270} />
-        {k < 1 && i > 0 && <AbsoluteFill style={{ clipPath: `inset(${top}px ${bc}px ${tr.lon ? 1920 - DAY_GOC : U ? 1920 - 1056 : 0}px ${bc}px)` }}><AbsoluteFill style={{ transform: U ? `translateY(${(-DYc * k).toFixed(1)}px)` : `translateX(${(-xc * k).toFixed(1)}px)` }}><MotCanh s={s} c={tr} /></AbsoluteFill></AbsoluteFill>}
+        {k < 1 && i > 0 && <AbsoluteFill style={{ clipPath: `inset(${top}px ${bc}px ${tr.lon ? 1920 - DAY_GOC : U ? 1920 - 1056 : 0}px ${bc}px)` }}><AbsoluteFill style={{ transform: U ? `translateY(${(-DYc * k).toFixed(1)}px)` : `translateX(${(-ng * xc * k).toFixed(1)}px)` }}><MotCanh s={s} c={tr} /></AbsoluteFill></AbsoluteFill>}
       </AbsoluteFill>
       {(showH || raH) && <div style={{ position: 'absolute', inset: 0, transform: `translateX(${hx.toFixed(1)}px)`, filter: mo > 0.01 ? `blur(${(mo * 10).toFixed(2)}px)` : undefined, opacity: 1 - 0.22 * mo }}><Header s={s} /></div>}
     </>
