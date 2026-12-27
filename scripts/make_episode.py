@@ -1263,7 +1263,7 @@ def cham(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int) -> tuple[int, dic
 # ---------------------------------------------------------------- build steps
 QUA_DAI = f"video ngoài khung độ dài ({NL.doan_dai()} s): lời đã khoá quá dài, phải cắt bớt hoặc tách tập rồi duyệt lại lời"
 DUNG_BUILD = {4: "bước 8 (Kiểm ảnh): hết máy nhìn ảnh, chưa chấm xong ảnh; đợi hạn mức rồi chạy lại với --resume",
-              9: "bước 11 hoặc 12 (Giọng, Nghe lại giọng) dừng: công cụ lỗi, hoặc đã đọc đủ trần số lượt mà máy vẫn nghe sai chữ; lý do ở dòng [STOP] cuối build.log, báo Sếp"}
+              9: "bước 11 hoặc 12 (Giọng, Nghe lại giọng) dừng: công cụ lỗi, hoặc đọc lại rồi mà vẫn có câu nghe sai chữ hay đọc quá nhanh; lý do ở dòng [STOP] cuối build.log, báo Sếp"}
 
 
 def build(r: Run, mode: str) -> int:

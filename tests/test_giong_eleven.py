@@ -154,6 +154,7 @@ class DocCaBai(Nen):
         with mock.patch.object(GE, "tran_toc_do", return_value=1.0), self.assertRaises(GE.GiongTruot) as e:
             self.chay()
         self.assertIn("đọc nhanh", str(e.exception))
+        self.assertEqual(len(self.may.nhan), 2)  # cùng câu nhanh hai lượt liền: dừng, không trả tiền lượt ba
 
     def test_moi_khuon_mot_luot_du_moc(self):
         for khuon in (None, "v5", "v6", "cu_ke", "cu_ga"):

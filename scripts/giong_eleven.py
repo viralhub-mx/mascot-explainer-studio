@@ -258,25 +258,29 @@ def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict,
     Có câu nghe sai, hoặc câu đọc quá trần tốc độ (cổng S3 sẽ chặn, mà sửa cảnh không chữa được), thì đọc lại CẢ BÀI; hết trần số lượt thì ném GiongTruot. Không tạo được tiếng thì ném LoiModel."""
     c = giong_doc("eleven")
     loi = " ".join(k["tts"] for k in cau)
-    d, tran, truot = kho(loi, m, c), int(c["tran_luot_doc"]), {}
+    d, tran, truot, nhanh = kho(loi, m, c), int(c["tran_luot_doc"]), {}, []
     co = [k for k in ban_co(d) if k >= tu_luot]
     moi = max([tu_luot - 1, *co]) + 1
     thu = [*reversed(co), *range(moi, moi + max(0, tran - len(co)))]  # bản mới nhất trước: lần dựng trước dừng ở bản đạt
     for k in thu:
         kq = tach(doc_luot(d, k, loi, m, c, so), cau, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
-        sai = []
+        sai, qua = [], set()
         for x, y in zip(cau, kq["cau"]):
             y.update({**kiem(y["wav"], x), "words": y["words"], "take": k})
             if y["both"] or y["music_both"]:
                 sai.append(f"«{x['text'][:60]}» sai {', '.join(dict.fromkeys(y['both'] + y['music_both']))}")
             elif (v := y.get("tieng_giay") or 0) > tran_toc_do("eleven") + 0.02:
+                qua.add(x["text"])
                 sai.append(f"«{x['text'][:60]}» đọc nhanh {v:g} tiếng/giây, trần {tran_toc_do('eleven'):g}")
         if not sai:
             return {**kq, "luot": k + 1, "so_luot": len(truot) + 1}
         truot[k] = sai
         print(f"[GIỌNG] lượt {k + 1}: chưa đạt {len(sai)}/{len(cau)} câu: " + " · ".join(sai), flush=True)
+        nhanh.append(qua)
+        if len(nhanh) > 1 and nhanh[-1] & nhanh[-2]:  # cùng một câu nhanh hai lượt liền là do câu chữ: đọc nữa chỉ tốn credit
+            break
     loi_cuoi = GiongTruot(f"{m['ten']} đã đọc cả bài {len(truot)} lượt (trần {tran}), vẫn còn câu nghe sai hoặc đọc quá nhanh. Không đổi giọng. Lượt gần nhất: " + " · ".join(truot[max(truot)])
-                          + ". Đổi chữ, thêm \"ttsEleven\" cho câu đó, hoặc cho đọc thêm bằng --fresh-tts (tốn credit)")
+                          + ". Câu đọc nhanh: nối câu ngắn vào câu kế hoặc thêm dấu phẩy rồi duyệt lại lời. Câu nghe sai: đổi chữ, thêm \"ttsEleven\" cho câu đó, hoặc cho đọc thêm bằng --fresh-tts (tốn credit)")
     so.ghi(viec="dung", buoc="giong", vi_sao=str(loi_cuoi))
     raise loi_cuoi
 
