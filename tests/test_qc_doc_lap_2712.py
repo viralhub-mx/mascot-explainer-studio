@@ -175,11 +175,20 @@ class LoiNho(unittest.TestCase):
 
     def test_vh_home_nho_theo_may(self):
         with tempfile.TemporaryDirectory() as t, mock.patch.dict(os.environ, {"HOME": t, "VH_HOME": ""}):
-            self.assertEqual(vh_paths.vh_home(), Path(t) / "mascot-explainer-data")
+            vh_paths._DA_NHAC.clear()
+            with contextlib.redirect_stderr(io.StringIO()) as ra:
+                self.assertEqual(vh_paths.vh_home(), Path(t) / "mascot-explainer-data")
+            self.assertIn("chưa nhớ chỗ nào", ra.getvalue())
+            (Path(t) / "mascot-explainer-data" / "locks").mkdir(parents=True)  # thư mục mặc định rỗng có sẵn không được lấn kho đã nhớ
+            (Path(t) / "kho").mkdir()
             with mock.patch.dict(os.environ, {"VH_HOME": f"{t}/kho"}):
                 self.assertIn("đã nhớ", vh_paths.nho_vh_home())
                 self.assertEqual(vh_paths.nho_vh_home(), "")
-            self.assertEqual(vh_paths.vh_home(), Path(t) / "kho")
+            self.assertEqual(vh_paths.vh_home(), (Path(t) / "kho").resolve())
+            (Path(t) / "kho").rename(Path(t) / "kho2")
+            with self.assertRaises(SystemExit) as e:
+                vh_paths.vh_home()
+            self.assertIn("không thấy thư mục dữ liệu chung", str(e.exception))
 
     def test_loi_bao_dung_che_do_va_khong_tro_file_rieng(self):
         for che in ("edit", "run"):

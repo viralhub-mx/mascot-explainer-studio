@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -67,17 +68,31 @@ def cache_dir() -> Path:
     return j.parent / "_cache" if j else ROOT / "outputs" / "_cache"
 
 
+_DA_NHAC: list = []
+
+
 def vh_home() -> Path:
     """thư mục dữ liệu chung ngoài repo (khoá, kho nhạc, dấu vân tay): $VH_HOME; không đặt thì lấy chỗ máy đã nhớ (NHO_VH_HOME, để phiên
-    không đặt biến này vẫn dùng chung kho và khoá), chưa nhớ thì ~/mascot-explainer-data. Mọi script lấy ở đây, không ghi lại đường dẫn"""
+    không đặt biến này vẫn dùng chung kho và khoá), chưa nhớ thì ~/mascot-explainer-data. Đã nhớ thì luôn dùng chỗ đó,
+    kể cả khi có sẵn thư mục mặc định; chỗ đã nhớ biến mất thì dừng, không lặng lẽ sang kho khác. Mọi script lấy ở đây, không ghi lại đường dẫn"""
     v, nho = os.environ.get("VH_HOME", "").strip(), NHO_VH_HOME.expanduser()
-    v = v or (nho.read_text(encoding="utf-8").strip() if nho.is_file() else "")
-    return Path(v).expanduser() if v else Path.home() / "mascot-explainer-data"
+    if v:
+        return Path(v).expanduser()
+    if (cho := nho.read_text(encoding="utf-8").strip() if nho.is_file() else ""):
+        if not Path(cho).is_dir():
+            raise SystemExit(f"[KHO] không thấy thư mục dữ liệu chung {cho} (máy nhớ ở {nho}). Gắn lại ổ đĩa, hoặc chạy lại: VH_HOME=<thư mục> python scripts/setup_tools.py")
+        return Path(cho)
+    md = Path.home() / "mascot-explainer-data"
+    if not (md / "data").is_dir() and not _DA_NHAC:
+        _DA_NHAC.append(1)
+        print(f"[KHO] chưa đặt VH_HOME và máy chưa nhớ chỗ nào, đang dùng {md} (chưa có dữ liệu). Đã có kho ở chỗ khác thì chạy một lần: VH_HOME=<thư mục> python scripts/setup_tools.py", file=sys.stderr)
+    return md
 
 
 def nho_vh_home() -> str:
     """ghi $VH_HOME đang đặt vào NHO_VH_HOME -> dòng báo, "" nếu không có gì phải ghi"""
     v, nho = os.environ.get("VH_HOME", "").strip(), NHO_VH_HOME.expanduser()
+    v = str(Path(v).expanduser().resolve()) if v else ""
     if not v or (nho.is_file() and nho.read_text(encoding="utf-8").strip() == v):
         return ""
     nho.parent.mkdir(parents=True, exist_ok=True)

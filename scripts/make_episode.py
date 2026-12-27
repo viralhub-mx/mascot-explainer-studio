@@ -570,7 +570,7 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
 - KHÔNG ghi voiceTempo, pauseAfter, pause (máy tự chỉnh nhịp).
 - Mỗi phần (segment) mở bằng thẻ "header" num "01".."04", tiêu đề trung tính KHÔNG lộ đáp án; trong 1 phần chỉ dựng dần.
 - Khái niệm trừu tượng (thuế, phí, tỉ lệ, luật) -> thẻ dữ liệu, không ảnh stock. Ảnh chỉ cho đồ vật cụ thể; mỗi ảnh dùng 1 lần.
-  Ảnh phải CHÂN THỰC, RÕ (Sếp chốt 20/12/2026). Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: ưu tiên ẢNH MÀN HÌNH hoặc ẢNH TRANG CHÍNH THỨC trước
+  Ảnh phải CHÂN THỰC, RÕ (Sếp chốt 20/12/2026). Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: ưu tiên ẢNH MÀN HÌNH hoặc ẢNH TRANG CHÍNH THỨC (màn hình của chính công cụ trước, trang trợ giúp toàn chữ sau) trước
   mọi nguồn khác: khai "webSrc" + "loai": "man_hinh" cho ô đó (máy lấy nó đầu tiên); link lấy ở nguồn trong research.json / BRIEF.md, không bịa link.
   Mỗi tập nên có từ <<hinh_that>> hình thật (ảnh chụp, ảnh màn hình, đoạn phim; ảnh kho không tính). Các ô khác, thứ tự nguồn: kho kênh (lệnh tìm ở dưới) -> "pixabay": "<từ khoá tiếng Anh>"
   (+ "pixabayAlt"; máy tìm cả Pixabay lẫn Pexels) -> nguồn thật trên mạng: "webSrc": {{"url": "<link ảnh>", "page": "<trang>",
@@ -619,7 +619,7 @@ DAN_HINH_THAT = f"""HÌNH THẬT: mỗi tập nên có từ {BS['anh']['hinh_tha
 Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn là {NCT.THU_TU}.
 ẢNH MÀN HÌNH khai MỘT cách, ở "anh": "loai": "man_hinh" + "web": {{"page": "<link trang công khai>", "license": "trang công khai, trích để minh hoạ, có ghi nguồn", "den": "<chữ có trên trang cần cuộn tới, bỏ trống = đầu trang>"}}.
 Máy tự mở trang đó và chụp đúng tỉ lệ "ti_le". Có sẵn link thẳng tới file ảnh thì thêm "url". Link lấy ở nguồn trong research.json / BRIEF.md, không bịa link, không dùng trang phải đăng nhập.
-Máy chụp ở khổ hẹp như điện thoại nên chữ thân bài đã đủ to: giữ trọn bề ngang trang ("soi" không quá 1.15 lần, vùng "phong" rộng từ 0.85), đưa đúng đoạn vào khung bằng "den".
+Máy chụp ở khổ điện thoại và tự phóng vào đoạn có chữ "den" khi chữ còn nhỏ, nên chọn "den" đúng đoạn đang nói. Tự khai thì giữ trọn bề ngang ("soi" không quá 1.15 lần, vùng "phong" rộng từ 0.85).
 Ảnh màn hình không bao giờ bị thay bằng ảnh kho hay ảnh AI. Mỗi ảnh (mọi loại) chỉ dùng ở MỘT cảnh, cảnh sau cần hình thì khai ảnh khác. Mỗi tập nên có thêm một ĐOẠN PHIM thật (mục đoạn phim trong BẢNG TRA) ở câu nói tới một trang, một công cụ.
 {KE.dan_viet()}"""
 

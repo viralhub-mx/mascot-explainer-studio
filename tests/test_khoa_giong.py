@@ -160,6 +160,7 @@ class ThieuVhHome(NenTam):
 
     def test_may_khong_co_thu_muc_chung_thi_nhu_cu(self):
         d = self.repo("rc", self.t / "khong_co")
+        (self.t / "nha" / ".config" / "mascot-explainer" / "vh_home").unlink()  # máy chưa nhớ chỗ nào, cũng chưa có thư mục mặc định
         ra = self.chay_repo(d, "from proc_slot import lock_dir; print(lock_dir())\n").communicate(timeout=30)[0].strip()
         self.assertEqual(Path(ra).resolve(), (self.t / "rc" / "outputs" / "_cache" / "locks").resolve())
 
