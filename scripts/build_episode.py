@@ -31,6 +31,7 @@ import subprocess
 import sys
 from pathlib import Path
 from bang_so import BS, ho_v6  # noqa: E402
+import mau  # noqa: E402  bài mẫu chạy trên bản chép
 import nhac  # noqa: E402  kho nhạc nền, đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
