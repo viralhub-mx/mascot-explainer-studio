@@ -377,11 +377,14 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
     # S5 chữ nhỏ
     k390 = BS["chu"]["dien_thoai_px"] / 1080
+    phim = [x for b in (scene or {}).get("beats", []) for c in b.get("cards", []) for x in c.get("items") or [] if isinstance(x, dict) and x.get("doan")]  # chữ của trang web trong đoạn quay màn hình, không phải chữ mình vẽ
     gom = defaultdict(list)
     for i, ds in enumerate(chu):
         im = None
         for L in ds:
             if L["conf"] < 0.5 or len(re.findall(r"[^\W\d_]", L["text"])) < 4 or not 285 <= L["y0"] <= Y_DAY:
+                continue
+            if any(x["t"] - 0.3 <= t_oc(i) <= x["het"] + 0.3 and x["hop"][0] <= L["x0"] and L["x1"] <= x["hop"][2] and x["hop"][1] <= L["y0"] and L["y1"] <= x["hop"][3] for x in phim):
                 continue
             p = co_chu_px(L["text"], L["y1"] - L["y0"]) * k390
             if p < BS["chu"]["nhac_duoi_px_390"] + 1:
@@ -484,7 +487,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
     # S11 nguồn ảnh
     if scene and scene.get("beats") and public:
-        srcs = sorted({m for m in re.findall(r'"src":\s*"([^"]+\.(?:jpe?g|png|webp))"', json.dumps(scene)) if not m.startswith(("logos/", "mascot/"))})
+        srcs = sorted({m for m in re.findall(r'"src":\s*"([^"]+\.(?:jpe?g|png|webp|mp4))"', json.dumps(scene)) if not m.startswith(("logos/", "mascot/"))})
         cr = {}
         for f in [*public.glob("episodes/*/credits.json"), *(public.parent.parent / "episodes").glob("*/credits.json")]:
             j = json.loads(f.read_text(encoding="utf-8"))

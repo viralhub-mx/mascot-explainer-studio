@@ -22,6 +22,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import canh_man_hinh as MH  # noqa: E402
+import doan_phim  # noqa: E402
 import khuon6  # noqa: E402
 import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
@@ -47,6 +48,7 @@ LOP = {
     "vai": ("vai phụ khai ở \"vai\" của tập", "cao dong lat"),
     "do": ("đồ vật trong kho, hoặc khai ở \"vai\" của tập", "rong r dong lat"),
     "anh": ("ảnh minh hoạ trong khung (khai ở \"anh\")", "rong cao r"),
+    "doan": ("đoạn quay màn hình / phim thật tắt tiếng (khai ở \"doan\", docs/DOAN_PHIM.md); bỏ trống x, y, rong, cao thì máy đặt đủ to ở phần trên, cú đứng thấp ở góc dưới (cao khoảng 420)", "rong cao"),
     "so": ("con số hoặc 1–3 chữ thật to, một dòng", "co mau"),
     "the": ("nhãn nhỏ chữ trắng", "co mau r"),
     "bang": ("bảng kem viền nâu, 1–3 dòng [\"…\", \"…\"]", "co mau r"),
@@ -311,6 +313,10 @@ class _Ghep:
             o.update(n=n, w=l.get("rong", 240), r=l.get("r", 0), lat=bool(l.get("lat")), dong=self.dong(l.get("dong"), c, o["tu"], o["den"]))
         elif loai == "anh":
             o.update(n=self.nap(f"anh:{v}"), w=l.get("rong", 640), h=l.get("cao", 480), r=l.get("r", 0), y=l.get("y", 640))
+        elif loai == "doan":
+            w, h = (l.get(a, b) for a, b in zip(("rong", "cao"), doan_phim.HOP_KE.get((self.C.get("doan", {}).get(v) or {}).get("khung", "trinh_duyet"), (984, 880))))
+            hop = [o["x"] - w / 2, l["y"] - h / 2 if "y" in l else doan_phim.TREN_KE, w, h]
+            o.update(phim=doan_phim.dat(self.ep, self.C, v, self.M, c, tu, hop), y=round(hop[1] + h / 2, 1))
         elif loai == "so":
             co = self.chu_vua(v, l.get("co", 176), 930, 64, c, -2)
             o.update(chu=v, co=co, mau=mau, w=1080, y=l.get("y", 342 if vd else 296), hop=[rong_chu(v, co, -2) + 8, co * 1.2])
@@ -730,6 +736,11 @@ def soat(k6: dict, mix: dict) -> list[str]:
         if any(min(a["den"], b["den"]) - max(a["tu"], b["tu"]) > 0 for i, a in enumerate(lop_cu) for b in lop_cu[i + 1:]):
             loi.append(f"cảnh {c['id']}: hai con cú cùng lúc, cú luật sư là con cú duy nhất")
         chu = _hop_chu(c)
+        for l in (l for l in c.get("lop", []) if l["k"] == "doan"):
+            loi += doan_phim.soat(l["phim"], c["id"], l["den"], doan_phim.DAY_KE)
+            x, y, w, h = l["phim"]["long"]
+            che = {g[4]: (min(g[2], x + w) - max(g[0], x)) * (min(g[3], y + h) - max(g[1], y)) / (w * h) for g in _hop_nhan_vat(k6, c) if _de((x, y, x + w, y + h, "", l["tu"], l["den"]), g)}
+            loi += [f"(nhắc) cảnh {c['id']}: {n} che khoảng {t:.0%} đoạn phim, dời ra góc hoặc giảm \"cao\"" for n, t in che.items() if t > 0.2]
         for h in chu:
             if h[0] < MEP - 0.5 or h[2] > 1080 - MEP + 0.5 or h[1] < TREN - 0.5 or h[3] > DUOI_CHU:
                 loi.append(f"cảnh {c['id']}: chữ «{h[4]}» ra ngoài vùng chữ (x {h[0]:.0f}–{h[2]:.0f}, y {h[1]:.0f}–{h[3]:.0f}; được phép x {MEP}–{1080 - MEP}, y {TREN}–{DUOI_CHU})")
@@ -782,7 +793,7 @@ def _ta_canh(c: dict) -> str:
         return f"vat_long:{c['cach']}"
     if c["kieu"] == "rieng":
         return f"rieng:{c['ve']}"
-    vat = sorted({(l["n"].split("/")[-1] if "n" in l and isinstance(l["n"], str) else l["k"]) for l in c["lop"] if l["k"] in ("do", "tru", "tien", "to_bay", "bang", "ban", "san_khau", "den", "anh", "khung")}
+    vat = sorted({(l["n"].split("/")[-1] if "n" in l and isinstance(l["n"], str) else l["k"]) for l in c["lop"] if l["k"] in ("do", "tru", "tien", "to_bay", "bang", "ban", "san_khau", "den", "anh", "khung", "doan")}
                  | {b["n"] for l in c["lop"] if l.get("vai") == "vai" for b in l["buoc"]})
     ben = [f"ben_{l['ben']}" for l in c["lop"] if l["k"] == "ghim"]  # cảnh mời: đổi bên cú đứng là khung kết khác
     return "+".join([c["kieu"], *ben, *dict.fromkeys(_dang_ga(c)[:2] or [b["n"] for l in c["lop"] if l.get("vai") == "cu" for b in l["buoc"]][:2]), *vat[:3]])
@@ -793,6 +804,7 @@ def _anh(c: dict, k6: dict) -> list[dict]:
     o += [dict(src=k6["hinh"][q["n"]]["src"], t=l["tu"], het=l["den"]) for l in c.get("lop", []) if l["k"] == "hai_cot" for q in l["cot"] if q.get("n")]
     if (c.get("vat") or {}).get("k") == "anh":
         o.append(dict(src=k6["hinh"][c["vat"]["n"]]["src"], t=0, het=c["het"]))
+    o += [doan_phim.muc_canh(l["phim"], l["den"]) for l in c.get("lop", []) if l["k"] == "doan"]
     return o + [dict(src=a, t=max(0, c["t"]), het=c["het"]) for a in (c.get("anh") or [])]
 
 
@@ -830,7 +842,7 @@ def lap(ep: dict, C: dict) -> dict:
         for i in c["cau"]:
             cau[i - 1]["the"].append(_ta_canh(c) if c["kieu"] not in CO_DINH else c["kieu"])
         for a in _anh(c, k6):
-            cau[(c["cau"] or [1])[0] - 1]["anh"].append(a["src"])
+            cau[(c["cau"] or [1])[0] - 1].setdefault("doan" if a.get("doan") else "anh", []).append(a["src"])
     kc = kho_cu(k6["khuon"])
     tro = [dict(ten=e["ten"], mo_ta=f"cú {kc[e['dang']]['mo_ta']} (cảnh {e['canh']})", dang=[e["dang"]], tieng=[]) for e in k6["tro"]]
     tro += [dict(ten=f"vat:{c['cach']}", mo_ta=f"gà mất lông: {VAT[c['cach']][0]} (cảnh {c['id']})", dang=[], tieng=["phut", "quac"]) for c in k6["canh"] if c["kieu"] == "vat_long"]
@@ -894,6 +906,7 @@ def bang_kieu(ma: str = MA) -> str:
           "Màu: " + "; ".join(f"`{k}` {v}" for k, v in MAU.items()) + ". Nền (`nen`): " + ", ".join(f"`{k}`" for k in NEN)]
     for m, t in enumerate(("0, đủ lông", "1, mất một ít", "2, còn nửa", "3, gần trụi") if ga else ()):
         o += ["", f"Dáng gà mức {t}: " + "; ".join(f"`{k}` {v['mo_ta']} (mào {v['mao']})" for k, v in K["ga"].items() if v["long"] == m)]
+    o += ["", doan_phim.huong_dan("lớp `doan`: {\"doan\": \"<tên>\"}")]
     o += ["", "Dáng cú: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in kho_cu(ma).items() if not v.get("danh_rieng"))]
     if K.get("cam_xuc"):
         o += ["", "Cảm xúc của dáng cú (đổi cảm xúc theo chuyện): " + "; ".join(f"{k}: " + ", ".join(f"`{x}`" for x in v) for k, v in K["cam_xuc"].items())]

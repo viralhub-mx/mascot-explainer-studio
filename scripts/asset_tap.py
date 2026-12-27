@@ -36,6 +36,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import anti_repeat as AR  # noqa: E402
+import doan_phim  # noqa: E402
 import khuon6  # noqa: E402
 import khuon_cu_ga  # noqa: E402
 from bang_so import ke_chuyen  # noqa: E402
@@ -138,6 +139,8 @@ def lap(ep: dict, C: dict) -> dict:
             cau[i - 1]["the"].append(c["kieu"])
         for a, _ in anh:
             cau[cs[0] - 1]["logo" if a.startswith("logos/") else "anh"].append(a)
+        if c.get("doan"):
+            cau[cs[0] - 1].setdefault("doan", []).append(doan_phim.duong(ep["id"], c["doan"]))
     tro = []
     for t in C["tro"]:
         k = kho_tro.get(t["ten"], {})
@@ -280,6 +283,10 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
         for k, v in man.items():
             print(f"[ASSET] LỖI thiếu ảnh màn hình thật {k}: chụp trang {v}, đặt đúng tên đó và ghi nguồn vào credits.json")
         return 2
+    if doan_phim.ten_dung(C):
+        ma = doan_phim.lam(ep_path)[0]
+        if ma:
+            return ma
     # kho chung trước
     import pixabay_media as PM
     loi_cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
@@ -455,7 +462,7 @@ def kiem(ep_path: Path) -> list[str]:
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]
     cr = _credits(ep_path)
     B = lap(ep, C)
-    loi += loi_khai_anh(C)
+    loi += loi_khai_anh(C) + doan_phim.kiem(ep_path)
     loi += [f"ảnh {a} ({_nguon(cr[a])}): {e}" for a in {a for c in B["cau"] for a in c["anh"]} if a in cr for e in [_cam_anh(cr[a].get("tags")) or (PM.banned(cr[a], []) and "ảnh đã bị loại đích danh")] if e]
     thay = {}
     for c in B["cau"]:
@@ -475,8 +482,9 @@ def kiem(ep_path: Path) -> list[str]:
             if not (PUB / a).exists():
                 loi.append(f"thiếu logo {a} (scripts/fetch_logo.py)")
     ai = [a for a in thay if cr.get(a, {}).get("kind") == "ai"]
-    if thay and len(ai) > 0.5 * len(thay):
-        loi.append(f"ảnh AI {len(ai)}/{len(thay)}, phải quá nửa là ảnh thật")
+    hinh = len(thay) + len(doan_phim.ten_dung(C))
+    if thay and len(ai) > 0.5 * hinh:
+        loi.append(f"ảnh AI {len(ai)}/{hinh}, phải quá nửa là ảnh thật")
     for n, d in k6["cu"].items():
         e = _cu_nguyen_con(d)
         if e:
@@ -494,7 +502,7 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
     ft = lambda s, k="Bold": ImageFont.truetype(str(PUB / "fonts" / f"BeVietnamPro-{k}.ttf"), s)  # noqa: E731
     W, LE = 1800, 50
     kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
-    cau_anh = [(c, a) for c in B["cau"] for a in c["anh"]]
+    cau_anh = [(c, a) for c in B["cau"] for a in [*c["anh"], *(x[:-4] + ".k2.jpg" for x in c.get("doan", []))]]
     moi = set(B.get("dang_moi") or [])
     cu_ds = sorted({d["ten"] for d in B["dang"]}, key=lambda d: (d not in moi, d))
     c1, c2 = 5, 8
@@ -530,7 +538,7 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
             l, t = (q.width - cw + 16) // 2, (q.height - 216) // 2
             im.paste(q.crop((l, t, l + cw - 16, t + 216)), (x, yy))
         d.text((x, yy + 222), gon(f"Câu {c['cau']}: {c['loi']}", ft(20), cw - 16), font=ft(20), fill=ink)
-        ng = B["nguon_anh"].get(a, "?")
+        ng = B["nguon_anh"].get(a) or ("đoạn phim, " + str((_credits(ep_path).get(a.replace(".k2.jpg", ".mp4")) or {}).get("license", "chưa rõ quyền")))
         d.text((x, yy + 250), gon(ng, ft(18, "SemiBold"), cw - 16), font=ft(18, "SemiBold"), fill=dat if "AI" in ng or "chưa" in ng else mo)
     y += h1
     muc("Dáng cú (viền cam = dáng mới vẽ cho tập này)")
@@ -567,9 +575,9 @@ def dau(ep_path: Path) -> str:
     ep, C = _doc(ep_path), _canh(ep_path)
     B = lap(ep, C)
     h = hashlib.sha1()
-    h.update(json.dumps([[c["anh"], c["logo"], c["the"]] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")], ensure_ascii=False).encode())
+    h.update(json.dumps([[c["anh"], c["logo"], c["the"], *([c["doan"]] if c.get("doan") else [])] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")], ensure_ascii=False).encode())
     kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
-    for f in [PUB / a for c in B["cau"] for a in c["anh"]] + [khuon_cu_ga.file_cu(kho_dang[d["ten"]]) for d in B["dang"] if d["ten"] in kho_dang] + [PUB / C["vai"][v].get("src", "") for v in B.get("vai", [])]:
+    for f in [PUB / a for c in B["cau"] for a in [*c["anh"], *c.get("doan", [])]] + [khuon_cu_ga.file_cu(kho_dang[d["ten"]]) for d in B["dang"] if d["ten"] in kho_dang] + [PUB / C["vai"][v].get("src", "") for v in B.get("vai", [])]:
         h.update(f.read_bytes() if f.exists() else b"-")
     return h.hexdigest()
 

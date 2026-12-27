@@ -1,6 +1,7 @@
 // Khuôn cu_ga: vẽ một lớp trong cảnh "dien". Danh sách lớp và trường khai: LOP trong scripts/khuon_cu_ga.py
 import React from 'react';
 import { Img, staticFile } from 'remotion';
+import { DoanPhim } from '../doan_phim/DoanPhim';
 import { abs, bo, eo, lerp, P, ring, Spark } from '../khuon6/nen';
 import { ManHinh, nhanBam } from './man_hinh';
 import { Ban, Bang, Bong, cho, Con, Den, Do, Hoi, K, Lop, LongBay, Mui, nhay, PhaoGiay, pic, Quang, sin, So, Tay, The, Tien, Tim, ToBay, Tru, V } from './hinh';
@@ -38,6 +39,7 @@ export const VeLop: React.FC<{ l: Lop; s: number; mo: boolean }> = ({ l, s, mo }
     }
     case 'do': { const d = dong(l.dong || [], s, x), z = bo(P(s, t, 0.26), 1.6); return <Do n={l.n} x={x + d.x} y={y + d.y} w={l.w * (l.no ? lerp(0.4, 1, z) : 1)} r={(l.r || 0) + d.r} lat={l.lat} />; }
     case 'anh': { const z = l.no ? lerp(0.8, 1, bo(P(s, t, 0.28), 1.4)) : 1; return <div style={{ ...abs(x - l.w / 2, y - l.h / 2, l.w, l.h), transform: `rotate(${l.r || 0}deg) scale(${z.toFixed(3)})`, background: '#E9DFD0', border: `10px solid ${K}`, borderRadius: 34, boxSizing: 'border-box', overflow: 'hidden', boxShadow: '0 12px 0 rgba(90,50,24,0.24)' }}><Img src={staticFile(pic(l.n).src)} style={{ width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${(1.03 + 0.05 * P(s, l.tu, 6)).toFixed(4)})` }} /></div>; }
+    case 'doan': return <DoanPhim p={l.phim} s={s} vao={l.no ? l.tu : undefined} />;
     case 'so': return <So s={s} t={t} x={x} y={y} w={l.w} co={l.co} mau={l.mau}>{l.chu}</So>;
     case 'the': return <The s={s} t={t} x={x} y={y} co={l.co} mau={l.mau} r={l.r}>{l.chu}</The>;
     case 'bang': return <Bang s={s} t={t} x={x} y={y} w={l.w} h={l.h} co={l.co} mau={l.mau} nen={l.nen} r={l.r} dong={l.chu} />;
