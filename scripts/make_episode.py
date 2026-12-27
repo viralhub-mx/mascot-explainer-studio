@@ -475,7 +475,7 @@ def lint_words(ep: dict, lines: list[str], lint: dict) -> list[str]:
     """words the voice cannot say (config/tts_lexicon.json 'avoid' = error, 'fallback' = warning; config/vieneu_hard_words.json). Both lists were
     measured on the VieNeu voice: they block only an episode read by it, and only warn for the main voice"""
     from vi_text import lexicon_hits, load_lexicon, loi_asr_alias, loi_doc_ai
-    errs = loi_doc_ai(ep) + loi_asr_alias(ep) + ([] if giong_cua(ep) == "vieneu" else [f"cảnh báo: câu {n}: {e['word']} hay bị {giong_doc('eleven')['ten']} đọc sai; máy gửi giọng bằng cách viết đã đo được, muốn chắc hẳn thì {' / '.join(e.get('use_instead') or [])}"
+    errs = loi_doc_ai(ep) + loi_asr_alias(ep) + ([] if giong_cua(ep) == "vieneu" else [f"cảnh báo: câu {n}: {e['word']} hay bị {giong_doc('eleven')['ten']} đọc sai; máy có cách viết đỡ sai hơn nhưng vẫn hay trượt, muốn chắc thì đổi lời trước khi khoá: {' / '.join(e.get('use_instead') or [])}"
              for n, t in enumerate(lines, 1) for e in load_lexicon() if e["when"] == "eleven" and re.search(e["match"], t, re.IGNORECASE)])
     vieneu = giong_cua(ep) == "vieneu"
     dau = "" if vieneu else "cảnh báo: "

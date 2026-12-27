@@ -292,7 +292,7 @@ def _tieng(t: str) -> list[str]:
 
 def cach_khac(goc: str, chu_sai: list[str], so_lan: int, da_thu: set) -> str | None:
     """cách viết kế tiếp cho bản GỬI GIỌNG của một câu có chữ đọc sai; lời và phụ đề không đổi. so_lan: số lượt liền đã đọc sai câu này. Thứ tự:
-    chữ cuối câu thì đổi dấu chấm thành ba chấm (đo 27/12/2026 trên cả bài: thanh huyền cuối câu bị đọc thành thanh ngang, ba chấm thì xuống giọng đúng;
+    chữ cuối câu thì đổi dấu chấm thành ba chấm (đo 27/12/2026 trên cả bài: thanh huyền cuối câu bị đọc thành thanh ngang, dấu chấm đạt 0/9 lượt, ba chấm đạt 1/4;
     viết theo âm đọc giống hay thêm dấu phẩy trước chữ đó đều không chữa được); sai từ hai lượt trở lên thì viết hoa chữ đó, rồi thêm phẩy ngay sau nó.
     Số chữ của câu luôn giữ nguyên để còn chia lại theo cụm phụ đề"""
     ws, sai = goc.split(), {w.casefold() for w in chu_sai}
@@ -307,7 +307,7 @@ def cach_khac(goc: str, chu_sai: list[str], so_lan: int, da_thu: set) -> str | N
 
 
 def tu_dien(text: str) -> str | None:
-    """cách viết đã đo được cho giọng này (config/tts_lexicon.json, when "eleven"); không trúng mục nào thì None"""
+    """cách viết đỡ sai nhất đã đo cho giọng này (config/tts_lexicon.json, when "eleven"); không trúng mục nào thì None"""
     from vi_text import load_lexicon, nfc
     ra = text = nfc(text)
     for e in load_lexicon():

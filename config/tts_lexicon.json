@@ -1,5 +1,5 @@
 {
-  "_doc": "Từ điển phát âm cho giọng VieNeu 'Hải Đăng' (luồng make_episode, Sếp duyệt 19/12/2026). Mỗi mục: word (chữ trong lời), match (regex Python trên lời gốc, không phân biệt hoa thường), when: 'always' = luôn viết lại khi đưa TTS | 'fallback' = chỉ dùng khi 2 lần đọc cùng sai chữ này | 'avoid' = không có cách viết nào sửa được: người viết phải đổi lời (lint chặn); tts = cách viết thay đưa TTS (chuỗi, hoặc danh sách: thử lần lượt, mỗi cách 1 lần đọc) (phụ đề, mốc chữ, chấm WER vẫn dùng chữ gốc); use_instead = gợi ý đổi lời; evidence = bằng chứng đo (pron_test.py, 3 bản, faster-whisper medium). 'eleven' = cách viết đã đo cho giọng chính Quoc Thinh, máy dùng ngay từ lượt đọc đầu của tập mới và nhắc ở bước lời (27/12/2026). Các alias chép lời (Ecom/VAT/TikTok...) nằm ở config/pronunciation_vi.json asr_alias, luôn áp khi so chữ.",
+  "_doc": "Từ điển phát âm cho giọng VieNeu 'Hải Đăng' (luồng make_episode, Sếp duyệt 19/12/2026). Mỗi mục: word (chữ trong lời), match (regex Python trên lời gốc, không phân biệt hoa thường), when: 'always' = luôn viết lại khi đưa TTS | 'fallback' = chỉ dùng khi 2 lần đọc cùng sai chữ này | 'avoid' = không có cách viết nào sửa được: người viết phải đổi lời (lint chặn); tts = cách viết thay đưa TTS (chuỗi, hoặc danh sách: thử lần lượt, mỗi cách 1 lần đọc) (phụ đề, mốc chữ, chấm WER vẫn dùng chữ gốc); use_instead = gợi ý đổi lời; evidence = bằng chứng đo (pron_test.py, 3 bản, faster-whisper medium). 'eleven' = cách viết đỡ sai nhất đã đo cho giọng chính Quoc Thinh (xem evidence, không chắc chữa được), máy dùng ngay từ lượt đọc đầu của tập mới và nhắc ở bước lời (27/12/2026). Các alias chép lời (Ecom/VAT/TikTok...) nằm ở config/pronunciation_vi.json asr_alias, luôn áp khi so chữ.",
   "entries": [
     {
       "word": "chữ «sàn» đứng cuối câu",
@@ -13,7 +13,7 @@
         "thêm một chữ sau «sàn», vd «sàn thương mại»",
         "đưa «sàn» vào giữa câu"
       ],
-      "evidence": "27/12/2026, giọng Quoc Thinh đọc cả bài 16 câu: viết «sàn.» sai 9/9 lượt (thanh huyền đọc thành thanh ngang); «xàn.» sai; «, sàn.» sai; «sàn...» đúng. Đọc riêng câu đó: «sàn!» sai 2/2, «sàn...» đúng 2/2"
+      "evidence": "27/12/2026, giọng Quoc Thinh đọc cả bài 16 câu: viết «sàn.» sai 9/9 lượt (thanh huyền đọc thành thanh ngang); «xàn.» sai; «, sàn.» sai; «sàn...» chỉ đạt 1/4, «SÀN...» trượt 1/1: đỡ hơn chứ CHƯA chữa được. Đo cao độ: lượt trượt giữ gần ngang (cuối chữ -1,7 đến -4,0 nửa cung), lượt đạt hạ tới -5,6, tức giọng đọc sai thật, không phải máy nghe sai. Đọc riêng câu đó: «sàn!» sai 2/2, «sàn...» đúng 2/2"
     },
     {
       "word": "Tính (đầu câu)",
