@@ -1,5 +1,6 @@
 {
  "_doc": "Ví dụ mẫu tự đặt để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "bo_cuc": "lon",
  "chu_de": "Đóng gói hàng dễ vỡ",
  "khong_khi": "cảnh báo/căng",
  "canh": [
@@ -415,7 +416,6 @@
    "y": "thùng hàng đóng sẵn",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -429,7 +429,6 @@
    "y": "thùng giấy mở nắp còn trống",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -443,7 +442,6 @@
    "y": "tấm xốp bọc hàng",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -457,7 +455,6 @@
    "y": "một chiếc cốc sứ",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -471,7 +468,6 @@
    "y": "chồng đĩa sứ",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -485,7 +481,6 @@
    "y": "cuộn băng keo",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -499,7 +494,6 @@
    "y": "mảnh sứ vỡ",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -513,7 +507,6 @@
    "y": "thùng đã dán băng keo",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -527,7 +520,6 @@
    "y": "laptop trên bàn làm việc",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   }

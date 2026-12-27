@@ -556,6 +556,10 @@ def script_sha(ep_path: Path) -> str:
 
 
 # ---------------------------------------------------------------- Opus writer
+DAN_NGUOI = """NGƯỜI TRONG ẢNH THẬT (ảnh kho, ảnh và đoạn phim quay trang): được có bàn tay, được có người không rõ mặt (nhìn từ sau lưng, cắt trên vai). Thấy rõ mặt người thì máy loại.
+Câu nói một việc người ta làm (gõ máy, đóng gói, cầm điện thoại) thì cứ xin ảnh có tay đang làm việc đó; từ khoá ghi rõ góc chụp: "hands typing laptop", "hands packing box", "person from behind".
+Ảnh AI vẫn không vẽ người, không vẽ bàn tay: cảnh cần tay thì tìm ảnh thật, đừng khai ảnh AI. Không ghi "người", "bàn tay" vào mục điều cấm của ảnh: máy tự cấm rõ mặt."""
+
 WRITER_HEAD = NL.dien("""Bạn là NGƯỜI VIẾT kịch bản + file cảnh cho kênh video linh vật "Kiến thức Ecom" (Facebook Reels dọc 9:16,
 giọng "Quoc Thinh", linh vật cú luật sư). Bạn CHỈ được sửa file trong `episodes/<id>/` của tập được giao (chủ yếu
 `episode.json`). KHÔNG sửa code, docs, config. KHÔNG đọc code dựng cảnh (`remotion-app/src/**`, `scripts/compose_scene.py`):
@@ -585,13 +589,14 @@ Luật file cảnh (giữ khung chuẩn, chỉ thay dữ liệu):
   (scripts/subject_rule.py) và --validate cảnh báo.
   Logo thật lấy bằng scripts/fetch_logo.py và PHẢI commit vào remotion-app/public/logos/ (+ credits.json), không để
   chỉ trên 1 máy/worktree (thiếu file logo là lần dựng đầu hỏng).
-  Mọi ô ảnh có "aspect", "meaning", "forbid" (người, bàn tay, khuôn mặt, chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
+  <<dan_nguoi>>
+  Mọi ô ảnh có "aspect", "meaning", "forbid" (chữ tiếng Anh, chữ đọc được, logo thương hiệu, watermark).
 - Dáng cú ("pose") của khuôn cũ này khớp nghĩa câu (khuôn v6 KHÔNG dùng 6 dáng curious, pointing, shocked, magnifier, eureka, sign): khẳng định -> pointing (CẤM curious); đối lập gây sốc -> shocked; câu hỏi -> curious; soi số ->
   magnifier; giải pháp -> eureka; kêu gọi bình luận -> sign; cảnh báo -> warning; chốt luật -> gavel; trích luật -> book;
   khuyên làm -> thumbsup; lỗ vốn -> sad; thành công -> celebrate. Không lặp 1 dáng quá 3 câu liền.
 - Câu mời cuối: thẻ cta, pose sign; "promptPill" "vào nhóm ở bình luận", "commentSample" 1 câu hỏi mẫu ngắn về trường hợp riêng, đúng chủ đề (không phải "1 · 2"),
   "question" là lời mời; typeAt/heartAt/followAt neo vào chữ trong câu CTA.
-""")
+""".replace("<<dan_nguoi>>", DAN_NGUOI))
 
 # người làm cảnh không viết lời: chỉ cần luật chia dòng, luật số và cách ghi "ttsText"
 LUAT_CANH = """
@@ -621,6 +626,7 @@ Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn l�
 Máy tự mở trang đó và chụp đúng tỉ lệ "ti_le". Có sẵn link thẳng tới file ảnh thì thêm "url". Link lấy ở nguồn trong research.json / BRIEF.md, không bịa link, không dùng trang phải đăng nhập.
 Máy chụp ở khổ điện thoại và tự phóng vào đoạn có chữ "den" khi chữ còn nhỏ, nên chọn "den" đúng đoạn đang nói. Tự khai thì giữ trọn bề ngang ("soi" không quá 1.15 lần, vùng "phong" rộng từ 0.85).
 Ảnh màn hình không bao giờ bị thay bằng ảnh kho hay ảnh AI. Mỗi ảnh (mọi loại) chỉ dùng ở MỘT cảnh, cảnh sau cần hình thì khai ảnh khác. Mỗi tập nên có thêm một ĐOẠN PHIM thật (mục đoạn phim trong BẢNG TRA) ở câu nói tới một trang, một công cụ.
+{DAN_NGUOI}
 {KE.dan_viet()}"""
 
 WRITER_HEAD_V5 = NL.dien("""
@@ -646,6 +652,7 @@ ngược kiểu "Phải ở Mỹ mới bán? ĐƯỢC"); câu trả lời chỉ 
 BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây đầu) rồi mới đọc câu 1. KHÔNG khai "goBua" hay "bua", KHÔNG dùng dáng cầm búa ở câu nào. Trong lúc gõ búa, thẻ mở đầu
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
+BỐ CỤC: đầu canh.json khai "bo_cuc": "lon" (khối thẻ to, hạ gần phụ đề). Đây là bố cục mặc định của tập mới.
 ẢNH LỚN: 2–3 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được, không để hai cảnh này liền nhau.
 Câu nói về một trang, một quy định thì ưu tiên ảnh màn hình thật của đúng trang đó (cách khai ở mục HÌNH THẬT bên dưới), không lấy ảnh kho chung chung.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
@@ -957,6 +964,8 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
     change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json."""
     locked = r.s.get("locked_sha")
     t_start = time.time()
+    import khuon6
+    bo_cuc = khuon6.dat_bo_cuc(r.ep_json)
     truoc = {e for e in validate(r.ep_json) if not e.startswith("cảnh báo")} if locked else set()  # lỗi có sẵn trước lượt này (tập cũ, luật mới) thì không bắt
     ok, text = call_opus(r, task, name, model)
     if not ok:
@@ -964,6 +973,7 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
     def hard_errs():
         NL.dong_bo(r.ep_json)
         bo_bua_cuoi(r)
+        khuon6.dat_bo_cuc(r.ep_json, bo_cuc)
         cum = dat_cum(r)
         return locked_split(r, name, list(dict.fromkeys([*cum, *(e for e in validate(r.ep_json) if not e.startswith("cảnh báo"))])), is_word_error)
     errs = hard_errs()
@@ -1104,7 +1114,7 @@ File trong thư mục làm việc:
 {extra}
 Lưu ý: với TỪNG câu, đối chiếu hiệu ứng nhấn trên màn với nghĩa câu (VS chỉ khi so sánh; gạch/X đỏ chỉ khi phủ định; highlight/khoanh
 đúng chi tiết đang nói; dòng tiền đúng chiều; nhãn không lộ đáp án trước lời đọc). Âm thanh: SFX theo nghĩa, nhạc giữ đều dưới giọng.
-Soi kỹ: mọi con số trên màn hình phải đúng và có nguồn trong BRIEF; ảnh có người/tay/chữ tiếng Anh; chữ bị cắt/tràn; khung gần trống
+Soi kỹ: mọi con số trên màn hình phải đúng và có nguồn trong BRIEF; ảnh thấy rõ mặt người (bàn tay, người nhìn từ sau lưng hay cắt trên vai thì được, riêng ảnh AI không được có tay), chữ tiếng Anh trong ảnh; chữ bị cắt/tràn; khung gần trống
 hoặc ô chờ trống; hình lạc ý câu; nền tối phủ rộng. MỌI nhận xét về hình, khen cũng như chê, phải kèm "giay" và chỉ tả
 thứ THẬT SỰ thấy trên khung ở đúng giây đó (tên vật, chữ, số đúng như trên màn): máy sẽ cắt khung ở giây ấy cho người khác đối chiếu, tả sai nhiều thì
 phiếu bị bỏ. Không chắc thì mở lại video ở giây đó rồi mới ghi. Chấm thêm 3 mục phụ (thang 10): nhận ra kênh (khung, màu,

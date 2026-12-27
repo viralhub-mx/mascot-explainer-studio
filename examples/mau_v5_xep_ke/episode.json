@@ -60,9 +60,6 @@
         "aspect": "4:3",
         "meaning": "kệ bừa, tìm món nào cũng lâu",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -94,9 +91,6 @@
         "aspect": "4:3",
         "meaning": "kệ gọn gàng",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -144,9 +138,6 @@
         "aspect": "4:3",
         "meaning": "nhãn dán mép kệ",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -178,9 +169,6 @@
         "aspect": "4:3",
         "meaning": "khoảng cách đứng đọc",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -211,9 +199,6 @@
         "aspect": "4:3",
         "meaning": "dán nhãn từng tầng",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -245,9 +230,6 @@
         "aspect": "4:3",
         "meaning": "hộp ghi tên món",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -295,9 +277,6 @@
         "aspect": "4:3",
         "meaning": "món bán chạy ngang tầm mắt",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -332,9 +311,6 @@
           "aspect": "1:1",
           "meaning": "món nặng để dưới",
           "forbid": [
-           "người",
-           "bàn tay",
-           "khuôn mặt",
            "chữ tiếng Anh",
            "chữ đọc được",
            "logo thương hiệu",
@@ -351,9 +327,6 @@
           "aspect": "1:1",
           "meaning": "món nhẹ để trên",
           "forbid": [
-           "người",
-           "bàn tay",
-           "khuôn mặt",
            "chữ tiếng Anh",
            "chữ đọc được",
            "logo thương hiệu",
@@ -390,9 +363,6 @@
         "aspect": "4:3",
         "meaning": "mỗi ô một loại hàng",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -423,9 +393,6 @@
         "aspect": "4:3",
         "meaning": "hàng mới xếp sau hàng cũ",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -469,9 +436,6 @@
         "aspect": "4:3",
         "meaning": "đo thời gian tìm",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -503,9 +467,6 @@
         "aspect": "4:3",
         "meaning": "tìm nhanh hơn",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -536,9 +497,6 @@
         "aspect": "4:3",
         "meaning": "nhãn khó đọc",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -569,9 +527,6 @@
         "aspect": "4:3",
         "meaning": "cất hàng về chỗ cũ",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -618,9 +573,6 @@
         "aspect": "4:3",
         "meaning": "kho hàng của người bán",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",

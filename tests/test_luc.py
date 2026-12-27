@@ -229,7 +229,7 @@ class HinhThat(unittest.TestCase):
         f = round(e["luc"] * 30)
         r = May.chay(k6, {"khung": list(range(f - 6, f + 12)), "html": True})["khung"]
         self.assertEqual({(x["cu"]["st"]["sy"], x["cu"]["st"].get("sx", 1)) for x in r}, {(1, 1)})
-        self.assertEqual({(t["sx"], t["y"]) for x in r[4:] for t in tim_chu(x["html"], "Còn chỗ trống")}, {(.9, 0)})
+        self.assertEqual({(t["sx"], t["y"]) for x in r[4:] for t in tim_chu(x["html"], "Còn chỗ trống")}, {(BS["bo_cuc_lon"]["thu"], 0)})
 
 
 class Khai(unittest.TestCase):

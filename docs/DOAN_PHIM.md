@@ -99,7 +99,7 @@ Mỗi khung của video lấy đúng một hình của đoạn phim (`Freeze` + 
 
 - **Chặn:** khung dưới 35 % màn hình; chạm phụ đề hoặc 14 % đầu màn hình; hiện dưới 2 giây; phim mờ, trống một màu hoặc quá ít điểm ảnh; file gốc ngắn hơn phần cần lấy; phim HDR; file đổi sau khi cắt; chưa qua máy nhìn; `credits.json` chưa ghi nguồn và quyền.
 - **Chỉ nhắc:** phim và cảnh lệch nhau quá 0,5 giây; lúc phóng nằm ngoài cảnh; nhân vật che trên 20 % khung; phim đứng im.
-- Máy nhìn là cổng ảnh hiện có, chấm cả 3 khung; một khung trượt là cả đoạn trượt. Mặt người và bàn tay vẫn cấm. Đoạn quay màn hình được có chữ và logo của chính trang đó.
+- Máy nhìn là cổng ảnh hiện có, chấm cả 3 khung; một khung trượt là cả đoạn trượt. Thấy rõ mặt người thì trượt; bàn tay, người nhìn từ sau lưng hoặc cắt trên vai thì được. Đoạn quay màn hình được có chữ và logo của chính trang đó.
 - 18 % đáy sạch, vị trí phụ đề không đổi.
 
 ## 6. Mở trang web an toàn

@@ -24,6 +24,7 @@ import doan_phim  # noqa: E402
 import dong_chu  # noqa: E402
 import kenh  # noqa: E402
 import ngoai_le  # noqa: E402
+import vh_paths  # noqa: E402
 from bang_so import BS, KE_CHUYEN  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -793,6 +794,25 @@ def tim_canh(ep_json: Path) -> Path:
     return ep_json.parent / "canh.json"
 
 
+def dat_bo_cuc(ep_json: Path, cu: str | None = None) -> str | None:
+    """bố cục to là mặc định của tập Cú Diễn mới (Sếp chốt 27/12/2026): máy ghi thẳng "bo_cuc": "lon" vào canh.json. Không khai = bố cục cũ, nên tập
+    đã khoá asset, tập đã có FINAL và tập gõ búa cuối để nguyên, dựng lại y như trước. cu: giá trị trước lượt sửa, người viết lỡ bỏ thì trả lại."""
+    f = tim_canh(ep_json)
+    try:
+        ep, C = (json.loads(p.read_text(encoding="utf-8-sig")) for p in (ep_json, f))
+    except (OSError, ValueError):
+        return None  # chưa có hoặc hỏng JSON: --validate báo
+    if ep.get("khuon") != "v6" or C.get("bo_cuc"):
+        return C.get("bo_cuc")
+    if not cu:
+        da_xong = (ep_json.parent / "asset.lock.json").exists() or any((vh_paths.out_root() / str(ep.get("id"))).glob("*-FINAL*.mp4"))
+        if da_xong or bua_cuoi(ep, C):
+            return None
+    C = {"bo_cuc": cu or "lon", **{k: v for k, v in C.items() if k != "bo_cuc"}}
+    f.write_text(json.dumps(C, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return C["bo_cuc"]
+
+
 # ---------------------------------------------------------------- soát canh.json không cần giọng
 def bua_cuoi(ep: dict, C: dict | None = None) -> bool:
     """tập cũ: dữ liệu ghi búa ở cuối (một câu có "goBua", hoặc canh.json có "bua" kèm "cau"). Không ghi gì = búa mở màn, mặc định từ 24/12/2026"""
@@ -907,8 +927,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
     if ep.get("khuon") in KE_CHUYEN:  # cùng họ, bộ dựng riêng
         return _cu_ga().ghep(ep, C, caps, dang_ao)
-    if C.get("bo_cuc") not in (None, "lon"):
-        raise LoiCanh('"bo_cuc" chỉ nhận "lon" (bố cục to và hạ thấp); bỏ trường này là bố cục mặc định')
+    if C.get("bo_cuc") not in (None, "lon", "goc"):
+        raise LoiCanh('"bo_cuc" chỉ nhận "lon" (bố cục to, mặc định của tập mới) hoặc "goc" (bố cục trước 27/12/2026)')
     lon = C.get("bo_cuc") == "lon"
     kh = ngoai_le.khoang(ep)
     M, kho_tro, kho_dang = Moc(caps), doc_kho("tro")["tro"], doc_kho("dang")["dang"]

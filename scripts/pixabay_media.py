@@ -15,12 +15,12 @@ Thứ tự nguồn cho 1 ô ảnh (Sếp chốt 20/12/2026):
           ND, NC, GFDL, "public domain" chung chung), ghi tác giả + giấy phép; CC BY phải ghi nguồn ở caption (Khâu 6)
   4. "fallbackSrc" (ảnh AI đã duyệt) rồi mới tới gen_image.py vẽ bằng 9router (prompt hướng ảnh chụp thật).
 Mỗi ảnh ứng viên (mọi nguồn) đều qua nhìn AI trên ĐÚNG phần cắt vào ô (vật chính rõ, trọn, khớp ý câu = test Che Chữ;
-không người / chữ / thứ bị cấm) — rồi vẫn qua kiểm ảnh trong ô (image_check.py / G8) như cũ. Nguồn + giấy phép ghi vào
+không rõ mặt người / chữ / thứ bị cấm) — rồi vẫn qua kiểm ảnh trong ô (image_check.py / G8) như cũ. Nguồn + giấy phép ghi vào
 episodes/<id>/credits.json.
 
 In episode.json:
     "image": {"pixabay": "calculator receipt desk", "pixabayAlt": ["..."], "aspect": "16:10",
-              "meaning": "...", "subject": "...", "forbid": ["người", "chữ tiếng Anh"],
+              "meaning": "...", "subject": "...", "forbid": ["chữ tiếng Anh"],
               "webSrc": {"url": "https://…/image.png", "page": "https://…", "author": "…", "license": "…"},   # tuỳ chọn
               "wikimedia": "search words" | false,                                                          # tuỳ chọn
               "src": "episodes/<id>/px_may_tinh.jpg"}          # tuỳ chọn: suy ra từ từ khoá khi thiếu
@@ -73,6 +73,24 @@ LICENSE = {"license": "Pixabay Content License", "license_url": "https://pixabay
 PEXELS_LICENSE = {"license": "Pexels License", "license_url": "https://www.pexels.com/license/"}
 PEOPLE = {"people", "person", "woman", "man", "women", "men", "girl", "boy", "child", "children", "kid", "hand", "hands",
           "finger", "fingers", "face", "portrait", "businessman", "businesswoman", "human", "lady", "baby", "model", "couple", "team"}
+TAY = {"hand", "hands", "finger", "fingers"}
+MAT = {"face", "faces", "facial", "portrait", "portraits", "selfie", "headshot", "smile", "smiling"}  # tag nói thẳng là chụp mặt
+KHONG_MAT = TAY | {"back", "behind", "silhouette", "arm", "arms"}
+# Sếp chốt 27/12/2026: ảnh thật có bàn tay, hoặc người không rõ mặt (nhìn từ sau lưng, cắt trên vai) thì được; thấy rõ mặt vẫn cấm.
+# Ảnh AI vẫn không vẽ người, không vẽ tay (hay sai ngón).
+CAM_MAT = "người thấy rõ mặt"
+_TEN_NGUOI = {"người", "có người", "người thật", "tay", "bàn tay", "ngón tay", "tay người", "mặt", "khuôn mặt", "mặt người", "người rõ mặt", CAM_MAT}
+NGUOI_THAT = ("true CHỈ khi thấy rõ mặt người thật: nhìn ra mắt, mũi, miệng, kể cả mặt nghiêng, người ở hậu cảnh hay ảnh chân dung trên trang; false khi chỉ có bàn tay, cánh tay, "
+              "người nhìn từ sau lưng, người bị cắt trên vai, mặt bị che hoặc nhoè không ra nét. Tay hay người không rõ mặt KHÔNG phải lý do để loại")
+NGUOI_AI = "ảnh AI: true khi có người hoặc bất kỳ bộ phận cơ thể nào: tay, tóc, mặt"
+
+
+def cam_nguoi(forbid, ai: bool = False) -> list[str]:
+    """điều cấm về người theo luật hiện hành, thay cho "người", "bàn tay", "khuôn mặt" mà tập khai theo luật cũ; điều cấm khác giữ nguyên"""
+    con = [x for x in forbid or [] if not all(t.strip().lower() in _TEN_NGUOI for t in re.split(r",|/| hoặc ", x))]
+    return [*(["người", "bàn tay"] if ai else [CAM_MAT]), *con]
+
+
 TEXTY = {"text", "sign", "letters", "letter", "words", "word", "logo", "typography", "font", "alphabet", "quote", "label", "signage"}
 
 T_SEARCH, T_PREVIEW, T_WEB, T_LARGE = 12, 8, 20, 45
@@ -328,8 +346,8 @@ def banned(hit: dict, forbid: list[str], cham: str | None = None) -> str | None:
     tags = {t.strip().lower() for t in str(hit.get("tags", "")).split(",")}
     words = {w for t in tags for w in re.split(r"[\s.;:()]+", t) if w}
     fb = " ".join(forbid).lower()
-    if any(x in fb for x in ("người", "bàn tay", "tay", "mặt người")) and (tags | words) & PEOPLE:
-        return "people"
+    if any(x in fb for x in ("người", "bàn tay", "tay", "mặt người")) and (tags | words) & MAT:
+        return "people"  # chỉ loại theo tag khi tag nói thẳng là mặt; còn lại để máy nhìn quyết
     if any(x in fb for x in ("chữ", "logo")) and (tags | words) & TEXTY:
         return "text"
     return None
@@ -342,10 +360,10 @@ VẬT CHÍNH bắt buộc: {subject}
 Điều cấm: {forbid}
 Chấm nghiêm: vật chính phải nhìn thấy ngay, nằm trọn (không bị cắt), là tâm điểm, chiếm phần lớn khung; đồ trang trí / nền
 (hoa, lá, giấy, đạo cụ) không được nổi hơn vật chính; người xem nhìn 1 giây phải hiểu đúng ý câu. Ảnh đẹp nhưng lạc ý = LOẠI.
-Trả lời JSON một dòng: {{"main_subject": true/false (vật chính đúng như yêu cầu, rõ, trọn, là tâm điểm), "matches": true/false (khớp ý câu), "people": true/false (có người hoặc bộ phận cơ thể: tay, tóc, mặt), "text": true/false (có chữ/số/logo đọc được), "forbidden": true/false, "why": "<= 15 từ"}}"""
+Trả lời JSON một dòng: {{"main_subject": true/false (vật chính đúng như yêu cầu, rõ, trọn, là tâm điểm), "matches": true/false (khớp ý câu), "people": true/false ({nguoi}), "text": true/false (có chữ/số/logo đọc được), "forbidden": true/false, "why": "<= 15 từ"}}"""
 
 
-# 22/12/2026 (khuôn v6): bước tạo asset, máy chỉ loại cái SAI (lạc ý, có người, chữ Anh to),
+# 22/12/2026 (khuôn v6): bước tạo asset, máy chỉ loại cái SAI (lạc ý, rõ mặt người, chữ Anh to),
 # không loại ảnh thật chỉ vì vật chính bị cắt mép tự nhiên. Bật bằng spec["cham"] == "mat_thuong"; tập cũ không khai -> chấm như cũ.
 VISION_Q_NHE = """Bạn chọn ảnh thật minh hoạ cho video giải thích (khán giả Việt Nam). Ảnh đính kèm là ĐÚNG phần sẽ hiện trong ô.
 Câu thoại: "{sentence}"
@@ -353,13 +371,13 @@ Câu thoại: "{sentence}"
 Điều cấm: {forbid}
 Người xem liếc 1 giây phải nhận ra ngay vật chính. Vật bị cắt mép tự nhiên hoặc có đồ vật khác bên cạnh vẫn ĐƯỢC.
 LOẠI khi: không thấy vật chính, vật chính quá nhỏ hoặc mờ, ảnh dễ gây hiểu sang ý khác, có người rõ mặt.
-Trả lời JSON một dòng: {{"main_subject": true/false (nhận ra ngay vật chính), "matches": true/false (hợp với câu, không gây hiểu sai), "people": true/false (thấy mặt người, hoặc tay/người chiếm chỗ đáng kể), "text": true/false (có chữ tiếng Anh TO, nổi bật, đọc được ngay; chữ li ti hoặc số thì là false), "map": true/false (có bản đồ, quả địa cầu, lá cờ hoặc đường biên giới, dù chỉ một phần hay ở hậu cảnh), "old": true/false (lộ thời cũ, kể cả chữ nhỏ: thấy năm cụ thể khác {nam}, vd lịch hoặc giấy tờ ghi 2016; logo thương hiệu đã đổi, vd Twitter chim xanh; màn hình điện thoại hiện biểu tượng hoặc giao diện app đời cũ; laptop mở phần mềm hay dòng mã chung chung thì false), "forbidden": true/false, "why": "<= 15 từ"}}"""
+Trả lời JSON một dòng: {{"main_subject": true/false (nhận ra ngay vật chính), "matches": true/false (hợp với câu, không gây hiểu sai), "people": true/false ({nguoi}), "text": true/false (có chữ tiếng Anh TO, nổi bật, đọc được ngay; chữ li ti hoặc số thì là false), "map": true/false (có bản đồ, quả địa cầu, lá cờ hoặc đường biên giới, dù chỉ một phần hay ở hậu cảnh), "old": true/false (lộ thời cũ, kể cả chữ nhỏ: thấy năm cụ thể khác {nam}, vd lịch hoặc giấy tờ ghi 2016; logo thương hiệu đã đổi, vd Twitter chim xanh; màn hình điện thoại hiện biểu tượng hoặc giao diện app đời cũ; laptop mở phần mềm hay dòng mã chung chung thì false), "forbidden": true/false, "why": "<= 15 từ"}}"""
 
 
 def ket_luan_nhin(v: dict, spec: dict) -> bool:
     """phán quyết của máy nhìn -> nhận hay loại (tách riêng để kiểm được không cần mạng)"""
     fb = " ".join(spec.get("forbid") or []).lower()
-    bad = (not v.get("matches")) or (not v.get("main_subject")) or v.get("forbidden") or (v.get("people") and ("người" in fb or "tay" in fb)) or \
+    bad = (not v.get("matches")) or (not v.get("main_subject")) or v.get("forbidden") or v.get("people") or \
           (v.get("text") and ("chữ" in fb or "logo" in fb)) or v.get("map") or v.get("old")
     return not bad
 
@@ -370,11 +388,11 @@ _VERR_LOCK = threading.Lock()
 
 
 def vision_ok(img, spec: dict, sentence: str = "", cache_id: str | None = None) -> tuple[bool, str]:
-    """AI look at the CROPPED candidate: right meaning, no people / body parts, no readable text, nothing forbidden.
+    """AI look at the CROPPED candidate: right meaning, no recognisable face (AI pictures: no people / hands at all), no readable text, nothing forbidden.
     Model lấy ở bước "kiem_anh" của config/model_buoc.json (doi_model.nhin). Không model nào nhìn được
     -> (False, ...): a picture nobody looked at is never taken (20/12/2026).
     cache_id (source url + crop) -> the verdict is remembered in outputs/_cache/px_vision/, theo model đã chấm."""
-    q = (VISION_Q_NHE if spec.get("cham") == "mat_thuong" else VISION_Q).format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(spec.get("forbid") or []) or "(không)",
+    q = (VISION_Q_NHE if spec.get("cham") == "mat_thuong" else VISION_Q).format(meaning=spec.get("meaning") or spec.get("pixabay") or "", forbid=", ".join(cam_nguoi(spec.get("forbid"), spec.get("ai"))), nguoi=NGUOI_AI if spec.get("ai") else NGUOI_THAT,
                         subject=main_subject(spec.get("subject") or "") or spec.get("meaning") or spec.get("pixabay") or "",
                         sentence=sentence or "(không có)", nam=time.localtime().tm_year)
     for m in DM.ma_nhin() if cache_id else []:
@@ -394,7 +412,7 @@ def vision_ok(img, spec: dict, sentence: str = "", cache_id: str | None = None) 
         return False, f"chưa nhìn được ({loi}) — {CHUA_CHAM}"
     ok, why = ket_luan_nhin(v, spec), str(v.get("why", ""))
     if not ok:  # ghi rõ loại vì mục nào, để người đọc nhật ký biết đổi từ khoá hướng nào
-        ten = dict(map="bản đồ/cờ", old="lộ thời cũ", text="chữ to", people="có người", forbidden="phạm điều cấm")
+        ten = dict(map="bản đồ/cờ", old="lộ thời cũ", text="chữ to", people="ảnh AI có người hoặc tay" if spec.get("ai") else "rõ mặt người", forbidden="phạm điều cấm")
         cho = [n for k, n in ten.items() if v.get(k)] + [n for k, n in dict(main_subject="không rõ vật chính", matches="không khớp câu").items() if not v.get(k)]
         why = f"[{', '.join(cho)}] {why}"
     if cache_id:
@@ -508,10 +526,16 @@ def _screen(ctx: Ctx, spec: dict, words: str, cands: list[tuple]) -> list[tuple]
     return []
 
 
+def de_lo_mat(hit: dict) -> bool:
+    """tag nhắc người mà không nhắc tay hay góc sau lưng: nhiều khả năng thấy mặt"""
+    w = set(re.findall(r"[a-z]+", str(hit.get("tags", "")).lower()))
+    return bool(w & (PEOPLE - TAY)) and not w & KHONG_MAT
+
+
 def _rank(ctx: Ctx, spec: dict, words: str, hits: list[dict], q: str) -> list[tuple]:
     """drop banned / already used hits, fetch previews in parallel, score rank + tone + crop loss; best TOP first"""
     from PIL import Image
-    pool = [(rank, h) for rank, h in enumerate(hits) if (ctx.force or h["id"] not in ctx.used) and not banned(h, spec.get("forbid", []), spec.get("cham"))]
+    pool = [(rank, h) for rank, h in enumerate(hits) if (ctx.force or h["id"] not in ctx.used) and not banned(h, cam_nguoi(spec.get("forbid")), spec.get("cham"))]
 
     def prev(item):
         try:
@@ -532,7 +556,7 @@ def _rank(ctx: Ctx, spec: dict, words: str, hits: list[dict], q: str) -> list[tu
         crop_keep = min(min(r, a_) / max(r, a_) for a_ in ctx.shapes[words])  # worst crop over all its slots
         score = 0.40 * (1 - rank / max(1, len(hits))) + 0.40 * (tone_score(im) if im is not None else 0.5) + 0.20 * crop_keep
         cands.append((score, hit, q))
-    cands.sort(key=lambda x: -x[0])
+    cands.sort(key=lambda x: (de_lo_mat(x[1]), -x[0]))  # ảnh dễ lộ mặt xếp sau, khỏi chiếm hết lượt nhìn
     return cands[:TOP]
 
 
@@ -553,7 +577,7 @@ def _nohit_key(spec: dict, words: str, sentence: str, stage: str) -> str:
     """"this keyword group found nothing" is keyed on EVERYTHING the verdict depends on: the subject the judge sees
     (main_subject), the raw subject, the main + alt queries (v2 forgot spec["pixabay"]: a changed main query still hit the
     old "no hit"), meaning, forbid, sentence. Without it an old "no hit" made the real-photo stage skip every slot."""
-    return vh_cache.key("nohit-v3", stage, words, spec.get("pixabay"), spec.get("pixabayAlt"), spec.get("meaning"),
+    return vh_cache.key("nohit-v4", stage, words, spec.get("pixabay"), spec.get("pixabayAlt"), spec.get("meaning"),
                         spec.get("subject"), main_subject(spec.get("subject") or ""), spec.get("forbid"), sentence,
                         spec.get("wikimedia"), *([spec["cham"]] if spec.get("cham") else []))
 

@@ -1,5 +1,6 @@
 {
  "_doc": "Ví dụ mẫu tự đặt để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "bo_cuc": "lon",
  "chu_de": "Tự chụp ảnh sản phẩm tại nhà",
  "khong_khi": "tích cực/kiếm tiền",
  "canh": [
@@ -390,7 +391,6 @@
    "y": "điện thoại đặt trên bàn",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -404,7 +404,6 @@
    "y": "cửa sổ sáng",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -418,7 +417,6 @@
    "y": "rèm mỏng màu trắng",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -432,7 +430,6 @@
    "y": "cuộn giấy trắng",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -446,7 +443,6 @@
    "y": "đèn bàn",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -460,7 +456,6 @@
    "y": "một chiếc cốc sứ",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -474,7 +469,6 @@
    "y": "cây thước gỗ",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -488,7 +482,6 @@
    "y": "laptop trên bàn làm việc",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -501,9 +494,7 @@
    ],
    "y": "trang trợ giúp của Google nói về ảnh sản phẩm: ảnh rõ tạo niềm tin (ảnh chụp màn hình thật)",
    "ti_le": "3:2",
-   "cam": [
-    "người"
-   ],
+   "cam": [],
    "loai": "man_hinh",
    "web": {
     "page": "https://support.google.com/merchants/answer/6324350?hl=vi",

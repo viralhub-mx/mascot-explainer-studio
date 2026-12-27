@@ -233,10 +233,12 @@ class DemHinh(unittest.TestCase):
 
 
 class BoCucLon(unittest.TestCase):
-    def test_tat_san(self):
+    def test_khong_khai_la_bo_cuc_cu(self):
         for m in ("mau_v6_chup_anh", "mau_v6_dong_goi"):
             ep, C = doc(m)
+            self.assertEqual(C.pop("bo_cuc"), "lon")  # bài mẫu khai bố cục mặc định của tập mới
             a, mix = K.ghep(ep, C, K._caps_gia(ep, C), dang_ao=C.get("dang_moi"))
+            self.assertEqual(a, K.ghep(ep, {**C, "bo_cuc": "goc"}, K._caps_gia(ep, C), dang_ao=C.get("dang_moi"))[0])
             self.assertNotIn("boCuc", a)
             self.assertNotIn("vung", K.ban_do(ep, a, mix)["v6"])
             b, mix = K.ghep(ep, {**C, "bo_cuc": "lon"}, K._caps_gia(ep, C), dang_ao=C.get("dang_moi"))

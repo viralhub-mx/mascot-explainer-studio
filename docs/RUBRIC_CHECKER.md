@@ -25,7 +25,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 |---|---|
 | X1 | Con số/phí/luật sai so với nguồn trong `BRIEF.md`, hoặc con số không có nguồn cấp 1 |
 | X2 | Giọng đọc sai chữ làm đổi nghĩa (ví dụ số sai "20%" thay "21%", "thu phạm", tên sàn sai) |
-| X3 | Hình trái nghĩa câu đang đọc (ví dụ biểu đồ tăng khi nói bị trừ phí), có người/bàn tay, watermark, chữ tiếng Anh đọc được trong ảnh |
+| X3 | Hình trái nghĩa câu đang đọc (ví dụ biểu đồ tăng khi nói bị trừ phí), ảnh thấy rõ mặt người (bàn tay, người nhìn từ sau lưng hoặc cắt trên vai thì được; riêng ảnh AI có người hay bàn tay vẫn là lỗi), watermark, chữ tiếng Anh đọc được trong ảnh |
 | X4 | VS hiện khi chưa đủ 2 vế, hoặc hai vế so sánh khác loại đại lượng (ví dụ phí cố định một bên, tổng phí một bên) |
 | X5 | Chữ trên màn hình sai chính tả / số không kèm đơn vị khiến hiểu sai ("21" thay vì "21%") / chữ bị cắt, tràn khung |
 | X6 | Mỏ cú không nhép theo tiếng, hoặc lộ lỗi ghép hình (mỏ ma, viền lệch) |

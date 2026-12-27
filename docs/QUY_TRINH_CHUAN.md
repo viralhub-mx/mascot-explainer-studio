@@ -118,7 +118,8 @@ Trước khi dựng cả bài, `scripts/soat_khung.py` dựng thưa 6 khung mỗ
 - Câu khác, thứ tự tìm: kho ảnh của kênh, Pixabay và Pexels, trang chính thức có ghi giấy phép, Wikimedia (CC0, CC BY), cuối cùng mới vẽ AI. Quá nửa số hình phải là hình thật.
 - Ảnh màn hình và ảnh khai là hình thật thì không bao giờ bị thay bằng ảnh kho hay ảnh AI.
 - Ảnh khai đúng **một vật chính**. Khái niệm trừu tượng (thuế, phí, tỉ lệ) dùng thẻ số liệu, không dùng ảnh kho.
-- **Cấm:** mặt người, bàn tay, watermark, chữ tiếng Anh trong ảnh chụp, bản đồ, quả địa cầu, cờ nước nào cũng vậy, đường biên giới, ảnh lộ thời cũ. Chữ và logo của chính trang trong ảnh màn hình thì được.
+- **Người trong ảnh** (Sếp chốt 27/12/2026, mọi format; ảnh kho, ảnh và đoạn phim quay trang): bàn tay, người nhìn từ sau lưng hoặc cắt trên vai thì được. Thấy rõ mặt thì cấm. Ảnh AI vẫn không vẽ người, không vẽ bàn tay.
+- **Cấm:** rõ mặt người, watermark, chữ tiếng Anh trong ảnh chụp, bản đồ, quả địa cầu, cờ nước nào cũng vậy, đường biên giới, ảnh lộ thời cũ. Chữ và logo của chính trang trong ảnh màn hình thì được.
 - Mọi hình có dòng nguồn và giấy phép trong `credits.json`. Máy nhìn lỗi thì hình chưa chấm không được nhận, máy dừng chứ không đoán.
 - Logo thật lấy bằng `scripts/fetch_logo.py`, đặt vào `remotion-app/public/logos/` kèm `credits.json` và phải vào git.
 - Tên nhóm và link nhóm nằm một chỗ: `config/kenh.json`. Chưa có link thì để trống, trên hình ghi chữ chung.

@@ -186,7 +186,7 @@ class NhipDau(unittest.TestCase):
             a, b = ve(t, [dict(t=t, may=may)]), ve(t, [])
             self.assertNotEqual(a, b)
             if may:
-                self.assertIn(f"scale({.9 * ND['may']})", a)  # chữ phóng theo thẻ, nhiều nhất 2 %
+                self.assertIn(f"scale({K.BL['thu'] * ND['may']})", a)  # chữ phóng theo thẻ, nhiều nhất 2 %
             else:
                 self.assertEqual(la(a), la(b))  # chỉ hệ số phóng của ảnh khác
         self.assertLessEqual(ND["may"], 1.02)

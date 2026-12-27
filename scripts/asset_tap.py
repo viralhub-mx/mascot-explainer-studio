@@ -252,11 +252,11 @@ def _ep_anh(ep_path: Path, ep: dict, anh: dict) -> Path:
     return p
 
 
-def _nhin_anh(p: Path, v: dict, ep: dict) -> tuple[bool, str]:
-    """ảnh AI và ảnh trong kho cũng qua đúng máy nhìn của ảnh thật (bản đồ, cờ, năm cũ, người, chữ)"""
+def _nhin_anh(p: Path, v: dict, ep: dict, ai: bool = False) -> tuple[bool, str]:
+    """ảnh AI và ảnh trong kho cũng qua đúng máy nhìn của ảnh thật (bản đồ, cờ, năm cũ, rõ mặt người, chữ). ai: ảnh AI thì tay cũng cấm"""
     import pixabay_media as PM
     loi = [q["text"] for s in ep["segments"] for q in s["phrases"]]
-    return PM.vision_ok(PM.open_rgb(p), dict(cham="mat_thuong", subject=v["vat"], meaning=v.get("y", v["vat"]), forbid=[*v.get("cam", []), *CAM_LUON]), sentence=loi[v["cau"] - 1])
+    return PM.vision_ok(PM.open_rgb(p), dict(cham="mat_thuong", ai=ai, subject=v["vat"], meaning=v.get("y", v["vat"]), forbid=[*v.get("cam", []), *CAM_LUON]), sentence=loi[v["cau"] - 1])
 
 
 def _credits(ep_path: Path) -> dict:
@@ -286,6 +286,7 @@ def da_chi(ep_path: Path) -> float:
 
 
 def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
+    khuon6.dat_bo_cuc(ep_path)
     ep, C = _doc(ep_path), _canh(ep_path)
     od = vh_paths.out_root() / ep["id"] / "asset"
     od.mkdir(parents=True, exist_ok=True)
@@ -332,7 +333,7 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
             continue
         m = _tim_kho(v, ep["id"], da)
         if m:
-            ok, vi = _nhin_anh(Path(m["_goc"]) / m["file"], v, ep)  # ảnh trong kho cũng chấm lại theo câu của tập này và luật ảnh hiện hành
+            ok, vi = _nhin_anh(Path(m["_goc"]) / m["file"], v, ep, ai=(m.get("credit") or {}).get("kind") == "ai")  # ảnh trong kho cũng chấm lại theo câu của tập này và luật ảnh hiện hành
             if not ok and PM.CHUA_CHAM in vi:
                 kho_chua.append(m["ma"])
                 continue
@@ -366,7 +367,7 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
         if (PUB / k).exists() or v.get("loai") in NCT.THAT or not v.get("web") or not NCT.web_truoc(loi_cau[v["cau"] - 1]):
             continue
         m = _tim_kho(v, ep["id"], da)
-        if m and _nhin_anh(Path(m["_goc"]) / m["file"], v, ep)[0]:
+        if m and _nhin_anh(Path(m["_goc"]) / m["file"], v, ep, ai=(m.get("credit") or {}).get("kind") == "ai")[0]:
             (PUB / k).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(Path(m["_goc"]) / m["file"], PUB / k)
             da.add(m["ma"])
@@ -384,7 +385,7 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
         for k, v in {**thieu, **cu}.items():
             if (PUB / k).exists():
                 chi += 0 if k in cu else GIA_ANH_AI
-                ok, vi = _nhin_anh(PUB / k, v, ep)
+                ok, vi = _nhin_anh(PUB / k, v, ep, ai=True)
                 if not ok and PM.CHUA_CHAM in vi:  # để lại PUB thì lần sau bị coi là ảnh đã đạt
                     _doi_anh(PUB / k, cho / Path(k).name)
                     chua.append(k)

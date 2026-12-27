@@ -91,9 +91,9 @@ Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (s
 
 Ảnh màn hình thật: khai `"loai": "man_hinh"` ở mục `anh`, máy tự chụp trang. Cách khai chung cho mọi format: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1.
 
-### Bố cục to (đang chờ Sếp chọn, tắt sẵn)
+### Bố cục to (mặc định của tập mới, Sếp chốt 27/12/2026)
 
-`"bo_cuc": "lon"` ở đầu `canh.json`: khối thẻ to hơn và hạ xuống gần phụ đề, cú nhỏ lại để nhường chỗ. Không khai thì giữ bố cục đã duyệt. Cảnh tràn khung và cảnh nhóm không đổi. Số ở `config/bang_so.json`, mục `bo_cuc_lon`.
+`"bo_cuc": "lon"` ở đầu `canh.json`: khối thẻ to hơn và hạ xuống gần phụ đề, cú nhỏ lại để nhường chỗ. Tập mới quên khai thì máy tự ghi vào `canh.json` trước khi khoá asset. Tập đã khoá asset, đã có FINAL hoặc gõ búa cuối thì máy không đụng: không khai (hoặc `"goc"`) là bố cục cũ, dựng lại y như trước. Cảnh tràn khung và cảnh nhóm không đổi. Số ở `config/bang_so.json`, mục `bo_cuc_lon`.
 
 **`ghim_nhom`: khung kết mời vào nhóm.** Bình luận được ghim có ô link mang tên nhóm; cú chỉ tay chạm đúng ô link từ chữ mời bấm.
 Chỉ cần mốc `bam`. Tên và link nhóm máy lấy ở `config/kenh.json`; chưa có link thì máy ghi chữ chung "Link vào nhóm", đừng tự nghĩ ra link.

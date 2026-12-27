@@ -15,6 +15,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+from bang_so import BS  # noqa: E402
 
 import asset_tap  # noqa: E402
 import doan_phim as DP  # noqa: E402
@@ -98,7 +99,7 @@ class TrenHinh(unittest.TestCase):
                 o = next(p for c in k6["canh"] for p in [c.get("phim"), *(l.get("phim") for l in c.get("lop", []))] if p)
                 x0, y0, x1, y1 = DP.tren_man(o)
                 self.assertGreaterEqual((x1 - x0) * (y1 - y0) / (1080 * 1920), 0.35)
-                self.assertLessEqual(y1, 953 if tap is v6 else 1400)  # trên phụ đề, nên trên cả 18 % đáy
+                self.assertLessEqual(y1, BS["bo_cuc_lon"]["phu_de_y"] if tap is v6 else 1400)  # trên phụ đề, nên trên cả 18 % đáy
                 self.assertGreaterEqual(min(x0, 1080 - x1), 0)
                 self.assertEqual(khuon6.so_la(ep, k6), [])  # link, giấy phép không bị coi là chữ trên thẻ
 
@@ -248,7 +249,8 @@ class CaTap(unittest.TestCase):
         self.assertIn("chưa chuẩn bị", DP.kiem(self.f)[0])
         ma, loi, hoi = self.lam()
         self.assertEqual((ma, loi, len(hoi)), (0, [], 3))  # cổng ảnh xem đủ 3 khung
-        self.assertIn("bàn tay", hoi[0].args[1]["forbid"])
+        self.assertIn(PM.CAM_MAT, hoi[0].args[1]["forbid"])
+        self.assertNotIn("bàn tay", hoi[0].args[1]["forbid"])
         self.assertEqual(DP.kiem(self.f), [])
         self.assertEqual(asset_tap._credits(self.f)[DP.duong(self.ep["id"], "trang")]["page_url"], KHAI["nguon"])
         self.assertEqual(len(self.lam()[2]), 0)  # chạy lại: không cắt, không hỏi lại
@@ -377,9 +379,10 @@ class QuayTrang(unittest.TestCase):
 class Pixabay(unittest.TestCase):
     def test_loc(self):
         v = dict(large=dict(url="https://x/l.mp4", width=1920, height=1080))
-        hits = [dict(id=1, pageURL="p1", user="a", tags="coffee, cup", duration=9, videos=v), dict(id=2, pageURL="p2", user="b", tags="woman, coffee", duration=9, videos=v), dict(id=3, pageURL="p3", user="c", tags="tea", duration=1, videos=v)]
+        hits = [dict(id=1, pageURL="p1", user="a", tags="coffee, cup", duration=9, videos=v), dict(id=2, pageURL="p2", user="b", tags="woman, portrait, coffee", duration=9, videos=v), dict(id=3, pageURL="p3", user="c", tags="tea", duration=1, videos=v),
+                dict(id=4, pageURL="p4", user="d", tags="hands, coffee", duration=9, videos=v)]
         with mock.patch.object(PM, "_key", return_value="bimat"), mock.patch.object(PM, "_get", return_value=json.dumps({"hits": hits}).encode()):
-            self.assertEqual([x["id"] for x in DP.tim_pixabay("coffee")], [1])
+            self.assertEqual([x["id"] for x in DP.tim_pixabay("coffee")], [1, 4])  # có tay thì được, chụp chân dung thì không
         with mock.patch.object(PM, "_key", return_value="bimat"), mock.patch.object(PM, "_get", side_effect=OSError("https://…key=bimat")):
             with self.assertRaises(DP.LoiQuay) as e:
                 DP.tim_pixabay("coffee")

@@ -61,9 +61,6 @@
         "aspect": "16:9",
         "meaning": "máy ảnh đắt tiền",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -130,9 +127,6 @@
         "aspect": "16:9",
         "meaning": "ánh sáng tự nhiên",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",
@@ -192,9 +186,6 @@
         "aspect": "16:9",
         "meaning": "phông nền trắng",
         "forbid": [
-         "người",
-         "bàn tay",
-         "khuôn mặt",
          "chữ tiếng Anh",
          "chữ đọc được",
          "logo thương hiệu",

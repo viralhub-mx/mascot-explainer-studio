@@ -71,7 +71,7 @@ Câu nhắc tới thứ có thật thì cho xem ảnh thật thật to. Người
 
 - Ảnh chiếm từ 35 % màn hình. Cú (hoặc gà: `"ga"` thay `"cu"`, chỉ khuôn cu_ga) đứng chồng góc dưới; đổi bên bằng `"ben"`.
 - `phong`: `["8:ảnh", x, y, rộng, cao]`, bốn số là phần của ảnh từ 0 tới 1. Máy phóng tới đó đúng chữ "ảnh" của câu 8, tối đa 2 lần. Ảnh màn hình không khai `phong` thì máy tự phóng vào đoạn có chữ `den`; `"phong": []` là đứng yên. Cú che chỗ đang phóng thì `V6_luat_khuon` chặn.
-- Ảnh màn hình khai `"loai": "man_hinh"` kèm link trang, máy tự chụp: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1. Không có mặt người, bàn tay, không lộ tài khoản.
+- Ảnh màn hình khai `"loai": "man_hinh"` kèm link trang, máy tự chụp: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1. Không thấy rõ mặt người, không lộ tài khoản; bàn tay, người từ sau lưng thì được.
 - Đoạn phim 2–5 giây: lớp `{"doan": "<tên>"}`, [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 2.
 - Đọc `examples/mau_cu_ke_anh_mien_phi/`: đủ sáu kiểu, bảy hình thật.
 - Thêm kiểu mới: một mục ở `KIEU_MOI`, một hàm ở `MAY` (`scripts/canh_man_hinh.py`), một phần vẽ ở `ManHinh` (`remotion-app/src/cu_ga/man_hinh.tsx`). Lớp mới khai `hops` và `chus` để các cổng soát được chữ.

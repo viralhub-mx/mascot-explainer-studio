@@ -319,8 +319,9 @@ def _nap(ep_path: Path) -> tuple[dict, dict]:
 
 def _cam(d: dict, them: list[str]) -> list[str]:
     """điều cấm cho máy nhìn: như ảnh. Riêng quay màn hình thì chữ, logo của chính trang đó là thứ cần cho xem"""
+    import pixabay_media as PM
     chu = d.get("loai", "man_hinh") == "man_hinh"
-    return ["người", "bàn tay", *d.get("cam", []), *[x for x in them if not (chu and re.search("logo|chữ|biển hiệu", x))]]
+    return [*PM.cam_nguoi(d.get("cam", [])), *[x for x in them if not (chu and re.search("logo|chữ|biển hiệu", x))]]
 
 
 def nhin(ep: dict, d: dict, cau: list, khung: list[Path]) -> tuple[bool, str]:
@@ -541,7 +542,7 @@ def _chay_trinh_duyet(cfg: dict) -> dict:
 
 # ---------------------------------------------------------------- Pixabay (phần thêm)
 def tim_pixabay(tu_khoa: str) -> list[dict]:
-    """phim Pixabay dài đủ, không có người (theo tag)"""
+    """phim Pixabay dài đủ, tag không nói thẳng là chụp mặt người"""
     import pixabay_media as PM
     k = PM._key()
     if not k:
@@ -553,7 +554,7 @@ def tim_pixabay(tu_khoa: str) -> list[dict]:
     o = []
     for h in hits:
         v = next((h["videos"][c] for c in ("large", "medium") if (h["videos"].get(c) or {}).get("url") and h["videos"][c]["width"] <= 2600), None)
-        if v and h["duration"] >= SO["dai"][0] and not PM.banned({"tags": h.get("tags"), "page_url": h.get("pageURL")}, ["người", "bàn tay"], "mat_thuong"):
+        if v and h["duration"] >= SO["dai"][0] and not PM.banned({"tags": h.get("tags"), "page_url": h.get("pageURL")}, PM.cam_nguoi([]), "mat_thuong"):
             o.append(dict(id=h["id"], trang=h["pageURL"], tac_gia=h.get("user"), tag=h.get("tags"), dai=h["duration"], co=f"{v['width']}x{v['height']}", tai=v["url"]))
     return o
 
