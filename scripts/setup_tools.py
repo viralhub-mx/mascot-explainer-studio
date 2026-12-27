@@ -2,7 +2,7 @@
 """setup_tools.py — máy mới: soát và cài đủ đồ để chạy luồng. Thiếu gì thì in đúng lệnh phải chạy.
 
   .venv/bin/python scripts/setup_tools.py          # chỉ soát, in bảng; mã 1 nếu còn món bắt buộc bị thiếu
-  .venv/bin/python scripts/setup_tools.py --cai    # tự cài phần cài được: gói Python, gói Remotion, trình duyệt dựng hình, nhạc, mô hình giọng (khoảng 5 GB)
+  VH_MODE=run .venv/bin/python scripts/setup_tools.py --cai    # tự cài phần cài được: gói Python, gói Remotion, trình duyệt dựng hình, nhạc, mô hình giọng (khoảng 5 GB)
 
 Không cài phần cần mật khẩu hay tài khoản (Homebrew, đăng nhập claude, khoá API): chỉ in lệnh. Không bao giờ in khoá ra.
 """
@@ -86,6 +86,9 @@ def main() -> int:
     a = ap.parse_args()
     if a.cai and sys.prefix == sys.base_prefix:
         print("Chạy bằng môi trường riêng của repo: python3.12 -m venv .venv && .venv/bin/python scripts/setup_tools.py --cai")
+        return 1
+    if a.cai and os.environ.get("VH_MODE") != "run":
+        print("--cai ghi vào kho nhạc chung, nên cần VH_MODE=run: VH_MODE=run .venv/bin/python scripts/setup_tools.py --cai")
         return 1
     loi = cai() if a.cai else []
     (APP / "public" / "active_episode").mkdir(parents=True, exist_ok=True)

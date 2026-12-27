@@ -8,7 +8,7 @@ Từ một chủ đề tới video 9:16 đã chấm điểm, bằng một lệnh
 brew install python@3.12 node ffmpeg && xcode-select --install     # bỏ phần đã có
 git clone <địa chỉ repo> mascot && cd mascot
 python3.12 -m venv .venv
-.venv/bin/python scripts/setup_tools.py --cai                       # gói Python, Remotion, nhạc, mô hình giọng: khoảng 5 GB
+VH_MODE=run .venv/bin/python scripts/setup_tools.py --cai           # gói Python, Remotion, nhạc, mô hình giọng: khoảng 5 GB
 ```
 
 Lệnh cuối in bảng: món nào đủ, món nào thiếu và đúng lệnh phải chạy. Chạy lại không có `--cai` thì chỉ soát. Thử máy: `.venv/bin/python -m unittest discover -s tests` (không cần mạng, không tốn tiền).
