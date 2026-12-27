@@ -160,6 +160,7 @@ class AnhManHinh(unittest.TestCase):
         self.assertEqual((ma, [g[0] for g in giao]), (None, ["asset_fix", "asset_fix2"]))
         self.assertIn("không thấy đoạn cần", giao[0][1])
         self.assertIn("thiếu ảnh x", giao[0][1])
+        self.assertIn("bỏ đoạn phim", giao[0][1])
         self.assertNotIn("chuyện lượt trước", giao[0][1])
         self.assertEqual(self.sua([3, 3, 3])[0], 7)
 

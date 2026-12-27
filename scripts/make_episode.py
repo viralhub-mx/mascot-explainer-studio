@@ -609,6 +609,9 @@ trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ư
 """)
 WRITER_STATIC = WRITER_HEAD + LUAT_CANH + WRITER_TAIL
 
+DAN_GIU_HINH_THAT = (f"Ảnh màn hình hay đoạn phim bị máy nhìn loại thì đọc lý do rồi TRỎ LẠI cho đúng: đổi \"den\" (chữ cần cuộn tới), đổi sang trang khác trong research.json / BRIEF.md, "
+                     f"hoặc chuyển nó sang câu khớp nội dung trang hơn. Đừng thay bằng ảnh kho hay bỏ đoạn phim: tập vẫn cần từ {BS['anh']['hinh_that_nen_co']} hình thật, trong đó có một đoạn phim.")
+
 DAN_HINH_THAT = f"""HÌNH THẬT: mỗi tập nên có từ {BS['anh']['hinh_that_nen_co']} hình thật (ảnh chụp thật, ảnh màn hình thật, đoạn phim thật; ảnh kho, logo, ảnh AI không tính).
 Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn là {NCT.THU_TU}.
 ẢNH MÀN HÌNH khai MỘT cách, ở "anh": "loai": "man_hinh" + "web": {{"page": "<link trang công khai>", "license": "trang công khai, trích để minh hoạ, có ghi nguồn", "den": "<chữ có trên trang cần cuộn tới, bỏ trống = đầu trang>"}}.
@@ -1311,7 +1314,7 @@ def asset_step(r: Run):
             stop(r, 7, f"máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm hết ảnh, không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại với --resume. Xem {r.mk / 'asset.log'}")
         if rc == 3 and lan <= sua and not r.no_fix:
             loi = dict.fromkeys([*het_may_ve(r), *loi_trong_so(so, cu), *asset_tap.kiem(r.ep_json)])
-            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời; ảnh không bị nêu tên thì giữ nguyên):\n- " + "\n- ".join(loi), "asset_fix" if lan == 1 else f"asset_fix{lan}")
+            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời; ảnh không bị nêu tên thì giữ nguyên). " + DAN_GIU_HINH_THAT + "\n- " + "\n- ".join(loi), "asset_fix" if lan == 1 else f"asset_fix{lan}")
             continue
         if rc:
             stop(r, 7, f"bước tạo asset chưa xong hoặc máy tự kiểm trượt (rc {rc}), xem {r.mk / 'asset.log'}")
