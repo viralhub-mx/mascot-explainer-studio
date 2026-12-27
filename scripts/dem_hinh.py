@@ -70,7 +70,7 @@ def _muc_scene(scene: dict) -> list[dict]:
         elif isinstance(o, dict):
             tu, den = o["t"] if isinstance(o.get("t"), (int, float)) else tu, o["het"] if isinstance(o.get("het"), (int, float)) else den
             for k, v in o.items():
-                if isinstance(v, str) and _HINH.search(v) and not v.startswith(DO_NGHE):
+                if isinstance(v, str) and _HINH.search(v) and "+cu:" not in v and not v.startswith(DO_NGHE):  # "kiểu+cu:dáng+ảnh" là nhãn cảnh của khuôn kể chuyện, không phải file
                     x0, y0, x1, y1 = o["hop"] if isinstance(o.get("hop"), list) and len(o["hop"]) == 4 else (0, 0, 0, 0)
                     out.append(dict(src=v, tu=tu, den=den, phan=o.get("phan") or (x1 - x0) * (y1 - y0) / (1080 * 1920) or None, loai=o.get("loai")))
                 elif k != "chu":

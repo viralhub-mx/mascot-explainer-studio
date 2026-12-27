@@ -31,6 +31,13 @@ def ghep(ep, C):
     return K.ghep(ep, C, K._caps_gia(ep, C))
 
 
+class DemHinh(unittest.TestCase):
+    def test_nhan_canh_khong_phai_la_hinh(self):
+        import dem_hinh
+        sc = {"beats": [{"start": 0, "end": 3, "cards": [{"kieu": "trang_web+cu:may_tinh+trang.png", "src": "episodes/thu/trang.png"}]}]}
+        self.assertEqual([m["src"] for m in dem_hinh._muc_scene(sc)], ["episodes/thu/trang.png"])
+
+
 class Kenh(unittest.TestCase):
     def test_moi_khuon_doc_mot_cho(self):
         for m, kieu in (("mau_v6_chup_anh", "ghim_nhom"), ("mau_cu_ke_anh_mien_phi", "moi_nhom")):
