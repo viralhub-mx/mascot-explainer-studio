@@ -483,15 +483,15 @@
        "type": "header",
        "num": "",
        "icon": "🤝",
-       "title": "Cần góp ý ảnh?",
+       "title": "Còn chỗ chưa rõ?",
        "pill": "NHÓM Ở BÌNH LUẬN",
        "pillTone": "green",
-       "subtitle": "Hỏi người làm trước"
+       "subtitle": "Hỏi trong nhóm"
       }
      ]
     },
     {
-     "text": "Vào nhóm ở bình luận hỏi nhé, có cao thủ góp ý ảnh.",
+     "text": "Vào nhóm ở bình luận hỏi nhé, nhóm giải đáp chuyện ecom.",
      "hl": [
       "Vào nhóm"
      ],
@@ -503,7 +503,7 @@
       {
        "key": "cta",
        "type": "cta",
-       "question": "Góp ý ảnh miễn phí",
+       "question": "Nhóm giải đáp về ecom",
        "commentSample": "Chụp nhẫn sao cho rõ?",
        "promptPill": "vào nhóm ở bình luận",
        "typeAt": "hỏi nhé",

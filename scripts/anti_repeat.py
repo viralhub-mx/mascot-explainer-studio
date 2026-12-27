@@ -58,6 +58,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vh_paths  # noqa: E402
+from mau import la_mau  # noqa: E402
 from bang_so import BS, HO_V6, KHUON_CU_GA  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -309,8 +310,15 @@ def lich_su_gon(bo: str | None = None, n: int = 5) -> list[dict]:
     return out
 
 
+def khong_so(ep_id: str | None) -> bool:
+    """bài mẫu trong examples/ không so với kho dùng chung và không ghi vào đó: nó là ví dụ, trùng với ai cũng không phải là lặp. Chỉ định kho bằng VH_FP_DIR thì vẫn so"""
+    return la_mau(ep_id) and not os.environ.get("VH_FP_DIR")
+
+
 def previous(fp: dict, fps: list[dict] | None = None) -> list[dict]:
     """episodes made before fp, most recent first (the episode itself excluded)"""
+    if fps is None and khong_so(fp.get("id")):
+        return []
     fps = all_fingerprints() if fps is None else fps
     prev = [f for f in fps if f.get("id") != fp.get("id") and f.get("made_at", "") <= fp.get("made_at", "9999")]
     return sorted(prev, key=lambda f: (f.get("made_at", ""), f.get("id", "")), reverse=True)
@@ -337,7 +345,7 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
     prev = previous(fp, fps)
     L = LIMITS
     rules, fails = {}, []
-    rong, thieu = thieu_kho(fp.get("id")) if fps is None else (False, [])
+    rong, thieu = thieu_kho(fp.get("id")) if fps is None and not khong_so(fp.get("id")) else (False, [])
     if thieu:
         rules["R0_kho"] = {"pass": not rong, "thieu": thieu}
     # R1: chỉ cần có ghi kiểu mở đầu, không so với tập trước
@@ -404,6 +412,8 @@ def luat_moi(fp: dict, prev: list[dict]) -> dict:
     top = Counter(tr).most_common(1)[0] if tr else ("", 0)
     don = len(tr) >= 4 and top[1] / len(tr) > L["chuyen_canh_trung_toi_da"]
     # trùng tập trước chỉ tính khi tập đó cũng dồn vào cùng 1 kiểu; xoay đều 4 kiểu ở cả hai tập là đa dạng, không phải lặp
+    if tr and not fp.get("khuon") and set(tr) == {SECTION_ENTER}:  # khuôn cũ Cú Giảng Bài: đổi phần luôn trượt trái, người viết không đổi được
+        don = False
     out["R6_transitions"] = {"pass": not don, "most_used": top[0], "share": round(top[1] / len(tr), 2) if tr else 0,
                              "max": L["chuyen_canh_trung_toi_da"], "vs": rows}
     ps = fp.get("poses") or []
@@ -466,6 +476,11 @@ def mo_ta(ma: str, r: dict) -> str:
 def write(fp: dict) -> Path:
     """ghi vào workspace (như cũ) VÀ kho chung ngoài git (mọi workspace cùng thấy); trả về đường dẫn kho chung"""
     body = json.dumps(fp, ensure_ascii=False, indent=1) + "\n"
+    if khong_so(fp["id"]):
+        q = vh_paths.out_root() / "_mau" / fp["id"] / "fingerprint.json"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.write_text(body, encoding="utf-8")
+        return q
     p = EPISODES / fp["id"] / "fingerprint.json"
     q = kho_ghi() / f"{fp['id']}.json"
     for f in (p, q):
