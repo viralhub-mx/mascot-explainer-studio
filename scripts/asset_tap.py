@@ -547,7 +547,7 @@ def anh_lap(B: dict) -> list[str]:
     for c in B["cau"]:
         for a in dict.fromkeys(c["anh"]):
             if thay.get(a, c["cau"]) != c["cau"]:
-                loi.append(f"ảnh {a} dùng 2 lần (câu {thay[a]} và {c['cau']}): mỗi ảnh chỉ ở một cảnh, cảnh sau dùng ảnh khác hoặc thẻ chữ")
+                loi.append(f"ảnh {a} dùng 2 lần (câu {thay[a]} và {c['cau']}): mỗi ảnh chỉ ở một cảnh. Câu sau vẫn nói về đúng vật đó thì kéo dài cảnh đầu qua các câu ấy (\"cau\": [1, 2, 3]) cho ảnh ở lại, hoặc dùng ảnh khác chụp CÙNG vật; đừng thay bằng vật không liên quan")
             thay.setdefault(a, c["cau"])
     return loi
 

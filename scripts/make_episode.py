@@ -78,6 +78,7 @@ import narration as nr  # noqa: E402  lời thuyết minh trước kịch bản 
 import viet_loi as VL  # noqa: E402  đề viết, đề đọc lại, đề soát lời
 import chia_cau as CC  # noqa: E402  câu dài -> cụm phụ đề
 from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_MOI, KHUON_V6, bua_dau_v5, ke_chuyen, tran_toc_do  # noqa: E402
+import hop_cau  # noqa: E402  soát hình có đúng câu không (cu_ke)
 import soat_khung  # noqa: E402  soát khung tĩnh trước khi dựng cả bài
 import kenh as KE  # noqa: E402
 import noi_chinh_thuc as NCT  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> ảnh trang chính thức trước
@@ -178,6 +179,7 @@ def stop(r: "Run", code: int, msg: str, extra: str = ""):
     r.save()
     write_report(r, stopped=msg)
     print(f"\n[MAKE] DỪNG ({code}): {msg}\n{extra}".rstrip())
+    print(ket_luan(r))
     sys.exit(code)
 
 
@@ -671,7 +673,13 @@ Mọi chỉ dẫn về thẻ "header" / "cta" / "kinetic" và dáng cú của kh
 WRITER_HEAD_CU_KE = "\n".join(x for x in WRITER_HEAD_CU_GA.replace("cu_ga: gà là \"Bạn\", gặp chuyện; cú luật sư là người chốt.", "cu_ke: hoạt hình một mình cú luật sư; cú tự gặp chuyện, tự kể, tự chốt.")
                               .replace('"khuon": "cu_ga"', '"khuon": "cu_ke"').replace("`examples/mau_cu_ga_gio_qua/`", "`examples/mau_cu_ke_anh_mien_phi/`, `examples/mau_cu_ke_quay_banh/`").split("\n") if "Cảnh chữ ký" not in x) + """
 Cảnh đầu là "bua_mo", cảnh cuối là "moi_nhom". Cú là con cú DUY NHẤT, không có gà. CHỈ dùng dáng, đồ vật, tiếng có trong BẢNG TRA bên dưới.
-Cú có mặt ở hầu hết cảnh và đổi cảm xúc theo chuyện. Số và đồ vật nằm trong cảnh, không làm thẻ thông tin."""
+Cú có mặt ở hầu hết cảnh và đổi cảm xúc theo chuyện. Số và đồ vật nằm trong cảnh, không làm thẻ thông tin.
+HÌNH ĐÚNG CÂU (chỉ nói về hình, không phải luật cho lời): người xem tắt tiếng nhìn hình phải đoán đúng câu đang nói gì.
+- Câu nói về vật nào thì vật đó có trên hình đúng lúc. Nói về tấm ảnh, món hàng đã hiện thì cho thấy lại ĐÚNG tấm ảnh, món hàng đó (kéo dài cảnh qua các câu, "cau": [1, 2, 3]),
+  không thay bằng hộp quà hay đồ kho khác. Câu nói một việc (tải ảnh lên, thêm món vào, tìm ra kết quả) thì thấy trước và sau việc đó.
+- Nhãn gọi tên thứ gì ("trang lạ", "kết quả", "ảnh gốc") thì phải thấy thứ đó, không để ô trống. Không có hình thật thì dựng ví dụ và khai "viDu": true.
+- Nét mặt và cử chỉ cú theo điều câu nói: tin vui, không tốn tiền, làm được, lời khuyên thì vui hoặc chỉ dẫn; cảnh báo, mất mát mới lo, buồn, giơ tay ngăn.
+  Dáng cầm đồ (ví, đồng hồ, máy tính, kính lúp...) chỉ dùng khi câu nói về đúng thứ đó."""
 
 WRITER_EPISODE = """# TẬP: `{id}` — thư mục `episodes/{id}/`, "id": "{id}", "voiceSession": "{session}".
 Đọc trước: `episodes/{id}/BRIEF.md`, `episodes/{id}/research.json`; khi cần: `docs/QUY_TAC_HIEU_UNG.md` (luật hiệu ứng theo nghĩa).
@@ -1276,6 +1284,7 @@ def build(r: Run, mode: str) -> int:
     args = [PY, ROOT / "scripts" / "build_episode.py", r.ep_json]
     args += ["--stills"] if mode == "stills" else [] if r.v6 else ["--skip-tts"]  # v6: giọng đọc sau bước asset, câu đã đọc lấy từ bộ đệm
     args += ["--soat-khung"] if mode == "render" and r.v6 and not r.no_fix and r.s.get("khung_fixes", 0) < CAP_KHUNG else []  # hết lượt sửa thì dựng luôn để còn có bản xem
+    args += ["--hop-cau"] if mode == "render" and r.v6 and not r.no_fix and khuon_tap(r.ep_json) == KHUON_CU_KE and r.s.get("hop_fixes", 0) < GH["sua_hop_cau"] else []
     rc = sh(args, log, env)
     tj = r.out / "_work" / "timing.json"
     if tj.exists():
@@ -1283,6 +1292,39 @@ def build(r: Run, mode: str) -> int:
             r.s["steps"].append({"step": f"   · {mode}: {row['stage']}", "sec": row["sec"], "note": row.get("note", "")})
         r.save()
     return rc
+
+
+def ban_tot_nhat(r) -> dict | None:
+    return max(r.s.get("qc", []), key=lambda q: (not q.get("bo"), bool(q.get("pass")), q.get("gates_ok", False), q.get("diem") or 0), default=None)
+
+
+def dat_ten_ban(r) -> Path | None:
+    """tên file nói thẳng đạt hay chưa (27/12/2026, từng lấy nhầm bản chưa đủ điểm): chỉ bản chấm ĐẠT mang tên <id>-FINAL.mp4, bản khác là
+    <id>-CHUA-DAT-<điểm>.mp4 hoặc <id>-CHUA-CHAM.mp4. Bản của lượt trước cất vào _work/, không xoá. -> file để xem ở outputs/<id>/ (None = chưa có)"""
+    best, final, work = ban_tot_nhat(r), r.out / f"{r.id}-FINAL.mp4", r.out / "_work"
+    if best is None and not r.s.get("final_moi"):
+        return final if final.exists() else None  # FINAL của lần làm trước, lượt này chưa dựng gì: không đụng
+    if not (best is None or best.get("gates_ok")) or thu_nghiem(r):
+        return None
+    ten = final if best and best["pass"] else r.out / (f"{r.id}-CHUA-DAT-{best['diem']}.mp4" if best else f"{r.id}-CHUA-CHAM.mp4")
+    nguon = Path(best["mp4"]) if best and Path(best["mp4"]).exists() else final
+    if nguon.exists() and nguon != ten and not (ten.exists() and ten.stat().st_size == nguon.stat().st_size and ten.read_bytes() == nguon.read_bytes()):
+        shutil.copy2(nguon, ten)
+    for f in [final, r.out / f"{r.id}-FINAL.prev.mp4", *r.out.glob(f"{r.id}-CHUA-*.mp4")]:
+        if f != ten and f.exists() and ten.exists():
+            work.mkdir(parents=True, exist_ok=True)
+            f.replace(work / f"{f.stem.replace('-FINAL', '-ban-truoc')}.mp4")
+    return ten if ten.exists() else None
+
+
+def ket_luan(r) -> str:
+    """dòng cuối cùng của lệnh: đạt hay chưa, bao nhiêu điểm, xem file nào. "" = tập chưa có video"""
+    best, f = ban_tot_nhat(r), dat_ten_ban(r)
+    if best is None:
+        return f"KẾT LUẬN: CHƯA ĐẠT, video chưa chấm, KHÔNG đăng: {f or r.s.get('last_candidate')}" if r.s.get("final_moi") or r.s.get("last_candidate") else ""
+    if best["pass"]:
+        return f"KẾT LUẬN: ĐẠT {best['diem']}/100 (mức đạt {CHAM['dat']}), chờ Sếp duyệt trước khi đăng: {f or best['mp4']}"
+    return (f"KẾT LUẬN: CHƯA ĐẠT, {best['diem']}/100 (mức đạt {CHAM['dat']}{', cổng máy trượt' if not best.get('gates_ok') else ', còn lỗi chặn hoặc mở đầu yếu' if (best['diem'] or 0) >= CHAM['dat'] else ''}), KHÔNG đăng, không phải bản FINAL: {f or best['mp4']}")
 
 
 def thu_nghiem(r: Run) -> bool:
@@ -1463,7 +1505,8 @@ G18 lệch tâm -> mục đầu của thẻ dựng dần hiện ngay, các mục
 -> bỏ ô kết quả chờ (calc dùng morphFrom / đổi sang invoice). G15 số sai -> số trên thẻ khớp lời + validNumbers. Mốc giây ở
 `{out}/_work/timing.json` / `{out}/_active/timings.json`; ảnh 1 khung/giây `{out}/qc/qc_contact_1s.jpg`.
 S4b_safe đổi hình dồn -> giãn mốc hai lần đổi hình cách nhau từ 1,5 s hoặc gộp làm một. S5_safe chữ nhỏ -> rút ngắn chữ trên thẻ cho chữ to lên.
-S6_safe, S6b_safe thẻ trống -> thêm hình, chữ vào chỗ trống hoặc cho nó hiện sớm hơn. S1_safe -> không để vật gì ở 18 % đáy. Báo cáo có
+S6_safe, S6b_safe thẻ trống -> thêm hình, chữ vào chỗ trống hoặc cho nó hiện sớm hơn; báo cáo ghi giây nào, vượt bao nhiêu điểm %, ô trống nằm ở x y nào: sửa đúng chỗ đó.
+HOP_CAU hình lạc câu -> đổi vật, ảnh hoặc dáng cú của đúng câu bị nêu cho khớp điều câu nói; câu không bị nêu thì để nguyên, KHÔNG đổi lời. S1_safe -> không để vật gì ở 18 % đáy. Báo cáo có
 "truoc_khi_dung": true nghĩa là lỗi thấy ở khung tĩnh ({out}/qc/soat_khung/qa_safe.jpg), chưa dựng cả bài.
 G22 2 lần chuyển cảnh liền cùng hướng -> đặt "enter" khác hướng cho câu mở cảnh sau (slide_left ← / slide_right → / drop_in ↓ /
 pop_up ↑ / zoom_slam / flip_card). FX (hiệu ứng đặc biệt) quá 3 hoặc mã bị loại -> bỏ bớt "fx"."""
@@ -1504,8 +1547,13 @@ def sua_doc_nhanh(r: Run, so: str) -> bool:
     return {p["text"]: p["ttsEleven"] for s in ep["segments"] for p in s["phrases"] if p.get("ttsEleven")} != cu_eleven
 
 
+TEN_SUA = {"khung_fixes": ("khung", "khung tĩnh"), "hop_fixes": ("hop", "soát hình đúng câu"), "gate_fixes": ("machine", "cổng máy")}
+
+
 def so_sua(r) -> tuple[str, int]:
     """(tên ô đếm lượt sửa, trần) của lỗi đang chờ: khung tĩnh trước khi dựng đếm riêng với cổng máy sau khi dựng"""
+    if r.s.get("loi_khung") and r.s.get("gate_fail") == [hop_cau.CONG]:
+        return "hop_fixes", GH["sua_hop_cau"]  # hình lạc câu đếm riêng, không ăn vào lượt sửa chỗ trống, chữ nhỏ
     return ("khung_fixes", CAP_KHUNG) if r.s.get("loi_khung") else ("gate_fixes", CAP_GATE_FIX)
 
 
@@ -1524,11 +1572,11 @@ def gate_fix(r: Run) -> bool:
     r.save()
     writer(r, f"LỚP MÁY (1 báo cáo qa_report.json): video dựng xong nhưng CỔNG MÁY chặn ({', '.join(names)}). Sửa episode.json cho qua cổng, giữ nguyên phần đã tốt:\n"
               f"{txt}\n{GATE_HINTS.format(out=r.out)}\nNếu lỗi nằm trong code cảnh mẫu (renderer), KHÔNG sửa code: ghi vào "
-              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"{'khung' if o == 'khung_fixes' else 'machine'}_fix{k}")
+              f"episodes/{r.id}/LOI_KY_THUAT.md.", f"{TEN_SUA[o][0]}_fix{k}")
     r.s[o] = k
     r.s["pending_gate_fix"] = False
     r.s.pop("gate_fix_from", None)
-    r.step(f"6b Opus sửa theo {'khung tĩnh' if o == 'khung_fixes' else 'cổng máy'} lượt {k} ({', '.join(names)})", time.time() - t0)
+    r.step(f"6b Opus sửa theo {TEN_SUA[o][1]} lượt {k} ({', '.join(names)})", time.time() - t0)
     ensure_c0(r)
     return True
 
@@ -1964,7 +2012,9 @@ BẢNG NGUỒN của lời:
 {nguon}"""
 
 SCRIPT_TASK_CU_KE = (SCRIPT_TASK_CU_GA.replace("cu_ga", "cu_ke")
-                     .replace("cảnh chữ ký của câu cuối máy tự đặt nên không khai.", "cảnh cuối là \"moi_nhom\" cho câu mời. Cú đổi cảm xúc theo điều đang nói, ít nhất 3 cảm xúc."))
+                     .replace("cảnh chữ ký của câu cuối máy tự đặt nên không khai.", "cảnh cuối là \"moi_nhom\" cho câu mời. Cú đổi cảm xúc theo điều đang nói, ít nhất 3 cảm xúc.")
+                     .replace("- Kiểm bằng `--validate` tới khi hết lỗi.", "- TỰ SOÁT trước khi nộp: đi từng câu một, tự trả lời ba điều: câu nói về vật hay việc gì, lúc đó trên hình có đúng thứ ấy không, "
+                              "nét mặt cú có hợp không. Câu nào lệch thì sửa cảnh, đừng sửa lời.\n- Kiểm bằng `--validate` tới khi hết lỗi."))
 
 
 def _locked_lines(lk: dict, nar: dict | None) -> str:
@@ -1987,7 +2037,7 @@ def ep_lines(ep_json: Path) -> list[str]:
 def loi_moi_vong_moi(r: "Run"):
     """Sếp duyệt lời khác lời đã dựng: gỡ khoá cũ, cất các lần chấm của lời cũ sang bên (video cũ không được lấy làm bản tốt nhất cho lời mới)"""
     r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
-    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
+    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "hop_fixes", "final_moi", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
         r.s.pop(k, None)
     if r.s.get("qc"):
         cu = r.out / "rounds"
@@ -2113,10 +2163,11 @@ def write_report(r: Run, stopped: str = ""):
     if isinstance(getattr(r, "so", None), DM.So):
         chi_them(r)
     qcs = r.s.get("qc", [])
-    best = max(qcs, key=lambda q: (not q.get("bo"), q.get("gates_ok", False), q.get("diem") or 0), default=None)
+    best, ban, chot = ban_tot_nhat(r), dat_ten_ban(r), ket_luan(r)
     L = [f"# BÁO CÁO make_episode — {r.id}", f"- Lúc: {datetime.now():%Y-%m-%d %H:%M} · tổng thời gian luồng: {r.s.get('elapsed_sec', 0) / 60:.1f} phút"
          f" · lượt gọi AI: Neon {r.s['ai_calls']['neon']}, Claude {r.s['ai_calls']['opus']}"
          + (f" (~${r.s.get('opus_cost_usd', 0):.2f})" if r.s.get("opus_cost_usd") else "")]
+    L += [f"- **{chot}**"] if chot else []
     if stopped:
         L.append(f"- **DỪNG:** {stopped}")
     nar = nr.load(r.ep_dir)
@@ -2164,7 +2215,8 @@ def write_report(r: Run, stopped: str = ""):
               f"cổng máy {'qua' if best['gates_ok'] else 'TRƯỢT'} → **{verdict}**",
               f"- Video: file://{best['mp4']}",
               f"- Bảng ảnh 1 khung/giây: file://{Path(best['mp4']).with_name(f'r{best['round']}_contact_1s.jpg')}",
-              (f"- FINAL (qua cổng máy): file://{r.out / f'{r.id}-FINAL.mp4'}" if best["gates_ok"] and not thu_nghiem(r)
+              (f"- FINAL (qua cổng máy, chấm đạt): file://{r.out / f'{r.id}-FINAL.mp4'}" if best["pass"] and best["gates_ok"] and not thu_nghiem(r)
+               else f"- FINAL: KHÔNG có (chưa đủ {CHAM['dat']} điểm hoặc còn lỗi chặn) — bản để xem: file://{ban or best['mp4']}" if best["gates_ok"] and not thu_nghiem(r)
                else f"- FINAL: KHÔNG có ({asset_tap.khong_final(r.ep_json)}) — video trên chỉ để xem" if best["gates_ok"]
                else "- FINAL: KHÔNG có (cổng máy trượt) — video trên là bản ứng viên"),
               f"- **Chưa đăng:** chờ Sếp xem và duyệt trước khi đăng (lần duyệt 2/2). Ngay trước khi đăng chạy `make_episode.py --id {r.id} --kiem-truoc-dang`"]
@@ -2187,6 +2239,8 @@ def write_report(r: Run, stopped: str = ""):
          [f"| {s['step']} | {s['sec']:.0f} | {s.get('note', '')} |" for s in r.s["steps"]]
     (r.mk / "BAO_CAO.md").write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n" + "\n".join(L))
+    if chot:
+        print("\n" + chot)
 
 
 # ---------------------------------------------------------------- main flow
@@ -2416,7 +2470,9 @@ def main():
             r.cap_time()
             continue
         r.s["pending_gate_fix"] = False
+        r.s["final_moi"] = r.s.get("final_moi") or mp4.name.endswith("-FINAL.mp4")
         n, q = cham(r, n + 1, mp4, gates_ok, min(a.max_qc, CAP_QC))
+        dat_ten_ban(r)  # chưa đạt thì bỏ tên FINAL ngay, kể cả khi lệnh bị tắt giữa chừng
         mo_dau_het_cach(r, het_luot=n >= min(a.max_qc, CAP_QC))
         if q["pass"] or n >= min(a.max_qc, CAP_QC) or a.no_fix:
             break
@@ -2430,11 +2486,10 @@ def main():
 
     # 8 best version -> FINAL
     qcs = r.s["qc"]
-    best = max(qcs, key=lambda q: (not q.get("bo"), q.get("gates_ok", False), q.get("diem") or 0))
-    final = r.out / f"{r.id}-FINAL.mp4"
-    if best["gates_ok"] and Path(best["mp4"]).exists() and best is not qcs[-1] and not thu_nghiem(r):
-        shutil.copy2(best["mp4"], final)
-        print(f"[MAKE] FINAL = bản lần {best['round']} (điểm cao nhất {best['diem']})")
+    best = ban_tot_nhat(r)
+    if best is not qcs[-1]:
+        print(f"[MAKE] lấy bản lần {best['round']} (điểm cao nhất {best['diem']})")
+    dat_ten_ban(r)
     if best["pass"] and (ROOT / "scripts" / "anti_repeat.py").exists() and not a.no_fix and not r.v6:  # v6: qa_v6.py đã ghi
          # dấu vân tay cho các tập sau
         sh([PY, ROOT / "scripts" / "anti_repeat.py", "write", r.id])

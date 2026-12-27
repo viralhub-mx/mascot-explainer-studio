@@ -257,13 +257,20 @@ def dung(ep_path: Path, a) -> int:
             soat_khung.in_ra(soat_khung.soat(ep_path))
         T.table()
         return 0
-    if getattr(a, "soat_khung", False) and not (a.qa_only or a.audio_only or a.preview):  # luồng một lệnh còn lượt sửa: lỗi hình báo ngay, khỏi dựng cả bài
+    if (getattr(a, "soat_khung", False) or getattr(a, "hop_cau", False)) and not (a.qa_only or a.audio_only or a.preview):  # luồng một lệnh còn lượt sửa: lỗi hình báo ngay, khỏi dựng cả bài
         import soat_khung
         with T("soát khung tĩnh"):
             r = soat_khung.soat(ep_path)
         soat_khung.in_ra(r)
-        if not r["dat"]:
+        if not r["dat"] and getattr(a, "soat_khung", False):
             (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": r["gates"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+            T.table()
+            return soat_khung.TRUOT
+        import hop_cau
+        with T("soát hình đúng câu"):
+            lac = hop_cau.soat(ep, ep_path, k6["caps"], od, soat_khung.FPS) if getattr(a, "hop_cau", False) else []
+        if lac:
+            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {hop_cau.CONG: {"pass": False, "blocking": True, "ten": "hình và nét mặt cú đúng ý từng câu", "cau": lac}}}, ensure_ascii=False, indent=1), encoding="utf-8")
             T.table()
             return soat_khung.TRUOT
     with slot("render"):

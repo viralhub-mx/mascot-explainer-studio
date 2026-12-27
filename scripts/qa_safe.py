@@ -160,8 +160,13 @@ def dai_lien(mask, fps: float, toi_thieu: float) -> list[tuple[float, float]]:
 
 def _hcn_trong(m: np.ndarray) -> float:
     """hình chữ nhật trống (False) lớn nhất, tỉ lệ trên cả lưới"""
+    return _o_trong(m)[0]
+
+
+def _o_trong(m: np.ndarray) -> tuple[float, tuple[float, float, float, float]]:
+    """(tỉ lệ, chỗ của nó: trái, trên, phải, dưới theo phần của lưới) của hình chữ nhật trống lớn nhất"""
     h, w = m.shape
-    cao, lon = np.zeros(w, int), 0
+    cao, lon, cho = np.zeros(w, int), 0, (0.0, 0.0, 0.0, 0.0)
     for r in range(h):
         cao = np.where(m[r], 0, cao + 1)
         ngan: list[tuple[int, int]] = []
@@ -169,9 +174,10 @@ def _hcn_trong(m: np.ndarray) -> float:
             dau = i
             while ngan and ngan[-1][1] >= c:
                 dau, k = ngan.pop()
-                lon = max(lon, k * (i - dau))
+                if k * (i - dau) > lon:
+                    lon, cho = k * (i - dau), (dau / w, (r + 1 - k) / h, i / w, (r + 1) / h)
             ngan.append((dau, c))
-    return lon / (h * w)
+    return lon / (h * w), cho
 
 
 def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
@@ -181,7 +187,8 @@ def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
     o = cv2.getStructuringElement(cv2.MORPH_RECT, (17, 17))
     M = np.stack([cv2.dilate((cv2.cornerMinEigenVal(cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2GRAY), 5, 3) > 0.0008).astype(np.uint8), o)[::8, ::8] > 0 for f in z])
     k = max(1, int(round(giay * fps)))
-    r = np.array([_hcn_trong(M[i:i + k].any(0)) for i in range(max(1, len(M) - k + 1))])
+    o_ = [_o_trong(M[i:i + k].any(0)) for i in range(max(1, len(M) - k + 1))]
+    r = np.array([x[0] for x in o_])
 
     def doan(tran: float) -> list[tuple[float, float]]:
         out: list[list[float]] = []
@@ -192,7 +199,27 @@ def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
             else:
                 out.append([a, b])
         return [(round(float(a), 1), round(float(b), 1)) for a, b in out]
-    return {"max": float(r.max()), "luc": round(float(r.argmax()) / fps, 1), "doan": doan}
+
+    def chi_tiet(tran: float) -> list[dict]:
+        """mỗi đoạn vượt trần: từ, đến (giây), trống nhất bao nhiêu, lúc nào, chỗ nào"""
+        ra = []
+        for a, b in doan(tran):
+            i = max((i for i in np.nonzero(r > tran)[0] if a - 0.06 <= i / fps <= b), key=lambda i: r[i])
+            ra.append({"tu": a, "den": b, "trong": float(r[i]), "luc": round(float(i) / fps, 1), "cho": o_[i][1]})
+        return ra
+    return {"max": float(r.max()), "luc": round(float(r.argmax()) / fps, 1), "doan": doan, "chi_tiet": chi_tiet}
+
+
+def ta_trong(tr: dict, tran: float, giay: float, tren: float, duoi: float) -> str:
+    """câu báo của cổng S6: số chưa làm tròn, vượt bao nhiêu, giây nào, chỗ nào trên màn hình 1080x1920. Trần không đổi"""
+    pt = lambda x: f"{x * 100:.2f}%"  # noqa: E731
+    dau = f"khoảng trống đứng yên {giay:g} s lớn nhất {pt(tr['max'])} vùng thẻ, trần {pt(tran)}"
+    ds = tr["chi_tiet"](tran)
+    if not ds:
+        return f"{dau}, còn cách trần {pt(tran - tr['max'])}"
+    mot = lambda d: (f"giây {d['tu']:g}–{d['den']:g}: trống {pt(d['trong'])}, vượt {pt(d['trong'] - tran)}, ô trống x {51 + d['cho'][0] * 978:.0f}–{51 + d['cho'][2] * 978:.0f}, "  # noqa: E731
+                     f"y {tren + d['cho'][1] * (duoi - tren):.0f}–{tren + d['cho'][3] * (duoi - tren):.0f}")
+    return f"{dau}, VƯỢT {pt(tr['max'] - tran)}; {len(ds)} đoạn: " + " | ".join(mot(d) for d in ds[:5]) + ". Đặt chữ hay hình vào ô trống đó, hoặc cho thứ sắp hiện vào sớm hơn"
 
 
 def co_chu_px(text: str, h: float) -> float:
@@ -416,8 +443,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         tr = khoang_trong(px[:, y(the_a):y(the_b), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
         doan = [d for d in tr["doan"](BS["the"]["trong_dung_yen_toi_da"])]
         dat("S6", "thẻ có nội dung thật", tg <= 0.1 * dur and not doan,
-            f"khoảng trống đứng yên {BS['the']['trong_dung_yen_giay']:g} s lớn nhất {tr['max']:.0%} vùng thẻ (trần {BS['the']['trong_dung_yen_toi_da']:.0%})" + (f"; {len(doan)} đoạn: {doan[:5]}" if doan else ""),
-            trong_max=round(tr["max"], 3), luc=tr["luc"], doan=doan[:8])
+            ta_trong(tr, BS["the"]["trong_dung_yen_toi_da"], BS["the"]["trong_dung_yen_giay"], the_a, the_b) + (f"; ngoài ra thẻ gần trống {tg:.1f} s, trần {0.1 * dur:.1f} s: {trong_[:4]}" if tg > 0.1 * dur else ""),
+            trong_max=round(tr["max"], 4), luc=tr["luc"], doan=doan[:8])
         if doan:
             khung_loi.append((sum(doan[0]) / 2, "S6 thẻ trống lâu"))
     co_the = (np.abs(px[:, y(290):y(1025), 17:343].astype(np.int16) - GIAY).max(axis=3) > 12).mean(axis=(1, 2))  # kể cả nền thẻ trắng

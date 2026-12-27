@@ -65,3 +65,7 @@ Không áp dụng, có lý do:
 | Đếm lượt cú trong S13 (chỉ cảnh báo) | cú là nhân vật chính, cảnh nào cũng có mặt. Lặp động tác, hai câu liền cùng dáng, dồn một dáng vẫn soát |
 | Luật lông và cảnh cốc đầu của cu_ga | không có gà |
 | R5 chuyển cảnh; S4, S11 (ảnh chụp) | như khuôn cu_ga |
+
+Trước khi dựng cả bài, `scripts/hop_cau.py` cắt hai khung mỗi câu cho một lượt nhìn độc lập xem hình và nét mặt cú có đúng điều câu nói không. Câu lạc hình thì trả về cho người
+viết cảnh sửa, không đổi lời. Số lượt ở `bang_so.json` → `gioi_han.soat_hop_cau`, `sua_hop_cau`; hết lượt hoặc máy nhìn hỏng thì dựng luôn, người chấm quyết định.
+Câu sau vẫn nói về vật vừa hiện thì kéo dài cảnh qua các câu (`"cau": [1, 2, 3]`), đừng thay bằng đồ kho khác.

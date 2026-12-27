@@ -28,8 +28,8 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 | 3 | Cảnh | viết cảnh từ lời đã khoá, so khớp chữ 100 %, số trên thẻ phải có nguồn | `episode.json`, `canh.json` | lệch 1 chữ |
 | 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; máy nhìn từng hình; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |
 | 5 | Giọng | đọc cả bài, hai máy nghe lại, sai chữ thì đọc lại | `voice.mp3`, `voice_report.json` | hết số lượt vẫn sai |
-| 6 | Dựng | soát khung tĩnh trước, rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
-| 7 | Chấm | người chấm khác người làm, theo [`RUBRIC_CHECKER.md`](RUBRIC_CHECKER.md); đạt khi từ 85 điểm, 0 lỗi chặn, mở đầu từ 7/10; tối đa 3 lần | `<id>-FINAL.mp4`, `BAO_CAO.md` | trượt 3 lần: báo Sếp |
+| 6 | Dựng | soát khung tĩnh trước (Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
+| 7 | Chấm | người chấm khác người làm, theo [`RUBRIC_CHECKER.md`](RUBRIC_CHECKER.md); đạt khi từ 85 điểm, 0 lỗi chặn, mở đầu từ 7/10; tối đa 3 lần | đạt: `<id>-FINAL.mp4`; chưa đạt: `<id>-CHUA-DAT-<điểm>.mp4`; `BAO_CAO.md` | trượt 3 lần: báo Sếp |
 | 8 | Đăng | Sếp xem và duyệt, kiểm lại nguồn, rồi đăng (mục 10) | | **chờ Sếp duyệt** |
 
 - **Người làm không tự chấm.** Người viết không tự soát bài mình, trừ bước khai rõ trong `config/model_buoc.json`. Model chính, dự phòng: [`MODEL_DU_PHONG.md`](MODEL_DU_PHONG.md). Không dùng Sonnet ở bước nào.
@@ -73,6 +73,8 @@ Dừng giữa chừng vì lý do gì thì đọc dòng lỗi, sửa đúng chỗ
 | 9 | chờ Sếp duyệt lời |
 | 11 | cảnh lệch lời đã khoá |
 | 13 | kiểm trước khi đăng thấy có thay đổi |
+
+Dòng cuối của lệnh luôn là `KẾT LUẬN: ĐẠT …` hoặc `KẾT LUẬN: CHƯA ĐẠT …` kèm điểm và đường dẫn. Chỉ bản chấm đạt mang tên FINAL; bản của lượt trước nằm trong `_work/`.
 
 Giới hạn (`bang_so.json`, mục `gioi_han`): 90 phút luồng, 3 vòng soát lời, 2 lượt sửa theo cổng, 3 lần chấm, 10 ảnh AI. Không có trần tiền, trừ khi đặt `VH_CAP_USD`; báo cáo luôn ghi đủ chi phí.
 

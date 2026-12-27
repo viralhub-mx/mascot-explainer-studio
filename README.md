@@ -39,7 +39,7 @@ $PY scripts/make_episode.py --id bh01_ten_ngan --resume                         
 
 - Có lời viết sẵn thì thêm `--loi <file.txt>` ở lệnh đầu: máy không đổi chữ nào.
 - Dừng giữa chừng: đọc dòng lỗi, sửa đúng chỗ, chạy lại lệnh cuối. Việc đã xong không làm lại, không tốn thêm tiền.
-- Video: `outputs/<id>/<id>-FINAL.mp4`. Báo cáo điểm, chi phí, thời gian: `outputs/<id>/_make/BAO_CAO.md`.
+- Video đạt: `outputs/<id>/<id>-FINAL.mp4`. Chưa đạt thì tên file là `<id>-CHUA-DAT-<điểm>.mp4`, đừng đăng; dòng cuối của lệnh ghi `KẾT LUẬN: ĐẠT` hoặc `CHƯA ĐẠT`. Báo cáo điểm, chi phí, thời gian: `outputs/<id>/_make/BAO_CAO.md`.
 
 **Sếp duyệt đúng hai lần:** duyệt lời, và duyệt video trước khi đăng. Ngay trước khi đăng chạy `--kiem-truoc-dang` để mở lại nguồn.
 
