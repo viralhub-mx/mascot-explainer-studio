@@ -62,7 +62,7 @@ Repo chỉ có code, linh vật, phông, logo, cấu hình và test. Không có 
 | Ở đâu | Có gì |
 |---|---|
 | `episodes/<id>/`, `outputs/<id>/` (git bỏ qua) | lời, cảnh, nguồn; video, giọng, báo cáo |
-| `$VH_HOME`, mặc định `~/mascot-explainer-data` (máy M4 của Viral Hub: `/Users/ViralHub-Universe`) | khoá API, nhạc, tiếng động, ảnh đã duyệt, dấu vân tay chống lặp, khoá xếp hàng giữa các bản clone |
+| `$VH_HOME`, mặc định `~/mascot-explainer-data`. Dùng chỗ khác thì chạy một lần `VH_HOME=<thư mục> .venv/bin/python scripts/setup_tools.py`, máy tự nhớ cho mọi bản clone | khoá API, nhạc, tiếng động, ảnh đã duyệt, dấu vân tay chống lặp, khoá xếp hàng giữa các bản clone |
 
 ## 6. Đọc tiếp
 

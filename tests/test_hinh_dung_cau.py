@@ -111,7 +111,7 @@ class SoatHinh(unittest.TestCase):
 
 class CanhHong(unittest.TestCase):
     def chay(self, *lan, no_fix=False):
-        r = mock.Mock(no_fix=no_fix, ep_json=Path("x"))
+        r = mock.Mock(no_fix=no_fix, ep_json=Path("x"), s={})
         with mock.patch.object(ME, "validate", side_effect=[list(x) for x in lan]), mock.patch.object(ME, "writer") as w, \
                 mock.patch.object(ME, "stop", side_effect=SystemExit) as st:
             with contextlib.suppress(SystemExit):

@@ -127,8 +127,8 @@ class MayMoi(unittest.TestCase):
     def test_luong_dung_truoc_buoc_asset(self):
         f = self.t / "episode.json"
         f.write_text(json.dumps(EP), encoding="utf-8")
-        r = SimpleNamespace(ep_json=f, v6=True)
-        with mock.patch.object(ME, "stop", side_effect=SystemExit) as st, mock.patch.object(ME, "asset_step") as buoc:
+        r = SimpleNamespace(ep_json=f, v6=True, no_fix=False, s={})
+        with mock.patch.object(ME, "stop", side_effect=SystemExit) as st, mock.patch.object(ME, "asset_step") as buoc, mock.patch.object(ME, "canh_ghep_duoc"):
             self.assertRaises(SystemExit, ME.stills_and_dry, r, [1, 1])
             buoc.assert_not_called()
             self.assertIn("scripts/nhac.py tai", st.call_args[0][2])

@@ -55,6 +55,8 @@ class Doi1(unittest.TestCase):
     def test_tap_cu_dung_y_nhu_cu(self):
         for m, bam in DOI_1.items():
             ep, C = (doc(ROOT / "tests" / "mau_doi_1" / f"{m}.{f}.json") for f in ("episode", "canh"))
+            if CG.thieu_tieng():  # tiếng động ngoài git: máy mới chưa nạp thì máy dùng tiếng thay, vân tay khác là đúng
+                self.skipTest("thiếu tiếng động ngoài git")
             s = json.dumps(ghep(ep, C), ensure_ascii=False, sort_keys=True)
             self.assertEqual(hashlib.sha256(s.encode()).hexdigest(), bam, m)
             self.assertNotIn("doi", ghep(ep, C)[0])

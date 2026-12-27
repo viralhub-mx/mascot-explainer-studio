@@ -89,6 +89,7 @@ PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python
 GH, CHAM, MO = BS["gioi_han"], BS["cham"], BS["mo_dau"]  # config/bang_so.json
 CAP_MIN, CAP_QC, CAP_AI_IMG = GH["phut"], GH["qc_lan"], GH["anh_ai"]
 PASS_SCORE = CHAM["dat"]
+RUBRIC = Path(__file__).resolve().parent.parent / "docs" / "RUBRIC_CHECKER.md"
 OPUS_TIMEOUT = 1500
 BANNED_CARDS = ("kinetic", "question")  # Worker B 19/12/2026 (types.ts, dry_check D8)
 CAP_KHUNG = GH["sua_khung"]  # lượt sửa TRƯỚC khi dựng cả bài (khung tĩnh, luật khuôn sau khi có giọng): rẻ, đếm riêng, không ăn vào lượt sửa sau cổng máy
@@ -956,6 +957,7 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
     change of spoken words is undone and the run stops (spec_A2 việc 4): Opus's version is kept as episode.proposed.json."""
     locked = r.s.get("locked_sha")
     t_start = time.time()
+    truoc = {e for e in validate(r.ep_json) if not e.startswith("cảnh báo")} if locked else set()  # lỗi có sẵn trước lượt này (tập cũ, luật mới) thì không bắt
     ok, text = call_opus(r, task, name, model)
     if not ok:
         manual_stop(r, task, name, text)
@@ -978,6 +980,19 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
             manual_stop(r, "Sửa các lỗi sau trong episode.json:\n- " + "\n- ".join(errs), name + "_fix")
     if locked:
         enforce_lock(r, name, text, t_start)
+        con = [e for e in hard_errs() if e not in truoc]
+        if con:  # lượt sửa để lại lỗi mới: trả lại đúng lỗi thêm một lượt, vẫn còn thì dừng, không dựng bằng file hỏng
+            t2 = time.time()
+            viec = "File cảnh vẫn còn lỗi kiểm tự động sau lượt sửa, sửa hết, giữ nguyên phần còn lại, KHÔNG đổi lời:\n- " + "\n- ".join(con)
+            ok, vi = call_opus(r, viec, name + "_fix2", model)
+            if not ok:
+                manual_stop(r, viec, name + "_fix2", vi)
+            enforce_lock(r, name + "_fix2", vi, t2)
+            con = [e for e in hard_errs() if e not in truoc]
+        r.s["loi_canh_con"] = con
+        r.save()
+        if con:
+            stop(r, 7, f"bước {name}: file cảnh vẫn không qua bộ kiểm --validate sau 2 lượt sửa lại", "\n".join(con))
 
 
 # ---------------------------------------------------------------- word lock after C0 QUA (spec_A2 việc 4)
@@ -1294,6 +1309,23 @@ def build(r: Run, mode: str) -> int:
     return rc
 
 
+def muc_keo(q: dict) -> str:
+    """các phần mất điểm nhiều nhất của một phiếu chấm, tên phần lấy ở rubric"""
+    ten = dict(re.findall(r"^\| (\d+)\. ([^|]+?) \|", RUBRIC.read_text(encoding="utf-8"), re.M))
+    p = q.get("diem_phan") or {}
+    mat = sorted(((m - p[k], k, m) for k, m in CHAM["phan"].items() if _la_so(p.get(k)) and p[k] < m), key=lambda x: (-x[0], int(x[1])))
+    return "; ".join(f"phần {k}{f' ({ten[k]})' if k in ten else ''} {p[k]:g}/{m}, mất {d:g}" for d, k, m in mat[:4])
+
+
+def khong_tang(r) -> str:
+    """lượt sửa vừa rồi không làm tăng điểm -> lý do dừng sớm, "" = cứ chạy tiếp. Phiếu bị bỏ không tính"""
+    qs = [q for q in r.s.get("qc", []) if not q.get("bo")]
+    if len(qs) < 2 or qs[-1]["pass"]:
+        return ""
+    truoc, nay = max(q.get("diem") or 0 for q in qs[:-1]), qs[-1].get("diem") or 0
+    return "" if nay > truoc else f"dừng sớm: lượt sửa sau lần chấm {qs[-2]['round']} không tăng điểm ({truoc:g} → {nay:g}). Mục kéo điểm: {muc_keo(qs[-1]) or 'người chấm không ghi điểm từng phần'}"
+
+
 def ban_tot_nhat(r) -> dict | None:
     return max(r.s.get("qc", []), key=lambda q: (not q.get("bo"), bool(q.get("pass")), q.get("gates_ok", False), q.get("diem") or 0), default=None)
 
@@ -1335,7 +1367,7 @@ def thu_nghiem(r: Run) -> bool:
 
 def canh_ghep_duoc(r: Run):
     """file cảnh không ghép nổi (chữ quá dài, mốc sai...) mà lượt sửa trước còn bỏ sót: người viết sửa thêm một lượt, vẫn hỏng thì dừng, nói rõ lý do"""
-    hong = lambda: [e for e in validate(r.ep_json) if e.startswith("canh.json: ")]  # noqa: E731
+    hong = lambda: [e for e in validate(r.ep_json) if e.startswith("canh.json: ") or e in (r.s.get("loi_canh_con") or [])]  # noqa: E731
     errs = hong()
     if errs and not r.no_fix:
         t0 = time.time()
@@ -1541,9 +1573,9 @@ def giu_dung_chu(ep: dict) -> list[str]:
 
 def sua_doc_nhanh(r: Run, so: str) -> bool:
     """giọng dừng vì có câu đọc quá trần tốc độ: người viết thêm dấu phẩy ở bản gửi cho giọng ("ttsEleven"), lời và phụ đề không đổi một chữ.
-    -> True nếu có gì mới để đọc lại. Tối đa gioi_han.sua_doc_nhanh lần; tập mà người viết là tay hay --no-fix thì không gọi"""
+    Còn câu sai chữ (dấu phẩy không chữa được) hoặc đã hết lượt đọc thì không thêm. -> True nếu có gì mới để đọc lại. Tối đa gioi_han.sua_doc_nhanh lần; tập mà người viết là tay hay --no-fix thì không gọi"""
     nhanh = list(dict.fromkeys(m[1] for m in re.finditer(r"«([^»]+)» đọc nhanh", so)))
-    if not nhanh or r.no_fix or r.s.get("doc_nhanh_fixes", 0) >= GH["sua_doc_nhanh"]:
+    if not nhanh or "» sai " in so or GE.HET_LUOT in so or r.no_fix or r.s.get("doc_nhanh_fixes", 0) >= GH["sua_doc_nhanh"]:
         return False
     cu, t0 = r.ep_json.read_text(encoding="utf-8-sig"), time.time()
     cu_eleven = {p["text"]: p["ttsEleven"] for s in json.loads(cu)["segments"] for p in s["phrases"] if p.get("ttsEleven")}
@@ -1809,8 +1841,9 @@ def _nar_account(r: "Run", base: dict):
 
 
 def narration_cmds(ep_id: str) -> dict:
-    return {"cmd_approve": f"VH_MODE=run .venv/bin/python scripts/make_episode.py --id {ep_id} --approve-narration --by '<tên người duyệt>'",
-            "cmd_resume": f"VH_MODE=run .venv/bin/python scripts/make_episode.py --id {ep_id} --resume"}
+    che = f"VH_MODE={os.environ.get('VH_MODE') or 'run'}"  # đúng chế độ đang chạy
+    return {"cmd_approve": f"{che} .venv/bin/python scripts/make_episode.py --id {ep_id} --approve-narration --by '<tên người duyệt>'",
+            "cmd_resume": f"{che} .venv/bin/python scripts/make_episode.py --id {ep_id} --resume"}
 
 
 def narration_export(r: "Run", nar: dict, base: dict, status: str, errors: list | None = None) -> Path:
@@ -2051,7 +2084,7 @@ def ep_lines(ep_json: Path) -> list[str]:
 def loi_moi_vong_moi(r: "Run"):
     """Sếp duyệt lời khác lời đã dựng: gỡ khoá cũ, cất các lần chấm của lời cũ sang bên (video cũ không được lấy làm bản tốt nhất cho lời mới)"""
     r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
-    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "hop_fixes", "final_moi", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
+    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "hop_fixes", "final_moi", "dung_som", "loi_canh_con", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
         r.s.pop(k, None)
     if r.s.get("qc"):
         cu = r.out / "rounds"
@@ -2223,6 +2256,8 @@ def write_report(r: Run, stopped: str = ""):
              + (f" · trần VH_CAP_USD {CAP_USD:g}" if CAP_USD < float("inf") else " · không đặt trần"))
     if not qcs and r.s.get("last_candidate"):
         L.append(f"- Bản ứng viên (cổng máy trượt {r.s.get('gate_fail')}, chưa chấm Neon): file://{r.s['last_candidate']}")
+    if best and not best["pass"]:
+        L += ([f"- **{r.s['dung_som']['vi_sao']}**"] if r.s.get("dung_som") else []) + [f"- Mục kéo điểm của bản tốt nhất: {muc_keo(best) or 'không có điểm từng phần'}"]
     if best:
         verdict = "ĐẠT" if best["pass"] else "CHƯA ĐẠT"
         L += [f"- **Bản tốt nhất:** lần QC {best['round']} — {best.get('nguoi_cham', 'Neon')} {best['diem']}/100 ({best.get('ket_luan')}), mở đầu {best.get('mo_dau', '?')}/{CHAM['phan'][CHAM['mo_dau']]}, mục phụ {best.get('muc_phu')}, "
@@ -2304,7 +2339,7 @@ def main():
     if not a.id:
         ap.error("--id là bắt buộc")
     if not os.environ.get("VH_MODE"):
-        sys.exit("[MAKE] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
+        sys.exit("[MAKE] thiếu VH_MODE: đặt VH_MODE=run (chạy thật) hoặc VH_MODE=edit (chạy thử), xem README.md")
     if a.loi and not a.loi.is_file():
         ap.error(f"--loi: không thấy file {a.loi}")
     if a.kiem_truoc_dang:
@@ -2324,6 +2359,9 @@ def main():
         os.environ["VH_CAP_MIN"] = str(a.cap_min)
     if a.writer == "manual":
         os.environ["VH_WRITER"] = "manual"
+    if a.resume and not (a.topic or (ROOT / "episodes" / a.id).is_dir() or (vh_paths.out_root() / a.id).is_dir()):  # gõ nhầm mã: báo trước khi tạo thư mục nào
+        print(f"[MAKE] DỪNG (2): không có tập {a.id!r} để chạy tiếp. Kiểm lại --id, hoặc làm tập mới bằng --topic và --series")
+        sys.exit(2)
     r = Run(a.id, a.resume)
     r.dry_warn, r.no_fix, r.loi_file = a.dry_warn, a.no_fix, a.loi.resolve() if a.loi else None
     chon_khuon(r, a.khuon)
@@ -2418,6 +2456,11 @@ def main():
     while n < min(a.max_qc, CAP_QC):
         if r.s["qc"] and r.s["qc"][-1]["pass"]:
             break
+        if r.s.get("dung_som"):
+            if r.s["dung_som"]["canh"] == dau_canh(r):
+                break
+            r.s.pop("dung_som")  # người đã sửa file cảnh: dựng và chấm bản đó, không gọi máy sửa đè lên
+            r.s["fixed_after_qc"] = len(r.s["qc"])
         if r.s["qc"] and r.s["qc"][-1].get("bo"):  # lượt trước dừng ngay sau khi bỏ phiếu: chấm lại đúng video đó, không sửa theo phiếu đã bỏ
             cu = r.s["qc"][-1]
             n, q = cham(r, n + 1, Path(cu["mp4"]), cu["gates_ok"], min(a.max_qc, CAP_QC))
@@ -2489,6 +2532,11 @@ def main():
         dat_ten_ban(r)  # chưa đạt thì bỏ tên FINAL ngay, kể cả khi lệnh bị tắt giữa chừng
         mo_dau_het_cach(r, het_luot=n >= min(a.max_qc, CAP_QC))
         if q["pass"] or n >= min(a.max_qc, CAP_QC) or a.no_fix:
+            break
+        if (vi := khong_tang(r)):
+            r.s["dung_som"] = {"canh": dau_canh(r), "vi_sao": vi}
+            r.save()
+            print(f"[MAKE] {vi}")
             break
         r.cap_time()
     if not r.s["qc"]:

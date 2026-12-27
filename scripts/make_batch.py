@@ -359,7 +359,7 @@ def main():
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
-        sys.exit("[BATCH] thiếu VH_MODE (run | edit) — xem ~/.claude/CLAUDE.md")
+        sys.exit("[BATCH] thiếu VH_MODE: đặt VH_MODE=run (chạy thật) hoặc VH_MODE=edit (chạy thử), xem README.md")
     b = Batch(a.batch)
     if a.khuon:
         b.s["khuon"] = a.khuon

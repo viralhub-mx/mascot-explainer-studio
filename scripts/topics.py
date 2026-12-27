@@ -554,7 +554,7 @@ def write_md(path: Path, d: dict):
     L += ["", "Lý do từng cửa, kể cả cửa đạt, nằm trong `topics.json` cạnh file này.", "", "## Lượt chạy", "",
           f"- Tổng {d['total_sec'] / 60:.1f} phút · Claude {d['usd']:.2f} USD{f" (trần {d['tran_usd']:.2f})" if d.get('tran_usd') else ''} · Neon `{d['neon_model']}` "
           + ", ".join(f"{m['nhom']} {m['sec']:.0f} s / {m['so']} chuyện" for m in d["neon"]) + " (agy không báo tiền)",
-          f"- Sếp chọn xong: xoá dòng không chọn trong `topics.txt` rồi chạy `VH_MODE=run .venv/bin/python scripts/make_batch.py --batch <lô> "
+          f"- Sếp chọn xong: xoá dòng không chọn trong `topics.txt` rồi chạy `VH_MODE={os.environ.get('VH_MODE') or 'run'} .venv/bin/python scripts/make_batch.py --batch <lô> "
           f"--series {d['series']} --khuon v6 --topics {d['topics_txt']}`"]
     path.write_text("\n".join(L) + "\n", encoding="utf-8")
 
@@ -568,7 +568,7 @@ def main():
     ap.add_argument("--gom-json", type=Path, help="dùng lại gom.json của lượt trước (bỏ qua bước Neon)")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):
-        sys.exit("[TOPICS] thiếu VH_MODE (run | edit), xem ~/.claude/CLAUDE.md")
+        sys.exit("[TOPICS] thiếu VH_MODE: đặt VH_MODE=run (chạy thật) hoặc VH_MODE=edit (chạy thử), xem README.md")
     if a.ghi_chu and not a.ghi_chu.is_file():
         ap.error(f"không thấy file ghi chú: {a.ghi_chu}")
     t_all, hom_nay = time.time(), date.today()

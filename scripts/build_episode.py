@@ -288,6 +288,10 @@ class Timer:
         print(f"  {'TỔNG (wall)':<34} {self.time() - self.t0:7.1f} s")
 
 
+def cong_truot(report: dict) -> list[str]:
+    return [k for k, v in report.get("gates", {}).items() if isinstance(v, dict) and v.get("pass") is False and v.get("blocking", True)]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
@@ -349,9 +353,10 @@ def main():
             report = run_qa(cand, out_dir, ep_id)
         T.table()
         if not report["passed"]:
+            vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
             sys.exit(1)
-        shutil.copy2(cand, final_mp4)
+        shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
     raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
@@ -373,9 +378,10 @@ def main():
             T.add(f"   · {k}", v)
         T.table()
         if not report["passed"]:
+            vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
             sys.exit(1)
-        shutil.copy2(cand, final_mp4)
+        shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
     ok, msg = script_review_check(ep_path)  # 0. script reviewed by someone else, for THIS script text
@@ -504,9 +510,10 @@ def main():
             T.add(f"   · {k}", v)
     T.table()
     if not report["passed"]:
+        vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
         print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate for inspection only: {cand}")
         sys.exit(1)
-    shutil.copy2(cand, final_mp4)
+    shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
     print(f"\n[DONE] gates passed -> {final_mp4}\n       next: independent checker grades it with docs/RUBRIC_CHECKER.md")
 
 

@@ -54,10 +54,10 @@ class TaiLieu(unittest.TestCase):
 
 class DuongDan(unittest.TestCase):
     def test_khong_duong_dan_cung(self):
-        """đường dẫn riêng của máy chỉ được nằm ở một chỗ: vh_paths.MAY_M4"""
+        """đường dẫn riêng của máy chỉ nằm ngoài repo: VH_HOME, hoặc chỗ setup_tools.py nhớ cho máy"""
         for f in [*(ROOT / "scripts").glob("*.*"), *(ROOT / "config").rglob("*.json"), *(ROOT / "remotion-app" / "src").rglob("*.ts*")]:
             n = f.read_text(encoding="utf-8", errors="ignore").count("/Users/") if f.is_file() else 0
-            self.assertEqual(n, 1 if f.name == "vh_paths.py" else 0, f)
+            self.assertEqual(n, 0, f)
 
 
 if __name__ == "__main__":

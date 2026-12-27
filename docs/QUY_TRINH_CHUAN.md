@@ -76,6 +76,9 @@ Dừng giữa chừng vì lý do gì thì đọc dòng lỗi, sửa đúng chỗ
 
 Dòng cuối của lệnh luôn là `KẾT LUẬN: ĐẠT …` hoặc `KẾT LUẬN: CHƯA ĐẠT …` kèm điểm và đường dẫn. Chỉ bản chấm đạt mang tên FINAL; bản của lượt trước nằm trong `_work/`.
 
+Lượt sửa sau khi chấm mà không tăng điểm thì luồng dừng sớm, báo cáo ghi mục nào kéo điểm. Sửa tay file cảnh rồi chạy `--resume` thì máy dựng và chấm bản đó.
+Bản dựng lại trượt cổng mà còn video của lần trước thì có `<id>-DOC-TRUOC.txt` nằm cạnh, ghi video đó thuộc lần dựng nào.
+
 Giới hạn (`bang_so.json`, mục `gioi_han`): 90 phút luồng, 3 vòng soát lời, 2 lượt sửa theo cổng, 3 lần chấm, 10 ảnh AI. Không có trần tiền, trừ khi đặt `VH_CAP_USD`; báo cáo luôn ghi đủ chi phí.
 
 ## 4. Cổng máy

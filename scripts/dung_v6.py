@@ -307,6 +307,7 @@ def dung(ep_path: Path, a) -> int:
                     r = qa_v6.chay(cand, ep_path, od)
     T.table()
     if not r["passed"]:
+        vh_paths.ghi_chu_truot(od, ep_id, cand, [k for k, v in r["gates"].items() if v.get("pass") is False and v.get("blocking", True)])
         print(f"[BLOCKED] cổng QA trượt — không ra FINAL. Bản xem: {cand}")
         return 1
     vi_sao = asset_tap.khong_final(ep_path) or (None if ok and ok_c0 else "asset chưa đạt máy tự kiểm hoặc lời chưa qua C0")
@@ -316,6 +317,7 @@ def dung(ep_path: Path, a) -> int:
     if final.exists():
         final.rename(od / f"{ep_id}-FINAL.prev.mp4")
     shutil.copy2(cand, final)
+    vh_paths.bo_ghi_chu(od, ep_id)
     asset_tap.ghi_da_dung(ep_path)
     print(f"[DONE] {final}")
     return 0

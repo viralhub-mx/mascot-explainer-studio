@@ -132,17 +132,18 @@ class ThieuVhHome(NenTam):
     """phiên Orca không đặt VH_HOME: vẫn phải dùng thư mục khoá chung của máy, không rơi vào outputs/ riêng từng workspace"""
 
     def repo(self, ten: str, chung: Path) -> Path:
-        """bản sao repo ở thư mục khác, mặc định của máy đổi sang thư mục tạm (không chạm khoá thật)"""
+        """bản sao repo ở thư mục khác, máy đã nhớ thư mục chung (không chạm khoá thật)"""
         d = self.t / ten / "scripts"
         d.mkdir(parents=True)
         shutil.copy2(SC / "proc_slot.py", d)
-        ma = (SC / "vh_paths.py").read_text(encoding="utf-8")
-        self.assertEqual(ma.count('"/Users/ViralHub-Universe"'), 1)
-        (d / "vh_paths.py").write_text(ma.replace('"/Users/ViralHub-Universe"', repr(str(chung))), encoding="utf-8")
+        shutil.copy2(SC / "vh_paths.py", d)
+        nho = self.t / "nha" / ".config" / "mascot-explainer" / "vh_home"
+        nho.parent.mkdir(parents=True, exist_ok=True)
+        nho.write_text(f"{chung}\n", encoding="utf-8")
         return d
 
     def chay_repo(self, d: Path, code: str, **them):
-        env = {k: v for k, v in self.env.items() if k not in ("VH_HOME", "VH_JOB_DIR", "VH_CACHE_DIR")} | them
+        env = {k: v for k, v in self.env.items() if k not in ("VH_HOME", "VH_JOB_DIR", "VH_CACHE_DIR")} | {"HOME": str(self.t / "nha")} | them
         return subprocess.Popen([sys.executable, "-c", f"import sys, time; sys.path.insert(0, {str(d)!r})\n" + code], env=env, stdout=subprocess.PIPE, text=True)
 
     def test_hai_repo_mot_ben_thieu_vh_home_van_chan_nhau(self):

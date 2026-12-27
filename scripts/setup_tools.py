@@ -96,13 +96,20 @@ def main() -> int:
     nha = vh_paths.vh_home()
     (nha / "locks").mkdir(parents=True, exist_ok=True)  # khoá chung để nhiều bản clone trên một máy tự chờ nhau
     print(f"Thư mục dữ liệu chung (VH_HOME): {nha}")
+    if (nho := vh_paths.nho_vh_home()):
+        print(nho)
     import kiem_tieng
     if a.cai:
         loi += kiem_tieng.tai()
     ds = soat()
     for ten, tt, viec in ds:
         print(f"[MÁY]   {tt:<7} {ten}" + (f": {viec}" if viec else ""))
-    hong = kiem_tieng.bang() + sum(tt == THIEU for _, tt, _ in ds)
+    try:
+        tieng = kiem_tieng.bang()
+    except ImportError as e:  # chưa cài gói Python nào: phần tiếng chưa kiểm được, đừng sập
+        print(f"[TIẾNG] THIẾU   chưa kiểm được phần tiếng vì thiếu gói {e.name}; cài bằng: VH_MODE=run .venv/bin/python scripts/setup_tools.py --cai")
+        tieng = 1
+    hong = tieng + sum(tt == THIEU for _, tt, _ in ds)
     for x in loi:
         print("[CÀI] LỖI", x)
     print("Còn món THIẾU: làm theo lệnh ghi ở từng dòng rồi chạy lại lệnh này." if hong or loi else "Đủ đồ. Chạy thử: .venv/bin/python -m unittest discover -s tests")

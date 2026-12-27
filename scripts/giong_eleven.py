@@ -125,13 +125,26 @@ def ban_co(d: Path) -> list[int]:
     return sorted(int(p.stem.split("_")[1]) for p in d.glob("luot_*.json"))
 
 
-def doc_luot(d: Path, k: int, loi: str, m: DM.Model, c: dict, so: DM.So) -> dict:
+def khoa_loi(cau: list[dict]) -> str:
+    """vân tay của lời trên phụ đề: thêm dấu phẩy ở bản gửi cho giọng (ttsEleven) không đổi, đổi lời mới đổi"""
+    return vh_cache.key("eleven-loi", " ".join(k["text"] for k in cau))
+
+
+def da_doc_ban_khac(so: DM.So, khoa: str, d: Path) -> int:
+    """số lượt đã trả tiền cho cùng lời này nhưng khác dấu câu, tính từ lần --fresh-tts gần nhất"""
+    n = 0
+    for x in so.doc():
+        n = 0 if x["viec"] == "tu_dau" and x["buoc"] == "giong" else n + (x["viec"] == "credit" and x["ket"] == "ok" and x.get("khoa_loi") == khoa and x.get("kho") != d.name)
+    return n
+
+
+def doc_luot(d: Path, k: int, loi: str, m: DM.Model, c: dict, so: DM.So, khoa: str = "") -> dict:
     """bản đọc thứ k: có trong bộ đệm thì dùng, chưa có thì gọi máy chủ và ghi credit vào sổ của tập"""
     mp3, js = d / f"luot_{k:02d}.mp3", d / f"luot_{k:02d}.json"
     with slot("eleven", 1):  # hai tiến trình cùng cần một bài thì không trả tiền hai lần
         if not js.exists():
             print(f"[GIỌNG] {m['ten']}: đọc cả bài, lượt {k + 1} ({len(loi)} ký tự)", flush=True)
-            ghi = dict(viec="credit", buoc="giong", model=m.khoa, id=m.id, luot=k + 1, ky_tu=len(loi))
+            ghi = dict(viec="credit", buoc="giong", model=m.khoa, id=m.id, luot=k + 1, ky_tu=len(loi), khoa_loi=khoa, kho=d.name)
             try:
                 am, tt = goi(loi, m, c)
             except DM.LoiModel as e:
@@ -252,6 +265,9 @@ def tach(ban: dict, cau: list[dict], loi: str, c: dict, ffmpeg: str, pron: dict,
 
 
 # ---------------------------------------------------------------- đọc, nghe lại, đọc lại
+HET_LUOT = "Đã hết lượt đọc cho lời này. "
+
+
 def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, kiem, ra: Path, tu_luot: int = 0) -> dict:
     """cau: [{text, tts, nghi (giây khuôn cần sau câu), ...}] cả bài, đúng thứ tự. nghe(wav) -> {"words"}: Whisper nghe cả bài. kiem(wav, câu) -> kết quả
     nghe lại một câu, chữ sai nằm ở "both", "music_both". tu_luot: chỉ xét bản đọc từ lượt này (đọc mới hoàn toàn).
@@ -261,9 +277,11 @@ def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict,
     d, tran, truot, nhanh = kho(loi, m, c), int(c["tran_luot_doc"]), {}, []
     co = [k for k in ban_co(d) if k >= tu_luot]
     moi = max([tu_luot - 1, *co]) + 1
-    thu = [*reversed(co), *range(moi, moi + max(0, tran - len(co)))]  # bản mới nhất trước: lần dựng trước dừng ở bản đạt
+    khoa = khoa_loi(cau)
+    da = da_doc_ban_khac(so, khoa, d)  # thêm dấu phẩy là bản gửi mới nhưng vẫn là lời đó: trần đếm chung (từng đọc 7 lượt cho một lời)
+    thu = [*reversed(co), *range(moi, moi + max(0, tran - len(co) - da))]  # bản mới nhất trước: lần dựng trước dừng ở bản đạt
     for k in thu:
-        kq = tach(doc_luot(d, k, loi, m, c, so), cau, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
+        kq = tach(doc_luot(d, k, loi, m, c, so, khoa), cau, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
         sai, qua = [], set()
         for x, y in zip(cau, kq["cau"]):
             y.update({**kiem(y["wav"], x), "words": y["words"], "take": k})
@@ -279,7 +297,9 @@ def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict,
         nhanh.append(qua)
         if len(nhanh) > 1 and nhanh[-1] & nhanh[-2]:  # cùng một câu nhanh hai lượt liền là do câu chữ: đọc nữa chỉ tốn credit
             break
-    loi_cuoi = GiongTruot(f"{m['ten']} đã đọc cả bài {len(truot)} lượt (trần {tran}), vẫn còn câu nghe sai hoặc đọc quá nhanh. Không đổi giọng. Lượt gần nhất: " + " · ".join(truot[max(truot)])
+    het = HET_LUOT if len(ban_co(d)) - sum(k < tu_luot for k in ban_co(d)) + da >= tran else ""
+    loi_cuoi = GiongTruot(f"{m['ten']} đã đọc cả bài {len(truot) + da} lượt (trần {tran} cho một lời, kể cả bản thêm dấu phẩy), vẫn còn câu nghe sai hoặc đọc quá nhanh. {het}Không đổi giọng. "
+                          + (f"Lượt gần nhất: {' · '.join(truot[max(truot)])}" if truot else "Bản mới chưa được đọc")
                           + ". Câu đọc nhanh: nối câu ngắn vào câu kế hoặc thêm dấu phẩy rồi duyệt lại lời. Câu nghe sai: đổi chữ, thêm \"ttsEleven\" cho câu đó, hoặc cho đọc thêm bằng --fresh-tts (tốn credit)")
     so.ghi(viec="dung", buoc="giong", vi_sao=str(loi_cuoi))
     raise loi_cuoi
