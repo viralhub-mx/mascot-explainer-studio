@@ -43,7 +43,7 @@ import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) 
 ROOT = Path(__file__).resolve().parent.parent
 PY = str(ROOT / ".venv" / "bin" / "python") if (ROOT / ".venv" / "bin" / "python").exists() else sys.executable
 sys.path.insert(0, str(ROOT / "scripts"))
-from bang_so import BS, HO_V6, ho_v6  # noqa: E402
+from bang_so import BS, HO_V6, KHUON_MOI, ho_v6  # noqa: E402
 
 NHAC_KHAC = int(BS["nhac"]["khac_tap_truoc"])  # bài nhạc khác bấy nhiêu tập gần nhất
 # body scene sets rotated across a batch (R3: ≤ 50 % body scenes shared with the 5 previous episodes)
@@ -355,7 +355,7 @@ def main():
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
-    ap.add_argument("--khuon", choices=list(HO_V6), help="cả lô dùng khuôn v6 (docs/KHUON_V6.md), cu_ga (docs/KHUON_CU_GA.md) hoặc cu_ke (docs/KHUON_CU_KE.md)")
+    ap.add_argument("--khuon", choices=[*HO_V6, KHUON_MOI], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md), v5 (docs/KHUON_V5.md), cu_ga (docs/KHUON_CU_GA.md) hoặc cu_ke (docs/KHUON_CU_KE.md)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):

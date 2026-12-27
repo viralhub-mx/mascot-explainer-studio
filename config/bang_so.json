@@ -58,7 +58,7 @@
     "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "anh_ai": 10, "phut": 90,
     "cho_cham_giay": 900, "_doc_cho_cham": "một lượt chấm video chờ tối đa bấy nhiêu giây (15 phút, 27/12/2026); quá thì chuyển sang model kế trong config/model_buoc.json (bước khai qua_gio_thi_chuyen)."
   },
-  "chu": { "nho_nhat_px_390": 10, "dien_thoai_px": 390 },
+  "chu": { "nho_nhat_px_390": 10, "nhac_duoi_px_390": 12, "_doc_nhac": "chữ cần đọc nhỏ hơn mức nhac_duoi_px_390 (quy về điện thoại rộng 390 px) thì NHẮC, nhỏ hơn nho_nhat_px_390 mới chặn (27/12/2026).", "dien_thoai_px": 390 },
   "anh": { "hien_toi_thieu_giay": 2.5, "hien_phu_toi_thieu_giay": 1.5, "ti_le_that_toi_thieu": 0.5, "hinh_that_nen_co": 4, "_doc_hinh_that": "số hình thật (ảnh chụp, ảnh màn hình, đoạn phim) nên có mỗi tập, mọi khuôn; ít hơn thì chỉ NHẮC (27/12/2026). Đếm ở scripts/dem_hinh.py." },
   "the": { "muc_that_toi_thieu": 0.12, "trong_toi_da_giay": 1.0, "_doc_trong": "khuôn v6: khoảng trống (mảng phẳng, không chữ, không hình) đứng yên trong_dung_yen_giay giây không được quá trong_dung_yen_toi_da diện tích vùng thẻ. Mốc đo 22/12/2026: bản đạt cao nhất 11 %, bản bị chê thẻ trống 18–21 %.", "trong_dung_yen_giay": 3.0, "trong_dung_yen_toi_da": 0.16 },
   "cu": {

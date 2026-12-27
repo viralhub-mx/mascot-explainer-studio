@@ -12,8 +12,13 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 
 Khác bảng bên dưới ở 3 chỗ: bước 2 viết thêm `canh.json`; bước **3c** `scripts/asset_tap.py` (tờ asset ở `outputs/<id>/asset/to-asset.jpg`) chen trước
 bước 4; bước 5 thay bằng luật khuôn v6 soát ngay lúc dựng. Đổi ảnh, trò, dáng hay nhạc sau khi khoá thì máy kiểm và khoá lại. Chi tiết: `docs/KHUON_V6.md`.
+**Soát khung tĩnh trước khi dựng** (27/12/2026, `scripts/soat_khung.py`, khoảng 10–20 giây): máy dựng thưa 6 khung mỗi giây rồi đo bằng đúng thước của cổng máy. Thẻ trống, hình đổi dồn, ảnh hiện quá ngắn,
+đáy bẩn, chữ dưới 10 px: báo lỗi và đưa đi sửa ngay, chưa dựng cả bài. Chữ từ 10 tới dưới 12 px (quy về điện thoại rộng 390 px): chỉ nhắc. Hết lượt sửa thì máy vẫn dựng và cổng máy sau khi dựng quyết định.
+Kết quả: `outputs/<id>/qc/soat_khung/`. Chạy tay: `python scripts/soat_khung.py episodes/<id>/episode.json`.
+
 Lô nhiều tập (`make_batch.py --khuon v6`): sau khi duyệt lời, cả lô chạy thẳng tới FINAL; tập nào trượt cổng máy thì tập đó dừng.
 
+Khuôn Cú Soi Ảnh `--khuon v5` (mở cho tập mới 27/12/2026) đi đúng luồng này, kể bằng ảnh lớn, có búa mở màn: `docs/KHUON_V5.md` mục 0.
 Khuôn kể chuyện `--khuon cu_ga` (Sếp duyệt 25/12/2026) đi đúng luồng này, thêm `--chu-ky` cho câu chữ ký: `docs/KHUON_CU_GA.md`.
 Khuôn một mình cú luật sư kể chuyện `--khuon cu_ke` (Sếp chốt 25/12/2026) cũng đi luồng này, không có câu chữ ký: `docs/KHUON_CU_KE.md`.
 

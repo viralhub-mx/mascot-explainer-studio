@@ -1,12 +1,22 @@
 # Khuôn v5 (Sếp duyệt 22/12/2026)
 
-> **Tập mới dùng khuôn v6** (`docs/KHUON_V6.md`). **Khuôn v5 giữ để dựng lại tập cũ**, nên code và luật của nó để nguyên. Vì vậy có 3 chỗ khác v6:
+> Khuôn v5 còn gọi là **Cú Soi Ảnh**. Từ 27/12/2026 tập mới dùng được bằng luồng một lệnh: `make_episode.py --khuon v5` (mục 0). Tập v5 đã dựng thì dựng lại y như cũ, vì thứ mới chỉ bật khi tập khai `"buaDau": true`. Khác khuôn v6 ở 3 chỗ:
 > - khung kết, chuyển cảnh, cách hiện ảnh so với **2 tập** trước (v6: 3 tập); nhạc thì khuôn nào cũng so 3 tập; kiểu mở đầu thì không khuôn nào so (Sếp bỏ 24/12/2026);
-> - búa gõ **ngay trước câu mời** (v6: búa mở màn ở đầu video, câu 1 bắt đầu trong 1 s);
+> - tập cũ (không khai `buaDau`): búa gõ **ngay trước câu mời**. Tập mới: búa mở màn như mọi khuôn;
 > - còn dùng 6 dáng `curious, pointing, shocked, magnifier, eureka, sign` (v6: đã ẩn).
 > Khung cuối `go_bua` (cú quay lại gõ búa vào khung chữ) **tắt mặc định** theo Sếp chốt 22/12/2026: máy không tự chọn nữa, chỉ dùng khi tập ghi rõ.
 
 Bật bằng **một dòng** trong `episode.json`: `"khuon": "v5"`. Tập không khai dòng này dựng y như trước.
+
+## 0. Tập mới: búa mở màn và luồng một lệnh (27/12/2026)
+
+    VH_MODE=run python scripts/make_episode.py --topic '<chủ đề>' --series bh --id <id> --khuon v5
+
+- Cùng các bước, cùng hai lần duyệt của Sếp như bốn khuôn kia ([`LUONG_MOT_LENH.md`](LUONG_MOT_LENH.md)). Chỉ có một file `episode.json`, không có `canh.json`. Mẫu: `examples/mau_v5_xep_ke/episode.json`.
+- Máy tự ghi `"khuon": "v5"` và `"buaDau": true`. Khi đó trong 1 giây đầu: thẻ của câu 1 đã đứng sẵn, cú giơ búa gõ một phát, bàn rút đi, cú về chỗ rồi mới đọc câu 1. Chưa đọc thì chưa có phụ đề. Tiếng búa bằng 120 % giọng, nhạc lặng quanh nhát búa. Số lấy ở `config/bang_so.json`, mục `cu.bua_dau`, dùng chung với khuôn v6.
+- Đã có búa mở màn thì không dùng khung cuối `go_bua` (búa đúng một phát); máy chặn nếu khai cả hai.
+- Bàn búa là bàn thấp, đứng trọn trên vạch đáy sạch.
+- Cổng máy: `V5_bua_mo_man` (gõ xong rồi mới đọc, trong 1 giây) và `V5_bua_to_nhat` (búa đúng 120 % giọng) chặn FINAL, thêm vào các cổng S ở mục 3.
 
 ## 1. Ba bố cục (`"boCuc"` ở cả tập hoặc ở từng câu)
 
@@ -40,7 +50,7 @@ Chạy tự động trong `run_qa.py`. Khuôn v5: trượt là **chặn FINAL**.
 | S3b | nghỉ sang mục không dài hơn nghỉ giữa câu | báo |
 | S4 | ảnh hiện dưới 2,5 s | có |
 | S4b | hình đổi dồn dập (≥ 2 lần cách nhau < 1,5 s) | có |
-| S5 | chữ dưới 10 px trên màn hình rộng 390 px | có |
+| S5 | chữ dưới 10 px trên màn hình rộng 390 px (từ 10 tới dưới 12 px: chỉ nhắc) | có |
 | S6 / S6b | thẻ gần trống quá 10 % thời lượng / vùng thẻ trống trơn > 0,2 s | có |
 | S7 | phụ đề bị che hoặc chữ đè chữ > 0,3 s | có |
 | S8 | dưới 45 s hoặc từ 120 s trở lên (ưu tiên 45–60 s, dài hơn chỉ nhắc) | có |
