@@ -127,7 +127,7 @@ Thêm trò mới vào `assets/kho/tro.json`: `va` = [lực về phía trước, 
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
    - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` để xem lại.
 2. Đạt hết thì máy tự khoá (`asset.lock.json`), cất ảnh vào kho chung và **chạy tiếp sang dựng**. Sếp chốt 23/12/2026: không cần duyệt tờ asset.
-   Trượt mục nào thì Opus sửa cảnh 1 lượt rồi kiểm lại; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7). Không có trần tiền, trừ khi đặt `VH_CAP_USD` hoặc `--tran-usd` (vượt thì thoát 5).
+   Trượt mục nào thì Opus sửa cảnh, tối đa 2 lượt (`gioi_han.sua_asset`), kèm đúng lý do máy nhìn loại từng ảnh; ảnh hỏng không làm dừng các ảnh khác; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7). Không có trần tiền, trừ khi đặt `VH_CAP_USD` hoặc `--tran-usd` (vượt thì thoát 5).
 3. Đổi ảnh, trò, dáng hay nhạc sau khi khoá thì khoá hết hiệu lực: trước khi dựng máy tự kiểm lại, đạt thì khoá lại, trượt thì chặn.
 
 Tập cũ đang dừng ở mã 12: chạy `--resume`, máy kiểm lại asset có sẵn rồi đi tiếp, không tải hay vẽ lại. Lệnh cũ `--approve-asset --by '<tên>'`

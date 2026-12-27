@@ -290,13 +290,15 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     if thua:
         print(f"[ASSET] không tìm ảnh khai thừa, không thẻ nào vẽ: {thua}")
         anh = {k: v for k, v in anh.items() if k in dung_anh}
-    ma = _chup_man_hinh(ep_path, ep, anh, od)
-    if ma:
-        return ma
+    # ảnh màn hình hay đoạn phim hỏng: vẫn làm nốt phần còn lại, để một lượt chạy báo đủ mọi lỗi cho người viết sửa
+    hong = _chup_man_hinh(ep_path, ep, anh, od)
+    if hong == MAY_NHIN_LOI:
+        return hong
     if doan_phim.ten_dung(C):
         ma = doan_phim.lam(ep_path)[0]
-        if ma:
+        if ma not in (0, 3):
             return ma
+        hong = hong or ma
     # kho chung trước
     import pixabay_media as PM
     loi_cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
@@ -411,7 +413,7 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
         print("[ASSET] LỖI", x)
     print(f"[ASSET] {len(dung_anh)} ảnh · {len(B['tro'])} trò + búa · {len(B['dang'])} dáng ({len(B['dang_moi'])} mới) · nhạc «{b['ten']}» ({b['khong_khi']}) · chi ước {chi:.2f} USD")
     print(f"[ASSET] tờ asset: {od / 'to-asset.jpg'}")
-    if loi:
+    if loi or hong:
         return 3
     if not da_khoa(ep_path)[0]:
         khoa(ep_path)
@@ -518,6 +520,17 @@ def van_tay(ep: dict, k6: dict, mix: dict) -> dict:
     return AR.fingerprint_from(ep, khuon6.ban_do(ep, k6, mix), made_at=old.get("made_at"), hook_type=ep.get("hookType"))
 
 
+def anh_lap(B: dict) -> list[str]:
+    """mỗi ảnh chỉ ở một cảnh; soát được ngay lúc viết cảnh, trước khi tìm ảnh"""
+    thay, loi = {}, []
+    for c in B["cau"]:
+        for a in dict.fromkeys(c["anh"]):
+            if thay.get(a, c["cau"]) != c["cau"]:
+                loi.append(f"ảnh {a} dùng 2 lần (câu {thay[a]} và {c['cau']}): mỗi ảnh chỉ ở một cảnh, cảnh sau dùng ảnh khác hoặc thẻ chữ")
+            thay.setdefault(a, c["cau"])
+    return loi
+
+
 def kiem(ep_path: Path) -> list[str]:
     from PIL import Image
     import pixabay_media as PM
@@ -535,6 +548,7 @@ def kiem(ep_path: Path) -> list[str]:
     B = lap(ep, C)
     loi += loi_khai_anh(C) + doan_phim.kiem(ep_path)
     loi += [f"ảnh {a} ({_nguon(cr[a])}): {e}" for a in {a for c in B["cau"] for a in c["anh"]} if a in cr for e in [_cam_anh(cr[a].get("tags")) or (PM.banned(cr[a], []) and "ảnh đã bị loại đích danh")] if e]
+    loi += anh_lap(B)
     thay = {}
     for c in B["cau"]:
         for a in c["anh"]:
@@ -542,8 +556,6 @@ def kiem(ep_path: Path) -> list[str]:
                 that = C.get("anh", {}).get(a, {}).get("loai") in NCT.THAT
                 loi.append(f"thiếu ảnh {a}" + (" (khai là hình thật nên máy không thay bằng ảnh kho hay ảnh AI): sửa \"web\" cho đúng link ảnh và có license, đặt sẵn file kèm credits.json, hoặc đổi sang vật khác" if that else ""))
                 continue
-            if a in thay and thay[a] != c["cau"]:
-                loi.append(f"ảnh {a} dùng 2 lần (câu {thay[a]} và {c['cau']})")
             thay[a] = c["cau"]
             if min(Image.open(PUB / a).size) < 500:
                 loi.append(f"ảnh {a} nhỏ quá {Image.open(PUB / a).size}")
@@ -563,7 +575,7 @@ def kiem(ep_path: Path) -> list[str]:
     loi += loi_nhac(ep, C)
     r = AR.check(van_tay(ep, k6, mix))
     loi += [f"lặp tập trước: {AR.mo_ta(k, r['rules'][k])}" for k in r["fails"]]
-    return loi
+    return list(dict.fromkeys(loi))
 
 
 # ---------------------------------------------------------------- tờ asset

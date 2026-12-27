@@ -50,7 +50,7 @@ Thoát: 0 xong (QC đạt) · 1 xong nhưng QC chưa đạt sau 3 lần · 2 c�
 
 KHUÔN v6 (--khuon v6, Sếp duyệt 22/12/2026, docs/KHUON_V6.md): bước 2 viết episode.json (chỉ lời) + canh.json (cảnh, trò, dáng, ảnh);
 sau C0 có thêm bước 3c TẠO ASSET THEO TẬP (scripts/asset_tap.py): kho -> ảnh thật -> vẽ mới, máy tự kiểm, xuất tờ asset để
-xem lại. ĐẠT thì tự khoá và chạy tiếp sang dựng, không chờ ai; TRƯỢT thì Opus sửa cảnh 1 lượt rồi kiểm lại, vẫn trượt là dừng (7).
+xem lại. ĐẠT thì tự khoá và chạy tiếp sang dựng, không chờ ai; TRƯỢT thì Opus sửa cảnh tối đa 2 lượt (gioi_han.sua_asset), vẫn trượt là dừng (7).
 `--approve-asset` là lệnh cũ, còn chạy được nhưng không cần nữa. Bước 4–5 thay bằng soát luật khuôn v6 trong lúc dựng.
 KHUÔN v5 (--khuon v5, Cú Soi Ảnh, docs/KHUON_V5.md, mở cho tập mới 27/12/2026): chỉ một file episode.json; búa mở màn trong 1 giây đầu như mọi khuôn mới.
 KHUÔN cu_ga (--khuon cu_ga, docs/KHUON_CU_GA.md): kể chuyện hai nhân vật, đi cùng đường với v6; --chu-ky đổi câu chữ ký cuối bài của tập.
@@ -306,7 +306,10 @@ def validate_v6(ep_path: Path) -> list[str]:
             errs += [f"chống lặp: {anti_repeat.mo_ta(k, r['rules'][k])}" for k in r["fails"] if k != "R2_bgm"]  # nhạc: bước asset tự chọn bài khác
             errs += canh_man_hinh.loi_doi(C, (ep_path.parent / "asset.lock.json").exists()) if ke_chuyen(ep) else []
             errs += asset_tap.nhac_hinh_that(ep, C) + asset_tap.loi_khai_anh(C) + ([] if ke_chuyen(ep) else khuon6.dang_an(C)) + asset_tap.loi_chi_dinh_nhac(ep, C)
-            dung = {a for c in asset_tap.lap(ep, C)["cau"] for a in c["anh"]}
+            B = asset_tap.lap(ep, C)
+            if not (ep_path.parent / "asset.lock.json").exists():
+                errs += asset_tap.anh_lap(B)
+            dung = {a for c in B["cau"] for a in c["anh"]}
             errs += [f"ảnh {a} dùng trong thẻ nhưng chưa khai ở \"anh\"" for a in sorted(dung - set(C.get("anh", {}))) if not (ROOT / "remotion-app" / "public" / a).exists()]
         except khuon6.LoiCanh as e:
             errs.append(f"canh.json: {e}")
@@ -597,7 +600,7 @@ TỪ GIỌNG HAY ĐỌC SAI (đọc sai thì thêm "ttsText" cho dòng đó, kh�
 
 WRITER_TAIL = NL.dien("""
 Tự kiểm: `.venv/bin/python scripts/make_episode.py --validate episodes/<id>/episode.json` — sửa tới khi không còn lỗi (dòng
-"cảnh báo:" nên sửa nếu hợp lý). Kiểm này gồm: JSON, ghép cảnh, chống lặp, độ dài, dòng dài quá khung phụ đề, số trên màn phải có
+"cảnh báo:" nên sửa nếu hợp lý). Gõ lệnh đúng nguyên văn, không thêm `cd` hay `VH_MODE=` ở đầu (máy đặt sẵn; thêm vào là bị từ chối). Kiểm này gồm: JSON, ghép cảnh, chống lặp, độ dài, dòng dài quá khung phụ đề, số trên màn phải có
 trong research.json. Trả lời cuối cùng: 3 dòng tóm tắt (số câu, ước lượng giây, số ảnh AI).
 
 # BẢNG THẺ CẢNH
@@ -609,7 +612,7 @@ DAN_HINH_THAT = f"""HÌNH THẬT: mỗi tập nên có từ {BS['anh']['hinh_tha
 Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn là {NCT.THU_TU}.
 ẢNH MÀN HÌNH khai MỘT cách, ở "anh": "loai": "man_hinh" + "web": {{"page": "<link trang công khai>", "license": "trang công khai, trích để minh hoạ, có ghi nguồn", "den": "<chữ có trên trang cần cuộn tới, bỏ trống = đầu trang>"}}.
 Máy tự mở trang đó và chụp đúng tỉ lệ "ti_le". Có sẵn link thẳng tới file ảnh thì thêm "url". Link lấy ở nguồn trong research.json / BRIEF.md, không bịa link, không dùng trang phải đăng nhập.
-Ảnh màn hình không bao giờ bị thay bằng ảnh kho hay ảnh AI. Mỗi tập nên có thêm một ĐOẠN PHIM thật (mục đoạn phim trong BẢNG TRA) ở câu nói tới một trang, một công cụ.
+Ảnh màn hình không bao giờ bị thay bằng ảnh kho hay ảnh AI. Mỗi ảnh (mọi loại) chỉ dùng ở MỘT cảnh, cảnh sau cần hình thì khai ảnh khác. Mỗi tập nên có thêm một ĐOẠN PHIM thật (mục đoạn phim trong BẢNG TRA) ở câu nói tới một trang, một công cụ.
 {KE.dan_viet()}"""
 
 WRITER_HEAD_V5 = NL.dien("""
@@ -1287,14 +1290,16 @@ def asset_step(r: Run):
     """khuôn v6, bước 3c: tạo asset theo tập. Máy tự kiểm đạt -> khoá, chạy tiếp sang dựng, không chờ ai duyệt (Sếp chốt 23/12/2026). Đã khoá và
     không đổi gì -> qua ngay. Tập cũ dừng ở mã 12: chạy lại bước này trên asset có sẵn (không tốn thêm) rồi đi tiếp."""
     import asset_tap
-    for lan in (1, 2):
+    sua = BS["gioi_han"]["sua_asset"]
+    for lan in range(1, sua + 2):
         ok, vi = asset_tap.da_khoa(r.ep_json)
         if ok:
             r.step("3c tờ asset", 0.0, vi)
             return
         r.cap_time()
-        t0 = time.time()
-        rc = sh([PY, ROOT / "scripts" / "asset_tap.py", "lam", r.ep_json], r.mk / "asset.log")
+        t0, so = time.time(), r.mk / "asset.log"
+        cu = so.stat().st_size if so.exists() else 0
+        rc = sh([PY, ROOT / "scripts" / "asset_tap.py", "lam", r.ep_json], so)
         r.step(f"3c tạo asset theo tập (lần {lan})", time.time() - t0, f"rc {rc}")
         if rc == 0:
             print(f"[MAKE] asset đạt máy tự kiểm, chạy tiếp sang dựng. Tờ asset để xem lại: {r.out / 'asset' / 'to-asset.jpg'}")
@@ -1303,11 +1308,20 @@ def asset_step(r: Run):
             stop(r, 5, "bước asset cần vẽ thêm quá trần tiền đã đặt (VH_CAP_USD) — hỏi Sếp")
         if rc == asset_tap.MAY_NHIN_LOI:
             stop(r, 7, f"máy nhìn ảnh lỗi hoặc hết hạn mức, chưa chấm hết ảnh, không vẽ ảnh AI thay. Đợi máy nhìn chạy lại rồi chạy lại với --resume. Xem {r.mk / 'asset.log'}")
-        if rc == 3 and lan == 1 and not r.no_fix:
-            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời):\n- " + "\n- ".join([*het_may_ve(r), *asset_tap.kiem(r.ep_json)]), "asset_fix")
+        if rc == 3 and lan <= sua and not r.no_fix:
+            loi = dict.fromkeys([*het_may_ve(r), *loi_trong_so(so, cu), *asset_tap.kiem(r.ep_json)])
+            writer(r, "Bước tạo asset: máy tự kiểm chưa đạt. Sửa canh.json (đổi trò / thẻ / từ khoá ảnh, KHÔNG đổi lời; ảnh không bị nêu tên thì giữ nguyên):\n- " + "\n- ".join(loi), "asset_fix" if lan == 1 else f"asset_fix{lan}")
             continue
         if rc:
             stop(r, 7, f"bước tạo asset chưa xong hoặc máy tự kiểm trượt (rc {rc}), xem {r.mk / 'asset.log'}")
+
+
+def loi_trong_so(so: Path, tu: int) -> list[str]:
+    """các dòng LỖI của lượt vừa chạy (sổ ghi nối, `tu` là cỡ sổ lúc bắt đầu): có lý do máy nhìn loại ảnh, thứ mà kiem() không biết"""
+    if not so.exists():
+        return []
+    chu = so.read_bytes()[tu:].decode("utf-8", "replace")
+    return [m[1] for m in re.finditer(r"^\[(?:ASSET|ĐOẠN PHIM)\] LỖI (.+)$", chu, re.M)]
 
 
 def het_may_ve(r: Run) -> list[str]:

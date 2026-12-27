@@ -122,10 +122,44 @@ class AnhManHinh(unittest.TestCase):
         self.assertEqual(self.chay(self.chup, w, (False, "chữ quảng cáo che trang"))[:2], (3, False))
         self.assertEqual(self.chay(self.chup, w, (False, PM.CHUA_CHAM))[:2], (AT.MAY_NHIN_LOI, False))
 
+    def test_anh_dung_lai_bao_truoc_khi_co_file(self):
+        B = {"cau": [{"cau": 1, "anh": ["a.jpg", "a.jpg"]}, {"cau": 1, "anh": ["a.jpg"]}, {"cau": 8, "anh": ["a.jpg", "b.jpg"]}]}
+        self.assertEqual([x[:31] for x in AT.anh_lap(B)], ["ảnh a.jpg dùng 2 lần (câu 1 và "])
+        ep, C = mau("mau_cu_ke_anh_mien_phi")
+        self.assertEqual(AT.anh_lap(AT.lap(ep, C)), [])
+
+    def sua(self, ma):
+        """chạy asset_step với mã trả về lần lượt `ma` -> (mã dừng, các lời giao sửa)"""
+        with tempfile.TemporaryDirectory() as t:
+            t, ds, giao = Path(t), list(ma), []
+            (t / "asset.log").write_text("[ASSET] LỖI chuyện lượt trước\n", encoding="utf-8")
+
+            def sh(cmd, log):
+                with log.open("a", encoding="utf-8") as f:
+                    f.write("[ASSET] LỖI ảnh màn hình x bị máy nhìn loại: không thấy đoạn cần\n")
+                return ds.pop(0)
+            r = mock.Mock(ep_json=t / "episode.json", no_fix=False, s={}, mk=t, out=t)
+            with mock.patch.object(AT, "da_khoa", return_value=(False, "")), mock.patch.object(AT, "kiem", return_value=["thiếu ảnh x"]), mock.patch.object(ME, "sh", sh), \
+                    mock.patch.object(ME, "het_may_ve", return_value=[]), mock.patch.object(ME, "writer", lambda r, v, ten: giao.append((ten, v))), \
+                    mock.patch.object(ME, "stop", side_effect=lambda r, m, *a: sys.exit(m)):
+                try:
+                    ME.asset_step(r)
+                except SystemExit as x:
+                    return x.code, giao
+            return None, giao
+
+    def test_sua_hai_luot_kem_ly_do_may_nhin(self):
+        ma, giao = self.sua([3, 3, 0])
+        self.assertEqual((ma, [g[0] for g in giao]), (None, ["asset_fix", "asset_fix2"]))
+        self.assertIn("không thấy đoạn cần", giao[0][1])
+        self.assertIn("thiếu ảnh x", giao[0][1])
+        self.assertNotIn("chuyện lượt trước", giao[0][1])
+        self.assertEqual(self.sua([3, 3, 3])[0], 7)
+
     def test_chup_truoc_khi_tim_kho(self):
-        """ảnh màn hình thiếu thì dừng trước khi tới bước lấy ảnh kho và vẽ AI"""
+        """ảnh màn hình chụp trước; hỏng thì vẫn làm nốt ảnh khác nhưng cả lượt vẫn trượt"""
         m = (ROOT / "scripts" / "asset_tap.py").read_text(encoding="utf-8")
-        self.assertLess(m.index("ma = _chup_man_hinh("), m.index("_tim_kho(v, ep"))
+        self.assertLess(m.index("hong = _chup_man_hinh("), m.index("_tim_kho(v, ep"))
 
     def test_khai_o_canh_ma_thieu_loai(self):
         ep, C = mau("mau_v6_chup_anh")
