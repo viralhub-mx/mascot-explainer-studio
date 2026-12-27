@@ -5,7 +5,7 @@ import { Freeze, OffthreadVideo, staticFile } from 'remotion';
 
 export type Phim = {
   ten: string; src: string; n: number; w: number; h: number; khung: 'trinh_duyet' | 'dien_thoai';
-  hop: [number, number, number, number]; long: [number, number, number, number]; tu: number; thu: number; ghi?: string;
+  hop: [number, number, number, number]; long: [number, number, number, number]; tu: number; thu: number; ghi?: string; ghiPhai?: boolean;
   phong?: { x: number; y: number; to: number; luc: number; ra?: number };
 };
 const FPS = 30, PHONG = 0.55, VIEN = '#30221A';
@@ -42,7 +42,7 @@ export const DoanPhim: React.FC<{ p: Phim; s: number; vao?: number }> = ({ p, s,
           <div style={{ position: 'absolute', left: 172, top: thanh / 2 - 14, right: 34, height: 36, borderRadius: 18, background: '#FFFDF9', border: '3px solid #D8CDBB', boxSizing: 'border-box' }} /></>}
       <div style={{ position: 'absolute', left: lx - x, top: ly - y, width: lw, height: lh, overflow: 'hidden', borderRadius: dt ? '12px 12px 50px 50px' : 0 }}>
         <LongPhim p={p} s={s} w={lw} h={lh} />
-        {p.ghi && <div style={{ position: 'absolute', left: dt ? 34 : 18, bottom: dt ? 26 : 16, background: 'rgba(31,23,18,0.86)', color: '#FFF', borderRadius: 14, padding: '4px 18px 7px', fontSize: 34, fontWeight: 800, whiteSpace: 'nowrap' }}>{p.ghi}</div>}
+        {p.ghi && <div style={{ position: 'absolute', [p.ghiPhai ? 'right' : 'left']: dt ? 34 : 18, bottom: dt ? 26 : 16, background: 'rgba(31,23,18,0.86)', color: '#FFF', borderRadius: 14, padding: '4px 18px 7px', fontSize: 34, fontWeight: 800, whiteSpace: 'nowrap' }}>{p.ghi}</div>}
       </div>
     </div>
   </div>;

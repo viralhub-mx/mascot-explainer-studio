@@ -111,6 +111,26 @@ def loi_khai_anh(C: dict) -> list[str]:
     return o
 
 
+def loi_cat_chu(C: dict) -> list[str]:
+    """ảnh màn hình chụp khổ hẹp đã đủ to: phóng nữa là câu chữ bị cắt hai mép. Ảnh chụp khổ cũ (tập cũ) thì thôi"""
+    from PIL import Image
+    loi = []
+    for c in C.get("canh") or []:
+        a = c.get("anh")
+        if not isinstance(a, str) or (C.get("anh", {}).get(a) or {}).get("loai") != "man_hinh" or (C["anh"][a].get("web") or {}).get("url"):
+            continue
+        f = PUB / a
+        if f.exists() and Image.open(f).width != doan_phim.RONG_CHUP * 3:
+            continue
+        soi = c["soi"].get("to", 1) if isinstance(c.get("soi"), dict) else 1
+        if soi > 1.15:
+            loi.append(f"cảnh {c.get('id')}: \"soi\" phóng ảnh màn hình {soi:g} lần, câu chữ bị cắt hai mép. Để từ 1.15 trở xuống; muốn đưa đúng đoạn vào giữa khung thì đổi \"den\" của ảnh")
+        hep = [p for p in c.get("phong") or [] if isinstance(p, list) and len(p) == 5 and isinstance(p[3], (int, float)) and p[3] < 0.85]
+        if hep:
+            loi.append(f"cảnh {c.get('id')}: \"phong\" vào vùng rộng {hep[0][3]:g} của ảnh màn hình, câu chữ bị cắt hai mép. Khoanh cả dòng (rộng từ 0.85), chỉ chọn cao thấp")
+    return loi
+
+
 def nhac_hinh_that(ep: dict, C: dict) -> list[str]:
     """câu nhắc tên sàn, ứng dụng, công cụ, cơ quan mà chưa khai hình thật nào -> dòng nhắc cho người viết cảnh (không chặn)"""
     loi, co = [p["text"] for s in ep["segments"] for p in s["phrases"]], {v.get("cau") for v in C.get("anh", {}).values() if v.get("web") or v.get("loai") in NCT.THAT}

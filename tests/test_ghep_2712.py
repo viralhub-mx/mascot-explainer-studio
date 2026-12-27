@@ -185,6 +185,11 @@ class AnhManHinh(unittest.TestCase):
         self.assertFalse(ME.sua_doc_nhanh(r, so))
         self.assertFalse(ME.sua_doc_nhanh(mock.Mock(no_fix=False, s={}), "«Rót ra chén.» sai rót"))
 
+    def test_anh_man_hinh_khong_phong_toi_cat_chu(self):
+        c = self.C(web={"page": "https://example.com/a", "license": "x"})
+        for them, n in (({}, 0), ({"soi": {"x": 50, "y": 50, "to": 1.1}}, 0), ({"soi": {"x": 50, "y": 50, "to": 1.75}}, 1), ({"phong": [["1:a", 0.05, 0.4, 0.9, 0.1]]}, 0), ({"phong": [["1:a", 0.05, 0.4, 0.4, 0.1]]}, 1)):
+            self.assertEqual(len(AT.loi_cat_chu({**c, "canh": [{"id": "x", "anh": self.ANH, **them}]})), n, them)
+
     def test_chup_truoc_khi_tim_kho(self):
         """ảnh màn hình chụp trước; hỏng thì vẫn làm nốt ảnh khác nhưng cả lượt vẫn trượt"""
         m = (ROOT / "scripts" / "asset_tap.py").read_text(encoding="utf-8")

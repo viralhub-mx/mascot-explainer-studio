@@ -287,9 +287,9 @@ class CaTap(unittest.TestCase):
 class QuayTrang(unittest.TestCase):
     def test_chi_trang_cong_khai(self):
         for u in ("file:///etc/hosts", "ftp://a.example/x", "http://localhost:3000", "http://127.0.0.1/", "http://192.168.1.4/", "http://[::1]/", "http://may.local/", "http://nas/", "https://ten:mk@a.example/",
-                  "https://a.example/login", "https://a.example/users/sign_in", "https://a.example/wp-login.php", "https://a.example/dang-nhap", "https://a.example/x?token=abc", "javascript:alert(1)", "", None, 5):
+                  "https://a.example/login", "https://a.example/users/sign_in", "https://a.example/wp-login.php", "https://a.example/dang-nhap", "https://support.a.example/accounts/login", "https://support.a.example/accounts", "https://a.example/accounts/answer/1", "https://a.example/x?token=abc", "javascript:alert(1)", "", None, 5):
             self.assertTrue(DP.loi_url(u, mang=False), u)
-        for u in ("https://vi-du.example/gia", "https://vi-du.example/blog/login-la-gi"):
+        for u in ("https://vi-du.example/gia", "https://vi-du.example/blog/login-la-gi", "https://support.a.example/accounts/answer/12?hl=vi"):
             self.assertIsNone(DP.loi_url(u, mang=False), u)
         with mock.patch.object(DP.socket, "getaddrinfo", return_value=[(0, 0, 0, "", ("10.0.0.7", 443))]):
             self.assertIn("nội bộ", DP.loi_url("https://vi-du.example/"))

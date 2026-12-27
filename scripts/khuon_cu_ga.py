@@ -316,7 +316,10 @@ class _Ghep:
         elif loai == "doan":
             w, h = (l.get(a, b) for a, b in zip(("rong", "cao"), doan_phim.HOP_KE.get((self.C.get("doan", {}).get(v) or {}).get("khung", "trinh_duyet"), (984, 880))))
             hop = [o["x"] - w / 2, l["y"] - h / 2 if "y" in l else doan_phim.TREN_KE, w, h]
-            o.update(phim=doan_phim.dat(self.ep, self.C, v, self.M, c, tu, hop), y=round(hop[1] + h / 2, 1))
+            phim = doan_phim.dat(self.ep, self.C, v, self.M, c, tu, hop)
+            if phim.get("ghi") and any(q.get("cu") and q.get("x", 540) < 450 for q in c.get("lop") or []):  # cú đứng góc trái thì che mất nhãn nguồn
+                phim["ghiPhai"] = True
+            o.update(phim=phim, y=round(hop[1] + h / 2, 1))
         elif loai == "so":
             co = self.chu_vua(v, l.get("co", 176), 930, 64, c, -2)
             o.update(chu=v, co=co, mau=mau, w=1080, y=l.get("y", 342 if vd else 296), hop=[rong_chu(v, co, -2) + 8, co * 1.2])

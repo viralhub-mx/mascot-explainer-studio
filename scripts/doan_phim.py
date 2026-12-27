@@ -445,7 +445,8 @@ def loi_url(url, mang: bool = True) -> str | None:
         return "địa chỉ trang phải bắt đầu bằng https://"
     if u.username or u.password or re.search(r"(token|key|secret|session|password|sig)=", u.query, re.I):
         return "địa chỉ trang có kèm khoá hoặc tên đăng nhập"
-    if CAM_URL.search(u.path):
+    duong = re.sub(r"^/accounts?/(?=(answer|articles?|topic)/)", "/", u.path) if re.match(r"(support|help)\.", host) else u.path  # bài trợ giúp công khai VỀ tài khoản, không phải trang tài khoản
+    if CAM_URL.search(duong):
         return "đây là trang đăng nhập hoặc tài khoản, chỉ quay trang công khai"
     if host == "localhost" or "." not in host and ":" not in host or host.endswith((".local", ".internal", ".lan", ".ts.net")):
         return "máy trong mạng nội bộ, chỉ quay trang công khai"
@@ -503,7 +504,7 @@ def den_co(viec, den: str | None):
         return viec(None)
 
 
-RONG_CHUP = 720  # bề ngang trang lúc chụp, chụp nét gấp 3: chữ thân bài đọc được khi ảnh phủ hết bề ngang màn hình
+RONG_CHUP = 480  # bề ngang trang lúc chụp, chụp nét gấp 3: chữ thân bài 16 px thành khoảng 13 px trên điện thoại rộng 390, khỏi phải phóng to làm câu chữ bị cắt mép (bản 720 chỉ được 8,7 px)
 
 
 def chup(url: str, ra: Path, ti_le: str = "3:2", den: str | None = None, an: str | None = None, cho: float = 1.5, _thu: bool = False) -> dict:
