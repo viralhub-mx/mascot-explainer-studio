@@ -1241,7 +1241,7 @@ Lưu ý: với TỪNG câu, đối chiếu hiệu ứng nhấn trên màn với 
 đúng chi tiết đang nói; dòng tiền đúng chiều; nhãn không lộ đáp án trước lời đọc). Âm thanh: SFX theo nghĩa, nhạc giữ đều dưới giọng.
 TIÊU ĐỀ LỘ ĐÁP ÁN (X11, lỗi chặn, hay bị bỏ sót): đi qua TỪNG tiêu đề, tên đề mục, bảng chữ to, ghi vào "tieu_de": hiện ở giây nào, lúc đó lời đang đọc câu gì, và lời đọc tới đúng điều đó ở giây nào
 (tra bản chép lời từng từ hoặc nghe lại). Tiêu đề hiện khi lời còn đang hỏi hay đang nói ý trước, mà câu SAU mới đọc tới điều nó nói, là lộ đáp án: "lo": true và ghi X11 vào "loi_chan".
-Ví dụ: lời đang hỏi "cây héo thì sao?" mà tiêu đề đã ghi "Tưới nhỏ giọt" là lộ. Tiêu đề nêu chủ đề chung, là câu hỏi, hoặc nói đúng điều của câu đang đọc thì không lộ. Chữ chủ đề có sẵn ở cảnh búa mở màn không tính.
+Ví dụ: lời còn đang kể khách trả lại món hàng mà bảng chữ đã ghi "Đổi hộp cứng hơn" là lộ. Tiêu đề nêu chủ đề chung, là câu hỏi, hoặc nói đúng điều của câu đang đọc thì không lộ. Chữ chủ đề có sẵn ở cảnh búa mở màn không tính.
 Soi kỹ: mọi con số trên màn hình phải đúng và có nguồn trong BRIEF; ảnh thấy rõ mặt người (bàn tay, người nhìn từ sau lưng hay cắt trên vai thì được, riêng ảnh AI không được có tay), chữ tiếng Anh trong ảnh; chữ bị cắt/tràn; khung gần trống
 hoặc ô chờ trống; hình lạc ý câu; nền tối phủ rộng. MỌI nhận xét về hình, khen cũng như chê, phải kèm "giay" và chỉ tả
 thứ THẬT SỰ thấy trên khung ở đúng giây đó (tên vật, chữ, số đúng như trên màn): máy sẽ cắt khung ở giây ấy cho người khác đối chiếu, tả sai nhiều thì
