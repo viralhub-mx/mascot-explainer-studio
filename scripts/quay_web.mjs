@@ -1,0 +1,91 @@
+// quay_web.mjs — quay một trang web công khai thành mp4, từng khung một. scripts/doan_phim.py gọi, đưa cấu hình JSON qua stdin; in ra một dòng JSON.
+// Nói chuyện thẳng với Chrome (giao thức DevTools) bằng WebSocket có sẵn của Node 22 trở lên: không cần cài thêm gói nào.
+// Hồ sơ trình duyệt trống, không đăng nhập. Chỉ cho GET/HEAD/OPTIONS đi ra; lệnh gửi dữ liệu, trang theo dõi, máy trong mạng nội bộ đều bị chặn.
+import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+
+const C = JSON.parse(readFileSync(0, 'utf8'));
+const cho = (ms) => new Promise((r) => setTimeout(r, ms));
+let chrome;
+const xong = (o) => { chrome?.kill('SIGKILL'); process.stdout.write(JSON.stringify(o) + '\n', () => process.exit(o.loi ? 1 : 0)); };
+class Dung extends Error {}
+
+const THEO_DOI = /(^|\.)(google-analytics|googletagmanager|doubleclick|googlesyndication|googleadservices|hotjar|clarity|segment|mixpanel|amplitude|fullstory|sentry|criteo|taboola|outbrain|scorecardresearch|bat\.bing|connect\.facebook)\.(com|net|io|ms)$/i;
+const NOI_BO = /^(localhost|.*\.(local|internal|lan|ts\.net)|0\..*|10\..*|127\..*|169\.254\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\..*|\[.*\])$/i;
+const duocDi = (method, url) => {
+  if (/^(data|blob|about):/.test(url)) return true;
+  let u; try { u = new URL(url); } catch { return false; }
+  if (!/^https?:$/.test(u.protocol) || !['GET', 'HEAD', 'OPTIONS'].includes(method) || THEO_DOI.test(u.hostname)) return false;
+  return C.thu || !NOI_BO.test(u.hostname);
+};
+
+async function chay() {
+  chrome = spawn(C.chrome, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${C.hoSo}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio',
+    '--disable-background-networking', '--disable-component-update', '--disable-features=IsolateOrigins,site-per-process,Translate,MediaRouter', '--hide-scrollbars', '--force-color-profile=srgb', '--use-mock-keychain', '--password-store=basic', '--lang=vi', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const dia = await new Promise((ok, hong) => {
+    let s = ''; const h = setTimeout(() => hong(new Dung('trình duyệt không mở được')), 30000);
+    chrome.stderr.on('data', (d) => { s += d; const m = s.match(/DevTools listening on (ws:\S+)/); if (m) { clearTimeout(h); ok(m[1]); } });
+    chrome.on('error', () => hong(new Dung('trình duyệt không mở được')));
+    chrome.on('exit', () => hong(new Dung('trình duyệt tắt ngay khi mở')));
+  });
+  const ws = new WebSocket(dia); await new Promise((ok, hong) => { ws.onopen = ok; ws.onerror = () => hong(new Dung('không nối được trình duyệt')); });
+  let so = 0, phien, chan = 0, ma = 0, taiXong; const doi = new Map(), tai = new Promise((r) => { taiXong = r; });
+  const goi = (method, params = {}, sessionId = phien) => new Promise((ok, hong) => { const id = ++so; doi.set(id, [ok, hong]); ws.send(JSON.stringify({ id, method, params, sessionId })); });
+  ws.onclose = () => doi.forEach(([, hong]) => hong(new Dung('trình duyệt tắt giữa chừng')));
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data);
+    if (m.id) { const d = doi.get(m.id); doi.delete(m.id); if (d) m.error ? d[1](new Error(m.error.message)) : d[0](m.result); return; }
+    if (m.method === 'Fetch.requestPaused') {
+      const { requestId, request } = m.params, ok = duocDi(request.method, request.url);
+      if (!ok) chan++;
+      goi(ok ? 'Fetch.continueRequest' : 'Fetch.failRequest', ok ? { requestId } : { requestId, errorReason: 'BlockedByClient' }).catch(() => {});
+    }
+    if (m.method === 'Network.responseReceived' && m.params.type === 'Document' && !ma) ma = m.params.response.status;
+    if (m.method === 'Page.loadEventFired') taiXong();
+    if (m.method === 'Page.javascriptDialogOpening') goi('Page.handleJavaScriptDialog', { accept: false }).catch(() => {});
+  };
+  const { targetId } = await goi('Target.createTarget', { url: 'about:blank' }, undefined);
+  phien = (await goi('Target.attachToTarget', { targetId, flatten: true }, undefined)).sessionId;
+  const js = async (f, ...a) => { const r = await goi('Runtime.evaluate', { expression: `(${f})(${a.map((x) => JSON.stringify(x ?? null)).join(',')})`, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Dung('trang không cho chạy lệnh cuộn'); return r.result.value; };
+  await goi('Page.enable'); await goi('Network.enable'); await goi('Network.setBypassServiceWorker', { bypass: true }); await goi('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+  await goi('Browser.setDownloadBehavior', { behavior: 'deny' }, undefined).catch(() => {});
+  await goi('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.WebSocket; delete window.EventSource; delete window.RTCPeerConnection; navigator.sendBeacon = () => false; window.open = () => null;' });
+  await goi('Emulation.setDeviceMetricsOverride', { width: C.rong, height: C.cao, deviceScaleFactor: C.dpr, mobile: !!C.dienThoai });
+  const dh = await goi('Page.navigate', { url: C.url });
+  if (dh.errorText) throw new Dung(`không mở được trang (${dh.errorText})`);
+  await Promise.race([tai, cho(20000)]); await cho(C.cho * 1000);
+  if (ma >= 400) throw new Dung(`trang trả lời lỗi ${ma}, không quay`);
+  if (await js(() => [...document.querySelectorAll('input[type=password]')].some((e) => e.getClientRects().length > 0))) throw new Dung('trang đòi đăng nhập, chỉ quay trang công khai');
+  if (await js(() => document.body ? document.body.innerText.trim().length + document.images.length * 20 : 0) < 20) throw new Dung('trang trống hoặc chặn máy tự động');
+  await js((an) => { const s = document.createElement('style'); s.textContent = `html,body{scroll-behavior:auto!important}*{caret-color:transparent!important}${an ? `${an}{display:none!important}` : ''}`; document.head.append(s); }, C.an);
+  // chỗ cần cuộn tới: phần tử nhỏ nhất đang hiện có chứa đúng chữ đó
+  const tim = (chu) => {
+    const g = (x) => x.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(), c = g(chu);
+    const ds = [...document.body.querySelectorAll('*')].filter((e) => !['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE'].includes(e.tagName) && e.getClientRects().length && g(e.innerText || '').includes(c));
+    const e = ds.sort((a, b) => a.innerText.length - b.innerText.length)[0]; if (!e) return null;
+    const r = e.getBoundingClientRect(); return { x: r.left + Math.min(r.width, innerWidth) / 2, y: r.top + scrollY + Math.min(r.height, innerHeight * 0.5) / 2 };
+  };
+  let dich = C.den ? await js(tim, C.den) : null;
+  if (C.den && !dich) throw new Dung(`trên trang không có chữ «${C.den}»`);
+  const toi = async () => js((y, h) => Math.max(0, Math.min(document.documentElement.scrollHeight - innerHeight, y === null ? h * 0.6 : y - h * 0.42)), dich ? dich.y : null, C.cao);
+  let Y = await toi();
+  await js((y) => { window.scrollTo(0, y); }, Y); await cho(900); // cho ảnh tải muộn hiện ra, trang có thể dài thêm
+  if (C.den) dich = (await js(tim, C.den)) || dich;
+  Y = await toi(); await js(() => { window.scrollTo(0, 0); }); await cho(400);
+  const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(C.fps), '-i', '-', '-an', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'fast', '-crf', '12',
+    '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', C.ra], { stdio: ['pipe', 'ignore', 'inherit'] });
+  const het = new Promise((ok, hong) => { ff.on('exit', (m) => (m ? hong(new Dung('ffmpeg không ghép được phim')) : ok())); ff.on('error', () => hong(new Dung('không có ffmpeg'))); });
+  het.catch(() => {}); ff.stdin.on('error', () => {});
+  const n = C.khung, dau = Math.min(0.5, n / C.fps / 6) * C.fps, cuoi = n * 0.62; // đứng yên một chút, cuộn tới nơi, rồi đứng cho người xem đọc
+  let cu = null;
+  for (let i = 0; i < n; i++) {
+    const k = Math.max(0, Math.min(1, (i - dau) / (cuoi - dau))), e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2, y = Math.round(Y * e * C.dpr) / C.dpr;
+    if (y !== cu) { await js((v) => new Promise((r) => { window.scrollTo(0, v); requestAnimationFrame(() => requestAnimationFrame(r)); }), y); cu = y; }
+    const { data } = await goi('Page.captureScreenshot', { format: 'jpeg', quality: 94, optimizeForSpeed: true });
+    if (!ff.stdin.write(Buffer.from(data, 'base64'))) await Promise.race([new Promise((r) => ff.stdin.once('drain', r)), het]);
+  }
+  ff.stdin.end(); await het;
+  const td = await js(() => document.title);
+  xong({ tieu_de: td, chan, ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - Y) / C.cao).toFixed(3) } } : {}) });
+}
+chay().catch((e) => xong({ loi: e instanceof Dung ? e.message : `lỗi khi quay: ${e.message}` }));
