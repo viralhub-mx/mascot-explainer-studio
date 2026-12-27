@@ -177,6 +177,12 @@ class KieuCanh(unittest.TestCase):
             self.assertFalse(khuon6.nhan_de_trang({**c, "cho": "duoi_phai"}))
             self.assertFalse(khuon6.nhan_de_trang({**c, "man_hinh": False}))
 
+    def test_nhan_nguon_co_dai_rieng_o_moi_khung(self):
+        """nhãn nguồn của đoạn phim nằm trên dải đặc, cả khung trình duyệt lẫn điện thoại, vẽ trước nhãn"""
+        t = (ROOT / "remotion-app/src/doan_phim/DoanPhim.tsx").read_text(encoding="utf-8")
+        dai = t.index("{p.ghi && <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0")
+        self.assertLess(dai, t.index("{p.ghi}</div>"))
+
     def test_phu_de_toi_da_hai_dong(self):
         """ba dòng thì chạm chân cú: thu chữ hoặc cho ngắt giữa cụm từ khoá, không dời phụ đề; hai dòng sẵn thì để nguyên"""
         self.assertEqual(CG.phu_de({"text": "Câu ngắn thôi nhé.", "hl": []}, []), {})
