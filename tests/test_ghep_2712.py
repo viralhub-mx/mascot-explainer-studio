@@ -163,6 +163,27 @@ class AnhManHinh(unittest.TestCase):
         self.assertNotIn("chuyện lượt trước", giao[0][1])
         self.assertEqual(self.sua([3, 3, 3])[0], 7)
 
+    def test_cau_doc_nhanh_them_dau_phay_khong_doi_chu(self):
+        so = " bước 11: «Pha trà thế này.» đọc nhanh 6.1 tiếng/giây, trần 5.2 · «Rót ra chén.» đọc nhanh 5.6 tiếng/giây"
+        for tra, doi, con in (({"Pha trà thế này.": "Pha trà, thế này."}, True, ["Pha trà, thế này."]), ({"Pha trà thế này.": "Pha trà như thế này."}, False, []), ({}, False, [])):
+            with tempfile.TemporaryDirectory() as t:
+                f = Path(t) / "episode.json"
+                f.write_text(json.dumps({"segments": [{"phrases": [{"text": "Pha trà thế này."}, {"text": "Rót ra chén."}]}]}), encoding="utf-8")
+
+                def viet(r, v, ten, tra=tra):
+                    self.assertIn("Rót ra chén.", v)
+                    ep = json.loads(f.read_text(encoding="utf-8"))
+                    for p in ep["segments"][0]["phrases"]:
+                        p.update({"ttsEleven": tra[p["text"]]} if p["text"] in tra else {})
+                    f.write_text(json.dumps(ep), encoding="utf-8")
+                r = mock.Mock(ep_json=f, no_fix=False, s={})
+                with mock.patch.object(ME, "writer", viet):
+                    self.assertEqual(ME.sua_doc_nhanh(r, so), doi)
+                self.assertEqual([p["ttsEleven"] for p in json.loads(f.read_text(encoding="utf-8"))["segments"][0]["phrases"] if "ttsEleven" in p], con)
+        r = mock.Mock(no_fix=False, s={"doc_nhanh_fixes": ME.GH["sua_doc_nhanh"]})
+        self.assertFalse(ME.sua_doc_nhanh(r, so))
+        self.assertFalse(ME.sua_doc_nhanh(mock.Mock(no_fix=False, s={}), "«Rót ra chén.» sai rót"))
+
     def test_chup_truoc_khi_tim_kho(self):
         """ảnh màn hình chụp trước; hỏng thì vẫn làm nốt ảnh khác nhưng cả lượt vẫn trượt"""
         m = (ROOT / "scripts" / "asset_tap.py").read_text(encoding="utf-8")

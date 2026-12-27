@@ -50,7 +50,7 @@ Luồng tự kiểm bảng này trước bước asset và trước khi đọc, 
 
 ## 3. Đọc lại và bộ đệm
 
-- Có câu nghe sai, hoặc câu đọc quá trần 5,2 tiếng/giây, thì đọc lại cả bài. Tối đa **3 lượt cho một lời** (`tran_luot_doc`), hết thì dừng và báo câu nào sai chữ gì, câu nào nhanh quá. Cùng một câu nhanh quá hai lượt liền thì dừng luôn: do câu chữ, đọc nữa không chữa được; nối câu ngắn vào câu kế hoặc thêm dấu phẩy, rồi duyệt lại lời.
+- Có câu nghe sai, hoặc câu đọc quá trần 5,2 tiếng/giây, thì đọc lại cả bài. Tối đa **3 lượt cho một lời** (`tran_luot_doc`), hết thì dừng và báo câu nào sai chữ gì, câu nào nhanh quá. Cùng một câu nhanh quá hai lượt liền thì thôi đọc lại (do câu chữ): luồng tự thêm dấu phẩy ở bản gửi cho giọng (`ttsEleven`), máy kiểm không khác lời một chữ, rồi đọc lại; tối đa 2 lần (`gioi_han.sua_doc_nhanh`). Vẫn nhanh thì dừng: nối câu ngắn vào câu kế rồi duyệt lại lời.
 - Mỗi bản đọc lưu ở `outputs/_cache/eleven/` theo lời, giọng và model. Dựng lại, sửa hình, đổi nhạc không tốn credit. Đổi một chữ trong lời là một bản đọc mới.
 - `--fresh-tts` và `--no-cache` đọc mới từ giọng chính, **tốn credit**; bản cũ vẫn giữ.
 - Mỗi lượt gọi ghi một dòng credit trong sổ `model_dung.jsonl` của tập, lấy từ số máy chủ báo. Máy chủ không báo thì ghi là không biết.

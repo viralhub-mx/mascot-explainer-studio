@@ -55,7 +55,7 @@
   },
   "gioi_han": {
     "_doc": "Trần chất lượng và chống chạy lặp. KHÔNG có trần tiền mặc định (Sếp bỏ 24/12/2026); ai đặt VH_CAP_USD, --tran-usd, --max-usd thì vẫn có hiệu lực.",
-    "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "sua_asset": 2, "sua_khung": 3, "anh_ai": 10, "phut": 90,
+    "c0_vong": 3, "qc_lan": 3, "sua_cong_may": 2, "sua_asset": 2, "sua_khung": 3, "sua_doc_nhanh": 2, "anh_ai": 10, "phut": 90,
     "cho_cham_giay": 900, "_doc_cho_cham": "một lượt chấm video chờ tối đa bấy nhiêu giây (15 phút, 27/12/2026); quá thì chuyển sang model kế trong config/model_buoc.json (bước khai qua_gio_thi_chuyen)."
   },
   "chu": { "nho_nhat_px_390": 10, "nhac_duoi_px_390": 12, "_doc_nhac": "chữ cần đọc nhỏ hơn mức nhac_duoi_px_390 (quy về điện thoại rộng 390 px) thì NHẮC, nhỏ hơn nho_nhat_px_390 mới chặn (27/12/2026).", "dien_thoai_px": 390 },

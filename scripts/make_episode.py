@@ -1469,6 +1469,37 @@ def dau_canh(r: Run) -> str:
     return hashlib.sha1(b"".join(f.read_bytes() for f in (r.ep_json, r.ep_dir / "canh.json") if f.exists())).hexdigest()
 
 
+def giu_dung_chu(ep: dict) -> list[str]:
+    """bỏ "ttsEleven" nào khác chữ so với lời (chỉ được khác dấu câu) -> các câu bị bỏ"""
+    chu = lambda t: re.findall(r"\w+", t.casefold())  # noqa: E731
+    bo = [p for s in ep.get("segments", []) for p in s.get("phrases", []) if p.get("ttsEleven") and chu(p["ttsEleven"]) != chu(p["text"])]
+    for p in bo:
+        p.pop("ttsEleven")
+    return [p["text"] for p in bo]
+
+
+def sua_doc_nhanh(r: Run, so: str) -> bool:
+    """giọng dừng vì có câu đọc quá trần tốc độ: người viết thêm dấu phẩy ở bản gửi cho giọng ("ttsEleven"), lời và phụ đề không đổi một chữ.
+    -> True nếu có gì mới để đọc lại. Tối đa gioi_han.sua_doc_nhanh lần; tập mà người viết là tay hay --no-fix thì không gọi"""
+    nhanh = list(dict.fromkeys(m[1] for m in re.finditer(r"«([^»]+)» đọc nhanh", so)))
+    if not nhanh or r.no_fix or r.s.get("doc_nhanh_fixes", 0) >= GH["sua_doc_nhanh"]:
+        return False
+    cu, t0 = r.ep_json.read_text(encoding="utf-8-sig"), time.time()
+    cu_eleven = {p["text"]: p["ttsEleven"] for s in json.loads(cu)["segments"] for p in s["phrases"] if p.get("ttsEleven")}
+    r.s["doc_nhanh_fixes"] = r.s.get("doc_nhanh_fixes", 0) + 1
+    r.save()
+    writer(r, "Giọng đọc quá nhanh ở các câu dưới (đọc lại nhiều lượt vẫn vậy). CHỈ sửa episode.json: ở mỗi dòng thuộc các câu này, thêm \"ttsEleven\" = ĐÚNG NGUYÊN CHỮ của \"text\", "
+              "chỉ thêm một dấu phẩy ở chỗ người nói tự nhiên lấy hơi (vd \"Pha trà thế này.\" -> \"Pha trà, thế này.\"). Không thêm, bớt, đổi chữ nào; không sửa \"text\", không sửa canh.json:\n- "
+              + "\n- ".join(nhanh), f"doc_nhanh{r.s['doc_nhanh_fixes']}")
+    ep = json.loads(r.ep_json.read_text(encoding="utf-8-sig"))
+    bo = [c for c in giu_dung_chu(ep) if c not in cu_eleven]
+    if bo:
+        r.ep_json.write_text(json.dumps(ep, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"[MAKE] bỏ cách đọc đổi chữ so với lời đã khoá: {bo}")
+    r.step("11b thêm dấu phẩy cho câu đọc nhanh", time.time() - t0, "; ".join(nhanh)[:200])
+    return {p["text"]: p["ttsEleven"] for s in ep["segments"] for p in s["phrases"] if p.get("ttsEleven")} != cu_eleven
+
+
 def so_sua(r) -> tuple[str, int]:
     """(tên ô đếm lượt sửa, trần) của lỗi đang chờ: khung tĩnh trước khi dựng đếm riêng với cổng máy sau khi dựng"""
     return ("khung_fixes", CAP_KHUNG) if r.s.get("loi_khung") else ("gate_fixes", CAP_GATE_FIX)
@@ -1952,7 +1983,7 @@ def ep_lines(ep_json: Path) -> list[str]:
 def loi_moi_vong_moi(r: "Run"):
     """Sếp duyệt lời khác lời đã dựng: gỡ khoá cũ, cất các lần chấm của lời cũ sang bên (video cũ không được lấy làm bản tốt nhất cho lời mới)"""
     r.s.setdefault("unlocks", []).append(r.s.pop("locked_sha"))
-    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "luat_fixes", "loi_khung", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
+    for k in ("word_change_needed", "fixed_after_qc", "gate_fixes", "khung_fixes", "luat_fixes", "loi_khung", "doc_nhanh_fixes", "pending_gate_fix", "gate_fix_from", "gate_word_only", "locked_word_notes", "last_candidate"):
         r.s.pop(k, None)
     if r.s.get("qc"):
         cu = r.out / "rounds"
@@ -2343,6 +2374,8 @@ def main():
         lg = r.mk / "build.log"
         cu = lg.stat().st_size if lg.exists() else 0  # build.log ghi nối: chỉ đọc phần của lượt này
         rc = build(r, "render")
+        if rc == 9 and sua_doc_nhanh(r, lg.read_bytes()[cu:].decode("utf-8", "replace").rpartition("[STOP]")[2]):
+            continue
         if rc in DUNG_BUILD and not (r.v6 and rc == 4):  # chưa dựng ra gì: đừng lấy bản ứng viên cũ ra chấm
             stop(r, 7, DUNG_BUILD[rc], f"Xem {lg}")
         if r.v6 and rc in (2, 4):  # có giọng thật rồi mới lộ: mốc cảnh / trò phạm luật khuôn. Chưa có video mới, đừng lấy bản cũ ra chấm
