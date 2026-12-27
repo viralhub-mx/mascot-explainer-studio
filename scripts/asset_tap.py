@@ -188,7 +188,7 @@ def loi_nhac(ep: dict, C: dict) -> list[str]:
     e = [f"nhạc: {x}" for x in nhac.loi(ep) or nhac.loi_bai(ep, C.get("khong_khi"))] or loi_chi_dinh_nhac(ep, C)
     if not e and C.get("nhac"):
         b, d = nhac.chi_dinh(C, dai_video(ep, C))
-        if (b["file"], d["tu"]) != (ep["bgmFile"], ep["bgmBatDau"]):
+        if nhac.khai(b, d) != nhac.dang_khai(ep):
             e = [f"nhạc: tập đang dùng {ep['bgmFile']} từ giây {ep['bgmBatDau']}, khác chỉ định ở canh.json ({b['file']} từ giây {d['tu']})"]
     return e
 
@@ -391,6 +391,11 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     except nhac.LoiNhac as e:
         print("[ASSET] LỖI nhạc:", e)
         return 3
+    try:
+        nhac.tep(b)
+    except nhac.LoiNhac as e:  # thiếu file trên máy: sửa canh.json không chữa được, đừng trả 3 (người viết sẽ bị gọi sửa cảnh)
+        print("[ASSET] DỪNG:", e)
+        return 1
     B, loi = ghi_to(ep_path, chi)
     for x in loi:
         print("[ASSET] LỖI", x)
@@ -575,7 +580,7 @@ def dau(ep_path: Path) -> str:
     ep, C = _doc(ep_path), _canh(ep_path)
     B = lap(ep, C)
     h = hashlib.sha1()
-    h.update(json.dumps([[c["anh"], c["logo"], c["the"], *([c["doan"]] if c.get("doan") else [])] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")], ensure_ascii=False).encode())
+    h.update(json.dumps([[c["anh"], c["logo"], c["the"], *([c["doan"]] if c.get("doan") else [])] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")] + ([ep["bgmDen"]] if ep.get("bgmDen") else []), ensure_ascii=False).encode())
     kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
     for f in [PUB / a for c in B["cau"] for a in [*c["anh"], *c.get("doan", [])]] + [khuon_cu_ga.file_cu(kho_dang[d["ten"]]) for d in B["dang"] if d["ten"] in kho_dang] + [PUB / C["vai"][v].get("src", "") for v in B.get("vai", [])]:
         h.update(f.read_bytes() if f.exists() else b"-")

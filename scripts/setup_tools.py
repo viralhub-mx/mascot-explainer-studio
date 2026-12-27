@@ -102,6 +102,9 @@ def main() -> None:
         except ImportError:
             print(f"  py:{mod:6s}: MISSING (pip install {mod if mod != 'PIL' else 'pillow'})")
 
+    import kiem_tieng  # nhạc, giọng, mô hình nghe lại: thiếu gì thì in lệnh phải chạy
+    kiem_tieng.bang()
+
     if not args.skip_skills:
         print("\n=== Installing 4 Research & Scriptwriting Skill Packs ===")
         TOOLS_DIR.mkdir(parents=True, exist_ok=True)

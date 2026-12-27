@@ -42,6 +42,9 @@ cd remotion-app && npm install && cd ..
 # 2.5 Biến môi trường
 cp .env.example .env        # điền khoá; .env nằm trong .gitignore
 set -a; source .env; set +a
+
+# 2.6 Nhạc nền, mô hình nghe lại, mô hình giọng dự phòng (khoảng 4 GB), rồi in bảng còn thiếu gì
+VH_MODE=run .venv/bin/python scripts/kiem_tieng.py --tai
 ```
 
 Dịch vụ ngoài:

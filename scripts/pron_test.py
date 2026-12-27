@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """pron_test.py — Try TTS spellings of hard words: N takes each, faster-whisper back, report WER.
 Usage: python scripts/pron_test.py "câu gốc" ["câu viết lại" ...] [--takes 3]
-The first sentence is the script (reference); every candidate is spoken and scored against it."""
+The first sentence is the script (reference); every candidate is spoken and scored against it.
+Giữ khoá giọng của cả máy từ trước khi nạp mô hình tới lúc thoát (proc_slot.giu_giong); tập khác đang đọc thì chờ."""
 import argparse, subprocess, tempfile
 import numpy as np
-from vieneu import Vieneu
-from faster_whisper import WhisperModel
 from vi_text import wer_vs_script, load_pron
+from proc_slot import giu_giong
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("ref"); ap.add_argument("cands", nargs="*")
     ap.add_argument("--takes", type=int, default=3); ap.add_argument("--voice", default="Hải Đăng")
     a = ap.parse_args(); pron = load_pron()
+    giu_giong()  # trước khi nạp; không nhả tay, tiến trình thoát thì hết giữ
+    from vieneu import Vieneu
+    from faster_whisper import WhisperModel
     tts = Vieneu(); asr = WhisperModel("medium", device="cpu", compute_type="int8")
     for cand in [a.ref] + a.cands:
         scores = []

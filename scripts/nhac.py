@@ -4,7 +4,8 @@
 File mp3 KHÔNG nằm trong git (giấy phép Pixabay cấm phát lại nguyên file). Repo chỉ giữ assets/kho/nhac.json: link, sha256 và các đoạn hợp dùng.
 Chỗ để file: VH_NHAC_DIR, không đặt thì $VH_HOME/data/kien-thuc-ecom/_nhac/ (vh_paths.nhac_dir).
 
-Mỗi tập lưu trong episode.json: "bgmFile" (tên file trong kho) và "bgmBatDau" (giây bắt đầu, là đầu một đoạn trong nhac.json).
+Mỗi tập lưu trong episode.json: "bgmFile" (tên file trong kho) và "bgmBatDau" (giây bắt đầu, là đầu một đoạn trong nhac.json). Bài có hai đoạn cùng đầu
+(một ngắn, một dài) thì đoạn đứng sau có thêm "bgmDen" (giây cuối đoạn); tập không có trường này dùng đoạn đứng trước, đúng như lúc nó được dựng.
 MỌI chỗ cần nhạc (đo mức, san mức, trộn, nghe thử giọng trên nền nhạc, dò nhịp) gọi cat(): cùng một đoạn, cắt từ file đã kiểm sha256.
 Không có bài mặc định: thiếu bài, thiếu file, sai sha256 hay sai đoạn thì báo LoiNhac, không dùng bài khác thay.
 
@@ -35,6 +36,7 @@ SR = 48000
 DU = 6.0      # giây nhạc cắt dư sau cuối video: đường san mức nhìn quá cuối bài vài giây
 NOI = 0.03    # giây chồng mờ ở chỗ nối khi buộc phải lặp
 SAI_TU = 0.01
+TRUONG = ("bgmFile", "bgmBatDau", "bgmDen")
 
 
 class LoiNhac(RuntimeError):
@@ -151,13 +153,23 @@ def chi_dinh(C: dict, dai: float) -> tuple[dict, dict] | None:
 
 def doan(ep: dict) -> tuple[dict, dict]:
     """(bài, đoạn) tập đang dùng"""
-    b, tu = bai(ep.get("bgmFile")), ep.get("bgmBatDau")
+    b, tu, den = bai(ep.get("bgmFile")), ep.get("bgmBatDau"), ep.get("bgmDen")
     if tu is None:
         raise LoiNhac("tập chưa có giây bắt đầu của nhạc (episode.json \"bgmBatDau\")")
-    d = next((d for d in b["doan"] if abs(d["tu"] - float(tu)) < SAI_TU), None)
+    d = next((d for d in b["doan"] if abs(d["tu"] - float(tu)) < SAI_TU and (den is None or abs(d["den"] - float(den)) < SAI_TU)), None)
     if not d:
-        raise LoiNhac(f"bgmBatDau {tu} không phải đầu đoạn nào của {b['file']}: {[d['tu'] for d in b['doan']]}")
+        raise LoiNhac(f"bgmBatDau {tu}" + (f", bgmDen {den}" if den is not None else "") + f" không phải đoạn nào của {b['file']}: {[(d['tu'], d['den']) for d in b['doan']]}")
     return b, d
+
+
+def khai(b: dict, d: dict) -> dict:
+    """các trường nhạc ghi vào episode.json cho đoạn d của bài b"""
+    trung = next(x for x in b["doan"] if abs(x["tu"] - d["tu"]) < SAI_TU)
+    return {"bgmFile": b["file"], "bgmBatDau": d["tu"], **({} if trung["den"] == d["den"] else {"bgmDen": d["den"]})}
+
+
+def dang_khai(ep: dict) -> dict:
+    return {k: ep[k] for k in TRUONG if ep.get(k) is not None}
 
 
 def loi(ep: dict, file: bool = True) -> list[str]:
@@ -188,10 +200,14 @@ def gan(ep_path: Path, ep: dict, b: dict | None = None, d: dict | None = None) -
     b = b or bai(ep.get("bgmFile"))
     if d is None:
         d = chon_doan(b, uoc_dai(ep)) if ep.get("bgmBatDau") is None else doan(ep)[1]
-    if (ep.get("bgmFile"), ep.get("bgmBatDau")) != (b["file"], d["tu"]):
-        ep.update(bgmFile=b["file"], bgmBatDau=d["tu"])
-        tren_dia = json.loads(ep_path.read_text(encoding="utf-8-sig"))  # ep trong tay người gọi có thể đã sửa tạm: chỉ ghi hai trường nhạc
-        ep_path.write_text(json.dumps({**tren_dia, "bgmFile": b["file"], "bgmBatDau": d["tu"]}, ensure_ascii=False, indent=1), encoding="utf-8")
+    moi = khai(b, d)
+    if dang_khai(ep) != moi:
+        tren_dia = json.loads(ep_path.read_text(encoding="utf-8-sig"))  # ep trong tay người gọi có thể đã sửa tạm: chỉ ghi các trường nhạc
+        for x in (ep, tren_dia):
+            x.update(moi)
+            if "bgmDen" not in moi:
+                x.pop("bgmDen", None)
+        ep_path.write_text(json.dumps(tren_dia, ensure_ascii=False, indent=1), encoding="utf-8")
     return ep
 
 

@@ -100,7 +100,7 @@ def lui_nhac_vao(mix: dict, lui: float) -> dict:
 
 def _dau_nhac(ep: dict, voice: Path, mix: dict) -> str:
     """đổi giọng, đổi bài, đổi đoạn hay đổi chỗ lặng thì mức đã nhớ hết hiệu lực"""
-    return hashlib.sha1(voice.read_bytes() + json.dumps([ep.get("bgmFile"), ep.get("bgmBatDau"), mix["music_cut"]]).encode()).hexdigest()[:16]
+    return hashlib.sha1(voice.read_bytes() + json.dumps([ep.get("bgmFile"), ep.get("bgmBatDau"), *([ep["bgmDen"]] if ep.get("bgmDen") else []), mix["music_cut"]]).encode()).hexdigest()[:16]
 
 
 def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timings: dict, sai: list[int], work: Path, khong_khi: str | None = None, dang: float = 0) -> float | None:
