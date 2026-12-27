@@ -976,13 +976,21 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
         khuon6.dat_bo_cuc(r.ep_json, bo_cuc)
         cum = dat_cum(r)
         return locked_split(r, name, list(dict.fromkeys([*cum, *(e for e in validate(r.ep_json) if not e.startswith("cảnh báo"))])), is_word_error)
+    kiem = (f"\n\nSửa xong tự kiểm, gõ đúng nguyên văn, không thêm `cd` hay `VH_MODE=` ở đầu (máy đặt sẵn, thêm vào là bị từ chối): "
+            f"`.venv/bin/python scripts/make_episode.py --validate episodes/{r.ep_json.parent.name}/episode.json`. Còn lỗi, kể cả lỗi mới do lượt sửa này, thì sửa tiếp.")
     errs = hard_errs()
     if errs:  # one more pass with the exact errors (after the lock: layout errors only)
         viec = "File episode.json còn lỗi kiểm tự động, sửa hết:\n- " + "\n- ".join(errs)
-        ok, vi = call_opus(r, viec, name + "_fix", model)
+        ok, vi = call_opus(r, viec + kiem, name + "_fix", model)
         if not ok:
             manual_stop(r, viec, name + "_fix", vi)
         errs = hard_errs()
+        if errs and not locked and not any(e.startswith(nr.MISMATCH_TAG) for e in errs):  # sửa lỗi này nảy lỗi khác: thêm đúng một lượt, như sau khi khoá lời
+            viec = "File cảnh vẫn còn lỗi kiểm tự động sau lượt sửa, sửa hết, giữ nguyên phần còn lại, KHÔNG đổi lời:\n- " + "\n- ".join(errs)
+            ok, vi = call_opus(r, viec + kiem, name + "_fix2", model)
+            if not ok:
+                manual_stop(r, viec, name + "_fix2", vi)
+            errs = hard_errs()
         mm = [e for e in errs if e.startswith(nr.MISMATCH_TAG)]
         if mm and not locked:  # luồng lời: kịch bản lệch lời đã khoá -> chặn, không ai tự sửa lời
             stop(r, 11, f"bước {name}: episode.json lệch lời thuyết minh đã khoá — CHẶN, không tự sửa lời", "\n".join(mm))
@@ -994,7 +1002,7 @@ def writer(r: Run, task: str, name: str, model: str | None = None):
         if con:  # lượt sửa để lại lỗi mới: trả lại đúng lỗi thêm một lượt, vẫn còn thì dừng, không dựng bằng file hỏng
             t2 = time.time()
             viec = "File cảnh vẫn còn lỗi kiểm tự động sau lượt sửa, sửa hết, giữ nguyên phần còn lại, KHÔNG đổi lời:\n- " + "\n- ".join(con)
-            ok, vi = call_opus(r, viec, name + "_fix2", model)
+            ok, vi = call_opus(r, viec + kiem, name + "_fix2", model)
             if not ok:
                 manual_stop(r, viec, name + "_fix2", vi)
             enforce_lock(r, name + "_fix2", vi, t2)

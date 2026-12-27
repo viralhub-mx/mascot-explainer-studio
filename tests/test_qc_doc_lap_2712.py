@@ -100,14 +100,15 @@ class DemLuotDoc(TG.Nen):
 class SuaCanh(unittest.TestCase):
     """mọi lượt máy sửa file cảnh sau khi khoá lời đều qua --validate"""
 
-    def chay(self, *lan):
-        r = types.SimpleNamespace(ep_json=Path("x"), s={"locked_sha": "a"}, save=lambda: None)
+    def chay(self, *lan, khoa="a"):
+        r = types.SimpleNamespace(ep_json=Path("episodes/bai_thu/episode.json"), s={"locked_sha": khoa}, save=lambda: None)
         with mock.patch.object(ME, "validate", side_effect=[list(x) for x in lan]), mock.patch.object(ME, "call_opus", return_value=(True, "")) as o, \
                 mock.patch.object(ME.NL, "dong_bo"), mock.patch.object(ME, "bo_bua_cuoi"), mock.patch.object(ME, "dat_cum", return_value=[]), \
                 mock.patch.object(ME, "locked_split", side_effect=lambda r, n, e, f: e), mock.patch.object(ME, "enforce_lock"), \
-                mock.patch.object(ME, "stop", side_effect=SystemExit) as st:
+                mock.patch.object(ME, "stop", side_effect=SystemExit) as st, mock.patch.object(ME, "manual_stop", side_effect=SystemExit) as self.tay:
             with contextlib.suppress(SystemExit):
                 ME.writer(r, "sửa", "x")
+        self.viec = [c[0][1] for c in o.call_args_list]
         return [c[0][2] for c in o.call_args_list], st, r
 
     def test_con_loi_thi_tra_lai_roi_moi_dung(self):
@@ -121,6 +122,19 @@ class SuaCanh(unittest.TestCase):
         self.assertEqual(st.call_args[0][1], 7)
         self.assertIn("quá dài", st.call_args[0][3])
         self.assertEqual(r.s["loi_canh_con"], L)
+
+    def test_truoc_khi_khoa_cung_duoc_hai_luot(self):
+        """sửa ảnh hiện ngắn làm thẻ thành trùng tập trước: phải được sửa thêm một lượt, không dừng chờ người"""
+        A, B = ["ảnh a.jpg chỉ hiện khoảng 1.5 giây"], ["chống lặp: loại thẻ thân bài trùng"]
+        goi, _, _ = self.chay(A, B, [], khoa=None)
+        self.assertEqual(goi, ["x", "x_fix", "x_fix2"])
+        self.assertIn(B[0], self.viec[2])
+        for v in self.viec[1:]:  # nhắc đúng lệnh tự kiểm được phép gõ
+            self.assertIn("`.venv/bin/python scripts/make_episode.py --validate episodes/bai_thu/episode.json`", v)
+        self.tay.assert_not_called()
+        goi, _, _ = self.chay(A, B, B, khoa=None)
+        self.assertEqual(len(goi), 3)
+        self.tay.assert_called_once()
 
     def test_loi_co_san_cua_tap_cu_khong_lam_dung(self):
         L = ["luật mới mà tập cũ chưa theo"]
