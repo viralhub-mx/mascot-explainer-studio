@@ -320,6 +320,9 @@ class _Ghep:
             o.update(n=self.nap(f"anh:{v}"), w=l.get("rong", 640), h=l.get("cao", 480), r=l.get("r", 0), y=l.get("y", 640))
             if MH.la_trang(self, v):
                 o["trang"] = [o["x"] - o["w"] / 2, o["y"] - o["h"] / 2, o["x"] + o["w"] / 2, o["y"] + o["h"] / 2]
+                if (d := self.dong_chu(v)) and d.get("mep"):  # ảnh chụp từ 27/12/2026 tối: mép thẻ rơi vào khe giữa hai dòng chữ
+                    o["cam"], o["troi"] = dong_chu.vua_the(d, *self.co_anh(v), o["w"] - 20, o["h"] - 20)
+                    o["anh"] = list(self.co_anh(v))
         elif loai == "doan":
             w, h = (l.get(a, b) for a, b in zip(("rong", "cao"), doan_phim.HOP_KE.get((self.C.get("doan", {}).get(v) or {}).get("khung", "trinh_duyet"), (984, 880))))
             hop = [o["x"] - w / 2, l["y"] - h / 2 if "y" in l else doan_phim.TREN_KE, w, h]

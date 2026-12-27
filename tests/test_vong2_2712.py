@@ -197,6 +197,36 @@ class CuVaKhungTo(unittest.TestCase):
         self.assertTrue(x > 78 and not 900 < 1000 - x < 930)
 
 
+class MepTrang(unittest.TestCase):
+    """mép thẻ, mép vùng cắt không được cắt ngang dòng chữ của trang"""
+    DONG = [[.1, y, .9, y + .06, 16, f"dòng {y}"] for y in (.02, .12, .22, .32, .42, .52, .62, .72, .82, .92)]
+
+    def test_anh_trang_trong_the(self):
+        import dong_chu
+        d = {"dong": self.DONG}
+        for fw, fh in ((940, 620), (940, 500), (620, 700), (400, 300)):
+            (k, ox, oy), troi = dong_chu.vua_the(d, 1170, 800, fw, fh)
+            for z in (1.0, 1 + troi):
+                for mep in (0, fh):
+                    y = (.45 * fh + (mep - .45 * fh) / z - oy) / k / 800
+                    self.assertFalse([q for q in self.DONG if q[1] + .004 < y < q[3] - .004], (fw, fh, mep, y))
+
+    def test_phim_co_khai_cat(self):
+        with tempfile.TemporaryDirectory() as t:
+            g = Path(t) / "a.mp4"
+            d = {"quay": {"url": "https://vi.du"}, "cat": [.05, .15, .9, .6]}
+            g.with_suffix(".json").write_text(json.dumps({"dong": self.DONG, "vung": [.1, .3, .5, .1]}))
+            self.assertEqual((DP._dong_goc(d, g), DP._cat_cua(d, g)), ({}, d["cat"]))  # phim quay từ trước: như cũ
+            g.with_suffix(".json").write_text(json.dumps({"dong": self.DONG, "vung": [.1, .3, .5, .1], "mep": 1}))
+            x, y, w, h = DP._cat_cua(d, g)
+            self.assertFalse([q for q in self.DONG if q[1] + .004 < y < q[3] - .004])
+            self.assertEqual((x, w, h), (.05, .9, .6))
+            ra = DP._dong_goc(d, g)
+            q = next(q for q in ra["dong"] if q[5] == "dòng 0.42")
+            self.assertAlmostEqual(q[1], (.42 - y) / h, 4)
+            self.assertAlmostEqual(ra["vung"][0], (.1 - .05) / .9, 4)
+
+
 class ViecNho(unittest.TestCase):
     def test_cau_phu_dinh_khong_tinh_la_buoc(self):
         self.assertFalse(NCT._co_buoc("Đừng bao giờ bấm vào liên kết lạ."))

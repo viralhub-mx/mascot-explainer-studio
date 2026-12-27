@@ -26,8 +26,8 @@ def _sha(anh: Path) -> str:
     return hashlib.sha1(anh.read_bytes()).hexdigest()[:16]
 
 
-def ghi(anh: Path, kq: dict, rong: int) -> None:
-    file_kem(anh).write_text(json.dumps(dict(sha=_sha(anh), rong=rong, dong=kq["dong"], **({"vung": kq["vung"]} if kq.get("vung") else {})), ensure_ascii=False), encoding="utf-8")
+def ghi(anh: Path, kq: dict, rong: int, mep: int = 0) -> None:
+    file_kem(anh).write_text(json.dumps(dict(sha=_sha(anh), rong=rong, dong=kq["dong"], **({"mep": mep} if mep else {}), **({"vung": kq["vung"]} if kq.get("vung") else {})), ensure_ascii=False), encoding="utf-8")
 
 
 def doc(anh: Path) -> dict | None:
@@ -87,6 +87,17 @@ def may_quay(d: dict, iw: float, ih: float, fw: float, fh: float, cam: list, vun
             _, k, oy = tot
             return [round(k, 5), round(min(0, max(fw - iw * k, fw / 2 - giua * k)), 1), round(oy, 1)], troi
     return None
+
+
+def vua_the(d: dict, iw: float, ih: float, fw: float, fh: float) -> tuple[list, float]:
+    """ảnh trang nằm trong một thẻ nhỏ (fw × fh, phần trong viền): [k, ox, oy] và biên độ trôi sao cho không mép nào cắt ngang dòng chữ.
+    Không có chỗ nào vừa thì thu cho thấy trọn ảnh, đứng yên"""
+    k = max(fw / iw, fh / ih)
+    r = may_quay(d, iw, ih, fw, fh, [k, (fw - iw * k) / 2, (fh - ih * k) / 2], rong_k=(1.0, 1.06))
+    if r:
+        return r
+    k = min(fw / iw, fh / ih)
+    return [round(k, 5), round((fw - iw * k) / 2, 1), round((fh - ih * k) / 2, 1)], 0.0
 
 
 def khit(d: dict, iw: float, ih: float, vung: list[float], k: float) -> tuple[list[float], float]:

@@ -284,12 +284,38 @@ def file_goc(ep_path: Path, ten: str, d: dict) -> Path:
     return ep_path.parent / Path(d["file"]).expanduser()
 
 
-def _dong_goc(d: dict, goc: Path) -> dict:
-    """chữ trên màn lúc phim đã cuộn tới nơi (quay ghi cạnh phim); phim có cắt mép hay phim người đưa thì không có"""
+def _cat_cua(d: dict, goc: Path) -> list | None:
     f = goc.with_suffix(".json")
-    if not d.get("quay") or d.get("cat") or not f.is_file():
+    j = json.loads(f.read_text(encoding="utf-8")) if d.get("quay") and d.get("cat") and f.is_file() else {}
+    return cat_khe(d["cat"], j["dong"]) if j.get("mep") and j.get("dong") else d.get("cat")
+
+
+def cat_khe(vung: list, dong: list) -> list:
+    """vùng cắt người viết khai, dời lên hoặc xuống ít nhất để mép trên không cắt ngang dòng chữ nào lúc phim đã cuộn tới nơi"""
+    import dong_chu
+    x, y, w, h = vung
+    hs = dong_chu.hang({"dong": dong}, 1)
+    if y <= 0 or not any(a < y < b for a, b in hs):
+        return vung
+    ung = [v for q in hs for v in (q[0] - 0.004, q[1] + 0.004) if 0 <= v <= 1 - h and not any(a < v < b for a, b in hs)] + [0.0]
+    return [x, round(min(ung, key=lambda v: abs(v - y)), 5), w, h]
+
+
+def _dong_goc(d: dict, goc: Path) -> dict:
+    """chữ trên màn lúc phim đã cuộn tới nơi (quay ghi cạnh phim); phim người đưa thì không có. Phim khai "cat" thì tính lại chỗ theo vùng cắt (phim quay từ 27/12/2026 tối)"""
+    f = goc.with_suffix(".json")
+    if not d.get("quay") or not f.is_file():
         return {}
     j = json.loads(f.read_text(encoding="utf-8"))
+    if d.get("cat"):
+        if not j.get("mep"):
+            return {}
+        x, y, w, h = cat_khe(d["cat"], j.get("dong") or [])
+        gon = lambda v: round(min(1.0, max(0.0, v)), 5)  # noqa: E731
+        j["dong"] = [[gon((q[0] - x) / w), (q[1] - y) / h, gon((q[2] - x) / w), (q[3] - y) / h, *q[4:]] for q in j.get("dong") or [] if q[3] > y and q[1] < y + h and q[2] > x and q[0] < x + w]
+        if v := j.pop("vung", None):
+            a, b, c, e = gon((v[0] - x) / w), gon((v[1] - y) / h), gon((v[0] + v[2] - x) / w), gon((v[1] + v[3] - y) / h)
+            j.update({"vung": [a, b, round(c - a, 5), round(e - b, 5)]} if c > a and e > b else {})
     return {k: j[k] for k in ("dong", "vung", "mep") if j.get(k)}
 
 
@@ -417,7 +443,7 @@ def lam(ep_path: Path, nhin_anh: bool = True) -> tuple[int, list[str]]:
                 if m["dai"] + 0.1 < d.get("tu", 0) + d["dai"]:
                     loi.append(f"{w}: file gốc dài {m['dai']:.1f} giây, không đủ để lấy {d['dai']:g} giây từ giây {d.get('tu', 0):g}")
                     continue
-                rong, cao = cat(goc, ra, d.get("tu", 0), d["dai"], d.get("cat"))
+                rong, cao = cat(goc, ra, d.get("tu", 0), d["dai"], _cat_cua(d, goc))
                 p = dict(khoa=khoa, sha=_sha(ra), w=rong, h=cao, n=round(d["dai"] * FPS), goc=f"{m['w']}x{m['h']}", **do_net(khung_soat(ra, round(d["dai"] * FPS))), **_dong_goc(d, goc))
                 print(f"[ĐOẠN PHIM] {src}: {rong}×{cao}, {d['dai']:g} giây, {FPS} hình/giây, không tiếng, độ nét {p['net']:g}")
             e = loi_net(d, p, khuon or "v6")
@@ -569,7 +595,7 @@ def chup(url: str, ra: Path, ti_le: str = "3:2", den: str | None = None, an: str
     tam.unlink()
     if kq.get("dong"):
         import dong_chu
-        dong_chu.ghi(ra, kq, RONG_CHUP)
+        dong_chu.ghi(ra, kq, RONG_CHUP, mep=1)
     return dict(url=url, tieu_de=kq.get("tieu_de", ""), chup_luc=time.strftime("%Y-%m-%d %H:%M"), **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
 
 
