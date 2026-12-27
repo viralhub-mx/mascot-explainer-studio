@@ -1,7 +1,7 @@
 # Model dự phòng cho từng bước
 
 > Sếp chốt 24/12/2026. Bảng thật nằm ở [`config/model_buoc.json`](../config/model_buoc.json), mọi script đọc từ đó. Tài liệu này giải thích cách chạy.
-> Sếp chỉnh 27/12/2026: ba bước QC (soát lời, kiểm ảnh, chấm video cuối) khi Gemini không dùng được thì **Fable 5.2** làm, phiên mới, chấm mù; Opus 5.6 đứng sau. Người viết, người sửa vẫn là Opus.
+> Sếp chốt tối 27/12/2026: ba bước QC (soát lời, kiểm ảnh, chấm video cuối) khi Gemini không dùng được thì **Opus 5.6 Medium** làm: phiên mới, chấm mù, không phải phiên đã viết hay sửa bài. Fable 5.2 ngừng dùng ở mọi bước tới khi Sếp yêu cầu lại; bảng còn giữ tên để đọc báo cáo của các tập đã chấm.
 > Đổi bảng thì sửa file cấu hình qua PR, không ghi tên model vào script. In bảng đang dùng: `python scripts/doi_model.py bang`.
 
 ## 1. Bảng model
@@ -15,16 +15,16 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 3. Chọn chủ đề | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 4. Nghiên cứu số liệu | Gemini Neon | Opus 5.6 | *Grok* | dừng |
 | 5. Viết lời | Opus 5.6 | Opus 5.5 | không | dừng |
-| 6. Soát lời | Gemini Neon | Fable 5.2 | Opus 5.6, GPT-6.2 Sol, rồi *Grok* | dừng |
+| 6. Soát lời | Gemini Neon | Opus 5.6 | GPT-6.2 Sol, rồi *Grok* | dừng |
 | 6b. Đối chiếu nguồn | Opus 5.6 | không | không | dừng, báo Sếp |
 | 7. Viết kịch bản | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
-| 8. Kiểm ảnh | Gemini Neon | Fable 5.2 | Opus 5.6 | dừng, báo Sếp |
+| 8. Kiểm ảnh | Gemini Neon | Opus 5.6 | không | dừng, báo Sếp |
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
 | 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
 | 11. Giọng ([`GIONG_DOC.md`](GIONG_DOC.md)) | Quoc Thinh (ElevenLabs) | Hải Đăng (VieNeu), đọc lại cả bài | không | dừng |
 | 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
-| 14. Chấm video cuối | Gemini Neon | Fable 5.2 | Opus 5.6, rồi *Grok* | dừng |
+| 14. Chấm video cuối | Gemini Neon | Opus 5.6 | *Grok* | dừng |
 | 14b. Đối chiếu nhận xét về hình | Opus 5.6 | Gemini Neon | không | giữ nguyên nhận xét, báo cáo ghi "chưa đối chiếu đủ" |
 | 15. Caption | Opus 5.6 | Opus 5.5 | Gemini Neon | dừng |
 
@@ -57,7 +57,7 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 - **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14: phiên mới, không thấy kết luận của
   bên khác, báo cáo ghi rõ. Bước không khai mà model đó đã viết bài thì máy bỏ qua, sang model kế.
 - **Người chấm không tự đối chiếu nhận xét của mình:** bước 14b bỏ qua model vừa chấm ở bước 14 và sang model kế.
-- **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Fable 5.2. Các bước khác vẫn dùng Gemini.
+- **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus 5.6. Các bước khác vẫn dùng Gemini.
 - **Không tự tốn thêm tiền:** tài khoản Grok có thể bật trả thêm theo lượng dùng, nên máy đọc mức trước mỗi lượt. Đã 100 % hoặc không đọc được thì không gọi Grok.
 
 ## 3. Máy nhận ra lỗi bằng gì
@@ -85,7 +85,7 @@ Chỉ xét khi công cụ báo **lỗi**. Câu trả lời thành công có ch�
 
 ## 5. Chấm video khi hết Gemini (bước 14)
 
-Fable, Opus và Grok không nhận file video. Máy đưa cho họ:
+Opus và Grok không nhận file video. Máy đưa cho họ:
 - khung hình có ghi giây (3 giây đầu dày hơn),
 - bản chép lời từng từ (Whisper nghe từ chính video) và độ to từng giây,
 - đúng rubric, `BRIEF.md` và các tờ kiểm mà Gemini vẫn nhận.

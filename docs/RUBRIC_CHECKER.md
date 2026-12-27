@@ -6,7 +6,7 @@ Không đọc lời tự đánh giá của maker; chỉ dùng: video FINAL, kị
 **Chia model (Sếp duyệt 18/12/2026, `docs/QUY_TRINH_CHUAN.md` mục 2):** maker = Claude; **người chấm thứ hai cả MP4 = Neon**
 (`gemini-4-neon-medium`, gọi bằng `scripts/neon.py`, chấm mù — không đưa điểm/nhận xét của bên kia) theo rubric này: hình, bố cục,
 số liệu, tiếng vấp. **Soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (cổng 6). Claude checker chỉ để **phân xử** khi cần.
-**Neon hết hạn mức** (Sếp chốt 27/12/2026): Fable 5.2 chấm thay, không gọi được Fable thì Opus 5.6, phiên mới, chấm mù, nhận khung hình và bản chép tiếng thay cho video (`docs/MODEL_DU_PHONG.md` mục 5); điểm trượt thì không đổi người chấm.
+**Neon hết hạn mức** (Sếp chốt tối 27/12/2026): Opus 5.6 chấm thay, phiên mới, chấm mù, không phải phiên đã viết hay sửa bài, nhận khung hình và bản chép tiếng thay cho video (`docs/MODEL_DU_PHONG.md` mục 5); điểm trượt thì không đổi người chấm.
 Lỗi chặn chỉ cần 1 bên bắt là sửa; điểm thẩm mỹ lệch → Sếp quyết.
 
 ## Đầu vào Checker phải mở
@@ -34,7 +34,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | X8 | Một cổng **chặn** (G2–G13) trong `qa_report.json` không `pass` (G1 và mục W_ chỉ là cảnh báo) |
 | X9 | Ô số hiện giá trị sai dù chỉ thoáng qua (đếm từ 0 qua "x2", "20%", "thiếu đúng 3"…), hoặc phép tính trên thẻ sai dấu/sai kết quả |
 | X10 | Hình đang nói ý **khác** câu đang đọc (vd câu "test bằng lô hàng nhỏ" mà hình chỉ có "Ôm kho lớn"), hoặc vế so sánh thứ hai chỉ hiện ở câu sau |
-| X11 | Hiệu ứng trái nghĩa câu (`docs/QUY_TAC_HIEU_UNG.md`): VS khi câu không so sánh A với B; gạch/X đỏ trên thông tin đúng hoặc khi lời chưa phủ định; nhãn/tiêu đề lộ đáp án trước khi giọng nói tới — kể cả **pill và phụ đề của tiêu đề phần** (vd pill "KHÔNG PHẢI NHÀ ĐẤT" từ câu "nhiều người tưởng…", phụ đề định nghĩa ngay câu hiểu lầm, pill "ĐÃ ĐĂNG KÝ" ngay câu hỏi "ai đi nộp?"); tiêu đề phần chỉ nêu chủ đề/câu hỏi trung tính |
+| X11 | **Tiêu đề, tên đề mục, bảng chữ lộ đáp án**: hiện khi lời còn đang hỏi hoặc đang nói ý trước, mà câu sau mới đọc tới điều nó nói. Phải soát từng tiêu đề kèm giây hiện và giây lời đọc tới. Cùng mã: hiệu ứng trái nghĩa câu (`docs/QUY_TAC_HIEU_UNG.md`): VS khi câu không so sánh A với B; gạch/X đỏ trên thông tin đúng hoặc khi lời chưa phủ định; nhãn/tiêu đề lộ đáp án trước khi giọng nói tới — kể cả **pill và phụ đề của tiêu đề phần** (vd pill "KHÔNG PHẢI NHÀ ĐẤT" từ câu "nhiều người tưởng…", phụ đề định nghĩa ngay câu hiểu lầm, pill "ĐÃ ĐĂNG KÝ" ngay câu hỏi "ai đi nộp?"); tiêu đề phần chỉ nêu chủ đề/câu hỏi trung tính |
 
 ## B. Thang điểm 100
 

@@ -1239,6 +1239,9 @@ File trong thư mục làm việc:
 {extra}
 Lưu ý: với TỪNG câu, đối chiếu hiệu ứng nhấn trên màn với nghĩa câu (VS chỉ khi so sánh; gạch/X đỏ chỉ khi phủ định; highlight/khoanh
 đúng chi tiết đang nói; dòng tiền đúng chiều; nhãn không lộ đáp án trước lời đọc). Âm thanh: SFX theo nghĩa, nhạc giữ đều dưới giọng.
+TIÊU ĐỀ LỘ ĐÁP ÁN (X11, lỗi chặn, hay bị bỏ sót): đi qua TỪNG tiêu đề, tên đề mục, bảng chữ to, ghi vào "tieu_de": hiện ở giây nào, lúc đó lời đang đọc câu gì, và lời đọc tới đúng điều đó ở giây nào
+(tra bản chép lời từng từ hoặc nghe lại). Tiêu đề hiện khi lời còn đang hỏi hay đang nói ý trước, mà câu SAU mới đọc tới điều nó nói, là lộ đáp án: "lo": true và ghi X11 vào "loi_chan".
+Ví dụ: lời đang hỏi "cây héo thì sao?" mà tiêu đề đã ghi "Tưới nhỏ giọt" là lộ. Tiêu đề nêu chủ đề chung, là câu hỏi, hoặc nói đúng điều của câu đang đọc thì không lộ. Chữ chủ đề có sẵn ở cảnh búa mở màn không tính.
 Soi kỹ: mọi con số trên màn hình phải đúng và có nguồn trong BRIEF; ảnh thấy rõ mặt người (bàn tay, người nhìn từ sau lưng hay cắt trên vai thì được, riêng ảnh AI không được có tay), chữ tiếng Anh trong ảnh; chữ bị cắt/tràn; khung gần trống
 hoặc ô chờ trống; hình lạc ý câu; nền tối phủ rộng. MỌI nhận xét về hình, khen cũng như chê, phải kèm "giay" và chỉ tả
 thứ THẬT SỰ thấy trên khung ở đúng giây đó (tên vật, chữ, số đúng như trên màn): máy sẽ cắt khung ở giây ấy cho người khác đối chiếu, tả sai nhiều thì
@@ -1257,6 +1260,7 @@ Trả về JSON:
  "bang_chung": {{"9": [{{"giay": <0–3>, "thay": "hình và lời lúc đó"}}, …], "10": [{{"giay": <s>, "thay": "..."}}, …], "11": [{{"giay": <s>, "thay": "..."}}]}},
  "sua_mo_dau": {{"phan": "hinh|loi", "de_xuat": "<phần 9 dưới MOC_MO điểm thì ghi cách sửa cụ thể, không thì để trống>"}},
  "muc_phu": {{"nhan_ra_kenh": <0-10>, "khong_lap": <0-10>, "am_thanh_chuyen_dong": <0-10>}},
+ "tieu_de": [{{"giay": <s hiện>, "chu": "...", "dang_doc": "câu đang đọc lúc đó", "doc_toi": <s lời đọc tới điều đó, hoặc null>, "lo": true|false}}],
  "loi_so_lieu_ban_quyen": [{{"giay": <s>, "mo_ta": "..."}}],
  "hieu_ung_tung_cau": [{{"cau": <n>, "giay": <s>, "hop_nghia": true|false, "ghi_chu": "..."}}],
  "loi_can_sua": [{{"giay": <s>, "cau": <n>, "loi": "...", "de_xuat": "...", "phan": "hinh|am_thanh|loi"}}]}}
@@ -1286,6 +1290,15 @@ def k5_thieu(v: dict) -> list[str]:
         if not co:
             ra.append(f"bằng chứng kèm giây cho phần {k}" + (" (trong 3 giây đầu)" if k == CHAM["mo_dau"] else ""))
     return ra
+
+
+def chan_tieu_de_lo(v: dict) -> dict:
+    """người chấm ghi một tiêu đề là lộ đáp án mà quên đưa vào lỗi chặn: máy đưa vào giúp, vì rubric xếp nó là X11"""
+    chan = v.get("loi_chan") if isinstance(v.get("loi_chan"), list) else []
+    for t in v.get("tieu_de") if isinstance(v.get("tieu_de"), list) else []:
+        if isinstance(t, dict) and t.get("lo") is True and _la_so(t.get("giay")) and not any(str(x.get("ma")) == "X11" and _la_so(x.get("giay")) and abs(x["giay"] - t["giay"]) <= 3 for x in chan):
+            chan = [*chan, {"ma": "X11", "giay": t["giay"], "mo_ta": f"tiêu đề «{t.get('chu')}» lộ đáp án khi lời đang đọc «{t.get('dang_doc')}»", "phan": "hinh"}]
+    return {**v, "loi_chan": chan} if chan else v
 
 
 def qc_pass(v: dict, gates_ok: bool) -> bool:
@@ -1370,6 +1383,7 @@ def qc(r: Run, n: int, mp4: Path, gates_ok: bool, tran: int = 0) -> dict:
         thieu = k5_thieu(v)
     if all(_la_so((v.get("diem_phan") or {}).get(k)) for k in CHAM["phan"]):  # tổng do máy cộng, không lấy số người chấm tự cộng
         v["diem_nguoi_cham_ghi"], v["diem"] = v.get("diem"), round(sum(min(m, max(0, v["diem_phan"][k])) for k, m in CHAM["phan"].items()), 1)
+    v = chan_tieu_de_lo(v)
     dc = DCH.doi_chieu(v, mp4, tmp / "doi_chieu_hinh", nguoi_cham=DM.model(res.get("model") or DM.chinh("cham_video").khoa).khoa)
     v = DCH.bo_ta_sai(v, dc)
     mo, sua = diem_mo_dau(v), v.get("sua_mo_dau") if isinstance(v.get("sua_mo_dau"), dict) else {}
@@ -1936,7 +1950,7 @@ def _account_claude(r: "Run", name: str, o: dict):
     if o.get("sec") is None:
         return
     ten = o.get("id_that") or o.get("model") or "opus"
-    r.s["ai_calls"]["opus"] += "opus-5-6" in ten or ten == "opus" or DM.model("fable").id in ten  # đếm mọi lượt qua lệnh claude; model khác nằm ở bảng «Model đã dùng»
+    r.s["ai_calls"]["opus"] += "opus-5-6" in ten or ten == "opus"  # model khác nằm ở bảng «Model đã dùng»
     r.s["opus_cost_usd"] = round(r.s.get("opus_cost_usd", 0.0) + (o.get("usd") or 0.0), 3)
     r.s.setdefault("claude_calls", []).append({"name": name, "model": ten, "effort": CLAUDE_EFFORT, "sec": o.get("sec"),
                                                "usd": o.get("usd"), "turns": o.get("turns"), "cache_read": o.get("cache_read"),

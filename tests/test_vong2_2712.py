@@ -261,6 +261,20 @@ class TieuDeLoDapAn(unittest.TestCase):
         self.assertEqual(K.loi_lo_dap_an(k), [])
 
 
+class NguoiChamBatTieuDeLo(unittest.TestCase):
+    def test_de_cham_bat_di_qua_tung_tieu_de(self):
+        for x in ("TIÊU ĐỀ LỘ ĐÁP ÁN", '"tieu_de"', '"lo": true'):
+            self.assertIn(x, ME.K5_PROMPT)
+        self.assertIn("lộ đáp án", (K.ROOT / "docs" / "RUBRIC_CHECKER.md").read_text(encoding="utf-8"))
+
+    def test_quen_ghi_loi_chan_thi_may_ghi_giup(self):
+        t = dict(giay=12.5, chu="Tưới nhỏ giọt", dang_doc="cây héo thì sao?", lo=True)
+        v = ME.chan_tieu_de_lo({"tieu_de": [t, {**t, "giay": 30, "lo": False}], "loi_chan": []})
+        self.assertEqual([(x["ma"], x["giay"]) for x in v["loi_chan"]], [("X11", 12.5)])
+        self.assertEqual(ME.chan_tieu_de_lo(v), v)  # đã có thì không ghi hai lần
+        self.assertEqual(ME.chan_tieu_de_lo({"diem": 90}), {"diem": 90})
+
+
 class MuiTenDungDong(unittest.TestCase):
     """mũi tên cạnh trang web chỉ đúng dòng câu đang đọc"""
     DONG = [[.08, .06 + .12 * i, .7, .10 + .12 * i, 16, t] for i, t in enumerate(("Mở vòi nước", "Chọn chậu cây", "Vặn van nhỏ giọt", "Hẹn giờ tưới", "Khoá van chính", "Cất ống dây", "Lau khô sân"))]

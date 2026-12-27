@@ -23,7 +23,7 @@ Chép `.env.example` thành `.env` rồi nạp bằng `set -a; source .env; set 
 | `ELEVENLABS_API_KEY` | giọng chính Quoc Thinh, tốn credit | đọc bằng Hải Đăng, chạy trên máy, miễn phí |
 | `PIXABAY_API_KEY` (miễn phí), `PEXELS_API_KEY` | ảnh chụp thật | ít ảnh thật |
 | 9router (`npm install -g 9router`, `NR_KEY`) | vẽ ảnh AI khi không có ảnh thật | cảnh đó phải đổi sang ảnh thật |
-| `agy` (Antigravity) đã đăng nhập | tra nguồn, soát lời, nhìn ảnh, chấm bằng Gemini | đặt `VH_TAT_CONG_CU=agy`, Fable 5.2 soát, nhìn ảnh, chấm thay; Opus tra nguồn thay |
+| `agy` (Antigravity) đã đăng nhập | tra nguồn, soát lời, nhìn ảnh, chấm bằng Gemini | đặt `VH_TAT_CONG_CU=agy`, Opus 5.6 làm thay |
 
 Hai format hoạt hình cần thêm vài tiếng động có giấy phép cấm phát lại: `.venv/bin/python scripts/khuon_cu_ga.py tieng` in tên và link từng file.
 
