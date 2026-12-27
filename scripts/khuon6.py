@@ -19,6 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
+import doan_phim  # noqa: E402
 import ngoai_le  # noqa: E402
 from bang_so import BS, KE_CHUYEN  # noqa: E402
 
@@ -136,6 +137,7 @@ KIEU = {
     "chia_xu": _k(["tieuDe", "pct", "tong", "tach"], ["pct", "tong", "tach"], {}, [["tờ tiền trải ra", "tong", "money-notes", 0, .7]]),
     "anh_so": _k(["anh", "so", "nhan"], ["so"], {}, [["con số lăn vào", "so+0.1", "data-number-land", 0, .3]]),
     "cong_don": _k(["anh", "tieuDe", "cot"], ["cot"], {}, [["cột tiền mọc", "cot*", "money-coin-stack", 0, .7, "cột"]]),
+    "doan_phim": _k(["doan"], []),
     # kết
     "ba_the_lat": _k(["o"], ["o"], {}, [["thẻ lật", "o*", "appear-flip-quick", 0, .8, "lật"]]),
     "nhom": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "hoi", "tra", "nhay", "hop"], {},
@@ -163,6 +165,7 @@ LUU_Y = {
     "dien_thoai": "câu hỏi hiện đúng mốc gui, kể cả khi gui sớm hơn link; đặt gui vào câu nêu câu hỏi",
     "binh_luan": "trước mốc link chỉ có ảnh (đầy thẻ) và câu hỏi; khung nhóm, nút và dòng link hiện từ mốc link nên nut không sớm hơn link; ảnh mờ đi khi bình luận hiện lên",
     "thiep_moi": "thẻ không có chỗ cho ảnh, đừng khai anh",
+    "doan_phim": "khung chiếm cả vùng thẻ nên không khai muc, cú không lên thẻ này; xem mục đoạn phim ở dưới",
 }
 
 
@@ -175,6 +178,7 @@ def bang_kieu() -> str:
     dang = {k: v for k, v in doc_kho("dang")["dang"].items() if not v.get("an")}
     o += [f"| `{k}` | {v['mo_ta']} | {', '.join(v['the'])} |" for k, v in doc_kho("tro")["tro"].items() if v["dang"] in dang]
     o += ["", "Dáng có sẵn: " + "; ".join(f"`{k}` {v['mo_ta']}" for k, v in dang.items() if not k.startswith(("bua_", "dat_de")))]
+    o += ["", doan_phim.huong_dan("thẻ `doan_phim`: {\"kieu\": \"doan_phim\", \"doan\": \"<tên>\", \"cau\": 4}")]
     o += ["", "Không khí nhạc: " + ", ".join(doc_kho("nhac")["khong_khi"]), "", "| Bài nhạc (\"nhac\": {\"bai\", \"doan\"}, bỏ trống thì máy chọn) | Không khí | Đoạn |", "|---|---|---|"]
     o += [f"| {b['file']} ({b['ten']}) | {b['khong_khi']} | " + "; ".join(f"{i}: {d['den'] - d['tu']:.0f} s, {d['mo_ta']}" for i, d in enumerate(b["doan"], 1)) + " |" for b in doc_kho("nhac")["bai"]]
     return "\n".join(o)
@@ -450,7 +454,7 @@ def anh_ngan(scene: dict, them: float = 0) -> tuple[dict, dict]:
     def di(o, b, t0):
         if isinstance(o, dict):
             t = o.get("t", t0)
-            if isinstance(o.get("src"), str) and re.search(r"\.(jpe?g|png|webp)$", o["src"]) and "logo" not in o["src"]:
+            if isinstance(o.get("src"), str) and re.search(r"\.(jpe?g|png|webp|mp4)$", o["src"]) and "logo" not in o["src"]:
                 s = span.setdefault(o["src"], [t, b["end"]])
                 s[0], s[1] = min(s[0], t), max(s[1], o.get("het") or b["end"])
             for v in o.values():
@@ -461,7 +465,7 @@ def anh_ngan(scene: dict, them: float = 0) -> tuple[dict, dict]:
     for b in scene["beats"]:
         di(b["cards"], b, b["start"])
     phu = {x["src"] for b in scene["beats"] for c in b["cards"] for x in c.get("items") or [] if isinstance(x, dict) and x.get("phu")}  # v6: ảnh phụ hiện thêm giữa thẻ
-    can = lambda k: BS["anh"]["hien_phu_toi_thieu_giay" if k in phu else "hien_toi_thieu_giay"] + them - 0.02  # noqa: E731
+    can = lambda k: BS["doan_phim"]["hien_toi_thieu_giay"] - 0.02 if k.endswith(".mp4") else BS["anh"]["hien_phu_toi_thieu_giay" if k in phu else "hien_toi_thieu_giay"] + them - 0.02  # noqa: E731
     return {Path(k).name: round(v[1] - v[0], 2) for k, v in span.items() if v[1] - v[0] < can(k)}, span
 
 
@@ -592,6 +596,10 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
                     if "chưa có mốc" not in str(e) or cho == 11:
                         raise LoiCanh(f"cảnh {c['id']}, mốc {x}: {e}") from None
         soat_so_muc(c)
+        if c["kieu"] == "doan_phim":
+            if c.get("muc"):
+                raise LoiCanh(f"cảnh {c['id']} (doan_phim): khung phim chiếm cả vùng thẻ, bỏ \"muc\"")
+            c["phim"] = doan_phim.dat(ep, C, c["doan"], M, c, c["t"], doan_phim.HOP_V6, doan_phim.THU_V6)
         if c["kieu"] == "cong_don":
             c["bo"] = cot_theo_ti_le(c)
         if c["kieu"] == "bang_lat":
@@ -778,6 +786,7 @@ def soat(k6: dict, mix: dict) -> list[str]:
     that = [c for c in k6["canh"] if c["kieu"] != "lap"]
     for c in that:
         loi += khop_chu(c, dem_cham(that))[2]
+        loi += doan_phim.soat(c["phim"], c["id"], c["het"], THE_DUOI) if c["kieu"] == "doan_phim" else []
     if that[0]["kieu"] in (*MO_CHOT, "xe_giay") and len(that) > 1:
         y = chot_mo_dau(that[0], that[1]["t"])
         if y < CHOT_YEN - 0.01:
@@ -809,7 +818,7 @@ def _nhat(o, t: float, anh: list, chu: list):
     """gom ảnh (kèm lúc hiện) và chữ vẽ trên thẻ"""
     if isinstance(o, dict):
         for k, v in o.items():
-            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt", "co"):
+            if k not in ("m", "id", "kieu", "huong", "hinh", "mau", "pos", "fl", "nen", "tagMau", "cau", "mucMoi", "ky", "t", "het", "vao", "ra", "bo", "gt", "co", "doan", "phim"):
                 _nhat(v, t, anh, chu)
     elif isinstance(o, list):
         for v in o:
@@ -841,7 +850,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
             if phu:
                 anh = [(a, ts) for a, _ in anh]
             ra = x["m"]["tong"] if x.get("bo", {}).get("tren") and x.get("tong") else x["het"] + 0.3  # ảnh còn trên màn tới khi thẻ sau trượt vào hết
-            cards.append(dict(key=x["id"], type="v6", kieu=x["kieu"], t=x["t"], items=[dict(src=a, t=t, het=ra, **({"phu": True} if phu or (j and x["kieu"] in ("chong_anh", "cong_tac")) else {})) for j, (a, t) in enumerate(anh)], chu=[a for a, _ in chu]))
+            cards.append(dict(key=x["id"], type="v6", kieu=x["kieu"], t=x["t"], items=[dict(src=a, t=t, het=ra, **({"phu": True} if phu or (j and x["kieu"] in ("chong_anh", "cong_tac")) else {})) for j, (a, t) in enumerate(anh)] + ([doan_phim.muc_canh(x["phim"], x["het"])] if x.get("phim") else []), chu=[a for a, _ in chu]))
         pose = next((d["p"] for d in reversed(k6["dang"]) if d["t"] <= (c["start"] + c["end"]) / 2), "nguoc_nhin")
         b = dict(id=f"b{i:02d}_{muc[i - 1][0]}_{muc[i - 1][1]}", segment=muc[i - 1][0], start=c["start"], end=c["end"], caption={**c, "pose": pose, **({"tach": k6["bua"]["tach"]} if k6["bua"].get("tach") and i == k6["bua"]["cau"] else {})}, cards=cards)
         moi = [x for x in cs if x["id"] not in dau]

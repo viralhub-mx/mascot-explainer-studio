@@ -8,6 +8,7 @@ import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, mid, P, S
 import { BAN_LIEN, BUA, BUA_S, blinkAt, CanhBan, coBan, dangBay, dangBua, DAY, judge, K, mouthOpen, OW, Owl, owlState, Shadow, Y0, Y1 } from './cu';
 import { AnhThe, BangLat, BaO, DongTien, GiuLai, HoaDon, KP, Lech, Lich, mixHex, Nhom, Phieu, SoHai, TheLat, XeGiay } from './the';
 import { THE_MOI } from './the_moi';
+import { DoanPhim } from '../doan_phim/DoanPhim';
 
 /* ================================================================== THANH MỤC + FX-04 biến hình */
 type Pt = [number, number];
@@ -90,6 +91,7 @@ const thuThe = (s: number) => { const the = V.bua?.phu?.the; return the ? lerp(1
 const TR = 0.44;
 const VIEW: Record<string, React.FC<KP>> = {
   xe_giay: XeGiay, ba_o: BaO, anh_the: AnhThe, bang_lat: BangLat, hoa_don: HoaDon, lich: Lich, giu_lai: GiuLai, dong_tien: DongTien, phieu: Phieu, the_lat: TheLat, lech: Lech, so_hai: SoHai, nhom: Nhom, ...THE_MOI,
+  doan_phim: ({ s, c }) => <DoanPhim p={c.phim} s={s} />,
 };
 const MoDau: React.FC<{ s: number; c: Canh; ending?: boolean }> = (p) => { const X = VIEW[p.c.kieu] as React.FC<KP & { ending?: boolean }>; return <X {...p} />; };
 VIEW.lap = ({ s }) => <MoDau s={s} c={V.canh[0]} ending />; // tấm mở đầu trượt vào lại để video lặp liền
