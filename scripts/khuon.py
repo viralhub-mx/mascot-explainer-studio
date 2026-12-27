@@ -137,6 +137,8 @@ def cat_nhac(scene: dict) -> list:
 
 
 def soat_the(c: dict, w: str) -> None:
+    if c.get("doan") or c.get("phim") or any(str((x.get("image") or {}).get("src", "")).lower().endswith((".mp4", ".mov", ".webm")) for _, x in anh_cua(c) if isinstance(x.get("image"), dict)):
+        raise KhuonError(f"{w}: khuôn v5 (Cú Soi Ảnh) chưa chiếu được đoạn phim. Dùng ảnh chụp trong \"image\", hoặc làm tập bằng khuôn v6, cu_ke, cu_ga (docs/DOAN_PHIM.md)")
     bang = KIEU if c["type"] == "hienThi" else KHUNG_CUOI
     if c.get("kieu") not in bang:
         raise KhuonError(f"{w}: kieu {c.get('kieu')!r} không có; chọn trong {sorted(bang)} hoặc \"auto\"")

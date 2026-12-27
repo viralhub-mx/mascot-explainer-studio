@@ -4,6 +4,7 @@
 Khai ở canh.json, mục "doan"; cảnh gọi bằng tên: khuôn v6 dùng thẻ "doan_phim", khuôn cu_ga / cu_ke dùng lớp "doan".
 
   python scripts/doan_phim.py quay <https://…> <ra.mp4> [--khung trinh_duyet|dien_thoai] [--khuon v6|cu_ga|cu_ke] [--dai 4] [--den "<chữ trên trang>"]
+  python scripts/doan_phim.py chup <https://…> <ra.png> [--ti-le 3:2] [--den "<chữ trên trang>"]   # ảnh màn hình; asset_tap.py tự gọi cho ảnh khai "loai": "man_hinh"
   VH_MODE=edit python scripts/doan_phim.py lam  episodes/<id>/episode.json [--khong-nhin]   # cắt, 30 hình/giây, bỏ tiếng, kiểm nét, máy nhìn 3 khung
   python scripts/doan_phim.py kiem episodes/<id>/episode.json                               # chỉ soát lại, không cắt, không gọi máy nhìn
   python scripts/doan_phim.py tim "<từ khoá tiếng Anh>" [--tai <số> --ra <file.mp4>]         # phim Pixabay (phần thêm)
@@ -357,7 +358,7 @@ def lam(ep_path: Path, nhin_anh: bool = True) -> tuple[int, list[str]]:
         try:
             if d.get("quay") and not goc.exists():
                 q = d["quay"]
-                quay(q["url"], goc, d.get("khung", "trinh_duyet"), khuon or "v6", d.get("tu", 0) + d["dai"], q.get("den"), q.get("an"), q.get("cho", 1.5))
+                den_co(lambda den: quay(q["url"], goc, d.get("khung", "trinh_duyet"), khuon or "v6", d.get("tu", 0) + d["dai"], den, q.get("an"), q.get("cho", 1.5)), q.get("den"))
             if not goc.is_file():
                 loi.append(f"{w}: không có file {goc}")
                 continue
@@ -484,16 +485,52 @@ def quay(url: str, ra: Path, khung: str = "trinh_duyet", khuon: str = "v6", dai:
     tam = ra.with_suffix(f".{os.getpid()}.tam.mp4")
     with tempfile.TemporaryDirectory(prefix="quay_", ignore_cleanup_errors=True) as ho_so:
         cfg = dict(url=url, ra=str(tam), chrome=tim_chrome(), hoSo=ho_so, rong=rong, cao=cao, dpr=dpr, fps=FPS, khung=round(dai * FPS), den=den, an=an, cho=cho, dienThoai=khung == "dien_thoai", thu=_thu)
-        r = subprocess.run(["node", str(ROOT / "scripts" / "quay_web.mjs")], input=json.dumps(cfg), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=240)
+        kq = _chay_trinh_duyet(cfg)
+    os.replace(tam, ra)
+    kq = dict(url=url, tieu_de=kq.get("tieu_de", ""), quay_luc=time.strftime("%Y-%m-%d %H:%M"), khung=khung, co=f"{rong * dpr}x{cao * dpr}", chan=kq.get("chan", 0), **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
+    ra.with_suffix(".json").write_text(json.dumps(kq, ensure_ascii=False, indent=1), encoding="utf-8")
+    return kq
+
+
+def den_co(viec, den: str | None):
+    """người viết đoán sai chữ cần cuộn tới thì vẫn lấy trang đó (chụp đầu trang, quay cuộn xuống) và báo lại; máy nhìn quyết có hợp câu không"""
+    try:
+        return viec(den)
+    except LoiQuay as e:
+        if not den or "không có chữ" not in str(e):
+            raise
+        print(f"[ĐOẠN PHIM] nhắc: {e}; lấy trang mà không cuộn tới chữ đó")
+        return viec(None)
+
+
+RONG_CHUP = 720  # bề ngang trang lúc chụp, chụp nét gấp 3: chữ thân bài đọc được khi ảnh phủ hết bề ngang màn hình
+
+
+def chup(url: str, ra: Path, ti_le: str = "3:2", den: str | None = None, an: str | None = None, cho: float = 1.5, _thu: bool = False) -> dict:
+    """chụp một trang công khai thành ảnh (cùng luật an toàn với `quay`). ti_le: "rộng:cao" của khung ảnh; den: chữ trên trang cần cuộn tới"""
+    from PIL import Image
+    e = None if _thu else loi_url(url)
+    if e:
+        raise LoiQuay(e)
+    a, b = (float(x) for x in ti_le.split(":"))
+    ra.parent.mkdir(parents=True, exist_ok=True)
+    tam = ra.with_suffix(f".{os.getpid()}.tam.png")
+    with tempfile.TemporaryDirectory(prefix="chup_", ignore_cleanup_errors=True) as ho_so:
+        kq = _chay_trinh_duyet(dict(url=url, ra=str(tam), chrome=tim_chrome(), hoSo=ho_so, rong=RONG_CHUP, cao=round(RONG_CHUP * b / a / 2) * 2, dpr=3, den=den, an=an, cho=cho, dienThoai=False, thu=_thu, chup=True))
+    with Image.open(tam) as im:
+        im.convert("RGB").save(ra, **({"quality": 95} if ra.suffix.lower() in (".jpg", ".jpeg", ".webp") else {}))
+    tam.unlink()
+    return dict(url=url, tieu_de=kq.get("tieu_de", ""), chup_luc=time.strftime("%Y-%m-%d %H:%M"), **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
+
+
+def _chay_trinh_duyet(cfg: dict) -> dict:
+    r = subprocess.run(["node", str(ROOT / "scripts" / "quay_web.mjs")], input=json.dumps(cfg), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=240)
     try:
         kq = json.loads(r.stdout.strip().splitlines()[-1])
     except (IndexError, ValueError):
         kq = {"loi": f"trình duyệt dừng giữa chừng: {r.stderr.strip()[-300:]}"}
     if kq.get("loi"):
         raise LoiQuay(kq["loi"])
-    os.replace(tam, ra)
-    kq = dict(url=url, tieu_de=kq.get("tieu_de", ""), quay_luc=time.strftime("%Y-%m-%d %H:%M"), khung=khung, co=f"{rong * dpr}x{cao * dpr}", chan=kq.get("chan", 0), **({"cho_can_xem": kq["cho"]} if kq.get("cho") else {}))
-    ra.with_suffix(".json").write_text(json.dumps(kq, ensure_ascii=False, indent=1), encoding="utf-8")
     return kq
 
 
@@ -533,6 +570,12 @@ def main():
     s.add_argument("--den", help="chữ trên trang cần cuộn tới")
     s.add_argument("--an", help="bộ chọn CSS cần ẩn, vd bảng xin cookie")
     s.add_argument("--cho", type=float, default=1.5, help="chờ thêm mấy giây sau khi trang tải xong")
+    s = sub.add_parser("chup")
+    s.add_argument("url")
+    s.add_argument("ra", type=Path)
+    s.add_argument("--ti-le", default="3:2")
+    s.add_argument("--den", help="chữ trên trang cần cuộn tới")
+    s.add_argument("--an", help="bộ chọn CSS cần ẩn")
     s = sub.add_parser("tim")
     s.add_argument("tu_khoa")
     s.add_argument("--tai", type=int)
@@ -543,6 +586,8 @@ def main():
             if not 1 <= a.dai <= 12:
                 sys.exit("[ĐOẠN PHIM] --dai từ 1 tới 12 giây")
             return print(json.dumps(quay(a.url, a.ra.resolve(), a.khung, a.khuon, a.dai, a.den, a.an, a.cho), ensure_ascii=False, indent=1))
+        if a.viec == "chup":
+            return print(json.dumps(chup(a.url, a.ra.resolve(), a.ti_le, a.den, a.an), ensure_ascii=False, indent=1))
         if a.viec == "tim":
             ds = tim_pixabay(a.tu_khoa)
             if a.tai is None:

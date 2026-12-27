@@ -16,10 +16,12 @@ import re
 import sys
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import doan_phim  # noqa: E402
+import kenh  # noqa: E402
 import ngoai_le  # noqa: E402
 from bang_so import BS, KE_CHUYEN  # noqa: E402
 
@@ -145,7 +147,7 @@ KIEU = {
     "ba_the_lat": _k(["o"], ["o"], {}, [["thẻ lật", "o*", "appear-flip-quick", 0, .8, "lật"]]),
     "nhom": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "hoi", "tra", "nhay", "hop"], {},
                [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "hoi", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="nhom"),
-    "ghim_nhom": _k(["ten"], ["bam"], {"ghim": "@.t+0.2"}, [["bình luận được ghim", "ghim", "pop-small-out", 0, .3], ["bấm vào link nhóm", "bam", "click-button-medium", 0, .8]], ket="ghim_nhom"),
+    "ghim_nhom": _k([], ["bam"], {"ghim": "@.t+0.2"}, [["bình luận được ghim", "ghim", "pop-small-out", 0, .3], ["bấm vào link nhóm", "bam", "click-button-medium", 0, .8]], ket="ghim_nhom"),
     "dien_thoai": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "gui", "tra"], {},
                      [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "gui", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="dien_thoai"),
     "binh_luan": _k(["anh", "ten", "nut", "link", "hoi", "tra"], ["nut", "link", "gui", "tra"], {}, [["nút tham gia", "nut+0.06", "pop-small-out", 0, .25], ["gửi câu hỏi", "gui", "notification-message-out-soft", .05, .42], ["cao thủ trả lời", "tra", "notification-message-in-soft", .05, .36]], ket="binh_luan"),
@@ -158,8 +160,8 @@ KET = [k for k, v in KIEU.items() if v["ket"]]
 # chỗ dễ dùng sai của từng thẻ (máy chấm hay bắt): hình có sẵn trong thẻ phải đúng ý câu đang nói
 LUU_Y = {
     "anh_lon": f"ảnh thật phủ kín phần trên màn hình, cú đứng to đè góc ảnh, phụ đề cạnh cú. Không khai trò ở cảnh này; dáng xoè cánh (celebrate, moi_vao) thì cú tự nhỏ lại cho vừa góc. Dùng {TK['so_canh'][0]}–{TK['so_canh'][1]} cảnh mỗi tập, cho câu nói tới một vật hay một trang nhìn thấy được. "
-               "chu ngắn, tối đa 2 dòng (\\n), đặt vào chỗ trống của ảnh bằng cho: tren_trai, tren_phai, duoi_trai (duoi_phai khi ben là trai). Ảnh màn hình thật: thêm man_hinh: true, nguon. Phóng vào chỗ đang nói: soi {x, y, to} (% của ảnh) và mốc soi; khoanh: khung [x, y, rộng, cao] (%) và mốc khung",
-    "ghim_nhom": "cảnh mời vào nhóm: bình luận có link được ghim và tên nhóm, máy tự cho cú chỉ đúng ô link; bam neo vào chữ mời bấm. Không khai trò ở cảnh này. Link và tên nhóm lấy đúng cấu hình, không có thì để trống lienKet, đừng bịa",
+               "chu ngắn, tối đa 2 dòng (\\n), đặt vào chỗ trống của ảnh bằng cho: tren_trai, tren_phai, duoi_trai (duoi_phai khi ben là trai). Ảnh màn hình thật: khai \"loai\": \"man_hinh\" ở mục anh, thẻ tự thành cửa sổ trình duyệt có tên trang (nguon để ghi tên khác). Phóng vào chỗ đang nói: soi {x, y, to} (% của ảnh) và mốc soi; khoanh: khung [x, y, rộng, cao] (%) và mốc khung",
+    "ghim_nhom": "cảnh mời vào nhóm: bình luận có link được ghim và tên nhóm, máy tự cho cú chỉ đúng ô link; bam neo vào chữ mời bấm. Không khai trò ở cảnh này. Tên nhóm và link máy tự lấy ở config/kenh.json, đừng khai, đừng bịa. Khung kết phải khác 3 tập gần nhất: đổi dang (nguoc_nhin, hat_the, dan) hoặc ben (phai, trai); bỏ trống thì máy tự chọn biến thể chưa dùng",
     "ba_o": "luôn có đồng xu rơi vào từng ô: chỉ dùng khi câu nói tới tiền bị thu hoặc chia ra ba khoản",
     "giu_lai": "có đồng tiền bị khoá lại: chỉ dùng khi tiền bị giữ",
     "dong_tien": "đồng tiền chạy qua các chặng: chỉ dùng khi nói đường đi của tiền",
@@ -276,17 +278,22 @@ def loi_va(k6: dict) -> list[str]:
 TRAN_KHUNG = ("anh_lon", "ghim_nhom")
 CHO_CHU = {"phai": ("tren_trai", "tren_phai", "duoi_trai"), "trai": ("tren_trai", "tren_phai", "duoi_phai")}  # chỗ còn lại là chỗ cú đứng
 LINK_CHUNG, LOI_GHIM = "Link vào nhóm", "Nhóm hỏi đáp ở link này nhé"
+DANG_GHIM = ("nguoc_nhin", *TK["ghim_dang"])
 DOI_CU = 0.12  # giây trước câu đầu của cảnh: phụ đề đổi chỗ thì cú cũng đổi cỡ, cùng một khung
 
 
 def tran_khung(c: dict, ep: dict) -> None:
     """chỗ của cú và phụ đề ở cảnh anh_lon, ghim_nhom; điền chữ chung khi cấu hình chưa có link hay lời ghim"""
+    ghim, dang = c["kieu"] == "ghim_nhom", c.get("dang", "nguoc_nhin")
     ben = c.get("ben", "phai")
     if ben not in CHO_CHU:
         raise LoiCanh(f"cảnh {c['id']}: \"ben\" là phai hoặc trai (cú đứng bên nào)")
-    cu, pd = TK["cu_ghim" if c["kieu"] == "ghim_nhom" else "cu"], TK["phu_de"]
+    if ghim and dang not in DANG_GHIM:
+        raise LoiCanh(f"cảnh {c['id']} (ghim_nhom): \"dang\" là một trong {', '.join(DANG_GHIM)} (dáng tay với tới ô link)")
+    rieng = TK["ghim_dang"].get(dang) if ghim else None
+    cu, pd = rieng or TK["cu_ghim" if ghim else "cu"], TK["phu_de"]
     lat = ben == "trai"
-    c["lon"] = dict(ben=ben, cx=1080 - cu["cx"] if lat else cu["cx"], cao=cu["cao"], x=1080 - pd["x"] - pd["w"] if lat else pd["x"], y=pd["y"], w=pd["w"], co=pd["co"])
+    c["lon"] = dict(ben=ben, cx=1080 - cu["cx"] if lat else cu["cx"], cao=cu["cao"], x=1080 - pd["x"] - pd["w"] if lat else pd["x"], y=rieng["phu_de_y"] if rieng else pd["y"], w=pd["w"], co=pd["co"], **({"dang": dang, "chan": rieng["chan"]} if rieng else {}))
     if c["kieu"] == "anh_lon":
         c.setdefault("cho", "tren_phai" if lat else "tren_trai")
         if c["cho"] not in CHO_CHU[ben]:
@@ -299,14 +306,14 @@ def tran_khung(c: dict, ep: dict) -> None:
         if c.get("man_hinh"):
             c["anMuc"] = True
         return
-    c.setdefault("lienKet", LINK_CHUNG)
-    c["lienKet"] = c["lienKet"] or LINK_CHUNG
+    c["lienKet"] = c.get("lienKet") or kenh.nhom()["link"] or LINK_CHUNG
+    c["ten"] = c.get("ten") or kenh.hai_dong()
     c.setdefault("loiGhim", LOI_GHIM)
     c["kenh"] = " ".join(w.capitalize() for w in ep.get("channelName", "Kiến thức Ecom").split())
     if len(c["ten"]) != 2:
         raise LoiCanh(f"cảnh {c['id']} (ghim_nhom): \"ten\" là tên nhóm viết thành 2 dòng")
     c["sheet"] = 430
-    w, y = 520, 740
+    w, y = 520, rieng["o_y"] if rieng else 740
     c["o_link"] = dict(x=1080 - 48 - w if lat else 48, y=y, w=w, h=228, cham=[1080 - 532 if lat else 532, 948])  # cham = chỗ ngón tay cú chạm tới
 
 
@@ -373,14 +380,14 @@ def dang_tran_khung(dang: list, doan: list, kho: dict) -> list:
         ds = [{**dau, "t": a}, *(dict(d) for d in trong)]
         cuoi = ds[-1]
         if c["kieu"] == "ghim_nhom":  # một dáng chỉ tay từ đầu tới cuối cảnh
-            ds = [{**dau, "t": a, "p": "nguoc_nhin", "bam": c["m"]["bam"]}]
+            ds = [{**dau, "t": a, "p": c.get("dang", "nguoc_nhin"), "bam": c["m"]["bam"], **({"chan": L["chan"]} if "chan" in L else {})}]
         for d in ds:
             d["x"], d["cao"] = (L["cx"], L["cao"]) if c["kieu"] == "ghim_nhom" else vua_goc(d["p"], L, kho)
             d["flip"] = L["ben"] == "phai"
         if sau and sau[0]["t"] <= b + 0.1:
             sau[0] = {**sau[0], "t": b}
         else:
-            sau.insert(0, {**{k: v for k, v in cuoi.items() if k not in ("cao", "bam")}, "t": b})
+            sau.insert(0, {**{k: v for k, v in cuoi.items() if k not in ("cao", "bam", "chan")}, "t": b})
         dang = truoc + ds + sau
     return dang
 
@@ -869,6 +876,14 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
         if c["kieu"] == "cong_don":
             moc = c["m"]["cot"]
             c["bo"] = {**cot_theo_ti_le(c), "moc": list(moc) if isinstance(moc, list) else [moc]}  # lúc từng cột mọc; cú sắp đáp lên cột nào thì cột đó mọc sớm hơn
+        if c["kieu"] == "anh_lon":
+            khai = C.get("anh", {}).get(c["anh"]) or {}
+            if c.pop("man_hinh", None) and khai.get("loai") != "man_hinh":
+                raise LoiCanh(f"cảnh {c['id']} (anh_lon): ảnh màn hình khai một chỗ, ở mục \"anh\" của {c['anh']}: \"loai\": \"man_hinh\"")
+            if khai.get("loai") == "man_hinh":
+                c["man_hinh"] = True
+                if not c.get("nguon") and (khai.get("web") or {}).get("page"):
+                    c["nguon"] = re.sub(r"^www\.", "", urlsplit(khai["web"]["page"]).hostname or "")
         if c["kieu"] in TRAN_KHUNG:
             tran_khung(c, ep)
         if c["kieu"] == "bang_lat":
@@ -1119,6 +1134,12 @@ def _nhat(o, t: float, anh: list, chu: list):
         (anh if _ANH.search(o) else chu).append((o, t))
 
 
+def _ma_ket(c: dict) -> str:
+    """tên khung kết để so lặp: ghim_nhom đổi dáng hoặc đổi bên là một khung kết khác (như cảnh mời của hai khuôn kể chuyện)"""
+    khac = [c.get("dang", "nguoc_nhin"), f"ben_{c.get('ben', 'phai')}"]
+    return "+".join(["ghim_nhom", *khac]) if c["kieu"] == "ghim_nhom" and khac != ["nguoc_nhin", "ben_phai"] else c["kieu"]
+
+
 def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     """k6 -> scene.json kiểu cũ (beats, cards, sfx): anti_repeat, qa_safe đọc chung một dạng"""
     if k6.get("khuon") in KE_CHUYEN:
@@ -1153,7 +1174,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
         beats.append(b)
     that = [x for x in k6["canh"] if x["kieu"] != "lap"]
     return dict(id=ep["id"], khuon="v6", durationSec=k6["dur"], beats=beats, sfx=[dict(file=c["sfx"], t=c["t"]) for c in mix["cues"]],
-                v6=dict(mo_dau=that[0]["kieu"], ket=that[-1]["kieu"], tro=[e["ten"] for e in k6["tro"]], than=[x["kieu"] for x in that[1:-1]],
+                v6=dict(mo_dau=that[0]["kieu"], ket=_ma_ket(that[-1]), tro=[e["ten"] for e in k6["tro"]], than=[x["kieu"] for x in that[1:-1]],
                         bua=[k6["bua"]["s"], k6["bua"]["go"], k6["bua"]["ra"]], ban=k6["bua"]["ban"], loi=soat(k6, mix), **({"bua_dau": k6["caps"][0]["start"]} if k6["bua"].get("dau") else {})))
 
 

@@ -130,12 +130,6 @@ class AnhLon(unittest.TestCase):
         dai = dict(text=" ".join(["nghiêng"] * 24), start=0, end=9)
         self.assertIsNone(K.phu_de_lon(dai, []))
 
-    def test_thieu_anh_man_hinh_thi_khong_lay_anh_kho(self):
-        """khai man_hinh mà chưa có file: dừng trước bước tìm kho và vẽ AI"""
-        m = (ROOT / "scripts" / "asset_tap.py").read_text(encoding="utf-8")
-        self.assertLess(m.index('v.get("man_hinh")'), m.index("m = _tim_kho(v, ep"))
-        self.assertTrue(hasattr(asset_tap, "lam"))
-
 
 class GhimNhom(unittest.TestCase):
     def test_khong_co_link_thi_chu_chung(self):

@@ -2,7 +2,7 @@
 // Nói chuyện thẳng với Chrome (giao thức DevTools) bằng WebSocket có sẵn của Node 22 trở lên: không cần cài thêm gói nào.
 // Hồ sơ trình duyệt trống, không đăng nhập. Chỉ cho GET/HEAD/OPTIONS đi ra; lệnh gửi dữ liệu, trang theo dõi, máy trong mạng nội bộ đều bị chặn.
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 const C = JSON.parse(readFileSync(0, 'utf8'));
 const cho = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -58,6 +58,8 @@ async function chay() {
   if (await js(() => [...document.querySelectorAll('input[type=password]')].some((e) => e.getClientRects().length > 0))) throw new Dung('trang đòi đăng nhập, chỉ quay trang công khai');
   if (await js(() => document.body ? document.body.innerText.trim().length + document.images.length * 20 : 0) < 20) throw new Dung('trang trống hoặc chặn máy tự động');
   await js((an) => { const s = document.createElement('style'); s.textContent = `html,body{scroll-behavior:auto!important}*{caret-color:transparent!important}${an ? `${an}{display:none!important}` : ''}`; document.head.append(s); }, C.an);
+  // bảng xin cookie đè lên trang: ẩn các khối nổi có tên cookie, consent
+  await js(() => { for (const e of document.querySelectorAll('[id*=cookie i],[class*=cookie i],[id*=consent i],[class*=consent i],[id*=gdpr i],[class*=gdpr i]')) if (['fixed', 'sticky'].includes(getComputedStyle(e).position)) e.style.setProperty('display', 'none', 'important'); });
   // chỗ cần cuộn tới: phần tử nhỏ nhất đang hiện có chứa đúng chữ đó
   const tim = (chu) => {
     const g = (x) => x.normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(), c = g(chu);
@@ -71,7 +73,14 @@ async function chay() {
   let Y = await toi();
   await js((y) => { window.scrollTo(0, y); }, Y); await cho(900); // cho ảnh tải muộn hiện ra, trang có thể dài thêm
   if (C.den) dich = (await js(tim, C.den)) || dich;
-  Y = await toi(); await js(() => { window.scrollTo(0, 0); }); await cho(400);
+  Y = await toi();
+  if (C.chup) { // một ảnh tĩnh đúng chỗ cần xem; không khai chữ cần tới thì chụp đầu trang
+    await js((y) => { window.scrollTo(0, y); }, dich ? Y : 0); await cho(500);
+    const { data } = await goi('Page.captureScreenshot', { format: 'png' }), y0 = dich ? Y : 0;
+    writeFileSync(C.ra, Buffer.from(data, 'base64'));
+    return xong({ tieu_de: await js(() => document.title), chan, ...(dich ? { cho: { x: +(dich.x / C.rong).toFixed(3), y: +((dich.y - y0) / C.cao).toFixed(3) } } : {}) });
+  }
+  await js(() => { window.scrollTo(0, 0); }); await cho(400);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-c:v', 'mjpeg', '-framerate', String(C.fps), '-i', '-', '-an', '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'fast', '-crf', '12',
     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', C.ra], { stdio: ['pipe', 'ignore', 'inherit'] });
   const het = new Promise((ok, hong) => { ff.on('exit', (m) => (m ? hong(new Dung('ffmpeg không ghép được phim')) : ok())); ff.on('error', () => hong(new Dung('không có ffmpeg'))); });

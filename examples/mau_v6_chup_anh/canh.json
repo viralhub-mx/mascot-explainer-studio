@@ -170,7 +170,6 @@
    ],
    "muc": "nhu_truoc",
    "anh": "episodes/mau_v6_chup_anh/trang_tro_giup.png",
-   "man_hinh": true,
    "nguon": "Trợ giúp Google Merchant Center",
    "cho": "duoi_trai",
    "chu": "Ảnh rõ, *dễ tin*",
@@ -254,10 +253,6 @@
     "cham": "het"
    },
    "anh": "episodes/mau_v6_chup_anh/ban_lam_viec.jpg",
-   "ten": [
-    "Hỗ Trợ Seller",
-    "Kiếm Tiền Quốc Tế"
-   ],
    "m": {
     "ghim": "S15+0.5",
     "bam": "16:vào"
@@ -509,7 +504,11 @@
    "cam": [
     "người"
    ],
-   "man_hinh": "https://support.google.com/merchants/answer/6324350?hl=vi"
+   "loai": "man_hinh",
+   "web": {
+    "page": "https://support.google.com/merchants/answer/6324350?hl=vi",
+    "license": "trang trợ giúp công khai của Google, trích để minh hoạ, có ghi nguồn"
+   }
   }
  },
  "dang_moi": {},

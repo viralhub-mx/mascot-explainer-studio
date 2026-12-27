@@ -140,7 +140,7 @@ def bo_sung(ep_id: str, them: dict, ghi: bool = False) -> tuple[Path, dict]:
         raise SystemExit(f"[anti_repeat] không có dấu vân tay {ep_id} trong {', '.join(map(str, kho_doc()))}")
     import khuon6
     tro = khuon6.doc_kho("tro")["tro"]
-    la = [x for x in (them.get("tro") or []) if x not in tro] + [x for x in (them.get("mo_dau"),) if x and x not in khuon6.MO_DAU] + [x for x in (them.get("ket"),) if x and x not in khuon6.KET]
+    la = [x for x in (them.get("tro") or []) if x not in tro] + [x for x in (them.get("mo_dau"),) if x and x not in khuon6.MO_DAU] + [x for x in (them.get("ket"),) if x and x.split("+")[0] not in khuon6.KET]
     if la:
         raise SystemExit(f"[anti_repeat] tên không có trong kho: {', '.join(la)}")
     q = kho_ghi() / f"{ep_id}.json"

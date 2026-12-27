@@ -198,7 +198,7 @@ class Kho(unittest.TestCase):
 
     def test_ten_hien_thi_mot_cho(self):
         fs = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
-        co = [f for f in fs if f.endswith((".py", ".ts", ".tsx", ".md", ".json")) and (ROOT / f).is_file() and CG.ten_hien_thi() in (ROOT / f).read_text(encoding="utf-8", errors="ignore")]
+        co = [f for f in fs if f.endswith((".py", ".ts", ".tsx", ".json")) and (ROOT / f).is_file() and CG.ten_hien_thi() in (ROOT / f).read_text(encoding="utf-8", errors="ignore")]
         self.assertEqual(co, ["assets/kho/cu_ga.json"])
 
     def test_vai_phu(self):

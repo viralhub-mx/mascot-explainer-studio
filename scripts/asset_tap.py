@@ -14,7 +14,7 @@ canh.json khai thêm cho bước này:
   "chu_de":    vài chữ, ghi vào kho để lần sau tìm
   "anh":  {"episodes/<id>/<ten>.jpg": {"cau": 3, "vat": "1 vật chính, tiếng Anh", "tu_khoa": ["…","…"], "ti_le": "4:3", "cam": ["…"], "y": "ảnh nói ý gì", "loai": "photo|man_hinh|anh_chup|ai",
            "web": {"url": "<link thẳng tới file ảnh>", "page": "<trang chính thức>", "author": "…", "license": "<cơ sở dùng, bắt buộc>"}}}
-           # man_hinh = ảnh màn hình thật, anh_chup = ảnh tự chụp: chỉ lấy từ "web" hoặc file đã đặt sẵn, không bao giờ thay bằng ảnh kho hay ảnh AI
+           # man_hinh = ảnh màn hình thật: "web": {"page", "license"} thì máy tự mở trang công khai đó và chụp ("den": chữ cần cuộn tới), có "url" thì tải thẳng ảnh. anh_chup = ảnh tự chụp: chỉ lấy từ "web" hoặc file đã đặt sẵn, không bao giờ thay bằng ảnh kho hay ảnh AI
   "dang_moi": {"<dáng>": {"ve": "mô tả tiếng Anh", "mo_ta": "tiếng Việt", "tip": [ngang, cao]}}        # vẽ bằng ve_dang.py
 Câu nhắc tên sàn, ứng dụng, công cụ, cơ quan (config/noi_chinh_thuc.json): "web" lên trước mọi nguồn khác (27/12/2026).
 Nguồn ảnh theo thứ tự: kho chung (không trùng 3 tập gần nhất) -> Pixabay / Pexels / Wikimedia có giấy phép -> 9router codex (ghi rõ là ảnh AI).
@@ -94,8 +94,21 @@ def _cam_anh(*chu) -> str | None:
 
 def loi_khai_anh(C: dict) -> list[str]:
     """canh.json xin loại ảnh bị cấm (make_episode.py --validate và máy tự kiểm cùng gọi)"""
-    return [f"ảnh {k}: xin loại ảnh bị cấm, {e}; đổi vật chính và từ khoá" for k, v in C.get("anh", {}).items()
-            for e in [_cam_anh(v.get("vat"), v.get("tu_khoa"), v.get("y"))] if e]
+    o = [f"ảnh {k}: xin loại ảnh bị cấm, {e}; đổi vật chính và từ khoá" for k, v in C.get("anh", {}).items()
+         for e in [_cam_anh(v.get("vat"), v.get("tu_khoa"), v.get("y"))] if e]
+    for k, v in C.get("anh", {}).items():
+        w = v.get("web")
+        if "man_hinh" in v:
+            o.append(f"ảnh {k}: bỏ trường \"man_hinh\", khai \"loai\": \"man_hinh\" và \"web\": {{\"page\": \"<link trang>\", \"license\": \"<cơ sở dùng>\"}}")
+        if w is None:
+            continue
+        if not isinstance(w, dict) or not (w.get("url") or w.get("page") and v.get("loai") == "man_hinh"):
+            o.append(f"ảnh {k}: \"web\" cần \"url\" (link thẳng tới file ảnh); ảnh \"loai\": \"man_hinh\" thì chỉ cần \"page\", máy tự chụp trang đó")
+        elif not w.get("url") and not str(w.get("license") or "").strip():
+            o.append(f"ảnh {k}: \"web\" thiếu \"license\" (vì sao được dùng, vd trang công khai, trích để minh hoạ, có ghi nguồn)")
+        elif not w.get("url") and (e := doan_phim.loi_url(w["page"], mang=False)):
+            o.append(f"ảnh {k}: {e}")
+    return o
 
 
 def nhac_hinh_that(ep: dict, C: dict) -> list[str]:
@@ -277,12 +290,9 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     if thua:
         print(f"[ASSET] không tìm ảnh khai thừa, không thẻ nào vẽ: {thua}")
         anh = {k: v for k, v in anh.items() if k in dung_anh}
-    # ảnh màn hình thật ("man_hinh": <link trang>) phải là đúng trang đó: thiếu thì dừng, không lấy ảnh kho hay ảnh AI thế vào
-    man = {k: v["man_hinh"] for k, v in anh.items() if v.get("man_hinh") and not (PUB / k).exists()}
-    if man:
-        for k, v in man.items():
-            print(f"[ASSET] LỖI thiếu ảnh màn hình thật {k}: chụp trang {v}, đặt đúng tên đó và ghi nguồn vào credits.json")
-        return 2
+    ma = _chup_man_hinh(ep_path, ep, anh, od)
+    if ma:
+        return ma
     if doan_phim.ten_dung(C):
         ma = doan_phim.lam(ep_path)[0]
         if ma:
@@ -408,6 +418,38 @@ def lam(ep_path: Path, tran_usd: float = math.inf) -> int:
     return 0
 
 
+def _chup_man_hinh(ep_path: Path, ep: dict, anh: dict, od: Path) -> int:
+    """ảnh "loai": "man_hinh" chỉ khai trang ("web": {"page", "license"}, không có "url"): máy tự mở trang công khai đó và chụp. Không chụp được thì dừng, không lấy ảnh kho hay ảnh AI thế vào"""
+    import pixabay_media as PM
+    loi, cho = [], []
+    cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
+    for k, v in anh.items():
+        w = v.get("web") or {}
+        if v.get("loai") != "man_hinh" or (PUB / k).exists() or w.get("url"):
+            continue
+        if not w.get("page"):
+            loi.append(f"thiếu ảnh màn hình thật {k}: khai \"web\": {{\"page\": \"<link trang>\", \"license\": \"<cơ sở dùng>\"}} để máy tự chụp, hoặc đặt sẵn file và ghi nguồn vào credits.json")
+            continue
+        tam = od / "chup" / Path(k).name
+        try:
+            kq = doan_phim.den_co(lambda den: doan_phim.chup(w["page"], tam, v.get("ti_le", "3:2"), den, w.get("an")), w.get("den"))
+        except doan_phim.LoiQuay as e:
+            loi.append(f"không chụp được {k} từ {w['page']}: {e}. Đổi trang, đổi \"den\", hoặc dùng ảnh khác")
+            continue
+        ok, vi = PM.vision_ok(PM.open_rgb(tam), dict(cham="mat_thuong", subject=v["vat"], meaning=v.get("y", v["vat"]), forbid=doan_phim._cam({"cam": v.get("cam", [])}, CAM_LUON)), sentence=cau[v["cau"] - 1])
+        if not ok:
+            (cho if PM.CHUA_CHAM in vi else loi).append(k if PM.CHUA_CHAM in vi else f"ảnh màn hình {k} bị máy nhìn loại: {vi}")
+            continue
+        _doi_anh(tam, PUB / k)
+        _ghi_credit(ep_path, dict(src=k, provider="chup_man_hinh", id=hashlib.sha1((PUB / k).read_bytes()).hexdigest()[:16], kind="ui", page_url=w["page"], license=w["license"], tags=v["vat"], note=f"chụp {kq['chup_luc']}: {kq['tieu_de']}"[:160]))
+        print(f"[ASSET] {k} <- chụp trang {w['page']}")
+    for x in loi:
+        print("[ASSET] LỖI", x)
+    if cho:
+        print(f"[ASSET] DỪNG: máy nhìn lỗi hoặc hết hạn mức, chưa chấm được ảnh màn hình {cho}. Chạy lại lệnh này là chụp và chấm lại.")
+    return 3 if loi else MAY_NHIN_LOI if cho else 0
+
+
 def ghi_to(ep_path: Path, chi: float) -> tuple[dict, list[str]]:
     """ghi asset.json theo file cảnh hiện tại, máy tự kiểm, xuất tờ asset để xem lại -> (bảng asset, lỗi)"""
     ep, C = _doc(ep_path), _canh(ep_path)
@@ -445,6 +487,30 @@ def _cu_nguyen_con(d: dict) -> str | None:
     if len(s) > 1 and s[1] > (0.15 if d.get("kem_ky_hieu") else 0.03) * s[0]:  # vd dấu "!" bay cạnh cú của dáng cảnh báo
         return "cú bị tách làm nhiều mảnh"
     return None
+
+
+def xoay_canh_moi(ep: dict, C: dict) -> bool:
+    """tập mới: cảnh mời (ghim_nhom của v6, moi_nhom của cu_ke) trùng khung kết của 3 tập gần nhất thì đổi sang biến thể dáng, bên đầu tiên chưa dùng.
+    Không nới luật chống lặp; hết biến thể thì để nguyên cho cổng báo. -> có đổi không"""
+    import canh_man_hinh as MH
+    c = next((x for x in reversed(C.get("canh") or []) if x.get("kieu") in ("ghim_nhom", "moi_nhom")), None)
+    if not c or c["kieu"] == "moi_nhom" and (C.get("doi") != 2 or ep.get("khuon") != khuon_cu_ga.KHUON_CU_KE):
+        return False
+    dang, ds = ("dang", khuon6.DANG_GHIM) if c["kieu"] == "ghim_nhom" else ("cu", tuple(MH.TRO_TAY))
+    goc = {k: c[k] for k in (dang, "ben") if k in c}
+    for thu in ({}, *({dang: d, "ben": b} for b in ("phai", "trai") for d in ds)):
+        c.update(thu)
+        try:
+            k6, mix = khuon6.ghep(ep, C, khuon6._caps_gia(ep, C), dang_ao=C.get("dang_moi"))
+            dat = AR.check(van_tay(ep, k6, mix))["rules"]["R8_end_frame"]["pass"]
+        except Exception:  # noqa: BLE001  file cảnh còn lỗi khác: --validate báo, ở đây không đoán
+            break
+        if dat:
+            return bool(thu)
+    for k in (dang, "ben"):
+        c.pop(k, None)
+    c.update(goc)
+    return False
 
 
 def van_tay(ep: dict, k6: dict, mix: dict) -> dict:

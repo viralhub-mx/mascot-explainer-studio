@@ -68,7 +68,7 @@ const gdAt = (s: number) => { let j = 0; GD.forEach((g, i) => { if (s >= g.t) j 
 const breath = (s: number) => 1 + 0.006 * Math.sin((2 * Math.PI * s * 15) / V.nenLoop);
 const lean = (s: number) => 1.8 * Math.sin((2 * Math.PI * s * 7) / V.nenLoop);
 const settle = (s: number) => { const d = s - GD[gdAt(s)].t; return d >= 0 && d < 0.2 && s > 0.3 ? -0.014 * Math.exp(-d / 0.06) : 0; };
-const dung = (s: number): OS => { const g = GD[gdAt(s)] as any; return { cx: g.x, foot: GY - (g.bam ? 30 * goLink(s, g.bam) : 0), H: g.cao ?? GH, rot: lean(s), sy: breath(s) + settle(s), flip: g.flip }; };
+const dung = (s: number): OS => { const g = GD[gdAt(s)] as any; return { cx: g.x, foot: (g.chan ?? GY) - (g.bam ? 30 * goLink(s, g.bam) : 0), H: g.cao ?? GH, rot: lean(s), sy: breath(s) + settle(s), flip: g.flip }; };
 const stand = (s: number): OS => chong(dung(s), ...matDat(s));
 export const owlState = (s: number): OW => {
   const g = GD[gdAt(s)], base = stand(s);
@@ -129,6 +129,11 @@ export const Owl: React.FC<{ st: OS; pose: Pose; open: boolean; dx?: number; nha
       <Img src={staticFile(`${nhay && NHAY[pose] ? NHAY[pose] : z.src}_${open && !NOBEAK.includes(pose) ? 'open' : 'closed'}.png`)} style={{ width: '100%', height: '100%' }} />
     </div>
   );
+};
+/** bục gỗ cho cú đứng cao hơn ở cảnh mời (dáng tay với thấp, config/bang_so.json: tran_khung.ghim_dang) */
+export const Buc: React.FC<{ s: number }> = ({ s }) => {
+  const g = GD[gdAt(s)] as any;
+  return g.chan ? <div style={{ ...abs(g.x - 190, g.chan - 16, 380, DAY - g.chan + 16), background: 'linear-gradient(180deg,#B0713F 0%,#8F5630 60%,#6E4022 100%)', border: '5px solid #3A2012', borderRadius: '18px 18px 0 0', boxSizing: 'border-box' }}><div style={{ ...abs(-14, -5, 398, 26), background: '#C98A54', border: '5px solid #3A2012', borderRadius: 12, boxSizing: 'border-box' }} /></div> : null;
 };
 export const Shadow: React.FC<{ st: OS; dx?: number }> = ({ st, dx = 0 }) => { const h = cl((GY - st.foot) / 700); return <div style={{ ...abs(st.cx + dx - 170, GY - 34, 340, 40), borderRadius: '50%', background: 'rgba(70,45,20,0.20)', filter: 'blur(9px)', transform: `scale(${((1 - 0.55 * h) * (st.H > 600 ? st.H / GH : 1)).toFixed(3)})`, opacity: 1 - 0.75 * h }} />; };
 

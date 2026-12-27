@@ -5,7 +5,7 @@ import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import TOK from '../design_tokens.json';
 import { paperBackground } from '../MascotExplainer';
 import { A, abs, BG, Canh, cl, CS, eio, eo, F, GOC, HL, IN, INK, lerp, mid, P, SH, T, V, vuaCo, nhipMay } from './nen';
-import { BAN_LIEN, BUA, BUA_S, blinkAt, CanhBan, coBan, dangBay, dangBua, DAY, judge, K, mouthOpen, OW, Owl, owlState, Shadow, Y0, Y1 } from './cu';
+import { BAN_LIEN, BUA, BUA_S, blinkAt, Buc, CanhBan, coBan, dangBay, dangBua, DAY, judge, K, mouthOpen, OW, Owl, owlState, Shadow, Y0, Y1 } from './cu';
 import { AnhThe, BangLat, BaO, DongTien, GiuLai, HoaDon, KP, Lech, Lich, mixHex, Nhom, Phieu, SoHai, TheLat, XeGiay } from './the';
 import { THE_MOI } from './the_moi';
 import { ConDau, VetMuc } from './dau';
@@ -136,6 +136,7 @@ export const Khuon6: React.FC = () => {
       <AbsoluteFill style={{ transform: shake ? `translate(${(shake * 3).toFixed(1)}px,${(shake * 13).toFixed(1)}px) scale(1.012)` : undefined }}>
         {o.st.foot > 1100 && !(judging && !GOC && s > BUA_S + 0.2) && <Shadow st={o.st} />}
         {GOC ? <Stage s={s} focus={focus} /> : <AbsoluteFill style={{ zIndex: focus > 0.01 ? 60 : undefined, clipPath: `inset(0 0 ${1920 - DAY}px 0)` }}><AbsoluteFill style={{ transformOrigin: `540px ${Y0}px`, transform: `translateY(${Y1 - Y0 - (nm - 1) * 684}px) scale(${K * thuThe(s) * nm})` }}><Stage s={s} focus={focus} /></AbsoluteFill></AbsoluteFill>}
+        <Buc s={s} />
         <div style={{ position: 'absolute', inset: 0, zIndex: o.z || 40, clipPath: o.clip || !(GOC || (BAN_LIEN && judging)) ? `inset(0 0 ${1920 - (o.clip || DAY)}px 0)` : undefined }}><Owl st={o.st} pose={o.pose} open={on} nhay={!flying && blinkAt(s) && !(judging && s > M.block)} /></div>
         {desk && <CanhBan s={s} />}
         {s < het + 0.24 && (ci > 0 || !dau) && <Caption s={s} i={Math.max(1, ci)} />}

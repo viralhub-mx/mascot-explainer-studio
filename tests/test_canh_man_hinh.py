@@ -162,7 +162,7 @@ class CanhMoi(unittest.TestCase):
     CANH = dict(kieu="anh_lon", anh=A)
 
     def ghim(self, kenh=None, khuon="cu_ke", **moi):
-        with mock.patch.object(MH, "kenh", return_value={"ten": "", "link": "", **(kenh or {})}):
+        with mock.patch.object(MH.KE, "nhom", return_value={"ten": "", "link": "", **(kenh or {})}):
             ep, C = tap(self.CANH, khuon, moi=moi)
             k6, _ = ghep(ep, C)
             c = next(x for x in k6["canh"] if x["kieu"] == "moi_nhom")

@@ -66,6 +66,8 @@
     "_doc": "Khuôn v6, cảnh tràn khung anh_lon và ghim_nhom (Sếp duyệt 27/12/2026). Toạ độ màn hình 1080x1920. Hình phủ kín bề ngang tới y = day_hinh; ảnh màn hình bắt đầu ở man_hinh_tu. Cú đứng to ở góc dưới (ben phai; ben trai thì lật gương), đầu chồng góc hình; phụ đề ở cạnh cú. ti_le_toi_thieu: ảnh chiếm ít nhất bấy nhiêu màn hình. so_canh: nên có mấy cảnh anh_lon mỗi tập (chỉ nhắc).",
     "ti_le_toi_thieu": 0.35, "so_canh": [2, 3], "day_hinh": 1000, "man_hinh_tu": 270,
     "cu": { "cx": 828, "cao": 660 }, "cu_ghim": { "cx": 806, "cao": 800 },
+    "_doc_ghim_dang": "các dáng chỉ tay khác của ghim_nhom (cảnh khai dang); cú đứng trên bục, chan = chỗ bàn chân, o_y = mép trên ô link, phu_de_y = mép trên phụ đề. Dáng nào không có ở đây thì dùng cu_ghim (nguoc_nhin).",
+    "ghim_dang": { "hat_the": { "cx": 824, "cao": 760, "chan": 1484, "o_y": 752, "phu_de_y": 1130 }, "dan": { "cx": 806, "cao": 770, "chan": 1470, "o_y": 752, "phu_de_y": 1130 } },
     "phu_de": { "x": 48, "y": 1030, "w": 470, "co": 54, "co_san": 44, "dong": 4 }
   },
   "nhip_dau": { "_doc": "Khuôn v6 (Sếp duyệt 27/12/2026): dung_yen_toi_da giây là lâu nhất hình được đứng yên trong den_giay giây đầu. canh.json khai nhip_dau: true thì máy tự thêm nhịp phóng: anh = hệ số phóng của ảnh, may = của cả khối thẻ khi thẻ không có ảnh; dai_giay = một nhịp dài bao lâu.", "den_giay": 10, "dung_yen_toi_da": 1.5, "dai_giay": 0.5, "anh": 1.08, "may": 1.02 },

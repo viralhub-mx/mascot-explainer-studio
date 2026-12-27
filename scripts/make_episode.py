@@ -79,6 +79,7 @@ import viet_loi as VL  # noqa: E402  đề viết, đề đọc lại, đề so�
 import chia_cau as CC  # noqa: E402  câu dài -> cụm phụ đề
 from bang_so import BS, giong_cua, giong_doc, HO_V6, KHUON_CU_GA, KHUON_CU_KE, KHUON_MOI, KHUON_V6, bua_dau_v5, ke_chuyen, tran_toc_do  # noqa: E402
 import soat_khung  # noqa: E402  soát khung tĩnh trước khi dựng cả bài
+import kenh as KE  # noqa: E402
 import noi_chinh_thuc as NCT  # noqa: E402  câu nhắc tên sàn, ứng dụng, cơ quan -> ảnh trang chính thức trước
 import ngoai_le as NL  # noqa: E402  ngoại lệ thời lượng khai theo tập
 
@@ -227,7 +228,13 @@ def bo_bua_cuoi(r: "Run") -> bool:
         fc.write_text(json.dumps(C, ensure_ascii=False, indent=1), encoding="utf-8")
         doi = True
     if C and ep.get("khuon") == "v6" and "nhip_dau" not in C:  # tập viết mới: 10 giây đầu không để hình đứng yên quá 1,5 giây
-        fc.write_text(json.dumps({**C, "nhip_dau": True}, ensure_ascii=False, indent=1), encoding="utf-8")
+        C["nhip_dau"] = True
+        fc.write_text(json.dumps(C, ensure_ascii=False, indent=1), encoding="utf-8")
+    if C and la_v6(r.ep_json):
+        import asset_tap
+        if asset_tap.xoay_canh_moi(ep, C):  # cảnh mời trùng khung kết của 3 tập gần nhất: máy đổi dáng hoặc bên
+            fc.write_text(json.dumps(C, ensure_ascii=False, indent=1), encoding="utf-8")
+            doi = True
     return doi
 
 
@@ -600,8 +607,10 @@ WRITER_STATIC = WRITER_HEAD + LUAT_CANH + WRITER_TAIL
 
 DAN_HINH_THAT = f"""HÌNH THẬT: mỗi tập nên có từ {BS['anh']['hinh_that_nen_co']} hình thật (ảnh chụp thật, ảnh màn hình thật, đoạn phim thật; ảnh kho, logo, ảnh AI không tính).
 Câu nhắc tên SÀN, ỨNG DỤNG, CÔNG CỤ, CƠ QUAN: thứ tự nguồn là {NCT.THU_TU}.
-Khai ở "anh": "loai": "man_hinh" + "web": {{"url": "<link thẳng tới file ảnh>", "page": "<trang chính thức>", "license": "<cơ sở dùng>"}}. Link lấy ở nguồn trong research.json / BRIEF.md,
-không bịa link. Ảnh khai "man_hinh" thì máy không thay bằng ảnh kho hay ảnh AI. Không có link ảnh thì dùng đoạn quay trang đó nếu BẢNG TRA có mục đoạn phim, không có nữa mới tới ảnh kho."""
+ẢNH MÀN HÌNH khai MỘT cách, ở "anh": "loai": "man_hinh" + "web": {{"page": "<link trang công khai>", "license": "trang công khai, trích để minh hoạ, có ghi nguồn", "den": "<chữ có trên trang cần cuộn tới, bỏ trống = đầu trang>"}}.
+Máy tự mở trang đó và chụp đúng tỉ lệ "ti_le". Có sẵn link thẳng tới file ảnh thì thêm "url". Link lấy ở nguồn trong research.json / BRIEF.md, không bịa link, không dùng trang phải đăng nhập.
+Ảnh màn hình không bao giờ bị thay bằng ảnh kho hay ảnh AI. Mỗi tập nên có thêm một ĐOẠN PHIM thật (mục đoạn phim trong BẢNG TRA) ở câu nói tới một trang, một công cụ.
+{KE.dan_viet()}"""
 
 WRITER_HEAD_V5 = NL.dien("""
 # KHUÔN v5 (Cú Soi Ảnh): các dòng dưới đây THẮNG khi khác "Luật file cảnh" ở trên
@@ -611,6 +620,8 @@ WRITER_HEAD_V5 = NL.dien("""
 - Khuôn này kể bằng ẢNH LỚN: phần lớn các câu dùng thẻ "hienThi" (một câu một thẻ, mục 5 của tài liệu KHUÔN v5); cú lên thẻ ("cuLam") khoảng 4 lần cả video, mỗi lần một động tác.
 - Khung cuối: thẻ "khungCuoi" kiểu "the_nhom" hoặc "binh_luan" ở câu mời, KHÔNG dùng thẻ "cta", không dùng dáng "sign", không cần signTextLines.
 - Ảnh trong "hienThi" và "khungCuoi" khai như mọi ô ảnh: "pixabay" / "webSrc" / "src" + "aspect", "subject", "meaning", "forbid"; hình thật thì thêm "loai": "man_hinh" hoặc "anh_chup".
+- Khuôn này CHƯA chiếu được đoạn phim và chưa tự chụp trang: ảnh màn hình phải có link thẳng tới file ảnh trong "webSrc".
+- Tên nhóm ở thẻ mời lấy ở config/kenh.json; chưa có link thì không ghi link, không bịa.
 - Chữ trên thẻ phải to: từ <<chu_nhac>> px trở lên khi xem trên điện thoại, nên viết ngắn. 18 % đáy để trống.
 """)
 
@@ -625,7 +636,7 @@ BÚA MỞ MÀN: máy tự đặt nhát búa ở đầu video (gói trong 1 giây
 đã đứng sẵn phía trên: ảnh và dòng `de` phải hợp chuyện ngay từ khung đầu.
 Phần cuối cùng của `segments` là phần [cta] của lời.
 ẢNH LỚN: 2–3 cảnh dùng thẻ "anh_lon" (ảnh phủ kín phần trên màn hình), chọn câu nói tới một vật hay một trang nhìn thấy được, không để hai cảnh này liền nhau.
-Câu nói về một trang, một quy định thì ưu tiên ảnh màn hình thật của đúng trang đó (cách khai: docs/KHUON_V6.md, "Cảnh tràn khung"), không lấy ảnh kho chung chung.
+Câu nói về một trang, một quy định thì ưu tiên ảnh màn hình thật của đúng trang đó (cách khai ở mục HÌNH THẬT bên dưới), không lấy ảnh kho chung chung.
 Mỗi tập phải KHÁC 3 tập gần nhất: bộ trò, ảnh, khung kết. Kiểu mở đầu được trùng. Chọn trò và kiểu thẻ HỢP NGHĨA câu, không chép nguyên thứ tự mẫu.
 {hinh_that}
 ẢNH CẤM XIN (mọi tập, kể cả ảnh AI): bản đồ, quả địa cầu, lá cờ, đường biên giới; lịch hoặc giấy tờ thấy năm; ảnh kho chụp màn hình đầy biểu tượng app, logo mạng xã hội
@@ -2104,6 +2115,17 @@ def write_report(r: Run, stopped: str = ""):
 
 
 # ---------------------------------------------------------------- main flow
+def chon_khuon(r, khuon: str | None) -> None:
+    """khuôn của tập: tập đã có episode.json giữ khuôn của nó (kể cả khuôn cũ, để dựng lại); tập mới không khai thì v6 (Sếp duyệt 27/12/2026: khuôn cũ đã ngừng)"""
+    if khuon:
+        if r.ep_json.exists() and khuon_tap(r.ep_json) != khuon:
+            sys.exit(f"[MAKE] {r.id} đã có episode.json khuôn {khuon_tap(r.ep_json) or 'cũ'} — khuôn {khuon} chỉ dùng cho tập mới")
+        r.s["khuon"] = khuon
+    elif not r.ep_json.exists() and not r.s.get("khuon"):
+        r.s["khuon"] = KHUON_V6
+        print(f"[MAKE] tập mới không khai --khuon: dùng khuôn {KHUON_V6} (docs/KHUON_V6.md). Khuôn khác: --khuon {' | '.join([*HO_V6[1:], KHUON_MOI])}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--topic")
@@ -2124,7 +2146,7 @@ def main():
     ap.add_argument("--loi", type=Path, metavar="FILE.txt", help="lời viết sẵn ở ngoài (chỉ lời đọc, đoạn cách nhau một dòng trống): nạp nguyên từng chữ, bỏ bước viết, vẫn soát và chờ duyệt")
     ap.add_argument("--kiem-truoc-dang", action="store_true", help="kiểm lại nguồn của lời đã khoá ngay trước khi đăng: chỉ báo ĐẠT hay CÓ THAY ĐỔI (mã 13), không sửa gì")
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời (kèm --approve-narration)")
-    ap.add_argument("--khuon", choices=[*HO_V6, KHUON_MOI], help="tập MỚI: v6 (docs/KHUON_V6.md); v5, Cú Soi Ảnh, kể bằng ảnh lớn (docs/KHUON_V5.md); cu_ga, kể chuyện hai nhân vật (docs/KHUON_CU_GA.md); cu_ke, một mình cú kể chuyện (docs/KHUON_CU_KE.md); không khai = khuôn cũ")
+    ap.add_argument("--khuon", choices=[*HO_V6, KHUON_MOI], help="tập MỚI: v6 (docs/KHUON_V6.md); v5, Cú Soi Ảnh, kể bằng ảnh lớn (docs/KHUON_V5.md); cu_ga, kể chuyện hai nhân vật (docs/KHUON_CU_GA.md); cu_ke, một mình cú kể chuyện (docs/KHUON_CU_KE.md); không khai = v6. Khuôn cũ đã ngừng, chỉ còn để dựng lại tập đã có episode.json")
     ap.add_argument("--chu-ky", help="khuôn cu_ga: câu chữ ký cuối bài của riêng tập này; không ghi = câu mặc định của khuôn")
     ap.add_argument("--approve-asset", action="store_true", help="lệnh cũ, không còn cần: luồng tự khoá asset khi máy tự kiểm đạt")
     ap.add_argument("--plan", help="JSON kế hoạch series cho tập (make_batch.py: bgm, bộ cảnh)")
@@ -2161,10 +2183,7 @@ def main():
         os.environ["VH_WRITER"] = "manual"
     r = Run(a.id, a.resume)
     r.dry_warn, r.no_fix, r.loi_file = a.dry_warn, a.no_fix, a.loi.resolve() if a.loi else None
-    if a.khuon:
-        if r.ep_json.exists() and khuon_tap(r.ep_json) != a.khuon:
-            sys.exit(f"[MAKE] {a.id} đã có episode.json khuôn {khuon_tap(r.ep_json) or 'cũ'} — khuôn {a.khuon} chỉ dùng cho tập mới")
-        r.s["khuon"] = a.khuon
+    chon_khuon(r, a.khuon)
     if a.chu_ky:
         if not r.cu_ga:
             ap.error("--chu-ky chỉ dùng cho khuôn cu_ga")

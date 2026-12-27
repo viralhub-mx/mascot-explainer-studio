@@ -378,13 +378,14 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     # S5 chữ nhỏ
     k390 = BS["chu"]["dien_thoai_px"] / 1080
     phim = [x for b in (scene or {}).get("beats", []) for c in b.get("cards", []) for x in c.get("items") or [] if isinstance(x, dict) and x.get("doan")]  # chữ của trang web trong đoạn quay màn hình, không phải chữ mình vẽ
-    gom = defaultdict(list)
+    gom, trong_phim = defaultdict(list), 0
     for i, ds in enumerate(chu):
         im = None
         for L in ds:
             if L["conf"] < 0.5 or len(re.findall(r"[^\W\d_]", L["text"])) < 4 or not 285 <= L["y0"] <= Y_DAY:
                 continue
             if any(x["t"] - 0.3 <= t_oc(i) <= x["het"] + 0.3 and x["hop"][0] <= L["x0"] and L["x1"] <= x["hop"][2] and x["hop"][1] <= L["y0"] and L["y1"] <= x["hop"][3] for x in phim):
+                trong_phim += 1
                 continue
             p = co_chu_px(L["text"], L["y1"] - L["y0"]) * k390
             if p < BS["chu"]["nhac_duoi_px_390"] + 1:
@@ -395,8 +396,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     do = sorted((float(np.median([x[0] for x in v])), v[0][1], v[0][2]) for v in gom.values() if len(v) >= 2)
     nho = [(round(p, 1), t, s) for p, t, s in do if p < BS["chu"]["nho_nhat_px_390"]]
     nhac = [(round(p, 1), t, s) for p, t, s in do if BS["chu"]["nho_nhat_px_390"] <= p < BS["chu"]["nhac_duoi_px_390"]]
-    dat("S5", "chữ đủ to trên điện thoại", (not nho) if do else None, f"nhỏ nhất {do[0][0]:.1f} px («{do[0][2]}»), {len(nho)} dòng dưới {BS['chu']['nho_nhat_px_390']} px"
-        + (f"; NHẮC: {len(nhac)} dòng dưới {BS['chu']['nhac_duoi_px_390']} px" if nhac else "") if do else "không đọc được chữ", nho=nho[:6], nhac=nhac[:6])
+    dat("S5", "chữ đủ to trên điện thoại", (not nho) if do or trong_phim else None, f"nhỏ nhất {do[0][0]:.1f} px («{do[0][2]}»), {len(nho)} dòng dưới {BS['chu']['nho_nhat_px_390']} px"
+        + (f"; NHẮC: {len(nhac)} dòng dưới {BS['chu']['nhac_duoi_px_390']} px" if nhac else "") if do else "chỉ có chữ trong đoạn phim" if trong_phim else "không đọc được chữ", nho=nho[:6], nhac=nhac[:6])
     if nho:
         khung_loi.append((nho[0][1], f"S5 chữ {nho[0][0]} px"))
 

@@ -4,9 +4,9 @@ remotion-app/src/cu_ga/man_hinh.tsx chỉ vẽ theo. Mỗi lớp mới có "hops
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
+import kenh as KE
 from khuon6 import LoiCanh, rong_chu
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,12 +37,6 @@ KIEU_MOI = {
 CHUNG_CANH = {"id", "kieu", "cau", "vao", "nen", "may", "viDu", "nguon", "lop", "tieng", "m", "m0", "t", "het", "_"}
 # cảnh mời: đầu ngón tay cú so với chỗ bàn chân, theo chiều cao con cú (đo trên ảnh)
 TRO_TAY = {"go_bang": (0.457, 0.486), "bung": (0.424, 0.479), "choc": (0.426, 0.333)}
-
-
-def kenh() -> dict:
-    """tên nhóm, link nhóm của kênh (config/kenh.json); chưa có thì rỗng"""
-    f = ROOT / "config" / "kenh.json"
-    return {"ten": "", "link": "", **(json.loads(f.read_text(encoding="utf-8")).get("nhom") or {} if f.exists() else {})}
 
 
 def ngat(chu: str, co: float, rong: float, toi_da: int, c: dict) -> list[str]:
@@ -321,7 +315,7 @@ def moi_nhom(G, c: dict, ga: dict | None = None) -> list[dict]:
     dang = c.get("cu") or "go_bang"
     if dang not in TRO_TAY:
         raise LoiCanh(f"cảnh {c['id']} (moi_nhom): cú phải chỉ vào chỗ bấm, dùng một dáng trong {', '.join(TRO_TAY)}")
-    K, ben = kenh(), c.get("ben", "trai")
+    K, ben = KE.nhom(), c.get("ben", "trai")
     if ben not in ("trai", "phai"):
         raise LoiCanh(f"cảnh {c['id']}: \"ben\" là \"trai\" hoặc \"phai\"")
     ten, link = c.get("nhom") or K["ten"], c.get("link") or K["link"]
@@ -335,7 +329,13 @@ def moi_nhom(G, c: dict, ga: dict | None = None) -> list[dict]:
     ny = dy - nh / 2
     kenh_ten = G.ep.get("channelName") or "Kênh"
     tieu, moi = "Vào nhóm ở bình luận", "Link vào nhóm đây nhé!"
-    ten_dong = ngat(ten or "Nhóm của kênh", 48, nw - 104, 2, c)
+    for co_nhom in (48, 44, 40, 37, 34):  # tên nhóm dài thì thu chữ, vẫn trên 12 px ở điện thoại
+        try:
+            ten_dong = ngat(ten or KE.CHUNG, co_nhom, nw - 104, 2, c)
+            break
+        except LoiCanh:
+            if co_nhom == 34:
+                raise
     the_h = 16 + max(96, 56 * len(ten_dong)) + (54 if link else 0) + 14 + nh  # tên nhóm, link (nếu đã có), nút
     the = [nx - 14, ny - the_h + nh, nw + 28, the_h + 18]
     colk = min(40, int((nw - 10) / rong_chu(link, 1))) if link else 0
@@ -347,9 +347,9 @@ def moi_nhom(G, c: dict, ga: dict | None = None) -> list[dict]:
     lx = the[0]
     chu = [tieu, "Đã ghim", kenh_ten, moi, "Bấm vào đây"] + ([] if ten else ten_dong)  # tên nhóm, link có thể có số: không phải số liệu của bài
     hops = [[540 - rong_chu(tieu, 74) / 2, y0 + 14, 540 + rong_chu(tieu, 74) / 2, y0 + 104, tieu, T, E], [228, 484, 228 + rong_chu(moi, comoi), 476 + bl, moi, T + 0.3, E],
-            [nx + 60, ny, nx + nw, ny + nh, "Bấm vào đây", T + 0.6, E], [lx + 114, the[1] + 16, lx + 114 + max(rong_chu(q, 48) for q in ten_dong), the[1] + 16 + 56 * len(ten_dong), " ".join(ten_dong), T + 0.6, E]]
+            [nx + 60, ny, nx + nw, ny + nh, "Bấm vào đây", T + 0.6, E], [lx + 114, the[1] + 16, lx + 114 + max(rong_chu(q, co_nhom) for q in ten_dong), the[1] + 16 + 56 * len(ten_dong), " ".join(ten_dong), T + 0.6, E]]
     cu = G.lop(dict(cu=dang, x=cx, y=chan, cao=cao, lat=ben == "phai"), c)
-    o = dict(k="ghim", tu=T, den=E, no=False, x=40, y=y0, w=1000, h=day - y0, tieu=tieu, kenh=kenh_ten, moi=moi, nhom=ten_dong, link=link, coLink=colk, cao=round(bl), coMoi=comoi, dai=cu["buoc"][0]["n"],
+    o = dict(k="ghim", tu=T, den=E, no=False, x=40, y=y0, w=1000, h=day - y0, tieu=tieu, kenh=kenh_ten, moi=moi, nhom=ten_dong, **({"coNhom": co_nhom} if co_nhom != 48 else {}), link=link, coLink=colk, cao=round(bl), coMoi=comoi, dai=cu["buoc"][0]["n"],
              the=[round(v, 1) for v in the], nut=[round(v, 1) for v in (nx, ny, nw, nh)], ben=ben, hien=round(T + 0.3, 3), hienThe=round(T + 0.6, 3), hops=hops, chus=chu)
     cu.update(bam=round(T + 0.95, 3), bong=not ga)
     G.keu("vut", T + 0.02, f"{c['id']}: khung bình luận trượt lên", chuoi=c["id"])
