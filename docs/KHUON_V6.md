@@ -116,9 +116,12 @@ Luật chung cho mọi khuôn: `docs/PRODUCTION_RULES.md` mục 7. Khuôn khác 
 
 - **File mp3 không vào git** (giấy phép Pixabay cấm phát lại nguyên file). Chỗ để: `$VH_HOME/data/kien-thuc-ecom/_nhac/`, đổi bằng `VH_NHAC_DIR`;
   cạnh đó có ảnh chụp trang từng bài (`trang/`) và ngày tải (`NGUON.json`).
-- Máy mới: `VH_MODE=run python scripts/nhac.py tai` rồi `python scripts/nhac.py kiem`. Thiếu file hay sai sha256 thì dừng và báo, không dùng bài khác thay.
+- Máy mới: `VH_MODE=run python scripts/kiem_tieng.py --tai` (cả nhạc lẫn mô hình giọng), hoặc riêng nhạc: `VH_MODE=run python scripts/nhac.py tai` rồi `python scripts/nhac.py kiem`. Thiếu file hay sai sha256 thì dừng và báo, không dùng bài khác thay.
 - `episode.json` lưu bài (`bgmFile`) và giây bắt đầu (`bgmBatDau`, đầu một đoạn trong `nhac.json`). Máy lấy đoạn đầu tiên trong danh sách đủ dài cho video;
   bài không có đoạn nào đủ dài thì mới lặp, có in cảnh báo. Đổi bài hay đổi đoạn thì khoá asset hết hiệu lực.
+- Video dài hơn các đoạn thường: Acoustic Guitar, Solving Mysteries và Comedy Detective có thêm một đoạn gần trọn bài (137, 138, 114 giây). Giữa bài nhạc
+  nghỉ, nhỏ đi 3–5 dB; đường san mức kéo về trong ±1,5 dB, cổng cho ±2 dB. Hai đoạn dài bắt đầu cùng giây với một đoạn ngắn nên `episode.json` có thêm
+  `bgmDen` (giây cuối đoạn). Tập không có `bgmDen` dùng đoạn ngắn như lúc dựng.
 - Đo mức, san mức, trộn, nghe thử giọng trên nền nhạc và dò nhịp đều lấy nhạc từ `nhac.cat()`: cùng một đoạn.
 - Nhạc lặng theo đúng lúc gõ búa, búa ở đâu cũng được. Búa ở đầu video thì nhạc chỉ bắt đầu sau nhát búa, vào ở đầu đoạn.
 - Thêm bài: mở trang bài bằng trình duyệt, chỉ nhận khi JSON-LD không có `Content ID Registered: true`, trang không có nhãn "AI generated", bài không có lời hát, và ghi Pixabay

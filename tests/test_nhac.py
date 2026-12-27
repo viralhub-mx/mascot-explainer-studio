@@ -126,6 +126,52 @@ class ChonDoan(unittest.TestCase):
             for d in b["doan"]:
                 self.assertTrue(0 <= d["tu"] < d["den"] <= b["dai"] and d["mo_ta"], b["file"])
 
+    def test_video_tren_60_giay_lay_doan_dai_truoc(self):
+        """ba bài có thêm đoạn dài: video ngắn vẫn lấy đoạn như cũ, video dài không còn phải lặp"""
+        for f, cu, moi in (("acoustic-guitar-636462.mp3", (1.4, 71.54), (1.4, 138.81)), ("solving-mysteries-193981.mp3", (11.22, 76.61), (6.32, 143.92)),
+                           ("comedy-detective-127185.mp3", (3.44, 67.62), (1.35, 115.62))):
+            b = nhac.bai(f)
+            for dai, doan in ((55, cu), (64, cu), (80, moi), (110, moi)):
+                d = nhac.chon_doan(b, dai)
+                self.assertEqual((d["tu"], d["den"]), doan, (f, dai))
+        for kk, f in ((NHE, "acoustic-guitar-636462.mp3"), (CANG, "solving-mysteries-193981.mp3"), ("tò mò", "comedy-detective-127185.mp3")):
+            self.assertEqual(nhac.chon_bai(kk, [], 90)["file"], f)
+
+    def test_hai_doan_cung_dau_tap_cu_giu_doan_cu(self):
+        f = "acoustic-guitar-636462.mp3"
+        b, cu = nhac.bai(f), {"id": "t", "bgmFile": f, "bgmBatDau": 1.4}
+        self.assertEqual(nhac.doan(cu)[1]["den"], 71.54)  # tập dựng trước khi có đoạn dài: không có bgmDen
+        self.assertEqual([nhac.can_doi(cu, x) for x in (64, 90)], [False, True])
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "episode.json"
+            p.write_text(json.dumps(cu), encoding="utf-8")
+            doc = lambda: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
+            ep = nhac.gan(p, dict(cu))
+            self.assertEqual((ep, doc()), (cu, cu))
+            ep = nhac.gan(p, ep, b, nhac.chon_doan(b, 90))
+            self.assertEqual(ep, {**cu, "bgmDen": 138.81})
+            self.assertEqual((doc(), nhac.doan(ep)[1]["den"], nhac.loi(ep, file=False)), (ep, 138.81, []))
+            self.assertEqual(nhac.gan(p, dict(ep)), ep)  # chạy lại không đổi đoạn
+            ep = nhac.gan(p, ep, b, nhac.chon_doan(b, 60))
+            self.assertEqual((ep, doc()), (cu, cu))  # về đoạn ngắn thì gỡ bgmDen
+        self.assertEqual(len(nhac.loi({**cu, "bgmDen": 99}, file=False)), 1)
+
+    def test_doi_giua_hai_doan_cung_dau_thi_khoa_asset_het_hieu_luc(self):
+        with tempfile.TemporaryDirectory() as d:
+            shutil.copytree(ROOT / "examples/mau_v6_dong_goi", d, dirs_exist_ok=True)
+            p = Path(d) / "episode.json"
+            ep = {**json.loads(p.read_text(encoding="utf-8")), "bgmFile": "solving-mysteries-193981.mp3", "bgmBatDau": 6.32}
+            ra = []
+            for e in (ep, {**ep, "bgmDen": 143.92}):
+                p.write_text(json.dumps(e), encoding="utf-8")
+                ra.append((asset_tap.dau(p), D._dau_nhac(e, p, {"music_cut": []})))
+            self.assertNotEqual(ra[0][0], ra[1][0])
+            C = json.loads((Path(d) / "canh.json").read_text(encoding="utf-8"))
+            for so, e, co in ((2, ep, False), (3, ep, True), (3, {**ep, "bgmDen": 143.92}, False)):  # đoạn chỉ định ở canh.json phải đúng đoạn đang dùng
+                with mock.patch.object(nhac, "da_dung", return_value=[]), mock.patch.object(nhac, "loi", return_value=[]):
+                    loi = asset_tap.loi_nhac(e, {**C, "khong_khi": CANG, "nhac": {"bai": ep["bgmFile"], "doan": so}})
+                self.assertEqual(any("khác chỉ định" in x for x in loi), co, (so, loi))
+
     def test_may_do_tranh_mo_dau_nho_cho_tut_va_phan_tat(self):
         import librosa
         muc = lambda t: np.where(t < 9, 0.15, np.where((t > 80) & (t < 86), 0.1, np.where(t > 110, 0.02, 1.0)))  # noqa: E731
@@ -227,6 +273,24 @@ class Doan(CoAmThanh):
         with mock.patch.object(nhac, "bai", return_value=b):
             ep = {"bgmFile": "b.mp3", "bgmBatDau": 30}
             self.assertEqual([nhac.can_doi(ep, x) for x in (45, 60, 90)], [False, True, False])
+
+
+class NghiGiuaBai(unittest.TestCase):
+    """đoạn dài có chỗ nhạc nghỉ giữa bài: máy san mức, cổng 20 % giọng vẫn phải đạt"""
+    def test_cho_nho_di_van_qua_cong(self):
+        with tempfile.TemporaryDirectory() as t:
+            t, dai = Path(t), 40.0
+            for thap, dat in ((-5.0, True), (-20.0, False)):
+                x = G.bai_nhac(50, 3, lambda s: np.where((s > 18) & (s < 28), 10 ** (thap / 20), 1.0))
+                (t / f"n{thap}").mkdir()
+                with mock.patch.dict(os.environ, {"VH_NHAC_DIR": str(t / f"n{thap}"), "VH_CACHE_DIR": str(t / "cache")}), G.kho(t / f"n{thap}", ("nghi", NHE, x, [(0.0, 48.0)])):
+                    ep = {"id": "t", "bgmFile": "nghi.mp3", "bgmBatDau": 0.0}
+                    v = G.ghi(t / "v.wav", np.repeat(G.giong(dai)[:, None], 2, 1))
+                    f, loc = im(BE.loc_nhac, FF, ep, v, dai)[0]
+                    ra = t / f"ra{thap}.wav"
+                    subprocess.run([FF, "-v", "error", "-y", "-i", str(v), "-i", str(f), "-filter_complex", f"{BE.bgm_graph('[1:a]', '[0:a]', loc)},{BE.muc_giong(FF, v)}[a]", "-map", "[a]", str(ra)], check=True)
+                    d = Q.do(ra, v, f, loc)
+                self.assertEqual(not Q.xet(d), dat, d)
 
 
 class Tron(CoAmThanh):
