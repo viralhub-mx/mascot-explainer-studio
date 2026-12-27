@@ -273,7 +273,7 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
 # ---------------------------------------------------------------- library of previous episodes
 def all_fingerprints() -> list[dict]:
     seen: dict[str, dict] = {}
-    files = sorted(EPISODES.glob("*/fingerprint.json"))
+    files = [] if os.environ.get("VH_FP_DIR") else sorted(EPISODES.glob("*/fingerprint.json"))  # đã chỉ định kho thì chỉ đọc đúng kho đó
     for d in kho_doc():
         files += sorted(d.glob("*.json")) if d.is_dir() else []
     for p in files:  # kho chung thắng bản cũ trong workspace
