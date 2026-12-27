@@ -7,11 +7,24 @@ Trang duy nhất về cách viết lời (Sếp chốt 26/12/2026). Trang nào k
 Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn), chủ đề, người nghe, chừng 6–8 sự thật chính đã có nguồn, lời của reel mẫu nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
 
 > Kể cho một người bạn nghe điều này, như đang nói chuyện, không phải đọc bài.
-> Hai câu đầu nói thẳng vấn đề của người nghe hoặc kết quả họ được, nghe xong là muốn nghe tiếp. Không rào đón, không úp mở, không giới thiệu.
+> Hai câu đầu nói thẳng vấn đề của người nghe hoặc kết quả họ được, nghe xong là muốn nghe tiếp. Không dẫn dắt, không úp mở, không giới thiệu.
 > Sau đó nói ngay cái họ cần, theo thứ tự tự nhiên nhất. Cách làm thì chỉ từng bước. Tin thì nói chuyện gì xảy ra, ai làm, ra sao. Chỉ kể chuyện khi chuyện đó có thật.
-> Câu dài ngắn tuỳ hơi nói. Từ lạ thì giải thích luôn trong câu.
-> Cuối bài mời vào nhóm ở bình luận. Nhóm giải đáp về luật, thuế, pháp lý và ecom, chỉ hứa đúng chừng đó, và nối cho tự nhiên từ chuyện đang nói.
+> Mỗi câu một ý, dài ngắn tuỳ hơi nói, nghe một lần là hiểu. Câu sau nối câu trước như đang kể: "Muốn vậy thì…", "Xong rồi thì…", "Mà…".
+> Dùng chữ hằng ngày, nói việc cụ thể: gõ, bấm, tra, kê ra, trừ tiền hàng. Không ví von, không khen, không câu tổng kết cho hay.
+> Tên lạ, từ lạ thì nói luôn nó để làm gì, bằng chữ thường.
+> Chỗ nào người nghe dễ hiểu nhầm thì nói lại cho rõ, như ngoài đời: "Mười ngày thôi nha, không phải một tháng."
+> Kết bằng một chuyện thật người nghe hay vướng, nói thẳng, rồi mời vào nhóm ở bình luận. Nhóm giải đáp về luật, thuế, pháp lý và ecom, chỉ hứa đúng chừng đó.
 > Khoảng 45 đến 60 giây khi đọc lên, cần thì dài hơn, dưới 120 giây.
+
+Phần văn phong trong đề Sếp chốt 28/12/2026, dùng cho mọi chủ đề, mọi khuôn. Đó là giọng để bắt chước, không phải danh sách để chấm hay đếm, và không đòi nội dung nào: chủ đề có con số hay ví dụ thật thì dùng, không có thì thôi.
+
+Ví dụ giả, tự đặt để thấy khác nhau ở đâu:
+
+| Nghe như đọc bài | Nghe như nói chuyện |
+|---|---|
+| Đóng gói cẩn thận chính là chìa khoá giúp chậu cây đến tay khách an toàn. | Bạn chèn giấy kín bốn góc thùng, rồi lắc thử. Còn nghe lọc xọc thì chèn thêm. |
+| Hãy sử dụng màng PE để tối ưu khả năng giữ ẩm. | Xong rồi thì quấn màng PE, là loại màng bọc trong suốt, để đất khỏi rơi ra. |
+| Thời gian vận chuyển tối ưu là hai ngày. | Cây chịu được hai ngày trong thùng. Hai ngày thôi nha, không phải hai tuần. |
 
 Không thêm luật vào đề này. Không đưa danh sách từ cấm, bài tham khảo, bản nháp cũ hay điểm chấm cho người viết.
 
@@ -27,11 +40,11 @@ Không có luật về số từ mỗi câu, số câu, câu giữ người xem 
 ## Máy làm gì
 
 1. Chọn chừng 6–8 sự thật chính trong `research.json` (số ở `config/bang_so.json`, `loi.y_chinh`): thứ người nghe cần nhất để hiểu và làm theo, cùng một mạch. Sự thật chỉ đúng khi kèm điều kiện hay ngoại lệ thì lấy cả hai hoặc bỏ cả hai. Chỉ các ý này vào đề viết. Đây là khâu chọn đầu vào, không chặn: chọn hỏng thì đưa đủ. Người soát vẫn đối chiếu với toàn bộ sự thật; bảng trình Sếp ghi ý đã dùng và ý để lại. Lời nạp sẵn và tập dùng `BRIEF.md` viết tay không qua khâu này.
-2. Viết liền một mạch, rồi đọc lại cả bài đúng một lượt: câu nào không ai nói ngoài đời thì nói lại. Danh sách `config/ai_style_patterns.json` chỉ để nhắc ở lượt này, không chặn.
+2. Viết liền một mạch, rồi một phiên mới đọc lại cả bài đúng một lượt, chỉ tìm câu nghe một lần chưa hiểu và chữ không ai nói ngoài đời để nói lại; câu ổn thì để nguyên. Danh sách `config/ai_style_patterns.json` chỉ để nhắc ở lượt này, không chặn.
 3. Đo độ dài và tìm chữ giọng không đọc được.
 4. Người soát (C0) và người tra nguồn (Opus tự tra web) làm cùng lúc. C0 chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có.
 5. Hỏng cách viết hoặc quá dài thì viết lại cả bài. Sai dữ kiện thì chỉ sửa đúng câu đó. Tối đa 3 vòng, vẫn hỏng thì dừng báo.
-6. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi chỗ khó theo và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
+6. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi câu chưa hiểu, chữ không ai nói ngoài đời và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
 7. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
 
 Sếp chỉ duyệt một bản:

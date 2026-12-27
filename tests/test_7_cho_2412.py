@@ -246,7 +246,7 @@ class LuongLoi(Nen):
         super().setUp()
         self.r = Tap(self.tmp)
         self.va(ME, "write_report")
-        self.nguoi_xem = {"kho_hieu": [{"cau": 4, "vi_sao": "KHOHIEU4"}, {"cau": 99, "vi_sao": "x"}], "muon_luot": [], "nho_gi": "hộp phải vừa chậu"}
+        self.nguoi_xem = {"kho_hieu": [{"cau": 4, "vi_sao": "KHOHIEU4"}, {"cau": 99, "vi_sao": "x"}], "chu_la": [{"cau": 5, "vi_sao": "CHULA5"}], "muon_luot": [], "nho_gi": "hộp phải vừa chậu"}
         self.xem = self.va(ME.DM, "chay_buoc", side_effect=lambda buoc, lam, **k: {"text": json.dumps(self.nguoi_xem), "sec": 1, "usd": 0.05, "id_that": "claude-opus-5-6"})
         self.tra = self.va(DC, "tra", side_effect=lambda d, nar, can, *a: ({m["khoa"]: [{"ket_qua": "khong_can", "khang_dinh": "", "thuc_te": "", "link": ""}] for m in can}, {"sec": 1, "usd": 0.1}))
         self.viet, self.soat = [tho(loi_mau())], [tra_c0()]
@@ -390,6 +390,7 @@ class LuongLoi(Nen):
     def test_nguoi_xem_doc_1_luot_khong_chan_khong_va(self):
         self.assertEqual((self.dung(), self.xem.call_count, self.opus.call_count), (9, 1, 2))
         self.assertIn("khó hiểu ở câu 4: KHOHIEU4", self.md())
+        self.assertIn("chữ không ai nói ngoài đời ở câu 5: CHULA5", self.md())
         self.assertNotIn("câu 99", self.md())
         self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
         nr.paths(self.r.ep_dir)["lock"].rename(self.tmp / "k")

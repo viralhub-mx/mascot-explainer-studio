@@ -1646,7 +1646,7 @@ def nguoi_xem(r: "Run", nar: dict) -> dict | None:
         return None
     _account_claude(r, "nguoi_xem", kq)
     x = VL.phieu_xem(kq.get("parsed") or DM.tach_json(kq["text"]), len(lines))
-    r.step("1b người xem thử (chỉ ghi, không chặn)", time.time() - t0, "trả lời hỏng mẫu, bỏ qua" if x is None else f"{len(x['kho_hieu'])} chỗ khó hiểu, {len(x['muon_luot'])} chỗ muốn lướt")
+    r.step("1b người xem thử (chỉ ghi, không chặn)", time.time() - t0, "trả lời hỏng mẫu, bỏ qua" if x is None else f"{len(x['kho_hieu'])} chỗ khó hiểu, {len(x['chu_la'])} chữ lạ tai, {len(x['muon_luot'])} chỗ muốn lướt")
     if x is not None:
         x.update(sha=sha, ai=kq.get("id_that") or "?")
         f.write_text(json.dumps(x, ensure_ascii=False, indent=1), encoding="utf-8")

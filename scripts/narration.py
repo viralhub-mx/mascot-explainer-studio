@@ -315,8 +315,8 @@ def to_md(nar: dict, info: dict) -> str:
                  f"{sum(x['ket_qua'] == 'dung' for x in dc['dong'])} điều đúng nguồn" + (f" · còn {len(dc['chua_dat'])} câu chưa xác nhận" if dc["chua_dat"] else ""))
     if info.get("nguoi_xem"):
         x = info["nguoi_xem"]
-        L.append(f"- **Người xem thử (nghe một lượt, chỉ để Sếp biết, {x.get('ai', '?')}):** nhớ được «{x['nho_gi']}»" + ("" if x["kho_hieu"] or x["muon_luot"] else " · không vướng chỗ nào"))
-        L += [f"  - {ten} ở câu {y['cau']}: {y['vi_sao']}" for k, ten in (("kho_hieu", "khó hiểu"), ("muon_luot", "muốn lướt")) for y in x[k]]
+        L.append(f"- **Người xem thử (nghe một lượt, chỉ để Sếp biết, {x.get('ai', '?')}):** nhớ được «{x['nho_gi']}»" + ("" if x["kho_hieu"] or x.get("chu_la") or x["muon_luot"] else " · không vướng chỗ nào"))
+        L += [f"  - {ten} ở câu {y['cau']}: {y['vi_sao']}" for k, ten in (("kho_hieu", "khó hiểu"), ("chu_la", "chữ không ai nói ngoài đời"), ("muon_luot", "muốn lướt")) for y in x.get(k) or []]
     if info.get("cum_nhac"):
         L.append(f"- **Cụm hay nghe ra văn máy (chỉ nhắc, ổn thì giữ):** {', '.join(info['cum_nhac'])}")
     if info.get("cost"):

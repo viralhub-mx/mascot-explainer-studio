@@ -47,6 +47,18 @@ class DeViet(unittest.TestCase):
         self.assertLess(len(con), 900)                                                       # ngoài khối duyệt chỉ là dữ liệu của tập
         self.assertNotRegex(de, r"CAMNOI|GOCCU|LOICU|R1|vd\.example|\d+\s*[–-]\s*\d+ (từ|câu)|JSON|C0|CẤM|TUYỆT ĐỐI|điểm")
 
+    def test_van_phong_vao_de_cua_moi_khuon(self):
+        """Sếp chốt 28/12/2026: chỉ là cách nói, không đòi chủ đề phải có ví dụ hay con số"""
+        for k in ("", "v5", "v6", "cu_ke", "cu_ga"):
+            de = self.de(k)
+            for x in ("Không dẫn dắt", "Mỗi câu một ý", "Dùng chữ hằng ngày", "Không ví von, không khen", "nói luôn nó để làm gì", "nói lại cho rõ", "Kết bằng một chuyện thật người nghe hay vướng"):
+                self.assertIn(x, de, k)
+            self.assertNotRegex(de, r"[Vv]í dụ|có số")
+
+    def test_trang_huong_dan_chep_dung_de(self):
+        doc = (ROOT / "docs" / "VIET_LOI.md").read_text(encoding="utf-8")
+        self.assertIn("\n".join("> " + x for x in VL.DE_VIET.splitlines()), doc)
+
     def test_moi_khuon_them_toi_da_2_cau(self):
         for k in ("", "v5", "v6", "cu_ke", "cu_ga"):
             self.assertLessEqual(len(CC.tach_cau(VL.AI_NOI.get(k, VL.CU_NOI))), 2, k)
@@ -60,6 +72,9 @@ class DeViet(unittest.TestCase):
         import ai_style
         sach = VL.de_doc_lai({"parts": [{"part": "than", "cau": ["Bạn mở hộp ra rồi lót giấy."]}]})
         self.assertNotIn("nghe ra văn máy", sach)
+        for x in ("Chỉ tìm hai thứ", "nghe một lần chưa hiểu", "không ai nói ngoài đời", "Câu nào nghe ổn rồi thì để nguyên, đừng chẻ nhỏ"):
+            self.assertIn(x, sach)
+        self.assertNotRegex(sach, r"chấm|điểm|số câu|số từ")
         cum = "Khai thật là mình không biết."
         hit = ai_style.scan([cum])
         self.assertTrue(hit)
@@ -82,6 +97,8 @@ class DeViet(unittest.TestCase):
         de = VL.de_nguoi_xem(["Câu một.", "Câu hai."], Path("/khong-co"))
         self.assertNotRegex(de, r"0-10|điểm:|7–12|văn AI|VĂN AI|người viết là")
         self.assertIsNone(VL.phieu_xem({"kho_hieu": []}, 2))
+        self.assertEqual(VL.phieu_xem({"kho_hieu": [], "muon_luot": []}, 2)["chu_la"], [])                  # người xem không ghi mục này vẫn nhận
+        self.assertEqual(VL.phieu_xem({"kho_hieu": [], "muon_luot": [], "chu_la": [{"cau": 2, "vi_sao": "x"}, {"cau": 3}]}, 2)["chu_la"], [{"cau": 2, "vi_sao": "x"}])
 
     def test_soat_chi_5_loai_chan(self):
         de = VL.DE_SOAT
