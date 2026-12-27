@@ -34,6 +34,7 @@ không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều 
 
 Ví dụ để chép cách khai: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (nội dung bịa, trung tính, chưa có ảnh).
 Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
+Va chạm và sức nặng của vật (lấy đà, chạm đúng chữ, vật bị chạm phản ứng): [`docs/CHUYEN_DONG_CO_LUC.md`](CHUYEN_DONG_CO_LUC.md).
 
 ### Cách khai `canh.json`
 
