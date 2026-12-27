@@ -1,0 +1,177 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "cu_ke",
+ "id": "mau_cu_ke_anh_mien_phi",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Quoc Thinh",
+ "bgmFile": "",
+ "bgmBatDau": 0,
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "hookType": "cau_hoi",
+ "validNumbers": [
+  "1",
+  "2"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "phrases": [
+    {
+     "text": "Bạn thấy ảnh giỏ trái cây trên mạng đẹp quá.",
+     "hl": [
+      "đẹp quá"
+     ]
+    },
+    {
+     "text": "Tải về đăng bán hàng luôn, có được không?",
+     "hl": [
+      "có được không"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s01_hoi",
+   "phrases": [
+    {
+     "text": "Mình từng hỏi y như vậy với bạn thiết kế.",
+     "hl": [
+      "hỏi y như vậy"
+     ]
+    },
+    {
+     "text": "Bạn ấy bảo: đừng nhìn ảnh, nhìn giấy phép trước.",
+     "hl": [
+      "giấy phép"
+     ]
+    },
+    {
+     "text": "Không thấy giấy phép thì coi như chưa được dùng.",
+     "hl": [
+      "chưa được dùng"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02_tim",
+   "phrases": [
+    {
+     "text": "Vậy ảnh có giấy phép rõ thì tìm ở đâu?",
+     "hl": [
+      "ở đâu"
+     ]
+    },
+    {
+     "text": "Mình mở kho ảnh mở của Wikimedia, miễn phí.",
+     "hl": [
+      "miễn phí"
+     ]
+    },
+    {
+     "text": "Gõ tên món hàng, ảnh hiện ra cả trang.",
+     "hl": [
+      "cả trang"
+     ]
+    },
+    {
+     "text": "Mình thử bấm vào tấm ảnh mấy lát bánh mì này nhé.",
+     "hl": [
+      "bánh mì"
+     ]
+    },
+    {
+     "text": "Kéo xuống dưới là thấy ngay mục giấy phép.",
+     "hl": [
+      "mục giấy phép"
+     ]
+    },
+    {
+     "text": "Tấm này được dùng tự do, không bắt ghi tên.",
+     "hl": [
+      "dùng tự do"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03_hai_loai",
+   "phrases": [
+    {
+     "text": "Nhưng có tấm lại bắt ghi tên tác giả.",
+     "hl": [
+      "ghi tên tác giả"
+     ]
+    },
+    {
+     "text": "Vẫn bán hàng được, chỉ cần ghi tên cho đúng.",
+     "hl": [
+      "ghi tên cho đúng"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04_dung",
+   "phrases": [
+    {
+     "text": "Thế là mình có giỏ táo đỏ làm ảnh bìa.",
+     "hl": [
+      "giỏ táo đỏ"
+     ]
+    },
+    {
+     "text": "Có thêm giỏ rau củ để đăng bài cuối tuần.",
+     "hl": [
+      "giỏ rau củ"
+     ]
+    },
+    {
+     "text": "Và đĩa bánh mì này cho bài đăng mỗi buổi sáng.",
+     "hl": [
+      "bánh mì"
+     ]
+    },
+    {
+     "text": "Tải xong, mình chép link từng tấm vào một file.",
+     "hl": [
+      "chép link"
+     ]
+    },
+    {
+     "text": "Lỡ có ai hỏi, mình có bằng chứng đưa ra ngay.",
+     "hl": [
+      "bằng chứng"
+     ]
+    },
+    {
+     "text": "Nhớ nhé: xem giấy phép trước, tải ảnh sau.",
+     "hl": [
+      "giấy phép trước"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05_moi",
+   "phrases": [
+    {
+     "text": "Bạn hay lấy ảnh bán hàng ở đâu?",
+     "hl": [
+      "ở đâu"
+     ]
+    },
+    {
+     "text": "Vào nhóm ở bình luận, mình gửi thêm kho ảnh.",
+     "hl": [
+      "Vào nhóm"
+     ]
+    }
+   ]
+  }
+ ]
+}
