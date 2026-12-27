@@ -1,0 +1,4 @@
+{
+ "_doc": "Thông tin kênh hiện trên hình, dùng chung cho mọi khuôn. nhom: nhóm được mời ở cuối video. Bỏ trống thì cảnh mời vẽ bằng chữ chung («Nhóm của kênh», «Link nằm ở bình luận ghim»), máy không tự bịa tên hay link. Một tập muốn khác thì khai \"nhom\" và \"link\" ngay ở cảnh moi_nhom trong canh.json. link: ghi gọn, không cần https://.",
+ "nhom": { "ten": "", "link": "" }
+}
