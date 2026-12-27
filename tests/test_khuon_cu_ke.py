@@ -151,7 +151,7 @@ class Cong(unittest.TestCase):
             cu = {**AR.fingerprint_from(ep, sc), "id": "tap_truoc", "made_at": "2026-01-01T00:00"}
             moi = {**AR.fingerprint_from(ep, sc), "id": "tap_nay", "made_at": "2026-01-02T00:00"}
             self.assertIn("R8_end_frame", AR.check(moi, [cu])["fails"])
-            ep, _, sc = self.scene(cu="moi_vao")
+            ep, _, sc = self.scene(cu="choc")
             moi = {**AR.fingerprint_from(ep, sc), "id": "tap_nay", "made_at": "2026-01-02T00:00"}
             self.assertNotIn("R8_end_frame", AR.check(moi, [cu])["fails"])
 
