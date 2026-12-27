@@ -334,7 +334,15 @@ def canh_trang(c: dict) -> None:
     fw, fh = 1080, TK["day_hinh"] - TK["man_hinh_tu"]
     k = max(fw / iw, fh / ih)
     dau = [k, (fw - iw * k) / 2, 0.0]
-    kq = next(((x, r) for x in range(*DAI_NGUON, 2) if (r := dong_chu.may_quay(d, iw, ih, fw, fh, dau, day=x)) and abs(r[0][2]) < 60), None)
+    if c.get("khung") and not c.get("soi"):  # ảnh cao hơn khung: dời vừa đủ cho chỗ khoanh nằm trong khung và không bị nhãn chữ đè
+        q, nhan = c["khung"], 150 * len(str(c.get("chu") or "").split("\n")) + (70 if c.get("tem") else 0)
+        duoi_chu = str(c.get("cho") or "tren_trai").startswith("duoi")
+        lo, hi = (30 if duoi_chu else 84 + nhan), fh - DAI_NGUON[0] - 30 - (nhan if duoi_chu else 0)
+        (_, y0, _, y1), _ = dong_chu.khit(d, iw, ih, [q[0] / 100 * iw, q[1] / 100 * ih, (q[0] + q[2]) / 100 * iw, (q[1] + q[3]) / 100 * ih], k)
+        y0, y1 = y0 * k, y1 * k
+        oy = hi - y1 if y1 > hi else max(0.0, lo - y0)
+        dau[2] = min(0.0, max(fh - ih * k, oy))
+    kq = next(((x, r) for x in range(*DAI_NGUON, 2) if (r := dong_chu.may_quay(d, iw, ih, fw, fh, dau, day=x)) and abs(r[0][2] - dau[2]) < 60), None)
     dai, (cam, troi) = kq if kq else (DAI_NGUON[0], (dau, dong_chu.TROI[-1]))
     duong, v = [[round(c["t"], 3), *cam]], d.get("vung")
     soi, m = c.get("soi"), c["m"].get("soi")

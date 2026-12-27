@@ -151,6 +151,15 @@ class CanhTrang(unittest.TestCase):
             self.assertFalse(DC.cat(DC.hang(trang(), IH), y, y))
         self.assertEqual(len(c["khungTrang"]), 5)
 
+    def test_cho_khoanh_khong_bi_nhan_de(self):
+        """ảnh cao hơn khung, chỗ khoanh ở nửa dưới: ảnh được dời lên cho nó nằm trong khung và phía trên nhãn chữ"""
+        fh = BS["tran_khung"]["day_hinh"] - BS["tran_khung"]["man_hinh_tu"]
+        c = self.dien(True, khung=[4, 50, 92, 20], cho="duoi_trai", chu="Ảnh rõ")
+        _, k, _, oy = c["cam"][0]
+        _, y, _, h, _ = c["khungTrang"]
+        self.assertGreater(y * k + oy, 0)
+        self.assertLess((y + h) * k + oy, fh - c["dai"] - 130)
+
     def test_chu_nho_thi_tu_phong(self):
         d = trang(co=11, buoc=18, le=0.2)
         ve = lambda: K.canh_trang(c)  # noqa: E731
