@@ -56,7 +56,7 @@ class ChoNguoiCham(unittest.TestCase):
             return {"text": "ok"}
         with mock.patch.object(D, "khong_goi", return_value=None), mock.patch.object(D, "can_nhuong", return_value=None):
             D.chay_buoc("cham_video", lam, so=so)
-            self.assertEqual(goi, ["neon", "opus"])
+            self.assertEqual(goi, ["neon", "fable"])
             with self.assertRaises(D.DungModel):  # bước khác vẫn dừng như cũ
                 D.chay_buoc("soat_loi", lam, so=D.So())
 

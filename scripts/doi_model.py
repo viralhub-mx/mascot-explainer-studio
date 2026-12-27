@@ -8,6 +8,7 @@ Luật:
   lỗi mạng         thử lại đúng 1 lần, vẫn lỗi mới chuyển
   lỗi đăng nhập    dừng, báo Sếp (không lách); riêng bước khai "thieu_khoa_thi_chuyen" (giọng) thì chuyển
   tài khoản bị khoá  công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi công cụ đó nữa
+  không có model   tài khoản không gọi được đúng model đó: chuyển ngay sang model kế, công cụ vẫn dùng tiếp
   lỗi lạ, quá giờ  dừng, báo; không tự chuyển; riêng bước khai "qua_gio_thi_chuyen" (chấm video) quá giờ thì chuyển
   VH_TAT_CONG_CU=agy  tắt hẳn một công cụ (nhiều công cụ cách nhau dấu phẩy): mọi bước đi thẳng sang dự phòng, không một lệnh nào của nó được chạy
   model tuy_chon   (Grok) là phần thêm: không gọi được vì bất cứ lý do gì thì bỏ qua, ghi một dòng, không dừng vì nó
@@ -47,8 +48,8 @@ ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "model_buoc.json"
 VH_HOME = vh_paths.vh_home()
 ROUTER = "http://127.0.0.1:20128/v1/chat/completions"
-HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT, BI_KHOA = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat", "tai_khoan_bi_khoa"
-TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm", BI_KHOA: "tài khoản bị khoá"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
+HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT, BI_KHOA, KHONG_CO = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat", "tai_khoan_bi_khoa", "khong_co_model"
+TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm", BI_KHOA: "tài khoản bị khoá", KHONG_CO: "tài khoản không gọi được model này"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
 CACH_KHAC = "cach_khac"  # không phải model: bước tự xoay cách khác (tìm ảnh thật, dùng dáng có sẵn)
 
 
@@ -141,6 +142,7 @@ _NHAP = {
     "grok": r"not logged in|not signed in|not_signed_in|unauthenticated",
     "9router": r"invalid api key|unauthorized|missing api key",
 }
+_KHONG_CO = {"claude": r"issue with the selected model|may not exist or you may not have access"}  # chỉ hỏng đúng model đó, model khác của cùng công cụ vẫn gọi được
 _KHOA_TK = {"agy": r"disabled in this account|violation of (the )?terms of service|account (has been |is )?(disabled|suspended)"}
 _MANG = (r"overloaded|connection (error|refused|reset|closed)|unable to connect|ECONNRE|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|no such host|dial tcp|network (error|is unreachable)|"
          r"error sending request|temporarily unavailable|service unavailable|bad gateway|gateway timeout|internal server error|no capacity available|exhausted your capacity|"
@@ -153,6 +155,8 @@ def phan_loai(cong_cu: str, chu: str, http: int | None = None) -> str:
     chu = (chu or "").replace("’", "'")
     if re.search(_KHOA_TK.get(cc, "(?!)"), chu, re.I):
         return BI_KHOA
+    if re.search(_KHONG_CO.get(cc, "(?!)"), chu, re.I):
+        return KHONG_CO
     if re.search(_HET.get(cc, "$^"), chu, re.I):
         return HET
     if re.search(_NHAP.get(cc, "$^"), chu, re.I) or http == 401:
@@ -237,7 +241,7 @@ def da_dung_grok() -> float | None:
 
 
 def can_nhuong(buoc: str, m: Model) -> str | None:
-    """luật 85 %: nhóm Gemini của Antigravity sắp cạn thì kiểm ảnh sang Opus, để dành cho soát lời và chấm cuối"""
+    """luật 85 %: nhóm Gemini của Antigravity sắp cạn thì kiểm ảnh sang model kế, để dành cho soát lời và chấm cuối"""
     n = cfg()["nguong_antigravity"]
     if buoc not in n["buoc"] or m.cong_cu != "agy" or len(thu_tu(buoc)) < 2:
         return None
@@ -395,7 +399,7 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
                 truot = truot or e.loai == KHONG_DAT
                 if e.loai == BI_KHOA:
                     _BI_KHOA[cong_cu_goc(m)] = e.chi_tiet[:300]
-                if e.loai in (HET, MANG, KHONG_DAT, BI_KHOA) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen") or e.loai == QUA_GIO and b.get("qua_gio_thi_chuyen"):
+                if e.loai in (HET, MANG, KHONG_DAT, BI_KHOA, KHONG_CO) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen") or e.loai == QUA_GIO and b.get("qua_gio_thi_chuyen"):
                     break
                 dung = DungModel(buoc, loi, e.loai)
                 so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung), ten=ten)

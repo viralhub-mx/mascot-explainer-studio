@@ -24,8 +24,8 @@ im = contextlib.redirect_stdout
 # (bước, đúng thứ tự model Sếp chốt): viết lại ở đây để ai sửa cấu hình là test báo
 BANG = {
     "gom_chu_de": ["neon", "opus", "grok"], "chon_chu_de": ["opus", "opus55", "grok"], "nghien_cuu": ["neon", "opus", "grok"], "viet_loi": ["opus", "opus55"],
-    "soat_loi": ["neon", "opus", "sol", "grok"], "doi_chieu": ["opus"], "viet_kich_ban": ["opus", "opus55", "grok"], "kiem_anh": ["neon", "opus"],
-    "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "opus", "grok"], "doi_chieu_cham": ["opus", "neon"],
+    "soat_loi": ["neon", "fable", "opus", "sol", "grok"], "doi_chieu": ["opus"], "viet_kich_ban": ["opus", "opus55", "grok"], "kiem_anh": ["neon", "fable", "opus"],
+    "ve_anh": ["sunburst", "ve_agy", "anh_that"], "ve_dang": ["sunburst", "ve_agy", "ve_grok", "dang_san"], "sua_dung": ["opus", "opus55", "grok"], "cham_video": ["neon", "fable", "opus", "grok"], "doi_chieu_cham": ["opus", "neon"],
     "caption": ["opus", "opus55", "neon"],
 }
 
@@ -97,7 +97,7 @@ class Bang(Nen):
         import re
         for f in (ROOT / "scripts").glob("*.py"):
             t = f.read_text(encoding="utf-8")
-            self.assertFalse(re.findall(r'"(?:cx/gpt-[\w.-]+|gemini-4[\w.-]+|grok-4[\w.-]*|claude-opus[\w.-]+)"|"--model", "opus"', t), f.name)
+            self.assertFalse(re.findall(r'"(?:cx/gpt-[\w.-]+|gemini-4[\w.-]+|grok-4[\w.-]*|claude-fable[\w.-]+|claude-opus[\w.-]+)"|"--model", "opus"', t), f.name)
 
 
 class ChuyenModel(Nen):
@@ -190,22 +190,22 @@ class TuSoat(Nen):
     def test_nguoi_viet_khong_tu_soat(self):
         """model đã viết bài mà bước không khai cho_tu_soat thì bị bỏ qua, sang model kế"""
         self.so.ghi(viec="goi", buoc="viet_kich_ban", model="grok", ket="ok")
-        e, goi = self.chay("soat_loi", ["neon", "opus", "sol"])
-        self.assertEqual(goi, ["neon", "opus", "sol"])
+        e, goi = self.chay("soat_loi", ["neon", "fable", "opus", "sol"])
+        self.assertEqual(goi, ["neon", "fable", "opus", "sol"])
         self.assertIn("đã viết bài", str(e))
-        self.assertEqual(self.chay("cham_video", ["neon", "opus"])[1], ["neon", "opus"])
+        self.assertEqual(self.chay("cham_video", ["neon", "fable"])[1], ["neon", "fable", "opus"])
 
     def test_ngoai_le_chi_co_khi_khai_trong_cau_hinh(self):
         d = json.loads(D.CFG.read_text(encoding="utf-8"))
         self.assertEqual({b for b, v in d["buoc"].items() if v.get("cho_tu_soat")}, {"soat_loi", "doi_chieu", "kiem_anh", "cham_video"})
         for b in ("soat_loi", "kiem_anh", "cham_video", "doi_chieu"):
             self.so = D.So()
-            self.assertIn("opus", self.chay(b, ["neon"], viet={"opus"})[1])
+            self.assertIn("opus", self.chay(b, ["neon", "fable"], viet={"opus"})[1])
             d["buoc"][b].pop("cho_tu_soat")
         with mock.patch.object(D, "cfg", return_value=d):
             for b in ("soat_loi", "kiem_anh", "cham_video", "doi_chieu"):
                 self.so = D.So()
-                self.assertNotIn("opus", self.chay(b, ["neon"], viet={"opus"})[1], b)
+                self.assertNotIn("opus", self.chay(b, ["neon", "fable"], viet={"opus"})[1], b)
 
 
 class PhanLoai(unittest.TestCase):
@@ -294,9 +294,9 @@ class MucDung(Nen):
         with self.doc(returncode=1):
             self.assertIsNone(D.da_dung_agy("Gemini Models"))
 
-    def test_qua_85_thi_kiem_anh_sang_opus_buoc_khac_giu_gemini(self):
+    def test_qua_85_thi_kiem_anh_sang_fable_buoc_khac_giu_gemini(self):
         with self.doc(stdout=json.dumps(self.AGY)):
-            self.assertEqual(self.chay("kiem_anh")[1], ["opus"])
+            self.assertEqual(self.chay("kiem_anh")[1], ["fable"])
             self.assertEqual(self.chay("soat_loi")[1] + self.chay("cham_video")[1], ["neon", "neon"])
         self.assertIn("để dành Gemini", self.so.tong_hop()[-2]["vi_sao"] + self.so.tong_hop()[1]["vi_sao"])
 
@@ -322,10 +322,10 @@ class TatCongCu(Nen):
         self.assertEqual(D.phan_loai("agy", "lỗi 403 lạ", 403), D.LA)
 
     def test_bi_khoa_thi_chuyen_ngay_va_buoc_sau_khong_goi_lai(self):
-        self.assertEqual(self.chay("soat_loi", hong=("neon",), loai=D.BI_KHOA)[1], ["neon", "opus"])
-        self.assertEqual(self.chay("cham_video")[1], ["opus"])
+        self.assertEqual(self.chay("soat_loi", hong=("neon",), loai=D.BI_KHOA)[1], ["neon", "fable"])
+        self.assertEqual(self.chay("cham_video")[1], ["fable"])
         D._BI_KHOA.clear()  # tiến trình khác của cùng tập: biết nhờ sổ
-        self.assertEqual(self.chay("kiem_anh")[1], ["opus"])
+        self.assertEqual(self.chay("kiem_anh")[1], ["fable"])
         self.assertEqual(self.chay("viet_kich_ban", hong=("opus",))[1], ["opus", "grok"])  # Opus 5.5 cũng đi qua agy
 
     def test_cong_tac_tat_agy_thi_khong_buoc_nao_goi(self):
@@ -368,7 +368,7 @@ class SoGhi(Nen):
 
     def test_bao_cao_ghi_ro_opus_cham_mu(self):
         self.so.ghi(viec="goi", buoc="viet_loi", model="opus", ket="ok")
-        self.chay("cham_video", ["neon"])
+        self.chay("cham_video", ["neon", "fable"])
         md = "\n".join(D.bang_md(self.so))
         for x in ("Chấm mù", "KHÔNG xem video", "cũng là người viết"):
             self.assertIn(x, md)
@@ -452,22 +452,44 @@ class TrongLuong(Nen):
             except SystemExit as e:
                 return e.code, nhan
 
-    def test_cham_mu_khi_gemini_het(self):
+    def test_gemini_het_thi_fable_cham_bao_cao_ghi_dung_ten(self):
         q, nhan = self.cham({"neon"})
-        self.assertEqual([x[0] for x in nhan], ["neon", "opus"])
+        self.assertEqual([x[0] for x in nhan], ["neon", "fable"])
+        self.assertEqual(q["nguoi_cham"], "Fable 5.2")
+        self.assertIn("| 14. Chấm video cuối | Fable 5.2", "\n".join(D.bang_md(self.r.so)))
+        self.assertNotIn("Opus", next(x for x in D.bang_md(self.r.so) if x.startswith("| 14. Chấm")).split("|")[2])
+
+    def test_khong_goi_duoc_fable_thi_opus_dung_sau(self):
+        loi = "There's an issue with the selected model (x). It may not exist or you may not have access to it."
+        self.assertEqual(D.phan_loai("claude", loi, 404), D.KHONG_CO)
+        for b in ("soat_loi", "kiem_anh", "cham_video"):
+            so, goi = D.So(), []
+
+            def lam(m):
+                goi.append(m.khoa)
+                if m.khoa in ("neon", "fable"):
+                    raise D.LoiModel(D.HET if m.khoa == "neon" else D.KHONG_CO, "x")
+                return {"text": "ok"}
+            with mock.patch.object(D, "can_nhuong", return_value=None):
+                D.chay_buoc(b, lam, so=so)
+            self.assertEqual(goi, ["neon", "fable", "opus"], b)
+
+    def test_cham_mu_khi_gemini_het(self):
+        q, nhan = self.cham({"neon", "fable"})
+        self.assertEqual([x[0] for x in nhan], ["neon", "fable", "opus"])
         self.assertIn("LOI_LAN_TRUOC", nhan[0][1])                  # Gemini vẫn được nhắc chỗ cần soi lại như cũ
         for x in ("LOI_LAN_TRUOC", "61", "BANG_HIEU_UNG"):
-            self.assertNotIn(x, nhan[1][1].replace("0–61", ""))
-        ten = [Path(f).name for f in nhan[1][2]]
+            self.assertNotIn(x, nhan[2][1].replace("0–61", ""))
+        ten = [Path(f).name for f in nhan[2][2]]
         self.assertNotIn("FINAL.mp4", ten)
         self.assertNotIn("BANG_HIEU_UNG.md", ten)
-        self.assertNotIn("BIMAT", next(f for f in nhan[1][2] if f.name == "episode.json").read_text(encoding="utf-8"))
+        self.assertNotIn("BIMAT", next(f for f in nhan[2][2] if f.name == "episode.json").read_text(encoding="utf-8"))
         self.assertEqual((q["nguoi_cham"], q["diem"]), ("Opus 5.6", 80))
         self.assertIn("Chấm mù", "\n".join(D.bang_md(self.r.so)))
 
     def test_het_ca_ba_nguoi_cham_thi_dung(self):
-        ma, nhan = self.cham({"neon", "opus", "grok"})
-        self.assertEqual((ma, [x[0] for x in nhan]), (6, ["neon", "opus", "grok"]))
+        ma, nhan = self.cham({"neon", "fable", "opus", "grok"})
+        self.assertEqual((ma, [x[0] for x in nhan]), (6, ["neon", "fable", "opus", "grok"]))
         self.assertIn("bước 14 (Chấm video cuối)", self.r.s["stopped"]["msg"])
 
     def test_nguoi_viet_nho_ca_khi_mat_so(self):
@@ -482,7 +504,7 @@ class TrongLuong(Nen):
             for _ in range(3):
                 ok, vi = PM.vision_ok(anh, dict(subject="vật thử", meaning="m"))
                 self.assertEqual((ok, PM.CHUA_CHAM in vi), (False, True))
-            self.assertEqual(g.call_count, 2)                       # hết cả Gemini lẫn Opus: không hỏi lại từng ảnh
+            self.assertEqual(g.call_count, 3)                       # hết cả Gemini, Fable lẫn Opus: không hỏi lại từng ảnh
         self.assertIn("bước 8", vi)
 
     def test_muc_ve_doc_tu_bang(self):

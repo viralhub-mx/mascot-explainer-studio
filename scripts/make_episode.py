@@ -1931,7 +1931,7 @@ def _account_claude(r: "Run", name: str, o: dict):
     if o.get("sec") is None:
         return
     ten = o.get("id_that") or o.get("model") or "opus"
-    r.s["ai_calls"]["opus"] += "opus-5-6" in ten or ten == "opus"  # model khác nằm ở bảng «Model đã dùng»
+    r.s["ai_calls"]["opus"] += "opus-5-6" in ten or ten == "opus" or DM.model("fable").id in ten  # đếm mọi lượt qua lệnh claude; model khác nằm ở bảng «Model đã dùng»
     r.s["opus_cost_usd"] = round(r.s.get("opus_cost_usd", 0.0) + (o.get("usd") or 0.0), 3)
     r.s.setdefault("claude_calls", []).append({"name": name, "model": ten, "effort": CLAUDE_EFFORT, "sec": o.get("sec"),
                                                "usd": o.get("usd"), "turns": o.get("turns"), "cache_read": o.get("cache_read"),
