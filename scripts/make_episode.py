@@ -1483,10 +1483,12 @@ def chon_y(r: "Run", cu: dict | None = None) -> list[str]:
 def viet_ca_bai(r: "Run", ten: str, them: list[str] = (), cu: dict | None = None) -> dict:
     """viết liền một mạch cả bài từ đầu, rồi đọc lại đúng một lượt. cu: chỉ giữ các mục của tập (ngoại lệ, câu chữ ký), không đưa lời cũ cho người viết"""
     chon = chon_y(r, cu)
-    nar = VL.tu_chu(hoi_viet(r, VL.de_viet(r.ep_dir, chu_de(r, cu), khuon_ho(r), chu_ky_tap(r, cu), them, chon), ten)["text"])
+    ten_mau, nghe = VL.giong_mau(chu_de(r, cu))
+    print(f"[MAKE] bài mẫu để nghe giọng: {ten_mau or 'không có'}")
+    nar = VL.tu_chu(hoi_viet(r, VL.de_viet(r.ep_dir, chu_de(r, cu), khuon_ho(r), chu_ky_tap(r, cu), them, chon, nghe), ten)["text"])
     if len(nr.sentences(nar)) < 4:
         stop(r, 2, f"người viết không trả ra lời đọc — bước {ten}", f"Xem {r.mk / f'opus_{ten}.txt'}, rồi chạy lại --resume.")
-    lai = VL.tu_chu(hoi_viet(r, VL.de_doc_lai(nar), ten + "_doc_lai")["text"])
+    lai = VL.tu_chu(hoi_viet(r, VL.de_doc_lai(nar, nghe), ten + "_doc_lai")["text"])
     a, b = (len(" ".join(nr.sentences(x))) for x in (nar, lai))
     if 0.6 * a <= b <= 1.5 * a:  # ngoài khoảng này là trả lời lạc đề, giữ bản viết
         nar = lai

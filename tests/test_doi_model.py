@@ -338,6 +338,9 @@ class TatCongCu(Nen):
 
     def test_cong_tac_tat_agy_thi_khong_lenh_nao_chay(self):
         mock.patch.stopall()
+        p = mock.patch.dict(os.environ)  # stopall vừa gỡ luôn lớp giữ môi trường của setUp: không giữ lại thì VH_TAT_CONG_CU lọt sang test khác và gọi model thật
+        p.start()
+        self.addCleanup(p.stop)
         os.environ["VH_TAT_CONG_CU"] = "agy"
         os.environ.pop("VH_CAM_GOI_MODEL", None)
         with mock.patch.object(D.subprocess, "run", side_effect=AssertionError("đã chạy lệnh")):
@@ -346,6 +349,12 @@ class TatCongCu(Nen):
                 D.goi_agy(D.model("neon"), "x", self.tmp)
             with self.assertRaises(D.LoiModel):
                 neon.run("tap", "x", "x", [])
+
+    def test_test_tren_tra_lai_cong_tac_cam_goi_model(self):
+        kq = unittest.TestResult()
+        type(self)("test_cong_tac_tat_agy_thi_khong_lenh_nao_chay").run(kq)
+        self.assertTrue(kq.wasSuccessful() and kq.testsRun == 1)
+        self.assertEqual((os.environ.get("VH_CAM_GOI_MODEL"), os.environ.get("VH_TAT_CONG_CU")), ("1", None))  # test chạy sau vẫn bị cấm gọi model thật
 
     def test_mac_dinh_khong_tat_gi(self):
         self.assertEqual(self.chay("soat_loi")[1], ["neon"])

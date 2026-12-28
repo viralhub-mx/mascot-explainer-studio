@@ -4,7 +4,7 @@ Trang duy nhất về cách viết lời (Sếp chốt 26/12/2026). Trang nào k
 
 ## Đề cho người viết
 
-Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn), chủ đề, người nghe, chừng 6–8 sự thật chính đã có nguồn, lời của reel mẫu nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
+Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn), chủ đề, người nghe, chừng 6–8 sự thật chính đã có nguồn, lời của reel mẫu nếu có, một bài mẫu để nghe giọng nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
 
 > Kể cho một người bạn nghe điều này, như đang nói chuyện, không phải đọc bài.
 > Câu đầu chạm đúng việc người nghe đang muốn làm, sắp làm hoặc đang vướng: hỏi thẳng, hoặc cản lại một tiếng. Câu hai cho thấy liền là có cách, hoặc họ được gì. Rồi vào việc luôn, không chào, không giới thiệu, không úp mở.
@@ -27,7 +27,9 @@ Ví dụ giả, tự đặt để thấy khác nhau ở đâu:
 | Hãy sử dụng màng PE để tối ưu khả năng giữ ẩm. | Xong rồi thì quấn màng PE, là loại màng bọc trong suốt, để đất khỏi rơi ra. |
 | Thời gian vận chuyển tối ưu là hai ngày. | Cây chịu được hai ngày trong thùng. Hai ngày thôi nha, không phải hai tuần. |
 
-Không thêm luật vào đề này. Không đưa danh sách từ cấm, bài tham khảo, bản nháp cũ hay điểm chấm cho người viết.
+Không thêm luật vào đề này. Không đưa danh sách từ cấm, bản nháp cũ, bài nào khác ngoài reel mẫu và một bài mẫu nghe giọng, hay điểm chấm cho người viết.
+
+**Bài mẫu để nghe giọng** (Sếp duyệt 28/12/2026): các file `.txt` ở thư mục ghi trong `config/chu_de.json`, mục `giong_mau`, nằm ngoài repo vì là lời thật của kênh; không chép vào repo, test, docs hay PR. Máy chọn một bài khác chủ đề, đưa cho người viết và lượt đọc lại: học nhịp nói, độ gọn, độ dài; không chép câu, không lấy sự thật. Không có thư mục thì viết như thường.
 
 ## Bốn điều bắt buộc
 
@@ -41,7 +43,7 @@ Không có luật về số từ mỗi câu, số câu, câu giữ người xem 
 ## Máy làm gì
 
 1. Chọn chừng 6–8 sự thật chính trong `research.json` (số ở `config/bang_so.json`, `loi.y_chinh`): thứ người nghe cần nhất để hiểu và làm theo, cùng một mạch. Sự thật chỉ đúng khi kèm điều kiện hay ngoại lệ thì lấy cả hai hoặc bỏ cả hai. Chỉ các ý này vào đề viết. Đây là khâu chọn đầu vào, không chặn: chọn hỏng thì đưa đủ. Người soát vẫn đối chiếu với toàn bộ sự thật; bảng trình Sếp ghi ý đã dùng và ý để lại. Lời nạp sẵn và tập dùng `BRIEF.md` viết tay không qua khâu này.
-2. Viết liền một mạch, rồi một phiên mới đọc lại cả bài đúng một lượt, chỉ tìm câu nghe một lần chưa hiểu và chữ không ai nói ngoài đời để nói lại; câu ổn thì để nguyên. Danh sách `config/ai_style_patterns.json` chỉ để nhắc ở lượt này, không chặn.
+2. Viết liền một mạch, rồi một phiên mới đọc lại cả bài đúng một lượt, chỉ tìm câu nghe một lần chưa hiểu và chữ không ai nói ngoài đời để nói lại; câu ổn thì để nguyên, không thêm câu giảng nghĩa. Danh sách `config/ai_style_patterns.json` chỉ để nhắc ở lượt này, không chặn.
 3. Đo độ dài và tìm chữ giọng không đọc được.
 4. Người soát (C0) và người tra nguồn (Opus tự tra web) làm cùng lúc. C0 chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có. Mở bằng câu hỏi, bằng "Khoan", hay mời vào nhóm thật nhẹ đều không phải lỗi.
 5. Hỏng cách viết hoặc quá dài thì viết lại cả bài. Sai dữ kiện thì chỉ sửa đúng câu đó. Tối đa 3 vòng, vẫn hỏng thì dừng báo.

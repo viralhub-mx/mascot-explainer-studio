@@ -106,7 +106,7 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 
 ### 5.3 Công cụ
 
-- **Không nạp skill hay kho mẫu câu nào vào đề viết lời** (Sếp chốt 26/12/2026).
+- **Không nạp skill hay kho mẫu câu nào vào đề viết lời** (Sếp chốt 26/12/2026); chỉ có một bài mẫu để nghe giọng, xem `docs/VIET_LOI.md`.
 - **Không dùng** `video-talkcraft` (giấy phép PolyForm Noncommercial) và `animation-reverse-engineering` (không có giấy phép).
 - Chép lời: giữ **mlx-whisper** làm chính; **faster-whisper chỉ dự phòng** (khi mlx nghe lệch hoặc không chạy được).
 - Ảnh kho: `scripts/fetch_media.py` có Pexels, Pixabay và **Openverse** (CC, không cần khoá; dùng sau Pixabay).
