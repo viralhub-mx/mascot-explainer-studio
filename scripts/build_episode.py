@@ -3,7 +3,7 @@
 build_episode.py — one command from an APPROVED episode.json (schema v2) to a gated FINAL video.
 
   1. stage episode.json -> remotion-app/src/active_episode/
-  2. voice: Quoc Thinh (ElevenLabs) whole script, or VieNeu takes; Whisper check + word timings  (build_audio.py)
+  2. voice: Quoc Thinh (ElevenLabs) whole script, or VieNeu takes; Whisper word timings (Hải Đăng: + word check)  (build_audio.py)
   3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length under 120 s (compose_scene.py; 45-60 s preferred)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 
-HET_GIONG = 9  # mã thoát: giọng hoặc Whisper dừng (lỗi cả 2 lần, hoặc đọc đủ trần số lượt mà máy vẫn nghe sai)
+HET_GIONG = 9  # mã thoát: giọng hoặc Whisper dừng (lỗi cả 2 lần, hoặc bản đọc hỏng: không có tiếng, thiếu cả câu, không căn được thời gian)
 
 
 def het_giong(e: DungModel) -> int:

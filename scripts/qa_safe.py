@@ -5,7 +5,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
 
   S1 đáy sạch      18 % đáy (y >= 1574) chỉ có nền giấy
   S2 đầu sạch      không chữ ở 14 % đầu (y < 269)
-  S3 tốc độ        không câu nào quá trần tiếng/giây của giọng đang dùng (trần từng giọng: bang_so.tran_toc_do)
+  S3 tốc độ        không câu nào quá trần tiếng/giây của giọng đang dùng (trần từng giọng: bang_so.tran_toc_do; tắt chặn: bang_so.chan_toc_do)
   S3b nghỉ rõ      nghỉ khi sang mục dài hơn nghỉ giữa câu
   S4 ảnh đủ lâu    ảnh minh hoạ ở trên màn >= 2,5 s
   S4b không dồn    hình trong vùng thẻ không đổi lớn 2 lần trong < 1,5 s
@@ -46,7 +46,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
-from bang_so import BS, so_tieng, tran_toc_do  # noqa: E402
+from bang_so import BS, chan_toc_do, so_tieng, tran_toc_do  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FPS_PX, FPS_OCR = 6, 2
@@ -370,8 +370,9 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     # S3 tốc độ, S3b nghỉ
     if caps:
         nhanh, chi_tiet, tong = toc_do(caps, voice)
-        dat("S3", "tốc độ đọc", not nhanh, chi_tiet, trung_binh=round(tong, 2), cau_nhanh=nhanh[:6])
-        if nhanh:
+        chan = chan_toc_do((((voice or {}).get("summary") or {}).get("giong") or {}).get("khoa", "vieneu"))
+        dat("S3", "tốc độ đọc", not (nhanh and chan), chi_tiet, trung_binh=round(tong, 2), cau_nhanh=nhanh[:6])
+        if nhanh and chan:
             khung_loi.append((max(nhanh)[2] + 0.8, f"S3 {max(nhanh)[0]} tiếng/s"))
         if caps[0].get("muc") and not caps[0].get("uoc"):
             trong = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] == b["muc"] and not b.get("noi")]

@@ -217,9 +217,11 @@ dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`
 **Nhạc và mức giọng** (`scripts/qa_nhac.py`, cổng `G23_nhac_va_giong`, áp cho mọi khuôn): đo trên chính video cuối. Riêng giọng −14,5 ± 1 LUFS; nhạc dưới giọng
 14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/QUY_TRINH_CHUAN.md` mục 5.
 
-`scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
+`scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, chỗ nghỉ của giọng (Hải Đăng thêm đúng chữ), số, chống lặp),
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (tiếng búa). Búa mở màn: đỉnh 50 ms của búa phải bằng 120 % đỉnh 50 ms của riêng giọng trong bản đã trộn (cao hơn 1,6 dB, lệch tối đa 0,5 dB; `to_bang_giong`, `to_sai_so_db`), và không tiếng nào to hơn búa: lúc trộn máy tự hạ tiếng đó, không nâng búa. Tập cũ ghi búa cuối: búa to nhất video, như cũ. Tập có búa mở màn thêm `V6_bua_mo_man`: đo trên bài giọng thật, từ giây 0 tới tiếng nói
 đầu tiên quá 1 s là chặn. Giọng đọc từ trước 26/12/2026 chừa 1,38 s nên phải chạy lại bước giọng; S14 đọc chữ trên khung hình để chắc chưa đọc thì chưa có phụ đề.
+
+**Quoc Thinh không bị chấm chữ** (Sếp chốt 28/12/2026, `docs/GIONG_DOC.md` mục 3). Hai đoạn dưới đây chỉ áp cho giọng dự phòng Hải Đăng.
 
 **Nghe lệch chỉ ở cặp r/d/gi hoặc tr/ch** (cả hai mô hình): giọng miền Bắc đọc giống nhau nên máy chỉ cảnh báo, cắt đoạn đó ra `outputs/<id>/qc/nghe_lai/cau_NN.mp3` để Sếp nghe.
 Lệch thêm bất cứ chỗ nào khác (dấu, vần, chữ khác, thiếu chữ) thì vẫn chặn.

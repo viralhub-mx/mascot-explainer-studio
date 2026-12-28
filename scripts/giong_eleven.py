@@ -6,7 +6,8 @@ tiếng không bị sửa. Chỗ nghỉ nào ngắn hơn khuôn cần thì chèn
 
 API: POST /v1/text-to-speech/{voice_id}/with-timestamps, trả audio_base64 và alignment (giây bắt đầu, kết thúc của từng ký tự trong lời gửi đi):
 https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps. alignment được phép rỗng, và tài liệu không nói sai số với eleven_v4,
-nên máy luôn đối chiếu với mốc Whisper nghe được; lệch nhiều thì dùng mốc Whisper.
+nên máy luôn đối chiếu với mốc Whisper nghe được; lệch nhiều thì dùng mốc Whisper. Whisper ở đây để lấy mốc và bắt lỗi kỹ thuật, không để chấm chữ:
+máy chép lệch lời chỉ ghi vào báo cáo (Sếp chốt 28/12/2026).
 
 Bản đọc lưu ở <bộ đệm>/eleven/<khoá theo lời + giọng + model>/luot_<k>.mp3, .json: dựng lại không tốn thêm credit.
 Khoá API: biến môi trường ELEVENLABS_API_KEY, không có thì dòng cùng tên trong $VH_HOME/config/secrets.env (Sếp cho dùng 26/12/2026). Không bao giờ in ra.
@@ -15,6 +16,7 @@ Số liệu của giọng: config/voice_profile.json mục "giong_doc". Thứ t�
 from __future__ import annotations
 
 import base64
+import difflib
 import http.client
 import json
 import os
@@ -30,9 +32,9 @@ import numpy as np
 import doi_model as DM
 import vh_cache
 import vh_paths
-from bang_so import giong_cua, giong_doc, so_tieng, ten_vieneu, tran_toc_do
+from bang_so import chan_toc_do, giong_cua, giong_doc, so_tieng, ten_vieneu, tran_toc_do
 from proc_slot import slot
-from vi_text import align_caption, doc_ai
+from vi_text import align_caption, doc_ai, norm_display, timed_hyp
 
 KHOA = "ELEVENLABS_API_KEY"
 MAY_CHU = "https://api.elevenlabs.io"
@@ -41,7 +43,7 @@ KHUNG = 0.01
 
 
 class GiongTruot(DM.DungModel):
-    """đọc đủ số lượt mà máy nghe lại vẫn bắt được chữ sai: dừng, báo. Không phải lý do đổi giọng"""
+    """lời khai sai, hoặc bản đọc hỏng thật (không có tiếng, thiếu cả câu, không căn được thời gian): dừng, báo. Không phải lý do đổi giọng"""
 
     def __init__(self, chu: str):
         Exception.__init__(self, f"{DM.ten_buoc('giong')}: {chu}")
@@ -125,26 +127,18 @@ def ban_co(d: Path) -> list[int]:
     return sorted(int(p.stem.split("_")[1]) for p in d.glob("luot_*.json"))
 
 
-def khoa_loi(cau: list[dict]) -> str:
-    """vân tay của lời trên phụ đề: thêm dấu phẩy ở bản gửi cho giọng (ttsEleven) không đổi, đổi lời mới đổi"""
-    return vh_cache.key("eleven-loi", " ".join(k["text"] for k in cau))
+def luot_moi(cau: list[dict], m: DM.Model) -> int:
+    """số thứ tự của bản đọc kế tiếp, khi người dùng chủ động xin đọc mới (--fresh-tts)"""
+    return max([-1, *ban_co(kho(" ".join(k["tts"] for k in cau), m, giong_doc("eleven")))]) + 1
 
 
-def da_doc_ban_khac(so: DM.So, khoa: str, d: Path) -> int:
-    """số lượt đã trả tiền cho cùng lời này nhưng khác dấu câu, tính từ lần --fresh-tts gần nhất"""
-    n = 0
-    for x in so.doc():
-        n = 0 if x["viec"] == "tu_dau" and x["buoc"] == "giong" else n + (x["viec"] == "credit" and x["ket"] == "ok" and x.get("khoa_loi") == khoa and x.get("kho") != d.name)
-    return n
-
-
-def doc_luot(d: Path, k: int, loi: str, m: DM.Model, c: dict, so: DM.So, khoa: str = "") -> dict:
+def doc_luot(d: Path, k: int, loi: str, m: DM.Model, c: dict, so: DM.So) -> dict:
     """bản đọc thứ k: có trong bộ đệm thì dùng, chưa có thì gọi máy chủ và ghi credit vào sổ của tập"""
     mp3, js = d / f"luot_{k:02d}.mp3", d / f"luot_{k:02d}.json"
     with slot("eleven", 1):  # hai tiến trình cùng cần một bài thì không trả tiền hai lần
         if not js.exists():
             print(f"[GIỌNG] {m['ten']}: đọc cả bài, lượt {k + 1} ({len(loi)} ký tự)", flush=True)
-            ghi = dict(viec="credit", buoc="giong", model=m.khoa, id=m.id, luot=k + 1, ky_tu=len(loi), khoa_loi=khoa, kho=d.name)
+            ghi = dict(viec="credit", buoc="giong", model=m.khoa, id=m.id, luot=k + 1, ky_tu=len(loi))
             try:
                 am, tt = goi(loi, m, c)
             except DM.LoiModel as e:
@@ -198,6 +192,28 @@ def lech(cau: list[dict], api: list, whisper: list, dai: float, pron: dict) -> f
     return max(float(np.median([abs(a["start"] - b[1]) for a, b in zip(align_caption(c["text"], x, dai, pron)[0], y)])) for c, x, y in zip(cau, api, whisper))
 
 
+DOC_MOI = "Chạy lại với --fresh-tts để đọc bản mới (tốn credit)"
+
+
+def cau_hut(cau: list[dict], words: list, pron: dict) -> list[int]:
+    """các câu gần như không có chữ nào ở đúng chỗ của nó trong bản chép cả bài. Đếm SỐ chữ nghe được, không so chữ: chép lệch thì số chữ vẫn đủ"""
+    ref, doan = [], []
+    for c in cau:
+        ws = [w for _, x in norm_display(c["text"], pron) for w in x]
+        doan.append((len(ref), len(ref) + len(ws)))
+        ref += ws
+    ng = [h[0] for h in timed_hyp([tuple(w) for w in words], ref, pron)]
+    cap = [(a + i, b + i) for a, b, n in difflib.SequenceMatcher(None, ref, ng, autojunk=False).get_matching_blocks() for i in range(n)]
+    ra = []
+    for k, (a, b) in enumerate(doan):
+        i0, j0 = max((x for x in cap if x[0] < a), default=(-1, -1))
+        i1, j1 = min((x for x in cap if x[0] >= b), default=(len(ref), len(ng)))
+        chu = (j1 - j0 - 1) - (a - i0 - 1) - (i1 - b)  # trừ phần của hai câu bên cạnh mà máy chép lệch
+        if b > a and max(chu, sum(a <= x < b for x, _ in cap)) < (b - a) / 3:
+            ra.append(k)
+    return ra
+
+
 def _lang_dai_nhat(im: np.ndarray, a: int, b: int) -> tuple[int, int] | None:
     """quãng khung im liền nhau dài nhất trong [a, b)"""
     tot, s = None, None
@@ -218,14 +234,22 @@ def tach(ban: dict, cau: list[dict], loi: str, c: dict, ffmpeg: str, pron: dict,
     import soundfile as sf
     ra.mkdir(parents=True, exist_ok=True)
     ca = ra / "ca_bai.wav"
-    subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(ban["mp3"]), "-af", f"atempo={c['atempo']}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(ca)],
-                   stdin=subprocess.DEVNULL, check=True)
+    try:
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(ban["mp3"]), "-af", f"atempo={c['atempo']}", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(ca)],
+                       stdin=subprocess.DEVNULL, check=True)
+    except subprocess.CalledProcessError:
+        raise GiongTruot(f"file tiếng của bản đọc hỏng, không mở được. {DOC_MOI}") from None
     x, sr = sf.read(str(ca), dtype="float32")
+    if not len(x) or float(np.abs(x).max()) < 0.003:  # dưới -50 dBFS
+        raise GiongTruot(f"bản đọc không có tiếng. {DOC_MOI}")
     dai, buoc = len(x) / sr, int(sr * KHUNG)
     api = moc_tu_api(ban.get("alignment"), loi, [k["tts"] for k in cau], float(c["atempo"]))
-    wh, khop = moc_whisper(cau, nghe(ca), dai, pron)
+    chep = nghe(ca)
+    wh, khop = moc_whisper(cau, chep, dai, pron)
     do_lech = round(lech(cau, api, wh, dai, pron), 3) if api else None
     dung_api = api is not None and (do_lech <= c["lech_moc_toi_da_giay"] or khop < 0.5)
+    if not dung_api and khop < 0.5:
+        raise GiongTruot(f"không căn được thời gian từng chữ: ElevenLabs không trả mốc dùng được, Whisper chỉ khớp {khop:.0%} lời. {DOC_MOI}")
     moc = api if dung_api else wh
     n = len(x) // buoc
     db = 20 * np.log10(np.sqrt((x[:n * buoc].mean(axis=1).reshape(n, buoc) ** 2).mean(axis=1)) + 1e-9)
@@ -261,51 +285,44 @@ def tach(ban: dict, cau: list[dict], loi: str, c: dict, ffmpeg: str, pron: dict,
         ds.append({"wav": f, "dur": d, "them": them, "nghi_goc": None if goc is None else round(goc, 2),
                    "words": [(w, min(d, max(0.0, s - t0)), min(d, max(0.0, e - t0))) for w, s, e in moc[k]],
                    "tieng_giay": round(so_tieng(ca_k["tts"]) / max(0.2, (het[k] - noi[k]) * KHUNG), 2)})
+    # thiếu hẳn câu: cả bài không có chữ ở chỗ đó, mà nghe riêng đoạn của câu cũng không ra câu (Whisper có khi bỏ sót một đoạn khi nghe bài dài)
+    mat = [k for k in cau_hut(cau, chep["words"], pron) if align_caption(cau[k]["text"], [tuple(w) for w in nghe(ds[k]["wav"])["words"]], ds[k]["dur"], pron)[1] < 1 / 3]
+    if mat:
+        raise GiongTruot("bản đọc thiếu hẳn " + ", ".join(f"câu {k + 1} «{cau[k]['text'][:60]}»" for k in mat) + f". {DOC_MOI}")
     return {"cau": ds, "dai": dai, "nguon_moc": "elevenlabs" if dung_api else "whisper", "lech_moc_giay": do_lech, "khop_loi": round(khop, 3)}
 
 
-# ---------------------------------------------------------------- đọc, nghe lại, đọc lại
-HET_LUOT = "Đã hết lượt đọc cho lời này. "
+# ---------------------------------------------------------------- đọc
+def qua_tran(cau: list[dict], kq: dict) -> list[str]:
+    """các câu đọc quá trần tiếng/giây, chỉ tính khi giọng này đang bật chặn: bang_so.chan_toc_do, cùng công tắc với cổng S3"""
+    if not chan_toc_do("eleven"):
+        return []
+    tran = tran_toc_do("eleven")
+    return [f"«{x['text'][:60]}» đọc nhanh {y['tieng_giay']:g} tiếng/giây, trần {tran:g}" for x, y in zip(cau, kq["cau"]) if y["tieng_giay"] > tran + 0.02]
 
 
-def xet(cau: list[dict], kq: dict, kiem, k: int) -> tuple[list[str], dict, set]:
-    """nghe lại từng câu của bản đọc thứ k -> (dòng lỗi, {câu: các chữ sai}, các câu đọc quá trần tốc độ)"""
-    sai, chu, qua = [], {}, set()
+def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, kiem, ra: Path, tu_luot: int = 0) -> dict:
+    """cau: [{text, tts, nghi (giây khuôn cần sau câu), ...}] cả bài, đúng thứ tự. nghe(wav) -> {"words"}: Whisper nghe cả bài. kiem(wav, câu) -> bản chép
+    một câu, chỉ để ghi báo cáo. tu_luot: chỉ xét bản đọc từ lượt này (đọc mới hoàn toàn).
+    Đọc MỘT lượt là dùng (Sếp chốt 28/12/2026): đã có bản đọc thì dùng bản mới nhất, chưa có mới gọi máy chủ. Bản đọc hỏng thật (tach), hoặc có câu quá trần
+    tốc độ mà cổng S3 đằng nào cũng chặn (qua_tran), thì ném GiongTruot, không tự trả tiền đọc lại. Không tạo được tiếng thì ném LoiModel."""
+    c = giong_doc("eleven")
+    loi = " ".join(k["tts"] for k in cau)
+    d = kho(loi, m, c)
+    k = max((x for x in ban_co(d) if x >= tu_luot), default=tu_luot)
+    try:
+        kq = tach(doc_luot(d, k, loi, m, c, so), cau, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
+        if (nhanh := qua_tran(cau, kq)):
+            raise GiongTruot(f"{len(nhanh)} câu đọc nhanh quá trần: {' · '.join(nhanh)}. Nối câu ngắn vào câu kế hoặc thêm dấu phẩy rồi duyệt lại lời. {DOC_MOI}")
+    except GiongTruot as e:
+        so.ghi(viec="dung", buoc="giong", vi_sao=str(e))
+        raise
     for x, y in zip(cau, kq["cau"]):
         y.update({**kiem(y["wav"], x), "words": y["words"], "take": k})
-        if y["both"] or y["music_both"]:
-            chu[x["text"]] = list(dict.fromkeys(y["both"] + y["music_both"]))
-            sai.append(f"«{x['text'][:60]}» sai {', '.join(chu[x['text']])}")
-        elif (v := y.get("tieng_giay") or 0) > tran_toc_do("eleven") + 0.02:
-            qua.add(x["text"])
-            sai.append(f"«{x['text'][:60]}» đọc nhanh {v:g} tiếng/giây, trần {tran_toc_do('eleven'):g}")
-    return sai, chu, qua
+    return {**kq, "luot": k + 1}
 
 
 # ---------------------------------------------------------------- đọc sớm: ngay sau khi khoá lời, chưa có cảnh (27/12/2026)
-_CUOI = re.compile(r"[\s.!?…]*$")
-
-
-def _tieng(t: str) -> list[str]:
-    return re.findall(r"\w+", t.casefold())
-
-
-def cach_khac(goc: str, chu_sai: list[str], so_lan: int, da_thu: set) -> str | None:
-    """cách viết kế tiếp cho bản GỬI GIỌNG của một câu có chữ đọc sai; lời và phụ đề không đổi. so_lan: số lượt liền đã đọc sai câu này. Thứ tự:
-    chữ cuối câu thì đổi dấu chấm thành ba chấm (đo 27/12/2026 trên cả bài: thanh huyền cuối câu bị đọc thành thanh ngang, dấu chấm đạt 0/9 lượt, ba chấm đạt 1/4;
-    viết theo âm đọc giống hay thêm dấu phẩy trước chữ đó đều không chữa được); sai từ hai lượt trở lên thì viết hoa chữ đó, rồi thêm phẩy ngay sau nó.
-    Số chữ của câu luôn giữ nguyên để còn chia lại theo cụm phụ đề"""
-    ws, sai = goc.split(), {w.casefold() for w in chu_sai}
-    vt = [i for i, w in enumerate(ws) if set(_tieng(w)) & sai and _tieng(w) != ["ai"]]  # "AI" viết hoa đọc thành "ây-ai"
-    if not vt:
-        return None
-    thay = lambda f: " ".join(f(w) if i in vt else w for i, w in enumerate(ws))  # noqa: E731
-    ung = [_CUOI.sub("...", goc, count=1)] if vt[-1] == len(ws) - 1 else []
-    if so_lan >= 2:
-        ung += [thay(str.upper), thay(lambda w: w if re.search(r"\W$", w) else w + ",")]
-    return next((u for u in ung if u != goc and u not in da_thu), None)
-
-
 def tu_dien(text: str) -> str | None:
     """cách viết đỡ sai nhất đã đo cho giọng này (config/tts_lexicon.json, when "eleven"); không trúng mục nào thì None"""
     from vi_text import load_lexicon, nfc
@@ -316,49 +333,14 @@ def tu_dien(text: str) -> str | None:
     return ra if ra != text and len(ra.split()) == len(text.split()) else None
 
 
-def doc_som(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, kiem, ra: Path, them_phay=None) -> dict:
-    """đọc cả bài ngay sau khi khoá lời, tự gỡ câu đọc hỏng trong đúng trần số lượt trả tiền của lời đó. -> {"cach": {câu: bản gửi giọng}, "luot"}.
-    Câu đọc nhanh: them_phay([(câu, bản đang gửi)]) trả bản thêm dấu phẩy. Câu sai chữ: cach_khac. Hết cách trong trần thì ném GiongTruot, chưa tốn tiền cảnh, ảnh"""
-    c = giong_doc("eleven")
-    tran, cach, thu, lan = int(c["tran_luot_doc"]), {}, {}, {}
-    for x in cau:
-        if (t := tu_dien(x["text"])):
-            cach[x["text"]] = t
-            print(f"[GIỌNG] từ điển: câu «{x['text'][:60]}» gửi giọng là «{t[-40:]}»", flush=True)
-    khoa, cuoi, da_xet = khoa_loi(cau), [], set()
-    while True:
-        ds = [{**x, "tts": loi_gui({"text": x["text"], "ttsEleven": cach.get(x["text"])})} for x in cau]
-        loi = " ".join(x["tts"] for x in ds)
-        d = kho(loi, m, c)
-        co = ban_co(d)
-        k = next((i for i in reversed(co) if (d.name, i) not in da_xet), None)
-        if k is None:
-            if len(co) + da_doc_ban_khac(so, khoa, d) >= tran:
-                break
-            k = max([-1, *co]) + 1
-        kq = tach(doc_luot(d, k, loi, m, c, so, khoa), ds, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
-        da_xet.add((d.name, k))
-        cuoi, chu, qua = xet(ds, kq, kiem, k)
-        if not cuoi:
-            print(f"[GIỌNG] đọc sớm: đạt cả {len(cau)} câu" + (f", {len(cach)} câu gửi giọng bằng cách viết khác" if cach else ""), flush=True)
-            return {"cach": cach, "luot": k + 1}
-        print(f"[GIỌNG] đọc sớm: chưa đạt {len(cuoi)}/{len(cau)} câu: " + " · ".join(cuoi), flush=True)
-        for x in cau:
-            t = x["text"]
-            thu.setdefault(t, set()).add(cach.get(t) or t)
-            lan[t] = lan.get(t, 0) + 1 if t in chu else 0
-            if t in chu and (moi := cach_khac(cach.get(t) or t, chu[t], lan[t], thu[t])):
-                cach[t] = moi
-                print(f"[GIỌNG] thử cách viết khác cho câu «{t[:60]}»: «{moi}» (lời và phụ đề giữ nguyên)", flush=True)
-        nhanh = [(t, cach.get(t) or t) for t in (x["text"] for x in cau) if t in qua]
-        for t, moi in (them_phay(nhanh) if nhanh and them_phay else {}).items():
-            if t in qua and _tieng(moi) == _tieng(t) and len(moi.split()) == len(t.split()) and moi not in thu[t]:  # chỉ được khác dấu câu
-                cach[t] = moi
-                print(f"[GIỌNG] thêm chỗ lấy hơi: «{moi}»", flush=True)
-    loi_cuoi = GiongTruot(f"{m['ten']} đã đọc {tran} lượt (trần cho một lời), máy đã thử cách viết khác mà vẫn còn câu nghe sai hoặc đọc quá nhanh. {HET_LUOT}Không đổi giọng, chưa viết cảnh, chưa tìm ảnh. "
-                          f"Lượt gần nhất: {' · '.join(cuoi) or 'không có'}. Cần đổi chữ hoặc nối câu ở đúng các câu này rồi duyệt lại lời")
-    so.ghi(viec="dung", buoc="giong", vi_sao=str(loi_cuoi))
-    raise loi_cuoi
+def doc_som(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, ra: Path, fresh: bool = False) -> dict:
+    """đọc cả bài một lượt ngay sau khi khoá lời: bản đọc hỏng thì dừng lúc chưa tốn tiền cảnh, ảnh. -> {"cach": {câu: bản gửi giọng}, "luot"}.
+    Lần dựng dùng lại đúng bản này trong bộ đệm, bản chép từng câu cho báo cáo cũng để tới lúc đó"""
+    cach = {x["text"]: t for x in cau if (t := tu_dien(x["text"]))}
+    for x, t in cach.items():
+        print(f"[GIỌNG] từ điển: câu «{x[:60]}» gửi giọng là «{t[-40:]}»", flush=True)
+    ds = [{**x, "tts": loi_gui({"text": x["text"], "ttsEleven": cach.get(x["text"])})} for x in cau]
+    return {"cach": cach, "luot": doc_ca_bai(ds, m, so, ffmpeg, pron, nghe, lambda wav, x: {}, ra, luot_moi(ds, m) if fresh else 0)["luot"]}
 
 
 def chia_cach(cum: list[str], cach: str) -> list[str] | None:
@@ -373,42 +355,12 @@ def chia_cach(cum: list[str], cach: str) -> list[str] | None:
     return ra
 
 
-def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, kiem, ra: Path, tu_luot: int = 0) -> dict:
-    """cau: [{text, tts, nghi (giây khuôn cần sau câu), ...}] cả bài, đúng thứ tự. nghe(wav) -> {"words"}: Whisper nghe cả bài. kiem(wav, câu) -> kết quả
-    nghe lại một câu, chữ sai nằm ở "both", "music_both". tu_luot: chỉ xét bản đọc từ lượt này (đọc mới hoàn toàn).
-    Có câu nghe sai, hoặc câu đọc quá trần tốc độ (cổng S3 sẽ chặn, mà sửa cảnh không chữa được), thì đọc lại CẢ BÀI; hết trần số lượt thì ném GiongTruot. Không tạo được tiếng thì ném LoiModel."""
-    c = giong_doc("eleven")
-    loi = " ".join(k["tts"] for k in cau)
-    d, tran, truot, nhanh, chi_nhac = kho(loi, m, c), int(c["tran_luot_doc"]), {}, [], None
-    co = [k for k in ban_co(d) if k >= tu_luot]
-    moi = max([tu_luot - 1, *co]) + 1
-    khoa = khoa_loi(cau)
-    da = da_doc_ban_khac(so, khoa, d)  # thêm dấu phẩy là bản gửi mới nhưng vẫn là lời đó: trần đếm chung (từng đọc 7 lượt cho một lời)
-    thu = [*reversed(co), *range(moi, moi + max(0, tran - len(co) - da))]  # bản mới nhất trước: lần dựng trước dừng ở bản đạt
-    for k in thu:
-        kq = tach(doc_luot(d, k, loi, m, c, so, khoa), cau, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
-        sai, chu_sai, qua = xet(cau, kq, kiem, k)
-        if not sai:
-            return {**kq, "luot": k + 1, "so_luot": len(truot) + 1}
-        truot[k] = sai
-        print(f"[GIỌNG] lượt {k + 1}: chưa đạt {len(sai)}/{len(cau)} câu: " + " · ".join(sai), flush=True)
-        if not qua and chu_sai and not any(y["both"] for y in kq["cau"]):
-            chi_nhac = {**kq, "luot": k + 1, "so_luot": len(truot)}
-        nhanh.append(qua)
-        if len(nhanh) > 1 and nhanh[-1] & nhanh[-2]:  # cùng một câu nhanh hai lượt liền là do câu chữ: đọc nữa chỉ tốn credit
-            break
-    het = HET_LUOT if len(ban_co(d)) - sum(k < tu_luot for k in ban_co(d)) + da >= tran else ""
-    if het and chi_nhac:  # giọng đọc đúng, chỉ nghe thử chung với nhạc thì hụt chữ: đọc nữa không chữa được, để bước trộn vặn nhỏ nhạc rồi cổng G4 nghe lại bản thật
-        print("[GIỌNG] hết lượt đọc; bản này đọc đúng cả bài, chỉ hụt chữ khi có nhạc: dùng bản này, cổng G4 sẽ nghe lại sau khi trộn nhạc")
-        return chi_nhac
-    loi_cuoi = GiongTruot(f"{m['ten']} đã đọc cả bài {len(truot) + da} lượt (trần {tran} cho một lời, kể cả bản thêm dấu phẩy), vẫn còn câu nghe sai hoặc đọc quá nhanh. {het}Không đổi giọng. "
-                          + (f"Lượt gần nhất: {' · '.join(truot[max(truot)])}" if truot else "Bản mới chưa được đọc")
-                          + ". Câu đọc nhanh: nối câu ngắn vào câu kế hoặc thêm dấu phẩy rồi duyệt lại lời. Câu nghe sai: đổi chữ, thêm \"ttsEleven\" cho câu đó, hoặc cho đọc thêm bằng --fresh-tts (tốn credit)")
-    so.ghi(viec="dung", buoc="giong", vi_sao=str(loi_cuoi))
-    raise loi_cuoi
-
-
 # ---------------------------------------------------------------- báo cáo tập
+def la_giong_chinh(bao: dict | None) -> bool:
+    """voice_report.json của tập ghi bản đọc là Quoc Thinh: các bước sau không so chữ nữa (Sếp chốt 28/12/2026). Không có báo cáo thì vẫn kiểm"""
+    return (((bao or {}).get("summary") or {}).get("giong") or {}).get("khoa") == "eleven"
+
+
 def tom_tat(so: DM.So, ep: dict, kq: dict | None) -> dict:
     """mục "giong" của voice_report.json: giọng nào, có phải dự phòng không, vì sao, credit của cả tập"""
     ds = so.doc()
@@ -416,7 +368,8 @@ def tom_tat(so: DM.So, ep: dict, kq: dict | None) -> dict:
     du_phong = not kq and DM.chinh("giong").khoa == "eleven"
     return {"khoa": "eleven" if kq else "vieneu", "ten": giong_doc("eleven")["ten"] if kq else ten_vieneu(ep), "du_phong": du_phong,
             **({"vi_sao": "episode.json khai giọng này" if giong_cua(ep) == "vieneu" or not vi else vi[-1]} if du_phong else {}),
-            **credit(ds), **({k: kq[k] for k in ("luot", "so_luot", "nguon_moc", "lech_moc_giay", "khop_loi")} if kq else {})}
+            **credit(ds), **({**{k: kq[k] for k in ("luot", "nguon_moc", "lech_moc_giay", "khop_loi")},
+                               "chep_lech": [{"cau": i, "chu": x["chep_lech"]} for i, x in enumerate(kq["cau"], 1) if x["chep_lech"]]} if kq else {})}
 
 
 def credit(ds: list[dict]) -> dict:
@@ -426,7 +379,7 @@ def credit(ds: list[dict]) -> dict:
 
 
 def bao_cao_md(so: DM.So | None, tt: dict | None, cau_ai: list | None = None) -> list[str]:
-    """dòng giọng trong BAO_CAO.md. tt = voice_report summary["giong"]; None khi giọng chưa xong (vd hết trần lượt đọc) thì vẫn báo credit đã tốn"""
+    """dòng giọng trong BAO_CAO.md. tt = voice_report summary["giong"]; None khi giọng chưa xong (vd bản đọc hỏng) thì vẫn báo credit đã tốn"""
     c = credit(so.doc()) if so else credit([])
     L = []
     if tt:
@@ -435,7 +388,9 @@ def bao_cao_md(so: DM.So | None, tt: dict | None, cau_ai: list | None = None) ->
     if c["luot_goi"]:
         L.append(f"- Credit ElevenLabs của tập: {c['credit']:g} cho {c['luot_tra_tien']} lượt đọc" + (f" ({c['luot_goi'] - c['luot_tra_tien']} lượt gọi hỏng)" if c["luot_goi"] > c["luot_tra_tien"] else "")
                  + (f"; {c['khong_ro_credit']} lượt máy chủ không báo số credit" if c["khong_ro_credit"] else ""))
-    if cau_ai:
+    if tt and tt.get("chep_lech"):
+        L.append("- Máy chép lệch lời, chỉ để biết, không cần làm gì: " + " · ".join(f"câu {x['cau']} ({', '.join(x['chu'])})" for x in tt["chep_lech"]))
+    if cau_ai and not (tt and tt["khoa"] == "eleven"):
         L.append(f"- **Cần người nghe câu {', '.join(map(str, cau_ai))}**: có chữ «AI», phải đọc «ây-ai». Máy chép viết «AI» cả khi giọng đọc hụt thành «ai», nên cổng nghe lại KHÔNG xác nhận được chỗ này")
     return L
 
