@@ -201,31 +201,146 @@ class DocCaBai(Nen):
         self.assertTrue(self.may.nhan[0][2]["text"].startswith("Quầy bánh của mình đông khách nhất phố bữa qua. Vậy mà"))
 
 
-class DocLai(Nen):
-    def test_sai_chu_thi_doc_lai_ca_bai_khong_doi_giong(self):
+class DocMotLuot(Nen):
+    """Sếp chốt 28/12/2026: Quoc Thinh đọc một lượt là dùng. Máy chép lệch chữ chỉ ghi lại; bản đọc hỏng thật thì vẫn dừng"""
+
+    def dung(self, chu, so_lan_goi=1):
+        for _ in range(2):  # chạy lại cũng không tự trả tiền thêm
+            with self.assertRaises(GE.GiongTruot) as e:
+                self.chay()
+            self.assertIn(chu, str(e.exception))
+            self.assertEqual(len(self.may.nhan), so_lan_goi)
+        self.assertFalse([x for x in self.so.doc() if x["viec"] == "chuyen"])  # không đổi giọng
+        self.assertIn("123 cho 1 lượt", "\n".join(GE.bao_cao_md(self.so, None)))  # dừng giữa chừng vẫn báo credit
+
+    def thieu(self, *mat, chep=None):
+        """giọng bỏ hẳn các câu `mat`: cả tiếng lẫn bản chép đều không có. chep: chữ máy chép ra khi nghe riêng một đoạn"""
+        con = " ".join(t for i, t in enumerate(CAU) if i not in mat)
+        mp3, al = doc_gia(con)
+        moc = [list(w) for c in GE.moc_tu_api(al, con, [con], 1.1) for w in c]
+        dai = len(BA.pcm16k(BA.find_ffmpeg(), self._ghi(mp3))) / 1.1
+
+        def nghe(pcm, *a):
+            if len(pcm) > .9 * dai:
+                return {"text": con, "words": moc}
+            return {"text": "", "words": [[w, .1 * i, .1 * i + .1] for i, w in enumerate((chep or "").split())]}
+        for p in (mock.patch(f"{__name__}.doc_gia", lambda loi: (mp3, None)), mock.patch("asr.transcribe", nghe)):
+            p.start()
+            self.addCleanup(p.stop)
+
+    def _ghi(self, mp3):
+        f = self.d / "goc.mp3"
+        f.write_bytes(mp3)
+        return f
+
+    def test_chep_lech_chu_thi_qua(self):
         self.sai = {0: ["quầy"]}
-        self.chay()
-        self.assertEqual(len(self.may.nhan), 2)
-        self.assertEqual(self.may.nhan[0][2], self.may.nhan[1][2])  # đọc lại cả bài, không đọc riêng câu sai
+        with mock.patch.object(BA, "music_flow", side_effect=AssertionError("không nghe thử trên nền nhạc")):
+            self.chay()
+        self.assertEqual(len(self.may.nhan), 1)
         g = self.bao["summary"]["giong"]
-        self.assertEqual((g["ten"], g["luot"], g["credit"]), ("Quoc Thinh", 2, 246))
-        self.chay()  # dựng lại: dùng đúng bản đã đạt, không tốn thêm
+        self.assertEqual((g["ten"], g["luot"], g["credit"], g["chep_lech"]), ("Quoc Thinh", 1, 123, [{"cau": 1, "chu": ["quầy"]}]))
+        self.assertEqual((self.bao["phrases"][0]["both_wrong"], self.bao["summary"]["phrases_all_takes_deviate"], self.bao["summary"]["need_script_change"]), ([], [], []))
+        dong = [x for x in GE.bao_cao_md(self.so, g, [1]) if "chép lệch" in x or "người nghe" in x]
+        self.assertEqual(len(dong), 1)  # đúng một dòng thông tin, không nhờ ai nghe
+        self.assertIn("câu 1 (quầy)", dong[0])
+        self.chay()  # dựng lại: dùng đúng bản đó
+        self.assertEqual(len(self.may.nhan), 1)
+
+    def test_ca_cau_chep_lech_van_qua(self):
+        """máy chép sai sạch một câu nhưng đủ số chữ: giọng có đọc, không phải thiếu câu"""
+        goc = self.nghe_ca(None)["words"]
+        n = len(CAU[0].split())
+        k = len(CAU[1].split())
+        la = [["xờ", *w[1:]] if n <= i < n + k else w for i, w in enumerate(goc)]
+        with mock.patch("asr.transcribe", lambda *a: {"text": "", "words": la}):
+            self.chay()
+        self.assertEqual(len(self.may.nhan), 1)
+
+    def test_doc_moi_theo_y_nguoi_dung(self):
+        self.chay()
+        self.chay(fresh=True)
         self.assertEqual((len(self.may.nhan), self.bao["summary"]["giong"]["luot"]), (2, 2))
 
-    def test_qua_tran_thi_dung(self):
-        tran = bang_so.giong_doc("eleven")["tran_luot_doc"]
-        self.sai = {k: ["quầy"] for k in range(9)}
-        for _ in range(2):  # chạy lại cũng không trả tiền thêm
-            with self.assertRaises(DM.DungModel) as e:
-                self.chay()
-            self.assertEqual(len(self.may.nhan), tran)
-        self.assertIn("quầy", str(e.exception))
-        self.assertIn(f"trần {tran}", str(e.exception))
-        self.assertFalse([x for x in self.so.doc() if x["viec"] == "chuyen"])
-        self.assertIn(f"{123 * tran} cho {tran} lượt", "\n".join(GE.bao_cao_md(self.so, None)))  # dừng giữa chừng vẫn báo credit
-        self.sai.pop(tran)
-        self.chay(fresh=True)  # người dùng chủ động cho đọc thêm
-        self.assertEqual((len(self.may.nhan), self.bao["summary"]["giong"]["luot"]), (tran + 1, tran + 1))
+    def test_thieu_ca_cau_thi_dung(self):
+        self.thieu(2)
+        self.dung(f"thiếu hẳn câu 3 «{CAU[2]}»")
+
+    def test_thieu_cau_cuoi_thi_dung(self):
+        self.thieu(4, chep="cảm ơn các bạn đã theo dõi")  # Whisper hay bịa câu này ở chỗ lặng
+        self.dung("thiếu hẳn câu 5")
+
+    def test_may_nghe_sot_mot_doan_nhung_giong_co_doc_thi_qua(self):
+        a = len((CAU[0] + " " + CAU[1]).split())
+        b = a + len(CAU[2].split())
+        ca = self.nghe_ca(None)["words"]
+        rieng = [[w, .1 * i, .1 * i + .1] for i, w in enumerate(CAU[2].split())]
+        with mock.patch("asr.transcribe", lambda pcm, *x: {"text": "", "words": ca[:a] + ca[b:] if len(pcm) > 80000 else rieng}):
+            self.chay()
+        self.assertEqual(len(self.may.nhan), 1)
+
+    def test_tieng_rong_thi_dung(self):
+        im = subprocess.run([BA.find_ffmpeg(), "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "5", "-f", "mp3", "-"], stdout=subprocess.PIPE, check=True).stdout
+        with mock.patch(f"{__name__}.doc_gia", lambda loi: (im, None)):
+            self.dung("không có tiếng")
+
+    def test_file_tieng_hong_thi_dung(self):
+        with mock.patch(f"{__name__}.doc_gia", lambda loi: (b"khong phai mp3", None)):
+            self.dung("không mở được")
+
+    def test_khong_can_duoc_thoi_gian_thi_dung(self):
+        self.may.kich_ban = ["khong_moc"]
+        with mock.patch("asr.transcribe", lambda *a: {"text": "", "words": [["xờ", .1, .3]]}):
+            self.dung("không căn được thời gian")
+
+
+class CongSauKhiTron(unittest.TestCase):
+    """bản đã trộn nhạc: Quoc Thinh không chép lại lời, Hải Đăng vẫn chép và chặn. Chỗ nghỉ giữa câu đo như nhau"""
+
+    def test_chi_quoc_thinh_duoc_bo_qua(self):
+        for bao, bo in (({"summary": {"giong": {"khoa": "eleven"}}}, True), ({"summary": {"giong": {"khoa": "vieneu"}}}, False), ({"summary": {}}, False), (None, False)):
+            self.assertEqual(GE.la_giong_chinh(bao), bo)
+
+    def test_khuon_cu_va_v5(self):
+        import run_qa as RQ
+        sai = [{"text": "x", "wer": .1, "both_wrong": ["x"], "heard": "y", "heard_fw": "y", "wrong_mlx": ["x"], "wrong_fw": ["x"]}]
+        self.assertTrue(RQ.cong_giong([], {"pass": True}, True)["pass"])
+        self.assertFalse(RQ.cong_giong([], {"pass": False}, True)["pass"])  # Quoc Thinh vẫn phải đủ chỗ nghỉ
+        self.assertFalse(RQ.cong_giong(sai, {"pass": True}, False)["pass"])
+        self.assertFalse(RQ.cong_giong([], {"pass": True}, False)["pass"])  # Hải Đăng mà không chép được câu nào thì không coi là đạt
+
+    def v6(self, khoa):
+        import contextlib
+        import qa_v6 as Q
+        import run_qa as RQ
+        d = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, d, True)
+        (d / "_work").mkdir()
+        (d / "_work" / "voice_report.json").write_text(json.dumps({"summary": {"giong": {"khoa": khoa}}}), encoding="utf-8")
+        (d / "episode.json").write_text(json.dumps(tap(khuon="v6")), encoding="utf-8")
+        (d / "canh.json").write_text("{}", encoding="utf-8")
+        for n, x in {"k6_props": {"k6": {"bua": {}, "khuon": "v6"}}, "k6_mix": {"hit": 1, "dur": 5, "music_cut": []}, "scene": {}, "timings": {"segments": []}, "lipsync": {"mouthCues": []}}.items():
+            (d / f"{n}.json").write_text(json.dumps(x), encoding="utf-8")
+        dat, sai = {"pass": True}, [{"n": 0, "text": "x", "heard": "y", "heard_fw": "y", "both_wrong": ["x"], "cung_am": []}]
+        import anti_repeat as AR
+        import khuon6
+        import qa_extra
+        import qa_safe
+        import qa_v38
+        with contextlib.ExitStack() as st:
+            for o, n, v in ((Q.active, "src_dir", d), (Q.active, "pub_dir", d), (Q, "bua_to_nhat", dat), (Q, "cap_mo", dat), (Q.qa_nhac, "cong", dat), (Q.nhac, "lang", [0]),
+                            (RQ, "loudness", -14.5), (RQ, "probe", {"streams": [{"codec_type": "video"}], "format": {"duration": 5}}), (RQ, "pause_gate", {"pass": True, "too_short": []}),
+                            (RQ, "luu_doan_nghe", []), (qa_safe, "kiem", {"cong": {}}), (qa_v38, "g5b_lipsync", dict(dat)), (khuon6, "soat", []), (khuon6, "so_la", []), (khuon6, "tim_canh", d / "canh.json"),
+                            (AR, "all_fingerprints", []), (AR, "fingerprint_from", {}), (AR, "check", {"pass": True, "fails": [], "rules": {}, "compared_with": []}), (AR, "write", None), (qa_extra, "contact_1s", None)):
+                st.enter_context(mock.patch.object(o, n, return_value=v))
+            nghe = st.enter_context(mock.patch.object(RQ, "wer_gate", return_value=sai))
+            return Q.chay(d / "x.mp4", d / "episode.json", d)["gates"]["G4_voice"], nghe.call_count
+
+    def test_khuon_v6(self):
+        g, n = self.v6("eleven")
+        self.assertEqual((g["pass"], g["cau_sai"], n), (True, [], 0))
+        g, n = self.v6("vieneu")
+        self.assertEqual((g["pass"], g["cau_sai"], n), (False, [0], 1))
 
 
 class ChuyenGiong(Nen):
@@ -282,11 +397,13 @@ class ChuyenGiong(Nen):
         self.chay()
         self.assertEqual((self.bao["summary"]["giong"]["ten"], self.vieneu, len(self.may.nhan)), ("Quoc Thinh", [], 2))
 
-    def test_het_credit_luc_doc_lai_thi_doc_het_bang_hai_dang(self):
-        self.sai = {0: ["quầy"]}
-        self.may.kich_ban = ["ok", (402, "insufficient_credits")]
-        g = self.du_phong(2, "hết hạn mức")
-        self.assertEqual((g["credit"], g["luot_goi"]), (123, 2))
+    def test_hai_dang_chep_lech_thi_van_bi_bat(self):
+        self.sai = {-1: ["quầy"]}
+        self.chay(tap(khuon="v6", voice="Hải Đăng"))
+        self.assertGreater(len([c for _, c in self.vieneu if c == CAU[0]]), 1)  # câu sai được đọc lại
+        self.assertEqual((self.bao["phrases"][0]["both_wrong"], self.bao["summary"]["phrases_all_takes_deviate"]), (["quầy"], ["s0#0"]))
+        self.assertTrue(self.bao["summary"]["need_script_change"])
+        self.assertNotIn("chep_lech", self.bao["summary"]["giong"])
 
     def test_da_chuyen_thi_ca_tap_dung_hai_dang_toi_khi_doc_moi(self):
         khoa = os.environ.pop(GE.KHOA)
@@ -366,7 +483,9 @@ class DocAI(Nen):
         for a, b in zip(ws, ws[1:]):
             self.assertAlmostEqual(a["end"], b["start"], delta=.03)
         self.assertEqual(self.bao["summary"]["cau_co_AI"], [3])
-        self.assertIn("Cần người nghe câu 3", "\n".join(GE.bao_cao_md(self.so, self.bao["summary"]["giong"], [3])))
+        g = self.bao["summary"]["giong"]
+        self.assertNotIn("người nghe", "\n".join(GE.bao_cao_md(self.so, g, [3])))  # Quoc Thinh: không nhờ người nghe xác nhận (28/12/2026)
+        self.assertIn("Cần người nghe câu 3", "\n".join(GE.bao_cao_md(self.so, {"khoa": "vieneu", "ten": "Hải Đăng", "du_phong": False}, [3])))
 
     def test_dem_tieng(self):
         from script_lint import lint_script

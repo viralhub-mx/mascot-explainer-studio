@@ -1,6 +1,7 @@
 # Giọng đọc: Quoc Thinh là chính, Hải Đăng là dự phòng
 
 > Sếp chốt 26/12/2026: "Chốt phương án giọng Quoc Thinh với thông số như vừa test là ưu tiên số 1 về voice, Hải Đăng Vieneu dùng khi ko tạo đc voice Quoc Thịnh".
+> Sếp chốt 28/12/2026: bỏ bước kiểm giọng cho Quoc Thinh (mục 3).
 > Áp cho mọi khuôn. Thứ tự giọng: `config/model_buoc.json` bước `giong`. Số liệu từng giọng: `config/voice_profile.json` mục `giong_doc`. Code: `scripts/giong_eleven.py`, `scripts/build_audio.py`.
 
 ## 1. Hai giọng
@@ -24,17 +25,24 @@ Chỉ khi **không tạo được** giọng Quoc Thinh. Đã chuyển thì đọ
 | Chuyện xảy ra | Máy làm gì |
 |---|---|
 | Thiếu khoá `ELEVENLABS_API_KEY`, khoá sai | chuyển |
-| Hết credit | chuyển, kể cả khi đang đọc lại giữa chừng |
+| Hết credit | chuyển |
 | Mất kết nối, máy chủ đông hoặc lỗi | thử lại đúng 1 lần, vẫn lỗi thì chuyển |
 | Sai voice_id, sai model, không có quyền (HTTP 400, 403, 404, 422) | **dừng**: đây là lỗi cấu hình, đổi giọng chỉ che lỗi |
-| Máy nghe lại thấy sai chữ | **không chuyển**, đọc lại cả bài (mục 3) |
+| Máy chép lệch lời | không chuyển, không đọc lại, chỉ ghi vào báo cáo (mục 3) |
+| Bản đọc hỏng: không có tiếng, thiếu cả câu, không căn được thời gian | **dừng**, không chuyển (mục 3) |
 | Hải Đăng cũng lỗi | chạy lại 1 lần, vẫn lỗi thì dừng |
 
 Tập đã chuyển thì các lần dựng sau vẫn dùng Hải Đăng, tới khi chạy `--fresh-tts`. `BAO_CAO.md` ghi giọng đã dùng, lý do chuyển và số credit của tập.
 
-## 3. Đọc lại và bộ đệm
+## 3. Kiểm bản đọc và bộ đệm
 
-- Có câu nghe sai thì đọc lại cả bài. Tối đa **3 lượt cho một lời** (`tran_luot_doc`), hết thì dừng và báo câu nào sai chữ gì.
+Sếp chốt 28/12/2026, cho mọi tập dùng Quoc Thinh: **đọc một lượt là dùng**. Máy không chấm chữ, không tự đọc lại vì chép lệch, không bắt ai nghe xác nhận.
+
+- Whisper vẫn nghe để lấy mốc thời gian từng chữ (phụ đề, nhép mỏ) và để bắt bản đọc hỏng. Chỗ máy chép lệch lời ghi thành **một dòng thông tin** trong `BAO_CAO.md`, không cần làm gì.
+- Sau khi trộn nhạc, cổng giọng chỉ đo chỗ nghỉ giữa câu, không chép lại lời.
+- Bản đọc **hỏng thật thì dừng**, không tự trả tiền đọc lại: không có tiếng hoặc file không mở được, thiếu hẳn cả câu, không căn được thời gian. Muốn đọc bản mới thì chạy `--fresh-tts`.
+- Trần tốc độ một câu (cổng S3), tăng tốc 10 %, độ to và nhạc giữ nguyên.
+- **Hải Đăng vẫn kiểm như cũ:** hai mô hình nghe lại từng câu, câu sai thì đọc lại, bản trộn cuối còn chữ cả hai mô hình cùng nghe sai thì chặn.
 - Mỗi bản đọc lưu ở `outputs/_cache/eleven/` theo lời, giọng và model. Dựng lại, sửa hình, đổi nhạc không tốn credit. Đổi một chữ trong lời là một bản đọc mới.
 - `--fresh-tts` và `--no-cache` đọc mới từ giọng chính, **tốn credit**; bản cũ vẫn giữ.
 - Mỗi lượt gọi ghi một dòng credit trong sổ `model_dung.jsonl` của tập, lấy từ số máy chủ báo. Máy chủ không báo thì ghi là không biết.
@@ -47,13 +55,13 @@ Sếp chốt 26/12/2026, cho mọi giọng. Người viết cứ ghi `AI`; phụ
 - Chỉ áp cho chữ `AI` viết hoa đứng riêng. Chữ "ai" tiếng Việt không đổi. Tên như OpenAI không đổi; cần thì viết cách đọc ở `ttsEleven` hoặc `ttsText`.
 - Câu viết hoa toàn bộ thì máy không đoán được: dừng và yêu cầu khai `"docAI": "ây-ai"` hoặc `"docAI": "ai"` cho câu đó.
 - `AI` tính là hai tiếng khi ước độ dài và khi đo tốc độ.
-- **Cổng nghe lại không xác nhận được chỗ này.** Whisper viết "AI" cả khi giọng có thể đọc hụt thành "ai". Báo cáo tập liệt kê câu có `AI` để người nghe.
+- Với Hải Đăng, cổng nghe lại không xác nhận được chỗ này: Whisper viết "AI" cả khi giọng có thể đọc hụt thành "ai", nên báo cáo tập liệt kê câu có `AI` để người nghe. Quoc Thinh thì không cần.
 
 ## 5. Khai trong `episode.json`
 
 | Chỗ | Trường | Việc |
 |---|---|---|
-| tập | `asr_alias` | tên riêng giọng đọc đúng mà máy nghe chép sai, vd `{"máy chép ra": "chữ trong lời"}`. Chỉ khai sau khi có người nghe và xác nhận giọng đọc đúng. Chỉ có hiệu lực ở đúng vị trí lời có chữ đó, trong đúng tập này, mọi khuôn. Khai xong chạy lại, không tốn credit. Tên nhiều tập dùng thì đưa vào `config/pronunciation_vi.json`, mục `asr_alias_theo_loi` |
+| tập | `asr_alias` | tên riêng giọng đọc đúng mà máy nghe chép sai, vd `{"máy chép ra": "chữ trong lời"}`. Cần cho Hải Đăng, chỉ khai sau khi có người nghe và xác nhận giọng đọc đúng; với Quoc Thinh không bắt buộc, chỉ làm gọn dòng "chép lệch" trong báo cáo. Chỉ có hiệu lực ở đúng vị trí lời có chữ đó, trong đúng tập này, mọi khuôn. Khai xong chạy lại, không tốn credit. Tên nhiều tập dùng thì đưa vào `config/pronunciation_vi.json`, mục `asr_alias_theo_loi` |
 | tập | `voice` | bỏ trống hoặc `"Quoc Thinh"`: theo bảng thứ tự. Ghi tên một giọng VieNeu (vd `"Hải Đăng"`): dùng thẳng giọng đó, `--validate` cảnh báo |
 | câu | `ttsEleven` | cách viết chỉ gửi cho Quoc Thinh, vd tên nước ngoài đọc sai |
 | câu | `ttsText` | cách viết chỉ gửi cho VieNeu |

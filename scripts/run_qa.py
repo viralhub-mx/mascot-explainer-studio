@@ -14,7 +14,7 @@ Gates
   G2b phone     (qa_extra.py) every font token x 390/1080 >= 10 px, and text lines measured every second (converted to
                 a 390 px wide phone) — a line whose em measures < 8 px blocks. Sheet: qc_phone_390.jpg.
   G3 length     45 s <= video < 120 s (from 120 s on it BLOCKS; 60-120 s is only noted; under 45 s warns), and end scene <= tailHoldMaxSec (3 s) after the last word heard in the mix.
-  G4 voice      vòng 6: each sentence cut from the final mix, transcribed by mlx turbo AND faster-whisper medium: BLOCKS on any word both mis-hear;
+  G4 voice      vòng 6: each sentence cut from the final mix, transcribed by mlx turbo AND faster-whisper medium: BLOCKS on any word both mis-hear (Quoc Thinh: no transcription, only the pauses);
                 pause between sentences on voice.mp3 >= min_pause_gate_sec (0.30); plus WER <= phrase_wer_max (0.20) each,
                 mean <= mean_wer_max (0.08).
   G5 beak pairs the 6 base poses + every pose the episode uses: closed/open sprites differ only at the beak, sprite
@@ -91,7 +91,7 @@ CORE_GATES = {
     "3 cặp mỏ dáng dùng (khác ≥ 350 px)": ("G5_beak_pairs",),
     "4 dáng khớp câu (curious chỉ câu hỏi)": ("G5c_pose_context",),
     "5 không trùng ảnh (mỗi ảnh tối đa 1 lần)": ("G14_duplicate_images",),
-    "6 giọng đúng chữ (2 mô hình Whisper, không chữ cả 2 cùng sai)": ("G4_voice_wer",),
+    "6 giọng (chỗ nghỉ giữa câu; Hải Đăng thêm: không chữ nào cả 2 mô hình Whisper cùng nghe sai)": ("G4_voice_wer",),
     # v3.9 r2 (Sếp soát 18/12/2026: số lăn hiện "2¹%", "8 305", "80%"): luật cũ "ô số không bao giờ
     # hiện giá trị sai" thành cổng chặn — OCR (Apple Vision) mọi khung 1 s đầu của mỗi số (qa_extra.g15_number_frames)
     "7 số trên màn hình luôn đúng (OCR mọi khung 1 s đầu mỗi số)": ("G15_number_frames",),
@@ -318,6 +318,17 @@ def wer_gate(mp4: Path, timings: dict, chi: set | None = None, pron: dict | None
     return rows
 
 
+def cong_giong(rows: list[dict], pz: dict, khong_so_chu: bool) -> dict:
+    """cổng 6 từ kết quả wer_gate và pause_gate. khong_so_chu: giọng Quoc Thinh, rows rỗng, chỉ còn chỗ nghỉ giữa câu"""
+    mean = float(np.mean([r["wer"] for r in rows])) if rows else 0.0
+    worst = max(rows, key=lambda r: r["wer"], default={"wer": 0.0})
+    bad = [{"text": r["text"], "both_wrong": r["both_wrong"], "mlx": r["heard"], "fw": r["heard_fw"]} for r in rows if r["both_wrong"]]
+    return {"pass": bool(rows or khong_so_chu) and not bad and pz["pass"] and worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
+            "khong_so_chu": khong_so_chu, "both_models_wrong": bad, "pauses": pz,
+            "one_model_wrong": [{"text": r["text"][:40], "mlx": r["wrong_mlx"], "fw": r["wrong_fw"]} for r in rows if (r["wrong_mlx"] or r["wrong_fw"]) and not r["both_wrong"]],
+            "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"], "mean": round(mean, 3), "worst": worst, "phrases": rows}
+
+
 def luu_doan_nghe(mp4: Path, rows: list[dict], qc: Path) -> list[dict]:
     """câu chỉ lệch ở cặp r/d/gi, tr/ch: cắt đoạn tiếng trong bản cuối ra qc/nghe_lai/ để Sếp nghe thử -> dòng cảnh báo cho báo cáo"""
     ra = []
@@ -435,7 +446,13 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
     ep_json = ROOT / "episodes" / (ep_id or "") / "episode.json"
     ep = json.loads(ep_json.read_text(encoding="utf-8-sig")) if ep_json.exists() else {}
 
+    import giong_eleven as GE
+    f_vr = vh_paths.out_root() / (ep_id or "") / "_work" / "voice_report.json"
+    khong_so_chu = GE.la_giong_chinh(json.loads(f_vr.read_text(encoding="utf-8")) if f_vr.exists() else None)
+
     def g4_job():
+        if khong_so_chu:  # Quoc Thinh: không nghe lại bản trộn; chữ cuối lấy theo mốc của bản đọc
+            return [], max(w["end"] for s in timings["segments"] for c in s["captions"] for w in c["words"])
         rows = wer_gate(mp4, timings, pron=load_pron(ep))
         return rows, wer_gate.last_word_end
 
@@ -477,16 +494,8 @@ def run_qa(mp4: Path, out_dir: Path, ep_id: str | None = None, skip_wer: bool = 
             gates["G4_voice_wer"] = {"pass": False, "detail": "skipped (--skip-wer) -> cannot publish FINAL"}
             return
         rows, last_word_end = f_g4.result()
-        mean = float(np.mean([r["wer"] for r in rows]))
-        worst = max(rows, key=lambda r: r["wer"])
-        bad = [{"text": r["text"], "both_wrong": r["both_wrong"], "mlx": r["heard"], "fw": r["heard_fw"]} for r in rows if r["both_wrong"]]
-        pz = pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)), voice=act_pub / "voice.mp3")
-        gates["G4_voice_wer"] = {"pass": not bad and pz["pass"] and worst["wer"] <= PROFILE["phrase_wer_max"] and mean <= PROFILE["mean_wer_max"],
-                                 "both_models_wrong": bad, "pauses": pz, "cung_am": luu_doan_nghe(mp4, rows, qc),
-                                 "one_model_wrong": [{"text": r["text"][:40], "mlx": r["wrong_mlx"], "fw": r["wrong_fw"]}
-                                                     for r in rows if (r["wrong_mlx"] or r["wrong_fw"]) and not r["both_wrong"]],
-                                 "phrase_max": PROFILE["phrase_wer_max"], "mean_max": PROFILE["mean_wer_max"],
-                                 "mean": round(mean, 3), "worst": worst, "phrases": rows}
+        gates["G4_voice_wer"] = cong_giong(rows, pause_gate(timings, float(PROFILE.get("min_pause_gate_sec", 0.3)), voice=act_pub / "voice.mp3"), khong_so_chu)
+        gates["G4_voice_wer"]["cung_am"] = luu_doan_nghe(mp4, rows, qc)
         # end scene measured from the LAST WORD HEARD in the final mix (not from the caption end, which includes the
         # take's trailing silence): must stay <= tailHoldMaxSec
         tail = round(dur - last_word_end, 2)

@@ -1,5 +1,5 @@
 {
-  "_doc": "tts_rewrite: viết lại chữ TRƯỚC khi đưa VieNeu (phụ đề, mốc chữ và chấm WER vẫn dùng chữ gốc). asr_alias: các cách faster-whisper có thể chép ra -> quy về 1 dạng chung khi chấm WER (áp cho cả kịch bản lẫn bản chép). Mỗi mục mới PHẢI thử bằng: cd scripts && ../.venv/bin/python pron_test.py \"câu gốc\" \"câu viết lại\" --takes 3, rồi ghi kết quả vào _tests. Chỉ giữ cách viết lại nào hạ WER trên cả 3 bản.",
+  "_doc": "tts_rewrite: viết lại chữ TRƯỚC khi đưa VieNeu (phụ đề, mốc chữ và chấm WER vẫn dùng chữ gốc). asr_alias: các cách faster-whisper có thể chép ra -> quy về 1 dạng chung khi chấm WER (chỉ Hải Đăng bị chấm chữ, docs/GIONG_DOC.md mục 3) (áp cho cả kịch bản lẫn bản chép). Mỗi mục mới PHẢI thử bằng: cd scripts && ../.venv/bin/python pron_test.py \"câu gốc\" \"câu viết lại\" --takes 3, rồi ghi kết quả vào _tests. Chỉ giữ cách viết lại nào hạ WER trên cả 3 bản.",
   "tts_rewrite": {
     "Thủ phạm là": "Thủ phạm, là",
     "trở lên nhé": "trở lên, nhé",

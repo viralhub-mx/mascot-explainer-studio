@@ -55,7 +55,7 @@ Dịch vụ ngoài:
 | Pixabay / Pexels | Ảnh kho thật | Khoá miễn phí: `PIXABAY_API_KEY`, `PEXELS_API_KEY` (Pexels tuỳ chọn) |
 | ElevenLabs | Giọng chính "Quoc Thinh", đọc cả bài một lượt ([`docs/GIONG_DOC.md`](docs/GIONG_DOC.md)) | Khoá `ELEVENLABS_API_KEY` trong biến môi trường hoặc `$VH_HOME/config/secrets.env`; thiếu thì máy dùng giọng dự phòng |
 | VieNeu | Giọng dự phòng "Hải Đăng", nhịp chuẩn (4,46 tiếng/giây) | Gói `vieneu` trong `requirements.txt`; model tự tải lần đầu |
-| mlx-whisper + faster-whisper | Chép lời 2 mô hình (chọn bản đọc, cổng G4) | Trong `requirements.txt`; model tự tải lần đầu (`HF_TOKEN` cho nhanh hơn) |
+| mlx-whisper + faster-whisper | Mốc từng chữ; với Hải Đăng còn chọn bản đọc và cổng G4 (2 mô hình) | Trong `requirements.txt`; model tự tải lần đầu (`HF_TOKEN` cho nhanh hơn) |
 
 Kiểm nhanh sau khi cài:
 
