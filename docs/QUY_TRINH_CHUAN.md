@@ -25,7 +25,7 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 | 0 | Chủ đề (lệnh riêng) | `topics.py`: gom khoảng 30 chuyện, mở từng link, đo độ nóng, 7 cửa, chấm 100, trình tối đa 5 | `outputs/_topics/<giờ>/CHU_DE.md` | chờ Sếp chọn |
 | 1 | Nghiên cứu | tra nguồn, mở từng link tìm đúng đoạn trích; link trang chủ không tính; hỏng thì tra lại 1 lượt, vẫn hỏng thì không được nói | `research.json`, `BRIEF.md` | không còn sự thật nào có nguồn |
 | 2 | Lời | viết một mạch, đọc lại một lượt; soát lời (C0) cùng lúc Opus tự tra số liệu ở nguồn gốc, tối đa 3 vòng; một lượt nghe thử | `narration.md` | **chờ Sếp duyệt lời**; hoặc trượt 3 vòng |
-| 2b | Đọc sớm | vừa khoá lời là đọc cả bài và nghe lại ngay, trước khi tốn tiền viết cảnh, tìm ảnh; chữ nào sai mọi lượt thì máy tự đổi cách viết ở bản gửi giọng, lời và phụ đề không đổi ([`GIONG_DOC.md`](GIONG_DOC.md) mục 3) | bộ đệm giọng | hết số lượt vẫn sai (mã 7): đổi đúng câu bị nêu rồi duyệt lại lời |
+| 2b | Đọc sớm | vừa khoá lời là Quoc Thinh đọc cả bài một lượt, trước khi tốn tiền viết cảnh, tìm ảnh; máy không chấm chữ, không tự đọc lại ([`GIONG_DOC.md`](GIONG_DOC.md) mục 3) | bộ đệm giọng | mã 7: bản đọc hỏng thì đọc bản mới theo lệnh máy in ra; có câu quá trần tốc độ thì sửa câu đó rồi duyệt lại lời |
 | 3 | Cảnh | viết cảnh từ lời đã khoá, so khớp chữ 100 %, số trên thẻ phải có nguồn | `episode.json`, `canh.json` | lệch 1 chữ |
 | 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; mỗi ô tối đa 12 ảnh ứng viên (`anh.ung_vien_toi_da`): lọc rẻ theo mô tả ảnh, xem một tờ ghép, rồi mới nhìn kỹ từng ảnh; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |
 | 5 | Giọng | lấy bản đã đọc ở bước 2b; tập làm dở từ trước thì đọc ở đây | `voice.mp3`, `voice_report.json` | hết số lượt vẫn sai |
@@ -93,7 +93,7 @@ Trượt một cổng chặn thì không có FINAL, chỉ có bản ứng viên 
 | G6, G7 | 1080×1920, 30 hình/giây, yuv420p, bt709, AAC 48 kHz; −14,5 LUFS ± 1 |
 | G5, G5b, G5c | cặp ảnh mỏ đúng, mỏ nhép theo tiếng, dáng khớp câu |
 | G14 | không ảnh nào hiện ở 2 cảnh |
-| G4 | giọng đúng chữ: không chữ nào cả hai máy nghe cùng nghe sai |
+| G4 | giọng: đủ chỗ nghỉ giữa câu. Riêng Hải Đăng thêm: không chữ nào cả hai máy nghe cùng nghe sai |
 | G9, G15 | số trên hình có trong `validNumbers`, đúng ở mọi khung |
 | G17, G19 (Cú Giảng Bài, Cú Soi Ảnh); G16, G18 (Cú Giảng Bài) | khung chỉ có chữ, ô chờ trống; nền tối, lệch tâm |
 | G20 | chống lặp (mục 7) |

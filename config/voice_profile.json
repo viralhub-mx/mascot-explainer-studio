@@ -1,6 +1,6 @@
 {
   "giong_doc": {
-    "_doc": "Số liệu từng giọng (docs/GIONG_DOC.md). atempo của eleven áp đều cho mọi câu, mọi lượt đọc, không giảm để vừa trần. tran_tieng_giay: trần tốc độ một câu, cổng S3 dùng (của vieneu: bang_so.json giong.tran_tieng_giay). Thứ tự dùng: config/model_buoc.json bước giong. eleven: thông số Sếp chốt 26/12/2026 (trần riêng 5,2), không tự đổi; model nằm ở model_buoc.json; không gửi voice_settings nên dùng cài đặt đang lưu của giọng. tran_luot_doc = tổng số lượt đọc cả bài cho một lời. lech_moc_toi_da_giay: mốc chữ của ElevenLabs lệch mốc Whisper quá số này thì dùng mốc Whisper.",
+    "_doc": "Số liệu từng giọng (docs/GIONG_DOC.md). atempo của eleven áp đều cho mọi câu, mọi lượt đọc, không giảm để vừa trần. tran_tieng_giay: trần tốc độ một câu, cổng S3 dùng (của vieneu: bang_so.json giong.tran_tieng_giay). chan_tran_toc_do: true thì câu quá trần làm dừng ở bước giọng và cổng S3, false thì chỉ ghi số đo. Thứ tự dùng: config/model_buoc.json bước giong. eleven: thông số Sếp chốt 26/12/2026 (trần riêng 5,2), không tự đổi; model nằm ở model_buoc.json; không gửi voice_settings nên dùng cài đặt đang lưu của giọng. Đọc một lượt là dùng, máy chép lệch lời không chặn (Sếp chốt 28/12/2026). lech_moc_toi_da_giay: mốc chữ của ElevenLabs lệch mốc Whisper quá số này thì dùng mốc Whisper.",
     "eleven": {
       "ten": "Quoc Thinh",
       "ten_khac": ["Quốc Thịnh", "Quoc Thịnh"],
@@ -8,7 +8,7 @@
       "output_format": "mp3_44100_128",
       "atempo": 1.1,
       "tran_tieng_giay": 5.2,
-      "tran_luot_doc": 3,
+      "chan_tran_toc_do": true,
       "lech_moc_toi_da_giay": 0.4,
       "cho_giay": 180,
       "words_per_sec": 4.4,
@@ -40,7 +40,7 @@
     0.25
   ],
   "min_pause_gate_sec": 0.15,
-  "_g4": "G4 chặn khi có chữ mà CẢ 2 mô hình cùng nghe sai (cùng vị trí) trong bản trộn cuối, chép từng câu; g4_accept = chữ được bỏ qua ('*'). Lặng giữa 2 câu liên tiếp đo trên voice.mp3 >= min_pause_gate_sec (0,15 s = đáy pauseAfter v3.8).",
+  "_g4": "Chỉ áp cho Hải Đăng, trừ phần lặng giữa câu áp cho mọi giọng. G4 chặn khi có chữ mà CẢ 2 mô hình cùng nghe sai (cùng vị trí) trong bản trộn cuối, chép từng câu; g4_accept = chữ được bỏ qua ('*'). Lặng giữa 2 câu liên tiếp đo trên voice.mp3 >= min_pause_gate_sec (0,15 s = đáy pauseAfter v3.8).",
   "g4_accept": {},
   "take_deviates_wer": 0.0,
   "phrase_wer_max": 0.2,

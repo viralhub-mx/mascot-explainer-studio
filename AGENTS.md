@@ -25,7 +25,7 @@
 3. Người làm không tự chấm. Điểm trượt không đổi người chấm.
 4. Không bịa số, nguồn, link, trải nghiệm. Tin, luật, thuế phải có link cụ thể máy mở được.
 5. 18 % đáy sạch. Không mờ chồng. Cú là ảnh nguyên con. Nền giấy kem `#F5F1E8`, màu nhấn `#CC6B49`.
-6. Búa mở màn trong 1 giây đầu, bằng 120 % giọng. Nhạc trong kho `assets/kho/nhac.json`, bằng 20 % giọng. Chữ `AI` đọc "ây-ai".
+6. Búa mở màn trong 1 giây đầu, bằng 120 % giọng. Nhạc trong kho `assets/kho/nhac.json`, bằng 20 % giọng. Chữ `AI` đọc "ây-ai". Quoc Thinh đọc một lượt là dùng, máy không chấm chữ; Hải Đăng vẫn kiểm.
 7. Ảnh thật được có bàn tay, hoặc người không rõ mặt (từ sau lưng, cắt trên vai); thấy rõ mặt thì cấm. Ảnh AI không vẽ người, không vẽ tay. Không bản đồ, cờ, watermark, ảnh dính chữ tiếng Anh, ảnh lệch câu.
 8. Mọi con số nằm ở `config/bang_so.json`; kênh và nhóm ở `config/kenh.json`; model ở `config/model_buoc.json`. Không ghi số hay tên model rải trong code.
 

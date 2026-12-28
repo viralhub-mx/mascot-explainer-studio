@@ -16,12 +16,10 @@ os.environ.setdefault("VH_MODE", "edit")
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "tests"))
 import build_audio as BA  # noqa: E402
-import giong_eleven as GE  # noqa: E402
 import make_episode as ME  # noqa: E402
 import setup_tools  # noqa: E402
 import vh_paths  # noqa: E402
 import vi_text as VT  # noqa: E402
-import test_giong_eleven as TG  # noqa: E402
 from bang_so import BS  # noqa: E402
 
 
@@ -58,43 +56,6 @@ class NgheLai(unittest.TestCase):
         w, khop = VT.align_caption("Gõ kho chấm vidu chấm com, mã hoá xong.", [("Gõ", 0, .2), ("kho.vidu.com,", .2, 1.2), ("mã", 1.2, 1.4), ("hóa", 1.4, 1.6), ("xong.", 1.6, 1.8)], 2.0)
         self.assertEqual(khop, 1)
         self.assertAlmostEqual(next(x for x in w if x["w"] == "hoá")["start"], 1.4)
-
-
-class DemLuotDoc(TG.Nen):
-    def test_them_dau_phay_khong_duoc_dem_lai_tu_dau(self):
-        tran = GE.giong_doc("eleven")["tran_luot_doc"]
-        self.sai = {k: ["quầy"] for k in range(9)}
-
-        def phay(n):
-            ep = TG.tap()
-            if n:
-                p = ep["segments"][0]["phrases"][0]
-                p["ttsEleven"] = p["text"].replace(" ", ", ", n)
-            return ep
-        for n in range(4):
-            with self.assertRaises(TG.DM.DungModel) as e:
-                self.chay(phay(n))
-        self.assertEqual(len(self.may.nhan), tran)
-        self.assertIn(GE.HET_LUOT.strip(), str(e.exception))
-
-    def test_dem_theo_loi_khong_theo_dau_cau(self):
-        a, b, c = ({"text": "Pha trà.", "tts": "Pha trà."}, {"text": "Pha trà.", "tts": "Pha, trà."}, {"text": "Rót trà.", "tts": "Rót trà."})
-        self.assertEqual(GE.khoa_loi([a]), GE.khoa_loi([b]))
-        self.assertNotEqual(GE.khoa_loi([a]), GE.khoa_loi([c]))
-        so = self.so
-        doc = dict(viec="credit", buoc="giong", ket="ok", credit=1, khoa_loi=GE.khoa_loi([a]))
-        for kho in ("k1", "k1", "k2"):
-            so.ghi(**doc, kho=kho)
-        self.assertEqual((GE.da_doc_ban_khac(so, GE.khoa_loi([b]), Path("k2")), GE.da_doc_ban_khac(so, GE.khoa_loi([c]), Path("k2"))), (2, 0))
-        so.ghi(viec="tu_dau", buoc="giong")  # --fresh-tts: người dùng chủ động cho đọc thêm
-        self.assertEqual(GE.da_doc_ban_khac(so, GE.khoa_loi([b]), Path("k2")), 0)
-
-    def test_con_cau_sai_chu_thi_khong_them_dau_phay(self):
-        nhanh = "«Pha trà thế này.» đọc nhanh 6.1 tiếng/giây, trần 5.2"
-        for so in (nhanh + " · «Rót ra chén.» sai rót", GE.HET_LUOT + nhanh):
-            with mock.patch.object(ME, "writer") as w:
-                self.assertFalse(ME.sua_doc_nhanh(mock.Mock(no_fix=False, s={}), so))
-                w.assert_not_called()
 
 
 class SuaCanh(unittest.TestCase):

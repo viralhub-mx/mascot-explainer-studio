@@ -22,7 +22,7 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
 | 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
 | 11. Giọng ([`GIONG_DOC.md`](GIONG_DOC.md)) | Quoc Thinh (ElevenLabs) | Hải Đăng (VieNeu), đọc lại cả bài | không | dừng |
-| 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
+| 12. Nghe lại giọng (Quoc Thinh: chỉ lấy mốc thời gian, không chấm chữ) | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 14. Chấm video cuối | Gemini Neon | Opus 5.6 | *Grok* | dừng |
 | 14b. Đối chiếu nhận xét về hình | Gemini Neon | Opus 5.6 | không | giữ nguyên nhận xét, báo cáo ghi "chưa đối chiếu đủ" |
@@ -50,7 +50,8 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 | Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức. Riêng **chấm video**: chờ tối đa 15 phút (`gioi_han.cho_cham_giay`), quá thì chuyển sang model kế (27/12/2026) |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
-| Máy nghe lại giọng thấy sai chữ | Đọc lại cả bài, tối đa 3 lượt, rồi dừng. **Không đổi giọng** |
+| Máy chép lệch lời của Quoc Thinh | Không làm gì, ghi một dòng trong báo cáo (Sếp chốt 28/12/2026). Hải Đăng: đọc lại câu sai như cũ |
+| Bản đọc của Quoc Thinh hỏng (không có tiếng, thiếu cả câu, không căn được thời gian) | Dừng, báo. **Không đổi giọng** |
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
 - Đã sang dự phòng thì bước đó dùng luôn model ấy tới hết tập. **Tập sau tự quay về model chính.** Riêng bước vẽ: đã hết máy vẽ thì lần chạy sau thử lại từ đầu.
@@ -110,9 +111,9 @@ Chỉ ghi được `episode.json`, `canh.json`, `CAN_DOI_LOI.md`, `LOI_KY_THUAT.
 |---|---:|---|
 | `make_episode.py` | 2 | hết model viết, hoặc lọc văn chưa chạy được |
 | | 6 | hết model nghiên cứu, người soát, người chấm, hoặc hết Opus đối chiếu |
-| | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
+| | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, bản đọc hỏng, hoặc Whisper lỗi cả 2 lần |
 | `build_episode.py` | 4 | hết máy nhìn ảnh |
-| | 9 | không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
+| | 9 | không giọng nào tạo được, bản đọc hỏng, hoặc Whisper lỗi cả 2 lần |
 
 Sau khi hạn mức mở lại, chạy tiếp bằng `--resume`.
 

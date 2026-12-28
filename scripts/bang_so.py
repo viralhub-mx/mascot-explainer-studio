@@ -76,6 +76,11 @@ def tran_toc_do(khoa: str = "vieneu") -> float:
     return float(BS["giong"]["tran_tieng_giay"] if khoa == "vieneu" else giong_doc(khoa)["tran_tieng_giay"])
 
 
+def chan_toc_do(khoa: str = "vieneu") -> bool:
+    """câu quá trần thì dừng (bước giọng và cổng S3) hay chỉ ghi số đo. Đổi ở một chỗ: config/voice_profile.json, giong_doc.<giọng>.chan_tran_toc_do; không khai là chặn"""
+    return bool(giong_doc(khoa).get("chan_tran_toc_do", True))
+
+
 def ten_vieneu(ep: dict | None = None) -> str:
     """tên giọng đưa cho VieNeu: giọng tập khai, không khai thì giọng dự phòng của kênh (Hải Đăng)"""
     return _khai_vieneu(ep) or giong_doc("vieneu")["ten"]
