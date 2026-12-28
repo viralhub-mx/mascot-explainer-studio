@@ -98,7 +98,7 @@ Sếp duyệt đúng 2 lần: **duyệt lời** (khoá lời) và **duyệt trư
 
 ### 5.2 Ba lớp kiểm (thay mọi lượt kiểm lẻ trước đây)
 
-- **Lớp LỜI** = C0, chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa trải nghiệm hay con số, người mới nghe không hiểu, hai câu đầu không đi thẳng vào vấn đề,
+- **Lớp LỜI** = C0, chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa trải nghiệm hay con số, người mới nghe không hiểu, hai câu đầu vòng vo,
   lời mời hứa điều không có thật. Độ dài từ 120 giây do máy chặn. Không chấm văn phong (`docs/VIET_LOI.md`).
 - **Đối chiếu độc lập** = Opus tự tra từng câu có số liệu, luật, hạn chót, ngưỡng; kết quả và link nằm trong `narration.md`. Sửa câu nào chỉ tra lại câu đó.
 - **Lớp MÁY** = cổng G1–G20 của `scripts/run_qa.py` chạy một lượt, một báo cáo; lỗi chặn giữ nguyên như mục 4.

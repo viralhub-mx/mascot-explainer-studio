@@ -4,12 +4,12 @@ Trang này để **người** đọc thêm khi nghĩ góc kể. **Máy không đ
 
 ## Trước khi viết
 1. **Tin sai rồi lật.** Chọn một điều người xem đang tin sai, cho sự việc đập vỡ nó.
-2. **Viết câu kết trước.** Mở bài bằng điều ngược lại với câu kết, rồi nối bằng nhân quả: mỗi ngày → một hôm → vì thế → cho đến khi.
+2. **Viết câu kết trước.** Rồi nối các ý bằng nhân quả: mỗi ngày → một hôm → vì thế → cho đến khi.
 3. **Kể kỹ một chuyện,** không liệt kê nhiều ví dụ.
 4. **Bỏ khoảng 5 ý mở đầu bật ra đầu tiên.** Kênh khác đọc nguyên văn mà vẫn hợp thì chưa phải góc nhìn của mình.
 
 ## Khi viết
-5. **Câu đầu nói về người xem:** điều họ muốn hoặc sợ.
+5. **Mở đầu:** theo [`docs/VIET_LOI.md`](VIET_LOI.md).
 6. **Nhân vật đang cố gắng, muốn đúng một thứ, có thứ để mất.** Trùng hợp được phép gây rắc rối, không được cứu nhân vật.
 7. **Đưa 2 + 2, để người xem tự ra 4.** Chỉ dùng cho cảm xúc. Kiến thức, con số, cách tính, câu tóm ý và câu trả lời cho mở đầu phải nói rõ.
 

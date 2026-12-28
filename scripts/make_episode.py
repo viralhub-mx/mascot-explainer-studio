@@ -1023,7 +1023,7 @@ linh vật nhất quán), không lặp (không rập khuôn tập trước / tro
 Phần 9, 10, 11 (mở đầu 3 giây, nhịp giữa bài, lời mời): chấm ĐÚNG theo mốc điểm trong rubric, bắt đầu từ mốc giữa rồi cộng trừ. Mỗi phần phải
 có bằng chứng: giây nào, trên màn hình và trong lời có gì. Điểm tối đa chỉ khi bằng chứng khớp mốc cao nhất; không nêu được bằng chứng thì
 không được cho quá nửa số điểm. Tổng điểm do máy cộng từ các phần.
-Phần 9 về lời chỉ xét hai câu đầu có nói thẳng vấn đề của người xem hoặc kết quả họ được không. KHÔNG trừ điểm vì câu dài hay ngắn, số câu, thứ tự ý ở cuối bài;
+Phần 9 về lời chỉ xét hai câu đầu có chạm việc của người xem rồi cho thấy có cách hoặc họ được gì không. KHÔNG trừ điểm vì mở bằng câu hỏi hay "Khoan", lời mời nhẹ, câu dài hay ngắn, số câu, thứ tự ý ở cuối bài;
 câu dài hiện thành nhiều cụm phụ đề nối nhau là đúng thiết kế.
 
 Trả về JSON:

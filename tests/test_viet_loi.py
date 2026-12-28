@@ -51,7 +51,7 @@ class DeViet(unittest.TestCase):
         """Sếp chốt 28/12/2026: chỉ là cách nói, không đòi chủ đề phải có ví dụ hay con số"""
         for k in ("", "v5", "v6", "cu_ke", "cu_ga"):
             de = self.de(k)
-            for x in ("Không dẫn dắt", "Mỗi câu một ý", "Dùng chữ hằng ngày", "Không ví von, không khen", "nói luôn nó để làm gì", "nói lại cho rõ", "Kết bằng một chuyện thật người nghe hay vướng"):
+            for x in ("Câu đầu chạm đúng việc người nghe", "Câu hai cho thấy liền là có cách", "không úp mở", "Mỗi câu một ý", "Dùng chữ hằng ngày", "Không ví von, không khen", "nói luôn nó là gì, để làm gì", "nói lại cho rõ", "còn chỗ chưa ổn thì nói thật", "Kết bằng một chuyện thật người nghe hay vướng", "nhẹ như sực nhớ ra"):
                 self.assertIn(x, de, k)
             self.assertNotRegex(de, r"[Vv]í dụ|có số")
 
@@ -104,6 +104,8 @@ class DeViet(unittest.TestCase):
         de = VL.DE_SOAT
         self.assertEqual(tuple(VL.LOI_CHAN), ("nguon", "bia", "kho_hieu", "mo_dau", "loi_moi"))
         self.assertIn("KHÔNG báo lỗi vì câu dài hay ngắn", de)
+        for x in ("Hỏi thẳng một câu", "Khoan", "Mời nhẹ"):                                                   # giọng Sếp chốt 28/12/2026: không phải lỗi
+            self.assertRegex(de, x + r"[^\n]*KHÔNG phải lỗi")
         lines = ["a", "b"]
         self.assertIsNone(VL.phieu({"verdict": "QUA"}, lines, set()))
         rv = VL.phieu({"loi": [{"loai": x, "cau": [1, 9], "ly_do": "l"} for x in (*VL.LOI_CHAN, "nhip")]}, lines, set())

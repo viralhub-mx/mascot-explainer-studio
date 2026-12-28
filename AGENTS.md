@@ -20,9 +20,9 @@
 ## 2. Quy trình 6 Khâu Chuẩn
 > Khâu 1–2 (chủ đề, kịch bản) là phần **TẠM**, chưa phải luật — Sếp sẽ còn thay đổi. Từ `episode.json` đã duyệt trở đi (Khâu 3–6) làm **đúng theo `docs/QUY_TRINH_CHUAN.md`** (K3–K6).
 
-- **Khâu 1 — Chốt Chủ đề & Cấu trúc:** Xác định mục tiêu video + chủ đề + khung mở đầu đối lập (`VS`) và `3–4` mảnh ghép cốt lõi. *(Nếu là chủ đề Pháp lý / Thuế: bắt buộc kiểm chứng mọi con số, điều luật & nghị định hiện hành với người dùng trước khi viết kịch bản.)*
+- **Khâu 1 — Chốt Chủ đề & Cấu trúc:** Xác định mục tiêu video + chủ đề và `3–4` mảnh ghép cốt lõi. Cách mở đầu theo [`docs/VIET_LOI.md`](docs/VIET_LOI.md). *(Nếu là chủ đề Pháp lý / Thuế: bắt buộc kiểm chứng mọi con số, điều luật & nghị định hiện hành với người dùng trước khi viết kịch bản.)*
 - **Khâu 2 — Lời thuyết minh (mỗi tập 1 lời):**
-  - Cách viết lời chỉ nằm ở một trang: [`docs/VIET_LOI.md`](docs/VIET_LOI.md) (Sếp chốt 26/12/2026). Viết như đang kể cho một người bạn, hai câu đầu đi thẳng vào vấn đề, một bản duy nhất. Không có luật số từ mỗi câu, số câu hay thứ tự kết bài.
+  - Cách viết lời chỉ nằm ở một trang: [`docs/VIET_LOI.md`](docs/VIET_LOI.md) (Sếp chốt 26/12/2026). Viết như đang kể cho một người bạn, hai câu đầu chạm việc của người nghe rồi cho thấy có cách, một bản duy nhất. Không có luật số từ mỗi câu, số câu hay thứ tự kết bài.
   - Ưu tiên `45–60 giây`, video thật phải dưới `120 giây`: trên 60 chỉ nhắc, từ 120 thì chặn (`docs/LUONG_MOT_LENH.md`). `python scripts/script_lint.py <file.txt>` ước độ dài theo giọng đang dùng (`config/voice_profile.json`); độ dài thật đo lại sau khi đọc.
   - Lời phải qua C0 **và qua đối chiếu độc lập** (Opus tự tra nguồn gốc từng số liệu, `scripts/doi_chieu.py`) rồi mới trình Sếp duyệt. Sự thật nghiên cứu phải có link cụ thể máy mở được (`scripts/kiem_nguon.py`); link trang chủ không tính. Điều kênh tự làm thử thì kèm file bằng chứng.
   - Luồng một lệnh (item 37, Sếp chốt 20/12/2026): `make_episode.py` viết **lời thuyết minh** trước (viết một mạch → đọc lại cả bài một lượt → C0 và đối chiếu nguồn → một lượt nghe thử như người xem) → `episodes/<id>/narration.md` → dừng chờ Sếp duyệt lời (`--approve-narration`, khoá sha) — lần duyệt 1/2, lần 2 là trước khi đăng; kịch bản (cảnh, thẻ, ảnh) chạy tự động từ lời khoá, lệch 1 chữ là chặn. Chi tiết `docs/LUONG_MOT_LENH.md`.

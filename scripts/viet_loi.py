@@ -18,13 +18,13 @@ from chia_cau import tach_cau
 
 # Nguyên văn đề Sếp duyệt. Muốn đổi: qua PR, không thêm luật vào đây
 DE_VIET = """Kể cho một người bạn nghe điều này, như đang nói chuyện, không phải đọc bài.
-Hai câu đầu nói thẳng vấn đề của người nghe hoặc kết quả họ được, nghe xong là muốn nghe tiếp. Không dẫn dắt, không úp mở, không giới thiệu.
+Câu đầu chạm đúng việc người nghe đang muốn làm, sắp làm hoặc đang vướng: hỏi thẳng, hoặc cản lại một tiếng. Câu hai cho thấy liền là có cách, hoặc họ được gì. Rồi vào việc luôn, không chào, không giới thiệu, không úp mở.
 Sau đó nói ngay cái họ cần, theo thứ tự tự nhiên nhất. Cách làm thì chỉ từng bước. Tin thì nói chuyện gì xảy ra, ai làm, ra sao. Chỉ kể chuyện khi chuyện đó có thật.
-Mỗi câu một ý, dài ngắn tuỳ hơi nói, nghe một lần là hiểu. Câu sau nối câu trước như đang kể: "Muốn vậy thì…", "Xong rồi thì…", "Mà…".
-Dùng chữ hằng ngày, nói việc cụ thể: gõ, bấm, tra, kê ra, trừ tiền hàng. Không ví von, không khen, không câu tổng kết cho hay.
-Tên lạ, từ lạ thì nói luôn nó để làm gì, bằng chữ thường.
-Chỗ nào người nghe dễ hiểu nhầm thì nói lại cho rõ, như ngoài đời: "Mười ngày thôi nha, không phải một tháng."
-Kết bằng một chuyện thật người nghe hay vướng, nói thẳng, rồi mời vào nhóm ở bình luận. Nhóm giải đáp về luật, thuế, pháp lý và ecom, chỉ hứa đúng chừng đó.
+Mỗi câu một ý, dài ngắn tuỳ hơi nói, nghe một lần là hiểu. Câu sau nối câu trước như đang kể: "Muốn vậy thì…", "Xong rồi thì…", "Mà…", "Nên…".
+Dùng chữ hằng ngày, nói việc cụ thể: gõ, bấm, dán, tra, trừ tiền hàng. Không ví von, không khen, không câu tổng kết cho hay.
+Tên lạ, từ lạ thì nói luôn nó là gì, để làm gì, bằng chữ thường.
+Chỗ nào người nghe dễ hiểu nhầm thì nói lại cho rõ. Cách nào còn chỗ chưa ổn thì nói thật, như dặn bạn mình.
+Kết bằng một chuyện thật người nghe hay vướng, rồi mời vào nhóm ở bình luận, nhẹ như sực nhớ ra. Nhóm giải đáp về luật, thuế, pháp lý và ecom, chỉ hứa đúng chừng đó.
 Khoảng 45 đến 60 giây khi đọc lên, cần thì dài hơn, dưới 120 giây."""
 
 AI_NOI = {  # mỗi khuôn tối đa 2 câu: ai đang nói
@@ -180,7 +180,7 @@ LOI_CHAN = {
     "nguon": "số liệu, khẳng định không có nguồn hoặc nói lệch nguồn",
     "bia": "bịa trải nghiệm, bịa con số, bịa chuyện",
     "kho_hieu": "người mới nghe một lần không hiểu",
-    "mo_dau": "hai câu đầu không đi thẳng vào vấn đề hay kết quả của người nghe",
+    "mo_dau": "hai câu đầu vòng vo, chưa chạm việc của người nghe",
     "loi_moi": "lời mời hứa điều trong nhóm không có",
 }
 CACH_VIET = ("kho_hieu", "mo_dau")  # hỏng ở cách viết: viết lại cả bài. Còn lại là dữ kiện: sửa đúng chỗ
@@ -200,8 +200,8 @@ SỰ THẬT CÓ NGUỒN (mã, điều đúng, trích nguyên văn, văn bản):
   đề xuất hay điều chưa có hiệu lực mà nói như đã áp dụng. Lời khuyên thường tình, điều ai cũng biết, tiền ví dụ nói rõ là ví dụ thì KHÔNG phải lỗi. Phí và tiền được nói tròn ("cỡ", "tầm", "gần").
 - "bia": kể trải nghiệm, con số, chuyện "mình bị thế này" như thật mà không có trong danh sách trên.
 - "kho_hieu": có chỗ người chưa biết gì về chuyện này nghe một lần không hiểu nổi, tới mức mất mạch cả đoạn. Chỉ hơi vướng thì ghi vào "nhac".
-- "mo_dau": hai câu đầu không nói thẳng vấn đề của người nghe hoặc kết quả họ được (rào đón, úp mở, giới thiệu lan man).
-- "loi_moi": lời mời hứa điều nhóm không có. Nhóm có: {nhom}
+- "mo_dau": nghe hết hai câu đầu mà chưa chạm việc gì của người nghe, vì chào hỏi, giới thiệu lan man, rào đón hay úp mở. Hỏi thẳng một câu, cản lại một tiếng ("Khoan…"), hay để câu hai mới nói ra cách làm thì KHÔNG phải lỗi.
+- "loi_moi": lời mời hứa điều nhóm không có. Mời nhẹ, ngắn, như sực nhớ ra thì KHÔNG phải lỗi. Nhóm có: {nhom}
 KHÔNG báo lỗi vì câu dài hay ngắn, số câu, cách mở câu, thứ tự ý, cách kết bài, hay vì bạn thấy viết khác thì hay hơn. Máy đã tự đo độ dài.
 Thấy lời chỉ người xem cách lách luật (mượn giấy tờ, tài khoản ảo, giả IP) thì ghi vào "nhac" để người duyệt biết.
 
