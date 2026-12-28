@@ -67,7 +67,7 @@ mục "lời đã khoá, chỉ báo cho Sếp".
 
 ## 4. Cổng kiểm (chặn FINAL)
 
-6 cổng ĐẠT/LOẠI (kỹ thuật phát sóng, nhép mỏ, cặp mỏ, dáng khớp câu, không trùng ảnh, giọng đúng chữ) cùng các cổng G1–G20
+6 cổng ĐẠT/LOẠI (kỹ thuật phát sóng, nhép mỏ, cặp mỏ, dáng khớp câu, không trùng ảnh, giọng: chỗ nghỉ, Hải Đăng thêm đúng chữ) cùng các cổng G1–G20
 của `scripts/run_qa.py`. Chi tiết ở `docs/QUY_TRINH_CHUAN.md` mục 3 và `docs/RUBRIC_CHECKER.md` (rubric Neon chấm).
 
 ## 5. Quy trình M4 mới (item 47, Sếp chốt 21/12/2026)

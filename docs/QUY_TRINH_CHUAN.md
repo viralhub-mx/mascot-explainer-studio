@@ -75,7 +75,7 @@ Ngay trước khi đăng chạy `make_episode.py --id <id> --kiem-truoc-dang`; s
 | 2 Lời thuyết minh | viết lời, sửa; một lượt Opus riêng đối chiếu số liệu ở nguồn gốc | **C0** soát logic & số liệu (Neon là người soát độc lập: `script_review.json` `writer=claude`, `reviewer=neon`) |
 | 3 `episode.json` / ảnh / giọng | viết `episode.json`, chạy dựng | kiểm ảnh (quá 85 % hạn mức thì Opus nhìn thay); ảnh AI do gpt-image-2.6-sunburst vẽ |
 | 4 `--stills` | xuất ảnh tĩnh + MP3 | xem lưới ảnh tĩnh, ghi lỗi bố cục cho người làm |
-| 5 Full HD | dựng + 6 cổng + `run_qa.py` | **người chấm thứ hai** cả MP4 (hình, bố cục, số liệu, tiếng vấp) theo `docs/RUBRIC_CHECKER.md`; **soát từng chữ giọng vẫn là 2 mô hình Whisper trên M4** (Neon "nghe theo kịch bản", yếu ở mức từ); Claude checker chỉ để **phân xử** khi cần |
+| 5 Full HD | dựng + 6 cổng + `run_qa.py` | **người chấm thứ hai** cả MP4 (hình, bố cục, số liệu, tiếng vấp) theo `docs/RUBRIC_CHECKER.md`; **soát từng chữ giọng Hải Đăng vẫn là 2 mô hình Whisper trên M4**, Quoc Thinh không soát chữ (Neon "nghe theo kịch bản", yếu ở mức từ); Claude checker chỉ để **phân xử** khi cần |
 | 6 Đăng | `PUBLISH.md` | góp ý tiêu đề bìa / hook; sau 48 h đọc số, chẩn đoán |
 
 **Luật bất đồng:** lỗi chặn (sai số, sai logic, sai luật) **chỉ cần 1 bên bắt là sửa**; điểm thẩm mỹ lệch → **Sếp quyết**.
@@ -120,7 +120,7 @@ export NR_KEY=$(sqlite3 ~/.9router/db/data.sqlite "select key from apiKeys where
 | 3 | Cặp mỏ | `G5_beak_pairs`: dáng tập dùng + 6 dáng gốc — mỏ đóng/mở khác nhau ≥ 350 px và **không đổi gì ngoài vùng mỏ** | 100 % |
 | 4 | Dáng khớp câu | `G5c_pose_context`: `curious` (dấu ?) chỉ trên câu có "?" | 0 lỗi |
 | 5 | Không trùng ảnh | `G14_duplicate_images`: cùng 1 file ảnh ở 2+ cảnh | 0 |
-| 6 | Giọng đúng chữ | `G4_voice_wer`: cắt từng câu từ bản trộn cuối, chép bằng 2 mô hình (mlx `whisper-large-v3-turbo` + faster-whisper medium) — **không chữ nào cả 2 mô hình cùng nghe sai** (trừ `g4_accept`); lặng giữa câu ≥ 0,15 s; WER câu ≤ 0,20, trung bình ≤ 0,08 | 100 % |
+| 6 | Giọng | `G4_voice_wer`. **Quoc Thinh:** chỉ đo lặng giữa câu ≥ 0,15 s, không so chữ (Sếp chốt 28/12/2026). **Hải Đăng:** cắt từng câu từ bản trộn cuối, chép bằng 2 mô hình (mlx `whisper-large-v3-turbo` + faster-whisper medium) — **không chữ nào cả 2 mô hình cùng nghe sai** (trừ `g4_accept`); lặng giữa câu ≥ 0,15 s; WER câu ≤ 0,20, trung bình ≤ 0,08 | 100 % |
 | 7 | Số đúng từng khung | `G15_number_frames`: OCR (Apple Vision) mọi khung 1 s đầu của mỗi số | 0 số sai |
 | 8 | Bố cục v4 (Sếp 18/12/2026, `scripts/qa_v4.py`) | `G16_dark_background` nền tối phẳng > 10 % vùng thẻ liên tục > 0,5 s · `G17_text_only_frame` vùng thẻ chỉ có chữ (tiêu đề, nhãn, thẻ logo chưa có logo) > 0,5 s · `G18_off_centre` nội dung trong thẻ (trừ thẻ tiêu đề căn trái) lệch tâm > 40 px liên tục > 0,5 s · `G19_waiting_slot` ô chờ trống (dòng tiền nét đứt, "? ? ?", vế so sánh chưa hiện) > 0,3 s | 0 |
 | 11 | Nhạc và mức giọng (Sếp 24/12/2026, `scripts/qa_nhac.py`) | `G23_nhac_va_giong` + `R2_nhac_khac_tap_truoc`: bài trong `assets/kho/nhac.json`, đúng sha256, đúng không khí, khác 3 tập gần nhất; đo trên video cuối: riêng giọng, nhạc so với giọng, độ đều, đỉnh | giọng −14,5 ± 1 LUFS; nhạc −14 ± 0,5 dB, từng 5 giây lệch ≤ 2 dB; đỉnh ≤ −2 dBTP |
@@ -130,9 +130,9 @@ Ngoài 6 cổng, chỉ còn 2 điểm dừng **trước khi dựng** (không ph�
 ### 3b. Giọng (bước 3)
 
 - **1 phiên thu duy nhất** cho cả tập (`"voiceSession"` trong `episode.json`, vd `"2026-12-18a"`; đổi phiên = mọi câu đọc lại trong **cùng 1 lần chạy**). **Cấm** ghép bản thu của nhiều phiên/nhiều ngày.
-- **Giọng chính Quoc Thinh** (Sếp chốt 26/12/2026, [`GIONG_DOC.md`](GIONG_DOC.md)): đọc cả bài một lượt, tăng tốc đúng 10 %, không chỉnh nhịp từng câu, chỉ chèn thêm lặng ở chỗ nghỉ còn thiếu. Các luật một phiên, từng câu, 4,46 tiếng/giây trong mục này là của giọng dự phòng Hải Đăng.
+- **Giọng chính Quoc Thinh** (Sếp chốt 26/12/2026, [`GIONG_DOC.md`](GIONG_DOC.md)): đọc cả bài một lượt, tăng tốc đúng 10 %, không chỉnh nhịp từng câu, chỉ chèn thêm lặng ở chỗ nghỉ còn thiếu; đọc một lượt là dùng, máy chép lệch chữ chỉ ghi báo cáo. Các luật một phiên, từng câu, 4,46 tiếng/giây trong mục này là của giọng dự phòng Hải Đăng.
 - **Hải Đăng:** mỗi câu đọc riêng (`voice_mode: "sentence"`), **nhịp chuẩn** (Sếp chốt 22/12/2026): từng câu về **4,46 tiếng/giây**, trần 4,5, `atempo` 0,86–1,06, rút lặng trong câu (`config/bang_so.json`, `build_audio.py` `chinh_nhip`); **cấm** tự chỉnh `atempo` từng câu bằng tay; **cấm** đọc dính cả bài 1 hơi (`whole` bị chặn trong `build_audio.py`).
-- **Mỗi câu 3 bản** (cùng phiên, cùng tốc độ); Whisper trên M4 chép mỗi bản bằng **2 mô hình** (mlx turbo + faster-whisper medium) và tự chọn bản **cả 2 mô hình nghe đúng 100 % mọi chữ**; không bản nào đạt → đọc thêm tối đa 3 bản; vẫn lệch → chọn bản ít chữ "cả 2 cùng sai" nhất, **báo Sếp, không tự đổi chữ** (`voice_report.json`).
+- **Hải Đăng, mỗi câu 3 bản** (cùng phiên, cùng tốc độ); Whisper trên M4 chép mỗi bản bằng **2 mô hình** (mlx turbo + faster-whisper medium) và tự chọn bản **cả 2 mô hình nghe đúng 100 % mọi chữ**; không bản nào đạt → đọc thêm tối đa 3 bản; vẫn lệch → chọn bản ít chữ "cả 2 cùng sai" nhất, **báo Sếp, không tự đổi chữ** (`voice_report.json`).
 - **Lặng:** **0,22 s** giữa câu trong mục; sang mục **0,52 s**; trong câu chỉ ở dấu phẩy, hai chấm. Tập cũ còn ghi `voiceTempo` vẫn 0,15–0,25 s / 0,45 s. Mép mỗi bản cắt theo đo năng lượng (chừa 0,05 s trước / 0,08 s sau), **không dùng `silenceremove`**, 48 kHz.
 - **Nhép mỏ:** librosa RMS trên `voice.mp3` (30 khung/giây, nghỉ → khép, đang nói → đóng/mở theo giọng, giữ tối đa 0,20 s). **Bỏ Rhubarb** (chỉ hợp tiếng Anh).
 
@@ -272,7 +272,7 @@ Khoá: `PIXABAY_API_KEY` (env, hoặc tự đọc `$VH_HOME/config/secrets.env`;
 - Cảnh cũ luôn được vẽ dưới mặt nạ (đóng băng ở khung trước chuyển) → không khung trống (G12).
 - **Mặt nạ không được cắt qua số:** nếu cảnh cũ HOẶC cảnh mới có chữ số, compose tự đổi morph/reveal/match_wipe sang kiểu vào cảnh mượt (cảnh báo `W_compose_rules`). Lý do: mặt nạ từng cắt "10.000.000đ" thành "00.000đ" → G15 chặn.
 - **Thẻ vào không được gần trống:** mục đầu của `logos/icons/invoice/kinetic` và nút nguồn của `flow` hiện ngay cùng thẻ (dù có `at`); các mục sau mới chờ chữ của mình.
-- **Chọn bản đọc nghe cả bản trộn nhạc:** cổng 6 (G4) nghe câu trong bản đã trộn nhạc nền; bản đọc chỉ "sạch" khi nghe riêng sạch **và** trộn nhạc nền −12 dB (to hơn bản cuối 2 dB) ở vài chỗ khác nhau của đoạn nhạc không có chữ cả 2 mô hình cùng sai (vd "thuế" nghe riêng đúng, trộn nhạc thành "thuê").
+- **Chọn bản đọc Hải Đăng nghe cả bản trộn nhạc:** cổng 6 (G4) nghe câu trong bản đã trộn nhạc nền; bản đọc chỉ "sạch" khi nghe riêng sạch **và** trộn nhạc nền −12 dB (to hơn bản cuối 2 dB) ở vài chỗ khác nhau của đoạn nhạc không có chữ cả 2 mô hình cùng sai (vd "thuế" nghe riêng đúng, trộn nhạc thành "thuê").
 - `"tailHoldSec"` (mặc định `tail_hold_sec` 2,0 s) cho phép tập rút đuôi sau chữ cuối để vào khung độ dài mà không phải bóp khoảng nghỉ.
 
 
@@ -305,7 +305,7 @@ Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`
 **Từ điển phát âm** `config/pronunciation_vi.json`: `tts_rewrite` chỉ đổi chữ đưa vào VieNeu (phụ đề và chấm điểm vẫn dùng chữ gốc); `asr_alias` quy các cách Whisper viết khác về một dạng khi chấm; `asr_alias_theo_loi` cũng vậy nhưng chỉ ở đúng vị trí lời có chữ đó (tên riêng, vd "Claude"); tên chỉ một tập dùng thì khai `asr_alias` trong `episode.json` của tập (`docs/GIONG_DOC.md` mục 5). Mỗi mục mới phải thử bằng
 `cd scripts && ../.venv/bin/python pron_test.py "câu gốc" "câu viết lại" --takes 3` và chỉ giữ khi hạ WER trên cả 3 bản (kết quả ghi vào `_tests`). Ví dụ đã thử: viết "Sốp pi / Tích tóc Sốp" làm **tệ hơn** (nghe thành "Soapy"), đã bỏ; "Thủ phạm, là" (thêm ngắt) sửa được "Thu phạm".
 
-**Câu nào mọi bản đều lệch** được in `[WARN]` và ghi `summary.phrases_all_takes_deviate` trong `voice_report.json` — maker phải nêu trong báo cáo cho Checker/Sếp.
+**Câu nào mọi bản đều lệch** (Hải Đăng) được in `[WARN]` và ghi `summary.phrases_all_takes_deviate` trong `voice_report.json` — maker phải nêu trong báo cáo cho Checker/Sếp.
 
 ## 6. Chấm độc lập (K5) và duyệt
 
@@ -322,13 +322,13 @@ Soát kịch bản: `scripts/script_review.py <episode.json> --prompt | --check`
 | 1 | Khuôn đóng cứng theo một tập: thẻ bật theo khung hình cố định, hình theo đoạn không theo câu | Ô đen trống, "VS" đứng một mình, câu không có hình | Schema 2 + `compose_scene.py`: mọi thẻ/ô/VS neo vào **chữ trong giọng**, hình theo **từng câu**; VS chỉ hiện khi đủ 2 vế (C1); vùng thẻ tự giãn; token chữ (G2); cảnh cuối ≤ 3 s và luôn chuyển động; **G1** đo phủ vùng thẻ |
 | 2 | Prompt ảnh không có ý câu, điều cấm, tỷ lệ ô | Ảnh trái nghĩa, mất vật chính khi cắt vào ô | Ô ảnh khai `aspect` + `meaning` + `forbid`; `gen_image.py` cắt đúng tỷ lệ; **C3 `image_check.py`** chấm ảnh trong đúng ô như video; `--redraw` vẽ lại; **G8** chặn nếu chưa kiểm |
 | 3 | Số tách khỏi đơn vị | "21" không đọc thành "21%" | `value` nhận tiền tố/hậu tố trong **một khối** cùng cỡ |
-| 4 | Đoán độ dài thay vì đo; giọng đọc ngẫu nhiên | Video ngắn hơn 45 s; sai chữ lọt ra | `config/voice_profile.json` (tốc độ đo thật); **C2/G3** đo độ dài thật sau TTS; từ điển phát âm; Whisper nghe lại từng câu, sai thì đọc lại; **G4** so chữ từng câu trên audio cuối |
+| 4 | Đoán độ dài thay vì đo; giọng đọc ngẫu nhiên | Video ngắn hơn 45 s; sai chữ lọt ra | `config/voice_profile.json` (tốc độ đo thật); **C2/G3** đo độ dài thật sau TTS; từ điển phát âm; với Hải Đăng: Whisper nghe lại từng câu, sai thì đọc lại, **G4** so chữ từng câu trên audio cuối |
 | 5 | Máy đo pixel bất kỳ, lưới ảnh thưa, người làm tự chấm | Lỗi trống/sai lọt qua | G1 bỏ mảnh nhỏ < 1,5 % vùng, quét mọi 2 khung; tờ 30 khung cho người chấm; cổng chặn FINAL; Checker độc lập theo `RUBRIC_CHECKER.md` |
 
 **Luật giữ lại từ các vòng sửa:**
 
 - VieNeu không đọc cả bài một hơi: giọng trôi tốc độ và không sửa được từng câu. Đọc từng câu trong 1 phiên. (Quoc Thinh thì đọc cả bài một lượt, Sếp đã nghe và duyệt.)
-- G4 chặn theo **chữ cả 2 mô hình cùng nghe sai**, không chặn theo WER trung bình: WER thấp vẫn che được 1 chữ sai nghĩa.
+- G4 (chỉ Hải Đăng) chặn theo **chữ cả 2 mô hình cùng nghe sai**, không chặn theo WER trung bình: WER thấp vẫn che được 1 chữ sai nghĩa.
 - Cảnh mới mở bằng thẻ chính, đục ngay từ khung đầu; hai vế so sánh hiện cách nhau ≤ 0,3 s.
 - Số không đếm, không lăn: hiện ngay giá trị cuối.
 - Tỷ lệ ô ảnh lấy từ số đo ô thật, soát trước khi đọc giọng.
@@ -359,7 +359,7 @@ Khi chạy trong hệ Viral Hub (`VH_MODE`, `init-job`): kết quả bàn giao t
 | 24 ảnh mỏ cú 12/12 vẽ tay của repo gốc | lấy nguyên bộ repo gốc (thay bộ 6 dáng mình vẽ lại); 12/12 cặp đạt cổng 3 | ✔ (cảnh báo: ảnh cao 328–351 px, phóng ~1,6×) |
 | Be Vietnam Pro offline `public/fonts/` | khuôn của mình nạp 5 file `.ttf` bằng `delayRender` (G2c); bộ `.woff2` + `be-vietnam-pro.css` của repo gốc đã kéo về nhưng khuôn không dùng | ✔ |
 | Hải Đăng (dự phòng): thu 1 phiên, từng câu, nghỉ 0,22 s, từng câu 4,46 tiếng/giây | `voiceSession`, `voice_mode: "sentence"`, nghỉ theo `bang_so.json`: giữa câu 0,22 s (0,18–0,3), sang mục 0,52 s (0,45–0,7), tập v6 cũ ghi búa cuối: sau câu gõ búa 1,25 s; `whole` bị chặn | ✔ |
-| Mỗi câu 3 bản, Whisper M4 (mlx turbo + faster-whisper) chọn bản đúng 100 % | đúng (mục 3b) | ✔ |
+| Hải Đăng: mỗi câu 3 bản, Whisper M4 (mlx turbo + faster-whisper) chọn bản đúng 100 % | đúng (mục 3b) | ✔ |
 | Trừu tượng → `bar_threshold`, `calcCard`, `split_compare`; không ảnh stock | thẻ `bar_threshold`, `calc`, `split` + `icon` trong khuôn schema 2 | ✔ (chưa dựng thử — việc này không render) |
 | Ảnh chụp chỉ cho đồ vật, test Che Chữ, mỗi ảnh tối đa 1 lần | luật bước 3; trùng ảnh = cổng 5 | ✔ |
 | `textWrap: balance`; logo tối trên nền đen có ô trắng bo góc | có cả hai | ✔ |

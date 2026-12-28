@@ -718,10 +718,9 @@ def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict 
             idx = vt[-1]
             cau.append({"text": ph["text"], "tts": GE.loi_gui(ph), "keys": sentence_keys(ph["text"], ph, pron), "nghi": khoang_nghi(nhip, prof, seg, ph, idx)})
 
-    def kiem(wav: Path, c: dict) -> dict:  # cùng phép nghe lại với bản đọc VieNeu 1 bản/câu
+    def kiem(wav: Path, c: dict) -> dict:  # Sếp chốt 28/12/2026: giọng này không chấm chữ, chữ máy chép lệch chỉ ghi vào báo cáo
         r = flow_check(ffmpeg, wav, c["text"], c["keys"], pron)
-        r["music_both"], them = music_flow(ffmpeg, wav, c["text"], pron, int(prof.get("flow_music_spots", 1))) if not r["both"] else ([], 0)
-        return {**r, "asr_calls": r["asr_calls"] + them}
+        return {**r, "both": [], "music_both": [], "chep_lech": r["both"]}
 
     tu_luot = 0
     if fresh:  # đọc mới hoàn toàn: thử lại từ giọng chính, bỏ qua bản đã có (vẫn giữ trên đĩa)
@@ -840,7 +839,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                         info["note"] = f"{info.get('note', '')} · còn {best['tieng_giay']} tiếng/giây > trần dù đã atempo {best['atempo']}".strip(" ·")
                 words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
                 deviate = not info["clean"]
-                flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
+                flag = f"chép lệch {best['chep_lech']} (chỉ ghi lại)" if best.get("chep_lech") else f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
                 print(f"  [{seg['id']}#{idx}] takes={[(c['take'], c['wrong'], c['wrong2']) + ((c['music_both'],) if c['music_both'] else ()) for c in cands]} -> take {best['take']} {flag}"
                       f"\n      script: {text}\n      mlx   : {best['hyp']}\n      fw    : {best['hyp2']}")
                 report.append({
