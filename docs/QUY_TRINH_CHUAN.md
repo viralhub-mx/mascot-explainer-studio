@@ -24,7 +24,7 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 |---|---|---|---|---|
 | 0 | Chủ đề (lệnh riêng) | `topics.py`: gom khoảng 30 chuyện, mở từng link, đo độ nóng, 7 cửa, chấm 100, trình tối đa 5 | `outputs/_topics/<giờ>/CHU_DE.md` | chờ Sếp chọn |
 | 1 | Nghiên cứu | tra nguồn, mở từng link tìm đúng đoạn trích; link trang chủ không tính; hỏng thì tra lại 1 lượt, vẫn hỏng thì không được nói | `research.json`, `BRIEF.md` | không còn sự thật nào có nguồn |
-| 2 | Lời | viết một mạch, đọc lại một lượt; soát lời (C0) cùng lúc Opus tự tra số liệu ở nguồn gốc, tối đa 3 vòng; một lượt nghe thử | `narration.md` | **chờ Sếp duyệt lời**; hoặc trượt 3 vòng |
+| 2 | Lời | viết một mạch, đọc lại một lượt; soát lời (C0) cùng lúc Opus tự tra số liệu ở nguồn gốc, tối đa 3 vòng; còn dài hơn mức ưu tiên thì kể lại gọn một lần rồi soát lại; một lượt nghe thử | `narration.md` | **chờ Sếp duyệt lời**; hoặc trượt 3 vòng |
 | 2b | Đọc sớm | vừa khoá lời là Quoc Thinh đọc cả bài một lượt, trước khi tốn tiền viết cảnh, tìm ảnh; máy không chấm chữ, không tự đọc lại ([`GIONG_DOC.md`](GIONG_DOC.md) mục 3) | bộ đệm giọng | mã 7: bản đọc hỏng thì đọc bản mới theo lệnh máy in ra; có câu quá trần tốc độ thì sửa câu đó rồi duyệt lại lời |
 | 3 | Cảnh | viết cảnh từ lời đã khoá, so khớp chữ 100 %, số trên thẻ phải có nguồn | `episode.json`, `canh.json` | lệch 1 chữ |
 | 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; mỗi ô tối đa 12 ảnh ứng viên (`anh.ung_vien_toi_da`): lọc rẻ theo mô tả ảnh, xem một tờ ghép, rồi mới nhìn kỹ từng ảnh; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |

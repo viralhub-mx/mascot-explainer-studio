@@ -1865,9 +1865,28 @@ def viet_ca_bai(r: "Run", ten: str, them: list[str] = (), cu: dict | None = None
     a, b = (len(" ".join(nr.sentences(x))) for x in (nar, lai))
     if 0.6 * a <= b <= 1.5 * a:  # ngoài khoảng này là trả lời lạc đề, giữ bản viết
         nar = lai
-    nar.update({"id": r.id, "topic": chu_de(r, cu), "nguon": [], "writer": f"{ten_viet(r)} (make_episode.py {ten})", "model_viet": sorted(nguoi_viet(r, "viet_loi")), "yChinh": chon,
+    nar.update({"id": r.id, "topic": chu_de(r, cu), "nguon": [], "writer": f"{ten_viet(r)} (make_episode.py {ten})", "model_viet": sorted(nguoi_viet(r, "viet_loi")), "yChinh": chon, "keGon": (cu or {}).get("keGon", 0),
                 **{k: cu[k] for k in (NL.KHOA, "chuKy", "edits") if (cu or {}).get(k)}})
     return dat_chu_ky(r, nar)
+
+
+def giay_uoc(nar: dict) -> float:
+    from script_lint import lint_script
+    return float(lint_script("\n".join(nr.sentences(nar))).get("estimated_duration_sec") or 0)
+
+
+def ke_gon(r: "Run", nar: dict) -> dict | None:
+    """lời đã qua soát mà vẫn dài hơn mức ưu tiên: kể lại gọn cả bài, đúng một lần mỗi tập. None = không phải kể lại (lời cũ, lời người viết tay, đã kể rồi, đã vừa) hoặc kể lại không ngắn hơn"""
+    giay = giay_uoc(nar)
+    if nar.get("keGon") != 0 or not NL.nhac_dai(giay) or nr.da_duyet(r.ep_dir, nar) or NL.khoang(nar, bool(getattr(r, "v6", False))).khai:
+        return None
+    t0 = time.time()
+    nar["keGon"] = giay
+    lai = VL.tu_chu(hoi_viet(r, VL.de_ke_gon(nar, giay, r.ep_dir, VL.giong_mau(chu_de(r, nar))[1]), "loi_ke_gon")["text"])
+    moi = dat_chu_ky(r, {**nar, "parts": lai["parts"], "nguon": []})
+    sau = giay_uoc(moi) if len(nr.sentences(moi)) >= 4 else 0
+    r.step("1b kể lại gọn cả bài", time.time() - t0, f"{giay:.0f} → {sau:.0f} giây")
+    return moi if 0 < sau < giay else None
 
 
 def doc_loi(r: "Run", f: Path) -> tuple[dict, list[str]]:
@@ -2115,12 +2134,20 @@ def narration_step(r: "Run"):
         nar = viet_ca_bai(r, "loi_viet")
         nr.save(r.ep_dir, nar)
         r.step("1b lời thuyết minh (viết + đọc lại một lượt)", time.time() - t0, f"{len(nr.sentences(nar))} câu")
-    for rnd in range(1, CAP_C0 + 1):
+    rnd, het, chac = 0, CAP_C0, None  # chac: bản đã qua soát trước khi kể lại gọn, cùng phiếu soát của nó
+    while True:
+        rnd += 1
         r.cap_time()
         may = [e for e in narration_lint(r, nar) if not e.startswith("cảnh báo")]
         rv, sai = ({}, []) if may else soat_loi(r, nar, rnd)
         if not may and rv["verdict"] == "QUA" and not sai:
-            break
+            gon = ke_gon(r, nar)
+            if gon is None:
+                break
+            chac = nar, {p: p.read_text(encoding="utf-8") for p in (nr.paths(r.ep_dir)["review"], r.ep_dir / "doi_chieu.json") if p.exists()}
+            nar, het = gon, rnd + CAP_C0  # chữ mới thì soát và tra nguồn lại từ đầu
+            nr.save(r.ep_dir, nar)
+            continue
         loi = [*(f"- kiểm máy: {e}" for e in may), *VL.ke_loi(rv), *(f"- câu {x['ma'][1:]} «{x['chu']}», đối chiếu nguồn gốc: {x['vi']}" for x in sai)]
         qua_dai = [e for e in may if e.startswith("độ dài ước lượng")]
         ca_bai = bool(qua_dai) or any(x["loai"] in VL.CACH_VIET for x in rv.get("loi") or [])
@@ -2131,7 +2158,14 @@ def narration_step(r: "Run"):
         if tay and (ca_bai or not duoc):
             md = narration_export(r, nar, base, "CHẶN Ở LỜI NGƯỜI VIẾT TAY HOẶC ĐÃ DUYỆT — máy không tự viết lại", loi)
             stop(r, 3, f"C0 hoặc đối chiếu chặn ở câu người viết tay hoặc Sếp đã duyệt — báo Sếp, không tự viết lại ({md})", "\n".join(loi))
-        if rnd == CAP_C0:
+        if chac and (ca_bai or rnd >= het):  # đã có bản dài qua soát thì không viết lại từ đầu
+            print("[MAKE] bản kể lại gọn không qua soát -> dùng bản dài đã qua soát")
+            nar = chac[0]
+            for p, s in chac[1].items():
+                p.write_text(s, encoding="utf-8")
+            nr.save(r.ep_dir, nar)
+            break
+        if rnd >= het:
             md = narration_export(r, nar, base, f"CÒN LỖI SAU {CAP_C0} VÒNG — báo Sếp", loi)
             stop(r, 3, f"C0 và đối chiếu trên lời vẫn trượt sau {CAP_C0} vòng — báo Sếp ({md})", "\n".join(loi))
         t0 = time.time()

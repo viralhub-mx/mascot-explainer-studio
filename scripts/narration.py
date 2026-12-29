@@ -295,6 +295,8 @@ def to_md(nar: dict, info: dict) -> str:
         L.append(f"- **Đã khoá:** sha `{lk['sha']}` · {lk.get('approved_by')} · {lk.get('approved_at')}")
     L.append(f"- **Lời:** sha `{sha}` · {len(lines)} câu · {info.get('words', 0)} từ · **ước tính {info.get('est_sec', '?')} s** "
              f"(giọng {giong_doc(giong_cua())['ten']}, tốc độ ở config/voice_profile.json; độ dài thật đo lại sau khi đọc)")
+    if nar.get("keGon") and nar["keGon"] > float(info.get("est_sec") or 0):
+        L.append(f"- **Đã kể lại gọn một lần:** bản đầu ước {nar['keGon']} s, bản này đã soát và tra nguồn lại")
     if kh.khai:
         cp = nar[NL.KHOA]["choPhep"]
         L.append(f"- **⚠ NGOẠI LỆ CỦA TẬP:** lời ước **{info.get('est_sec', '?')} s**; video {NL.doan_dai(kh.dai)} s. "

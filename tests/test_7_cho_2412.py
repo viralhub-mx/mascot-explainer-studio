@@ -299,6 +299,68 @@ class LuongLoi(Nen):
         self.viet = [tho(d)]
         self.assertEqual((self.dung(), self.opus.call_count), (9, 2))
 
+    # ---- dài hơn mức ưu tiên: kể lại gọn đúng một lần, rồi soát lại
+    def dai(self, gon, *soat):
+        """bài đầu dài gấp đôi phần thân (chừng 85 giây); gon = câu trả lời của lượt kể lại; soat = các phiếu C0"""
+        d = loi_mau()
+        d["parts"][1]["cau"] = THAN + ["Nhớ " + c[0].lower() + c[1:] for c in THAN]
+        self.viet[:] = [tho(d), tho(d), gon]
+        self.soat[:] = list(soat) or [tra_c0()]
+        self.assertTrue(ME.NL.nhac_dai(ME.giay_uoc(d)))
+        return nr.sentences(d)
+
+    def test_bai_dai_ke_lai_gon_mot_lan_roi_soat_va_tra_nguon_lai(self):
+        dai = self.dai(tho(loi_mau()))
+        self.assertEqual(self.dung(), 9)
+        self.assertEqual((self.buoc(), self.c0.call_count, self.tra.call_count), (["loi_viet", "loi_viet_doc_lai", "loi_ke_gon"], 2, 2))
+        self.assertEqual(self.cau(), MO + THAN + CTA)
+        de, giay = self.opus.call_args[0][1], ME.giay_uoc({"parts": [{"cau": dai}]})
+        self.assertIn(f"khoảng {giay:.0f} giây", de)
+        self.assertIn("hộp vừa thì cây ít gãy", de)
+        self.assertIn(f"bản đầu ước {giay} s", self.md())
+        self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])                    # phiếu soát đúng là của bản gọn
+
+    def test_van_dai_thi_khong_ke_lai_lan_hai(self):
+        d = loi_mau()
+        d["parts"][1]["cau"] = THAN + ["Nhớ " + c[0].lower() + c[1:] for c in THAN[:8]]
+        self.dai(tho(d))
+        self.dung()
+        self.dung()                                                             # chạy lại --resume cũng không
+        self.assertTrue(ME.NL.nhac_dai(ME.giay_uoc(nr.load(self.r.ep_dir))))
+        self.assertEqual(self.buoc().count("loi_ke_gon"), 1)
+
+    def test_ke_gon_khong_qua_soat_thi_tra_ban_dai_da_qua(self):
+        nguon, kho = tra_c0(loi=[{"loai": "nguon", "cau": [3], "ly_do": "x"}]), tra_c0(loi=[{"loai": "kho_hieu", "cau": [3], "ly_do": "x"}])
+        for soat, lan in (([tra_c0(), nguon], 4), ([tra_c0(), kho], 2)):       # sai nguồn: sửa đủ vòng rồi mới thôi; khó hiểu: thôi ngay, không viết lại từ đầu
+            with self.subTest(lan=lan):
+                for k in ("json", "review"):
+                    nr.paths(self.r.ep_dir)[k].unlink(missing_ok=True)
+                self.opus.reset_mock(), self.c0.reset_mock()
+                dai = self.dai(tho(loi_mau()), *soat)
+                self.assertEqual((self.dung(), self.cau(), self.c0.call_count), (9, dai, lan))
+                self.assertFalse([b for b in self.buoc() if "viet_lai" in b])
+                self.assertNotIn("Đã kể lại gọn", self.md())
+                self.assertTrue(nr.approve(self.r.ep_dir, "Sếp")[0])
+                nr.void_lock(self.r.ep_dir)
+                for f in self.r.ep_dir.glob("narration.lock*"):
+                    f.unlink()
+
+    def test_ke_lai_dai_hon_hoac_lac_de_thi_giu_ban_cu(self):
+        for gon in ("Bài này ổn rồi.", None):
+            with self.subTest(gon=gon):
+                nr.paths(self.r.ep_dir)["json"].unlink(missing_ok=True)
+                dai = self.dai(gon or "x")
+                self.viet[2] = gon or " ".join(dai) + " Thêm một câu nữa cho nó dài hơn."
+                self.assertEqual((self.dung(), self.cau()), (9, dai))
+
+    def test_loi_cu_va_loi_nguoi_viet_tay_khong_ke_lai(self):
+        dai = self.dai("x")
+        cu = {**loi_mau(), "parts": [{"part": "than", "cau": dai}]}
+        for d in (cu, {**cu, "keGon": 0, "sep_viet": dai[4:5]}, {**cu, "keGon": 90.0}):
+            nr.save(self.r.ep_dir, d)
+            self.assertIsNone(ME.ke_gon(self.r, d))
+        self.opus.assert_not_called()
+
     # ---- chọn ý chính trước khi viết
     def nhieu_su_that(self):
         (self.r.ep_dir / "research.json").write_text(json.dumps({"facts": [{"ma": f"R{i}", "su_that": f"điều số {i}."} for i in range(1, 10)]}, ensure_ascii=False), encoding="utf-8")

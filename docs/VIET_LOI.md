@@ -47,8 +47,9 @@ Không có luật về số từ mỗi câu, số câu, câu giữ người xem 
 3. Đo độ dài và tìm chữ giọng không đọc được.
 4. Người soát (C0) và người tra nguồn (Opus tự tra web) làm cùng lúc. C0 chỉ chặn năm lỗi: không có nguồn hoặc lệch nguồn, bịa, người mới không hiểu, hai câu đầu vòng vo, lời mời hứa điều không có. Mở bằng câu hỏi, bằng "Khoan", hay mời vào nhóm thật nhẹ đều không phải lỗi.
 5. Hỏng cách viết hoặc quá dài thì viết lại cả bài. Sai dữ kiện thì chỉ sửa đúng câu đó. Tối đa 3 vòng, vẫn hỏng thì dừng báo.
-6. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi câu chưa hiểu, chữ không ai nói ngoài đời và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
-7. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
+6. Qua soát rồi mà lời ước vẫn dài hơn mức ưu tiên (`video.dai_max`): kể lại gọn cả bài **đúng một lần**, máy đưa kèm số giây vừa đo. Giữ hai câu đầu, giọng, điều kiện, hạn, tên lạ là gì và lời mời; bỏ chỗ giảng thêm, nói lại, bên lề. Kể lại xong thì soát và tra nguồn lại từ đầu. Bản gọn không qua soát, hoặc không ngắn hơn, thì dùng bản dài đã qua. Vẫn dài hơn mức ưu tiên thì thôi, không ép; trần 120 giây như cũ. Lời nạp sẵn, lời Sếp sửa tay, lời viết từ trước và tập có ngoại lệ độ dài không qua khâu này.
+7. Một lượt nghe thử: phiên mới, đóng vai người xem, chỉ nghe một lần, ghi câu chưa hiểu, chữ không ai nói ngoài đời và chỗ muốn lướt. Ghi vào bảng cho Sếp đọc, không chấm điểm, không chặn, không sửa lời.
+8. Ra `episodes/<id>/narration.md`, dừng chờ Sếp duyệt. Duyệt xong thì khoá, không đổi một chữ nào nữa.
 
 Sếp chỉ duyệt một bản:
 

@@ -163,6 +163,18 @@ def de_doc_lai(nar: dict, nghe: str = "") -> str:
             + "Trả về cả bài, chỉ lời đọc, giữ các đoạn cách nhau một dòng trống, không ghi chú gì.\n\n" + ("BÀI CẦN ĐỌC LẠI:\n" if nghe else "") + thanh_doan(nar))
 
 
+def de_ke_gon(nar: dict, giay: float, ep_dir: Path, nghe: str = "") -> str:
+    """bài đo ra dài hơn mức ưu tiên: kể lại gọn cả bài đúng một lần"""
+    tu, den = NL.UU_TIEN
+    return (f"Đây là lời một người đọc trong video ngắn, kể cho bạn mình nghe. Vừa đo thử: đọc lên mất khoảng {giay:.0f} giây. Video này hợp nhất ở khoảng {tu:g}–{den:g} giây; đủ ý mà dài hơn chút thì vẫn được.\n"
+            "Kể lại cả bài cho gọn, như kể lại chuyện đó cho một người bạn đang vội: vẫn giọng nói chuyện đó, vẫn liền một mạch. Hai câu đầu giữ y nguyên, lời mời vào nhóm ở cuối vẫn còn.\n"
+            "Muốn ngắn thì bỏ hẳn: chỗ giảng thêm, chỗ nói lại ý đã nói, ví dụ phụ, chuyện bên lề. Câu nào giữ thì giữ nhịp nói như cũ, một câu một ý; đừng gộp mấy câu lại thành một câu dài, đừng nén thành danh sách.\n"
+            "Mấy thứ này thì phải còn, nói gọn thôi: điều kiện, ngoại lệ, con số mà thiếu là người nghe hiểu sai, nói thẳng nó là gì chứ đừng chỉ bảo là có điều kiện; hạn đó là hạn để làm việc gì; tên lạ là cái gì; việc người nghe phải làm. Không thêm điều mới.\n"
+            + (_nghe_giong(nghe, "Học nhịp nói và độ gọn của nó.") + "\n" if nghe else "")
+            + "\nSự thật bài này kể:\n" + _su_that_chu(ep_dir, nar.get("yChinh") or [])
+            + "\n\nTrả về cả bài, chỉ lời đọc, giữ các đoạn cách nhau một dòng trống, không ghi chú gì.\n\nBÀI CẦN KỂ LẠI:\n" + thanh_doan(nar))
+
+
 def de_sua(nar: dict, loi: list[str], ep_dir: Path) -> str:
     """sửa đúng chỗ sai dữ kiện, không đụng câu khác"""
     cau = "\n".join(f"{i}. {c}" for i, c in enumerate(nr.sentences(nar), 1))
