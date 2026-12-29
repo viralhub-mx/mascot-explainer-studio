@@ -236,6 +236,17 @@ def co_chu_px(text: str, h: float) -> float:
     return h / (1.12 if co_net else 0.95)
 
 
+def la_nhan_kenh(L: dict, nhan: dict | None) -> bool:
+    """dòng chữ máy đọc được có phải nhãn tên kênh khai trong config/kenh.json không: nằm gọn trong ô của nhãn VÀ là chữ của nhãn. Chữ khác ở vùng đầu vẫn bị chặn"""
+    if not nhan:
+        return False
+    x0, y0, x1, y1 = nhan["hop"]
+    if L["x0"] < x0 - 6 or L["x1"] > x1 + 6 or L["y0"] < y0 - 6 or L["y1"] > y1 + 6:
+        return False
+    a, b = ("".join(re.findall(r"[a-z0-9]", chuan(x))) for x in (L["text"], nhan["chu"]))
+    return len(a) > 2 and (a in b or difflib.SequenceMatcher(None, a, b).ratio() >= 0.7)
+
+
 def nam_trong_anh(im: np.ndarray, L: dict) -> bool:
     """chữ nằm TRONG ẢNH CHỤP (mặt tờ tiền, vỏ hộp): viền quanh hộp chữ nhiều hoa văn -> không phải chữ mình vẽ"""
     x0, x1, y0, y1 = (int(v) for v in (L["x0"], L["x1"], L["y0"], L["y1"]))
@@ -374,7 +385,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append((float(np.argmax(ban)) / FPS_PX, "S1 đáy có vật"))
 
     # S2 đầu
-    dau = [(t_oc(i), L["text"]) for i, ds in enumerate(chu) for L in ds if L["y0"] < Y_DAU - 6 and L["conf"] >= 0.5
+    dau = [(t_oc(i), L["text"]) for i, ds in enumerate(chu) for L in ds if L["y0"] < Y_DAU - 6 and L["conf"] >= 0.5 and not la_nhan_kenh(L, (v6 or {}).get("nhan_kenh"))
            and not (v6 and nam_trong_anh(np.asarray(Image.open(fs[i]).convert("L")), L))]  # chữ in sẵn trên tờ tiền khi thẻ bị xé bay lên
     dat("S2", "14 % đầu không chữ", len(dau) < 2, f"{len(dau)} lần thấy chữ ở đầu khung {dau[:3]}" if dau else "sạch")
 

@@ -1,11 +1,12 @@
 // Khuôn the_ke: 13 kiểu cảnh. Mỗi kiểu lấp gần hết vùng thẻ; vật chính có mặt ngay khung đầu của cảnh, phần còn lại hiện đúng lúc đọc ("luc").
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, Anh, Bang, card, CH, Chu, cl, dam, dap, eio, eo, Ico, INK, KP, lerp, LogoVuong, mid, NEN_SAM, NenTren, nhip, NUT, P, PHAI, RONG_DUOI, rung, SH, SUB, T, The, Tone, vaoTu, vien, Vong, VU, vua, WH, XANH } from './chung';
+import { A, abs, Anh, Bang, card, CH, Chu, cl, dam, dap, eio, eo, Ico, INK, KP, lerp, LogoVuong, mid, NEN_SAM, NenTren, NHAN, NHAN_DAY, nhip, NUT, P, PHAI, RONG_DUOI, rung, SH, SUB, T, The, Tone, vaoTu, vien, Vong, VU, vua, WH, XANH } from './chung';
 
 const D = VU.day, X = VU.x, Y = VU.y, W = VU.w;
 const tone = (c: any, m: Tone = 'A'): Tone => c.mau || m;
 
+const GOC_ANH = NHAN ? `50% ${NHAN_DAY + 30}px` : undefined; // có nhãn tên kênh: ảnh phóng dần từ ngay dưới nhãn, vật dưới nhãn không trồi lên sau nhãn
 /** ảnh thật tràn khung + thẻ chữ to chồng lên. dong: 1-2 dòng, doi: {dong, luc} thay chữ lúc đọc tới · logo: hàng logo · tem: {chu, luc, doi?: {chu, luc}} · so: {gia_tri, don_vi, luc} */
 const AnhTran: React.FC<KP> = ({ s, c }) => {
   const k = (s - c.t) / (c.het - c.t), day = c.logo ? 764 : 860, h = D - day, m = tone(c);
@@ -13,8 +14,8 @@ const AnhTran: React.FC<KP> = ({ s, c }) => {
   const da = c.doi && s >= c.doi.luc - 0.13, dong: string[] = da ? c.doi.dong : c.dong, co = Math.min(...dong.map((x) => vua(c.logo ? CH.hero - 16 : CH.hero, x, W - 90)));
   return (
     <div style={{ position: 'absolute', inset: 0, transform: `translate(${r}px,${-r * 0.6}px)` }}>
-      <Anh src={c.anh} k={k} pos={c.pos} style={{ left: -20, top: -20, width: 1120, height: day + 130 }} />
-      {c.so && <div style={{ ...abs(X, 330, W, 440), ...mid, justifyContent: c.so.ben === 'phai' ? 'flex-end' : c.so.ben === 'trai' ? 'flex-start' : 'center' }}><div style={{ ...card(m, 8), padding: '4px 56px 14px', borderRadius: 48, textAlign: 'center', ...dap(s, c.so.luc) }}><Chu co={250} mau={dam(m)} style={{ lineHeight: 1.1, letterSpacing: -8 }}>{c.so.gia_tri}</Chu><Chu co={CH.to} style={{ marginTop: -14 }}>{c.so.don_vi}</Chu></div></div>}
+      <Anh src={c.anh} k={k} pos={c.pos} goc={GOC_ANH} z={NHAN ? [1, 1.07] : undefined} style={{ left: -20, top: -20, width: 1120, height: day + 130 }} />
+      {c.so && <div style={{ ...abs(X, 330, W, 440), ...mid, justifyContent: c.so.ben === 'phai' ? 'flex-end' : c.so.ben === 'trai' ? 'flex-start' : 'center' }}><div style={{ ...card(m, 8), padding: '4px 56px 14px', borderRadius: 48, textAlign: 'center', ...dap(s, c.so.luc, NHAN ? 1.3 : undefined) }}><Chu co={250} mau={dam(m)} style={{ lineHeight: 1.1, letterSpacing: -8 }}>{c.so.gia_tri}</Chu><Chu co={CH.to} style={{ marginTop: -14 }}>{c.so.don_vi}</Chu></div></div>}
       <The x={X} y={day} w={W} h={h} t={m} b={6} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: c.logo ? 'flex-start' : 'center', padding: '0 42px', gap: c.logo ? 24 : 12 }}>
         <div style={da ? { textAlign: 'center', ...dap(s, c.doi.luc, 1.35), opacity: 1 } : { textAlign: c.logo ? 'left' : 'center' }}>{dong.map((x, i) => <Chu key={i} co={co} mau={da ? dam(m) : INK} style={{ whiteSpace: 'nowrap', lineHeight: 1.12 }}>{x}</Chu>)}</div>
         {c.logo && <div style={{ display: 'flex', gap: 26 }}>{c.logo.map((l: string, i: number) => <LogoVuong key={i} src={l} s={172} style={{ transform: `scale(${nhip(s, c.logoLuc?.luc !== undefined ? c.logoLuc.luc + i * 0.09 : -9, 0.13)})` }} />)}</div>}

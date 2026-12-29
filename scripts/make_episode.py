@@ -1386,7 +1386,8 @@ def ghi_chu_bua(r: Run) -> str:
         return ""
     if khuon_tap(r.ep_json) == KHUON_THE_KE:
         return ("\nĐây là khuôn the_ke (mục \"Khuôn the_ke\" của rubric): thẻ thông tin và ảnh thật, KHÔNG có cú, KHÔNG có linh vật, KHÔNG có búa, lời đọc ngay từ đầu. Thiếu các thứ đó là ĐÚNG KHUÔN, "
-                "không trừ điểm; thấy cú hay búa thì ghi là lỗi. Mục phụ \"nhận ra kênh\" xét khung, màu, kiểu thẻ, tên kênh.\n")
+                "không trừ điểm; thấy cú hay búa thì ghi là lỗi. Mục phụ \"nhận ra kênh\" xét khung, màu, kiểu thẻ, tên kênh.\n"
+                + (f"Nhãn «{n['chu']}» đứng yên phía trên thẻ, trong 14 % đầu khung, là ĐÚNG KHUÔN của kênh này; chữ khác ở vùng đó vẫn là lỗi.\n" if (n := bo_kenh(r).get("nhan")) else ""))
     fc = khuon6.tim_canh(r.ep_json)
     if khuon6.bua_cuoi(json.loads(r.ep_json.read_text(encoding="utf-8-sig")), json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None):
         return "\nTập này gõ búa ở câu tóm ý, trước câu gợi và lời mời: đúng khuôn của tập, không trừ điểm vì vị trí búa.\n"

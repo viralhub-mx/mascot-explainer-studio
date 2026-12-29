@@ -466,6 +466,9 @@ class DeViet(TapGia):
         self.assertNotIn("Kiến thức Ecom", t)
         self.assertNotIn("linh vật", t)
         self.assertIn("KHÔNG có búa", ME.ghi_chu_bua(self.r()))
+        self.assertIn("Nhãn «Luật Dễ Hiểu»", ME.ghi_chu_bua(self.r()))
+        self.ghi()
+        self.assertNotIn("Nhãn «", ME.ghi_chu_bua(self.r()))  # kênh không khai nhãn
         for k in KHUON_CU:
             self.ghi(khuon=k)
             self.assertEqual(ME.de_cham(self.r(), "x"), ME.K5_PROMPT.format(id="zz_mau", extra="x"))

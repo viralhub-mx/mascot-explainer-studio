@@ -3,7 +3,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, staticFile, useCurrentFrame } from 'remotion';
 import BS from '../../../config/bang_so.json';
 import { FONT_FAMILY } from '../MascotExplainer';
-import { A, abs, bo, Ca, cl, D, eo, IN, INK, MAU_NEN, nenGiay, NUT, P, PD, S, VET, VU } from './chung';
+import { A, abs, bo, Ca, cl, D, eo, IN, INK, MAU_NEN, nenGiay, NHAN, NUT, P, PD, S, VET, VU } from './chung';
 import { KIEU } from './canh';
 
 /** hướng đẩy cảnh xoay vòng, chỉ đẩy ngang: đẩy dọc thì chữ của thẻ lướt qua 14 % trên cùng */
@@ -48,13 +48,26 @@ const TenKenh: React.FC = () => {
   const n = S.ten_kenh;
   return D.kenh?.ten ? <div style={{ ...abs(n.x - 30, n.y, 'auto' as any, n.h), display: 'flex', alignItems: 'center', gap: 14, background: MAU_NEN, borderRadius: n.h / 2, padding: '0 16px 0 0', whiteSpace: 'nowrap', zIndex: 3 }}><div style={{ width: 18, height: 18, borderRadius: 99, background: A, flex: 'none' }} /><div style={{ fontSize: n.co, lineHeight: `${n.h}px`, fontWeight: 900, letterSpacing: 0.2, color: INK }}>{D.kenh.ten}</div></div> : null;
 };
+/** hình vẽ sẵn cho nhãn, gốc toạ độ ở tâm vòng tròn. Danh sách tên = BIEU_TUONG trong scripts/kenh.py */
+const BIEU_TUONG: Record<string, (mau: string) => React.ReactNode> = {
+  can_can: (m) => <g stroke={m} strokeWidth={4.2} strokeLinecap="round" fill="none"><path d="M0 -19 V17 M-9 18 H9 M-15 -11 H15" />{[-15, 15].map((x) => <React.Fragment key={x}><path d={`M${x - 7.5} 4 L${x} -11 L${x + 7.5} 4`} strokeWidth={2.6} strokeLinejoin="round" /><path d={`M${x - 9} 4 A9 9 0 0 0 ${x + 9} 4 Z`} fill={m} stroke="none" /></React.Fragment>)}</g>,
+};
+/** nhãn tên kênh phía trên thẻ: đứng yên suốt video, không theo cảnh, nằm trên mọi lớp */
+const NhanKenh: React.FC = () => {
+  const n = S.nhan_kenh, k = NHAN;
+  return k ? <div style={{ ...abs(0, n.y, 1080, n.h), display: 'flex', justifyContent: 'center', zIndex: 9 }}><div style={{ height: n.h, boxSizing: 'border-box', borderRadius: n.h / 2, background: k.nen, boxShadow: `0 0 0 ${n.vien}px ${k.mau_chu}, 0 9px 22px ${n.vien}px rgba(90,30,30,0.28)`, display: 'flex', alignItems: 'center', gap: n.khe, padding: `0 ${n.phai}px 0 ${n.trai}px`, whiteSpace: 'nowrap' }}>
+    <svg width={n.tron} height={n.tron} viewBox="-32 -32 64 64" style={{ flex: 'none' }}><circle r={32} fill={k.nen_bieu_tuong} />{BIEU_TUONG[k.bieu_tuong]?.(k.nen)}</svg>
+    <div style={{ fontSize: n.co, lineHeight: `${n.h}px`, fontWeight: 900, color: k.mau_chu }}>{k.chu}</div>
+  </div></div> : null;
+};
 export const TheKe: React.FC = () => {
   const s = useCurrentFrame() / 30, K = BS.khung;
   return (
     <AbsoluteFill style={{ ...nenGiay(), fontFamily: FONT_FAMILY, color: INK }}>
       <San s={s} />
-      <TenKenh />
+      {!NHAN && <TenKenh />}
       <PhuDe s={s} />
+      <NhanKenh />
       {IN.voiceSrc && <Audio src={staticFile(IN.voiceSrc)} />}
       {IN.luoi && <><div style={{ ...abs(0, 0, 1080, K.dau_khong_chu_den_y), background: 'rgba(255,0,0,0.18)' }} /><div style={{ ...abs(0, K.day_sach_tu_y, 1080, 1920 - K.day_sach_tu_y), background: 'rgba(255,0,0,0.18)' }} /><div style={{ ...abs(S.cot_nut.x, S.cot_nut.y, 1080 - S.cot_nut.x, K.day_sach_tu_y - S.cot_nut.y), background: 'rgba(0,0,255,0.18)' }} /></>}
     </AbsoluteFill>

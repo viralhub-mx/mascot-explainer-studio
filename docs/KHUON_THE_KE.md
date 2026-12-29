@@ -88,7 +88,7 @@ Tên kênh, nhóm được mời và màu nằm ở `config/kenh.json`, mục `b
 | Mã | Kênh | Màu | Nhóm |
 |---|---|---|---|
 | `kien_thuc_ecom` (mặc định) | Kiến thức Ecom | màu gốc của repo: nền kem, nhấn cam đất | nhóm chung ở đầu file |
-| `luat_de_hieu` | Luật Dễ Hiểu | nền vàng `#FFC145`, nhấn đỏ rượu `#7A182E` | để trống, hiện chữ chung "Nhóm của kênh" |
+| `luat_de_hieu` | Luật Dễ Hiểu | màu gốc của repo; nhãn tên kênh đỏ rượu `#7A182E` phía trên thẻ | để trống, hiện chữ chung "Nhóm của kênh" |
 
 **Chọn kênh cho một tập:** `--kenh <mã>` lúc tạo tập, hoặc `"kenh": "<mã>"` trong `episode.json`. Không khai thì lấy `mac_dinh`. Mã lạ thì máy báo lỗi, không tự đoán.
 
@@ -97,11 +97,15 @@ Tên kênh, nhóm được mời và màu nằm ở `config/kenh.json`, mục `b
 | Trường | Nghĩa | Bỏ trống thì |
 |---|---|---|
 | `ten` | tên kênh, bắt buộc | |
+| `nhan` | nhãn tên kênh phía trên thẻ, đứng yên suốt video: `chu`, `nen`, `mau_chu` (cũng là màu viền), `bieu_tuong` (hình vẽ sẵn, hiện có `can_can`), `nen_bieu_tuong`; khai thì đủ cả năm | giữ dòng tên nhỏ giữa thẻ và phụ đề |
 | `nhom` | `{"ten", "link"}` của nhóm được mời | không khai: dùng nhóm chung; khai mà để rỗng: chữ chung, máy không bịa tên hay link |
 | `mau.nen`, `ke`, `vet`, `nen_tren` | nền, đường kẻ, vệt, dải hai màu phía trên thẻ | không khai `mau`: màu gốc của repo |
 | `mau.tong` | đủ năm tông `A B G Y N`; mỗi tông có `c` màu chính, `tint` nền thẻ, `mid` nền nhạt, `dk` chữ đậm trên nền thẻ, `on` chữ trên màu chính | |
 
-Thêm hay đổi màu xong thì đo: `python scripts/kenh.py do <mã>`. Lệnh in tỉ lệ tương phản của từng cặp chữ và nền; chữ đọc được cần từ 4,5 : 1. Bộ không khai `mau` thì không in gì.
+Thêm hay đổi màu xong thì đo: `python scripts/kenh.py do <mã>`. Lệnh in tỉ lệ tương phản của từng cặp chữ và nền; chữ đọc được cần từ 4,5 : 1. Bộ không khai `mau` thì chỉ đo nhãn, không có nhãn thì không in gì.
+
+**Kênh có nhãn** (y 161–259, giữa khung, số đo ở `config/bang_so.json`, mục `the_ke.nhan_kenh`): cổng S2 vẫn cấm chữ ở 14 % đầu, chỉ bỏ qua chữ vừa nằm trong đúng ô nhãn vừa khớp chữ của nhãn. Chọn ảnh mà vật chính nằm dưới nhãn (y từ 270) ở `anh_tran`; ở dải `nen_anh` thì tâm ảnh tự dời lên trên nhãn, chỉnh thêm bằng `pos`.
+
 Lời, chữ trên thẻ và ảnh cũng không được nhắc tên kênh khác.
 
 ## 5. Cổng máy
