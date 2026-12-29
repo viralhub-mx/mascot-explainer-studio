@@ -1,13 +1,14 @@
 # Model dự phòng cho từng bước
 
 > Sếp chốt 24/12/2026. Bảng thật nằm ở [`config/model_buoc.json`](../config/model_buoc.json), mọi script đọc từ đó. Tài liệu này giải thích cách chạy.
+> Sếp chốt tối 27/12/2026: ba bước QC (soát lời, kiểm ảnh, chấm video cuối) khi Gemini không dùng được thì **Opus 5.6 Medium** làm: phiên mới, chấm mù, không phải phiên đã viết hay sửa bài. Fable 5.2 ngừng dùng ở mọi bước tới khi Sếp yêu cầu lại; bảng còn giữ tên để đọc báo cáo của các tập đã chấm.
 > Đổi bảng thì sửa file cấu hình qua PR, không ghi tên model vào script. In bảng đang dùng: `python scripts/doi_model.py bang`.
 
 ## 1. Bảng model
 
 Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không dùng Sonnet.
 
-| Bước | Model chính | Dự phòng 1 | Dự phòng 2 | Hết cả |
+| Bước | Model chính | Dự phòng 1 | Dự phòng 2 trở đi | Hết cả |
 |---|---|---|---|---|
 | 1. Điều phối, sửa code | Opus 5.6 | Opus 5.5 (Antigravity) | GPT-6.3 Astra | đổi **bằng tay**, máy không tự chuyển |
 | 2. Gom chủ đề | Gemini Neon | Opus 5.6 | *Grok* | dừng |
@@ -45,7 +46,8 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
 | Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách. Riêng bước giọng: thiếu khoá thì chuyển sang Hải Đăng (`thieu_khoa_thi_chuyen`) |
 | Tài khoản bị khoá (agy báo `disabled in this account…`, `violation of Terms of Service`) | Công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi lại |
-| Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
+| Tài khoản không gọi được đúng model đó (`issue with the selected model`) | Chuyển ngay sang model kế; model khác của cùng công cụ vẫn dùng được |
+| Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức. Riêng **chấm video**: chờ tối đa 15 phút (`gioi_han.cho_cham_giay`), quá thì chuyển sang model kế (27/12/2026) |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
 | Máy chép lệch lời của Quoc Thinh | Không làm gì, ghi một dòng trong báo cáo (Sếp chốt 28/12/2026). Hải Đăng: đọc lại câu sai như cũ |
@@ -56,7 +58,7 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 - **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14: phiên mới, không thấy kết luận của
   bên khác, báo cáo ghi rõ. Bước không khai mà model đó đã viết bài thì máy bỏ qua, sang model kế.
 - **Người chấm không tự đối chiếu nhận xét của mình:** bước 14b bỏ qua model vừa chấm ở bước 14 và sang model kế.
-- **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus. Các bước khác vẫn dùng Gemini.
+- **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus 5.6. Các bước khác vẫn dùng Gemini.
 - **Không tự tốn thêm tiền:** tài khoản Grok có thể bật trả thêm theo lượng dùng, nên máy đọc mức trước mỗi lượt. Đã 100 % hoặc không đọc được thì không gọi Grok.
 
 ## 3. Máy nhận ra lỗi bằng gì
@@ -70,6 +72,7 @@ Chỉ xét khi công cụ báo **lỗi**. Câu trả lời thành công có ch�
 | agy | `DEADLINE_EXCEEDED … print_timeout` → quá giờ; `No capacity available` → máy chủ đông | Có |
 | agy | `Individual quota reached`, `exhausted your quota` → hết hạn mức | **Chưa.** Chuỗi lấy từ bản cài |
 | claude | `You've hit your … limit` → hết hạn mức; `Not logged in` → chưa đăng nhập | **Chưa.** Chuỗi lấy từ bản cài |
+| claude | `There's an issue with the selected model` → tài khoản không gọi được model đó | Có, gọi thử 27/12/2026 |
 | grok | `hit your … limit` → hết hạn mức | **Chưa.** Chuỗi lấy từ bản cài |
 
 9router trả mã 503 cho cả hai loại, nên phải đọc thân trả lời, không chỉ nhìn mã.

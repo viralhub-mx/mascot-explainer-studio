@@ -1,14 +1,15 @@
 // Kiểu thẻ thêm cho khuôn v6 để các tập không giống nhau. Cùng thẻ kem, màu, cỡ chữ; mọi chữ, ảnh, mốc lấy từ canh.json.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { A, abs, bo, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH } from './nen';
+import { A, abs, boT, card, cl, coChu, eio, eo, Gr, Ico, INK, lerp, mid, Nhan, P, Photo, Pill, pulse, ring, SH, SUB, T, Tone, V, vao, vuaCo, WH, nhipAnh } from './nen';
+import { conCach, vaCua } from './luc';
 import { DAY_X, gatK, GAT_X0, GAT_X1, GAT_Y, remK, remY, XU_DAY, xuK } from './diem';
 import type { KP } from './the';
 import { BinhLuan, DanMo, LatMo, MatSau, nenMo, ThiepMoi } from './mo_ket';
 
 /** thẻ có đề mục bắt đầu ở 445, không có thì ở 285 */
 const top = (c: any) => (c.muc ? 445 : 285);
-const noVao = (s: number, t: number): React.CSSProperties => ({ transform: `scale(${lerp(0.92, 1, bo(P(s, t + 0.05, 0.42), 1.2)).toFixed(4)})` });
+const noVao = (s: number, t: number): React.CSSProperties => ({ transform: `scale(${lerp(0.92, 1, boT(s, t + 0.05, 0.42, 1.2)).toFixed(4)})` });
 
 /* ---- mở đầu 2: ảnh thật + số lớn; cú đu dây kéo rèm xuống, trên rèm là câu hỏi */
 const KeoRem: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
@@ -16,7 +17,7 @@ const KeoRem: React.FC<KP & { ending?: boolean }> = ({ s, c, ending }) => {
   return (
     <>
       <div style={{ ...abs(48, 285, 984, H), background: WH, borderRadius: 26, overflow: 'hidden', boxShadow: SH }}>
-        <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: H, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${(1.05 + 0.012 * u).toFixed(4)})` }} />
+        <Img src={staticFile(c.anh)} style={{ position: 'absolute', left: 0, top: 0, width: 984, height: H, objectFit: 'cover', objectPosition: c.pos || '50% 50%', transform: `scale(${((1.05 + 0.012 * u) * nhipAnh(tv)).toFixed(4)})` }} />
         <div style={{ ...abs(0, 330 - len, 984, 430 + len), background: nenMo(len) }} />
         <div style={{ ...abs(40, 486 - len, 780, 60), display: 'flex', alignItems: 'center', gap: 22 }}><Pill solid t="Y" size={40}>{c.tem}</Pill><span style={{ fontSize: coChu(c, 'de', vuaCo(52, c.de, 540, 36)), fontWeight: 900, color: INK, whiteSpace: 'nowrap' }}>{c.de}</span></div>
         <div style={{ ...abs(36, 556, 912, 190), display: 'flex', alignItems: 'baseline', gap: 24, transformOrigin: '20% 60%', transform: `scale(${pulse(tv, c.m.so, 0.06)})` }}><span style={{ fontSize: vuaCo(196, c.so, 620, 90), fontWeight: 900, color: INK, letterSpacing: -7, lineHeight: 0.96 }}>{c.so}</span><span style={{ fontSize: coChu(c, 'donVi', 100), whiteSpace: 'nowrap', fontWeight: 900, color: T.A.c }}>{c.donVi}</span></div>
@@ -53,12 +54,12 @@ const SoiHoaDon: React.FC<KP> = ({ s, c }) => {
 
 /* ---- ảnh lớn, cú dán nhãn tên gọi lên */
 const NhanDan: React.FC<KP> = ({ s, c }) => {
-  const y0 = top(c), d = s - c.m.dan, tw = 640, th = 200, x = c.x ?? 372, y = c.y ?? y0 + (1045 - y0) * 0.5 - th / 2, h = d >= 0;
-  const sq = h ? 1 - 0.1 * Math.exp(-d / 0.09) * Math.cos(d * 30) : 1.35;
+  const y0 = top(c), d = s - c.m.dan, tw = 640, th = 200, x = c.x ?? 372, y = c.y ?? y0 + (1045 - y0) * 0.5 - th / 2, h = d >= 0, va = vaCua(c, c.m.dan), cach = va ? conCach(s, va.t, 60) : 0, yen = !!va || !!c.nghiem;
+  const sq = yen ? 1 : h ? 1 - 0.1 * Math.exp(-d / 0.09) * Math.cos(d * 30) : 1.35;
   return (
     <>
       <div style={noVao(s, c.t)}><Photo n={c.anh} s={s} t0={c.t} t1={c.het} style={abs(48, y0, 984, 1045 - y0)} pos={c.pos} z={[1.03, 1.1]} /></div>
-      {s >= c.m.dan - 0.12 && <div style={{ ...abs(x, y, tw, th), background: T[(c.mau || 'A') as Tone].c, borderRadius: 26, border: `8px solid ${WH}`, boxSizing: 'border-box', boxShadow: h ? '0 10px 20px rgba(60,40,20,0.3)' : '0 40px 60px rgba(60,40,20,0.25)', ...mid, opacity: cl((d + 0.12) / 0.06), transform: `rotate(${(-4 + (h ? 0 : 6 * -d)).toFixed(2)}deg) scale(${(h ? sq : lerp(1.35, 1, eo((d + 0.12) / 0.12))).toFixed(4)})` }}>
+      {s >= c.m.dan - (va ? 0.24 : 0.12) && <div style={{ ...abs(x, y - cach, tw, th), background: T[(c.mau || 'A') as Tone].c, borderRadius: 26, border: `8px solid ${WH}`, boxSizing: 'border-box', boxShadow: h ? '0 10px 20px rgba(60,40,20,0.3)' : '0 40px 60px rgba(60,40,20,0.25)', ...mid, opacity: cl((d + (va ? 0.24 : 0.12)) / (va ? 0.1 : 0.06)), transform: `rotate(${(-4 + (h || yen ? 0 : 6 * -d)).toFixed(2)}deg) scale(${(h || yen ? sq : lerp(1.35, 1, eo((d + 0.12) / 0.12))).toFixed(4)})` }}>
         <span style={{ fontSize: vuaCo(92, c.nhan, 560, 46), fontWeight: 900, color: '#FFF', whiteSpace: 'nowrap' }}>{c.nhan}</span>
         {[[-50, 8, -38], [tw - 100, 8, 36]].map(([a, b, r], i) => <div key={i} style={{ ...abs(a, b - 26, 130, 44), background: 'rgba(246,220,160,0.88)', transform: `rotate(${r}deg)`, boxShadow: '0 2px 5px rgba(60,40,20,0.2)' }} />)}
       </div>}
@@ -77,8 +78,8 @@ const ChongAnh: React.FC<KP> = ({ s, c }) => {
         const t = c.m.anh[i], d = s - t; if (d < -0.02) return null;
         const k = eo(P(s, t, 0.3)), r = (i % 2 ? 4.5 : -4) + (i === 2 ? -3 : 0), x = 78 + i * ((924 - w) / Math.max(1, n - 1)), y = y0 + 26 + (i % 2) * (H - h - 52);
         return (
-          <div key={i} style={{ ...abs(x, y, w, h), background: WH, borderRadius: 18, padding: 16, boxSizing: 'border-box', boxShadow: `0 ${lerp(50, 14, k)}px ${lerp(70, 28, k)}px rgba(60,40,20,0.28)`, opacity: cl((d + 0.02) / 0.08), transform: `translateY(${(-120 * (1 - k)).toFixed(1)}px) rotate(${lerp(r * 2.6, r, k).toFixed(2)}deg) scale(${(lerp(1.18, 1, k) + 0.012 * ring(d - 0.3, 0.08, 30)).toFixed(4)})` }}>
-            <div style={{ position: 'relative', width: '100%', height: h - 122, overflow: 'hidden', borderRadius: 10 }}><Img src={staticFile(a.anh)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: a.pos || 'center', transform: `scale(${(1.02 + 0.014 * Math.max(0, d)).toFixed(4)})` }} /></div>
+          <div key={i} style={{ ...abs(x, y, w, h), background: WH, borderRadius: 18, padding: 16, boxSizing: 'border-box', boxShadow: `0 ${lerp(50, 14, k)}px ${lerp(70, 28, k)}px rgba(60,40,20,0.28)`, opacity: cl((d + 0.02) / 0.08), transform: `translateY(${(-120 * (1 - k)).toFixed(1)}px) rotate(${lerp(r * 2.6, r, k).toFixed(2)}deg) scale(${(lerp(1.18, 1, k) + (c.nghiem ? 0 : 0.012 * ring(d - 0.3, 0.08, 30))).toFixed(4)})` }}>
+            <div style={{ position: 'relative', width: '100%', height: h - 122, overflow: 'hidden', borderRadius: 10 }}><Img src={staticFile(a.anh)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: a.pos || 'center', transform: `scale(${((1.02 + 0.014 * Math.max(0, d)) * nhipAnh(s)).toFixed(4)})` }} /></div>
             <div style={{ height: 88, ...mid, fontSize: coChu(c, 'anhs', vuaCo(n > 2 ? 46 : 54, a.nhan, w - 60, 34), i), fontWeight: 900, color: T[(a.mau || 'B') as Tone].dk, whiteSpace: 'nowrap', transform: `translateX(${coChu(c, 'anhsDx', 0, i)}px)` }}>{a.nhan}</div>
           </div>
         );
@@ -96,7 +97,7 @@ const CongTac: React.FC<KP> = ({ s, c }) => {
         const on = i ? k : 1 - k, tt = t[i]; const x = 48 + i * 502; if (s < tt) return <div key={i} style={{ ...abs(x, 673, 482, 372), borderRadius: 30, border: '6px dashed #D8CDBB', boxSizing: 'border-box', background: 'rgba(255,253,249,0.6)', ...mid, fontSize: 150, fontWeight: 900, color: '#D8CDBB' }}>?</div>;
         return (
           <div key={i} style={{ ...abs(x, 673, 482, 372), borderRadius: 30, overflow: 'hidden', border: `7px solid ${on > 0.5 ? T[h.mau as Tone].c : '#D8CDBB'}`, boxSizing: 'border-box', boxShadow: SH, background: WH, ...vao(s, tt, 'no') }}>
-            {h.anh ? <Img src={staticFile(h.anh)} style={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', objectPosition: h.pos || 'center', filter: `saturate(${lerp(0.25, 1, on)}) brightness(${lerp(1.06, 1, on)})`, transform: `scale(${(1.03 + 0.01 * (s - tt)).toFixed(4)})` }} /> : <div style={{ position: 'absolute', inset: 0, ...mid }}><Ico k={h.hinh} s={210} col={T[h.mau as Tone].c} /></div>}
+            {h.anh ? <Img src={staticFile(h.anh)} style={{ position: 'absolute', width: '100%', height: '100%', objectFit: 'cover', objectPosition: h.pos || 'center', filter: `saturate(${lerp(0.25, 1, on)}) brightness(${lerp(1.06, 1, on)})`, transform: `scale(${((1.03 + 0.01 * (s - tt)) * nhipAnh(s)).toFixed(4)})` }} /> : <div style={{ position: 'absolute', inset: 0, ...mid }}><Ico k={h.hinh} s={210} col={T[h.mau as Tone].c} /></div>}
             <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 104, background: T[h.mau as Tone].c, opacity: lerp(0.72, 1, on), ...mid, fontSize: vuaCo(56, h.chu, 430, 34), fontWeight: 900, color: T[h.mau as Tone].on, whiteSpace: 'nowrap' }}>{h.chu}</div>
           </div>
         );
@@ -154,8 +155,8 @@ const CongDon: React.FC<KP> = ({ s, c }) => {
       {k > 0.5 && <div style={{ ...abs(76, 462, 928, 78), ...mid, fontSize: vuaCo(60, c.tieuDe, 900, 38), fontWeight: 900, color: INK, whiteSpace: 'nowrap', ...vao(s, c.m.cot[0] - 0.06, 'no') }}><Nhan s={c.tieuDe} /></div>}
       {k > 0.5 && <div style={{ ...abs(76, day, 928, 7), borderRadius: 5, background: '#C9B9A2' }} />}
       {c.cot.map((b: any, i: number) => {
-        const t = c.m.cot[i], q = B.cot[i], h = q.h * bo(P(s, t, 0.42), 1.3), m = b.mau as Tone;
-        return s >= t && (
+        const t = c.m.cot[i], moc = B.moc?.[i] ?? t, q = B.cot[i], h = q.h * boT(s, moc, 0.42, 1.3), m = b.mau as Tone;
+        return s >= moc && (
           <React.Fragment key={i}>
             <div style={{ ...abs(q.x, day - h, q.w, Math.max(0, h)), borderRadius: '18px 18px 0 0', background: q.ro ? `repeating-linear-gradient(135deg, ${T[m].tint} 0 16px, ${T[m].mid} 16px 32px)` : `repeating-linear-gradient(180deg, ${T[m].c} 0 26px, ${T[m].dk}33 26px 29px), ${T[m].c}`, border: `4px ${q.ro ? 'dashed' : 'solid'} ${T[m].dk}`, borderBottom: 'none', boxSizing: 'border-box' }} />
             <div style={{ ...abs(q.x - 12, day + 12, q.w + 24, 86), ...mid, fontSize: chon, fontWeight: 900, color: T[m].dk, whiteSpace: 'nowrap', ...vao(s, t + 0.06, 'so') }}>{b.so}</div>

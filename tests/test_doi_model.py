@@ -97,7 +97,7 @@ class Bang(Nen):
         import re
         for f in (ROOT / "scripts").glob("*.py"):
             t = f.read_text(encoding="utf-8")
-            self.assertFalse(re.findall(r'"(?:cx/gpt-[\w.-]+|gemini-4[\w.-]+|grok-4[\w.-]*|claude-opus[\w.-]+)"|"--model", "opus"', t), f.name)
+            self.assertFalse(re.findall(r'"(?:cx/gpt-[\w.-]+|gemini-4[\w.-]+|grok-4[\w.-]*|claude-fable[\w.-]+|claude-opus[\w.-]+)"|"--model", "opus"', t), f.name)
 
 
 class ChuyenModel(Nen):
@@ -193,7 +193,7 @@ class TuSoat(Nen):
         e, goi = self.chay("soat_loi", ["neon", "opus", "sol"])
         self.assertEqual(goi, ["neon", "opus", "sol"])
         self.assertIn("đã viết bài", str(e))
-        self.assertEqual(self.chay("cham_video", ["neon", "opus"])[1], ["neon", "opus"])
+        self.assertEqual(self.chay("cham_video", ["neon"])[1], ["neon", "opus"])
 
     def test_ngoai_le_chi_co_khi_khai_trong_cau_hinh(self):
         d = json.loads(D.CFG.read_text(encoding="utf-8"))
@@ -337,6 +337,9 @@ class TatCongCu(Nen):
 
     def test_cong_tac_tat_agy_thi_khong_lenh_nao_chay(self):
         mock.patch.stopall()
+        p = mock.patch.dict(os.environ)  # stopall vừa gỡ luôn lớp giữ môi trường của setUp: không giữ lại thì VH_TAT_CONG_CU lọt sang test khác và gọi model thật
+        p.start()
+        self.addCleanup(p.stop)
         os.environ["VH_TAT_CONG_CU"] = "agy"
         os.environ.pop("VH_CAM_GOI_MODEL", None)
         with mock.patch.object(D.subprocess, "run", side_effect=AssertionError("đã chạy lệnh")):
@@ -448,6 +451,38 @@ class TrongLuong(Nen):
                 return ME.qc(self.r, 2, mp4, True), nhan
             except SystemExit as e:
                 return e.code, nhan
+
+    def test_gemini_het_thi_opus_cham_bao_cao_ghi_dung_ten(self):
+        q, nhan = self.cham({"neon"})
+        self.assertEqual([x[0] for x in nhan], ["neon", "opus"])
+        self.assertEqual(q["nguoi_cham"], "Opus 5.6")
+        self.assertIn("| 14. Chấm video cuối | Opus 5.6", "\n".join(D.bang_md(self.r.so)))
+
+    def test_model_da_ngung_khong_buoc_nao_goi_bao_cao_cu_van_doc_duoc(self):
+        ngung = {k for k, v in D.cfg()["model"].items() if v.get("ngung")}
+        self.assertEqual(ngung, {"fable"})
+        for b, v in D.cfg()["buoc"].items():
+            self.assertFalse(ngung & set(v["thu_tu"]), b)
+        so = D.So()
+        so.ghi(viec="goi", buoc="cham_video", model="fable", ket="ok")
+        self.assertIn("Fable 5.2", "\n".join(D.bang_md(so)))
+
+    def test_tai_khoan_khong_co_model_thi_sang_model_ke(self):
+        loi = "There's an issue with the selected model (x). It may not exist or you may not have access to it."
+        self.assertEqual(D.phan_loai("claude", loi, 404), D.KHONG_CO)
+        self.assertEqual(self.chay_loi("viet_loi", D.KHONG_CO), ["opus", "opus55"])
+
+    def chay_loi(self, buoc, loai):
+        goi = []
+
+        def lam(m):
+            goi.append(m.khoa)
+            if len(goi) == 1:
+                raise D.LoiModel(loai, "x")
+            return {"text": "ok"}
+        with mock.patch.object(D, "can_nhuong", return_value=None), mock.patch.object(D, "khong_goi", return_value=None):
+            D.chay_buoc(buoc, lam, so=D.So())
+        return goi
 
     def test_cham_mu_khi_gemini_het(self):
         q, nhan = self.cham({"neon"})

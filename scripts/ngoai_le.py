@@ -76,6 +76,12 @@ def nhac_dai(giay: float, dai: tuple = CU.dai) -> str | None:
     return f"{giay:.1f} s, dài hơn mức ưu tiên {doan(UU_TIEN)} s: vẫn được, khung là {doan_dai(dai)} s" if giay > UU_TIEN[1] and trong(giay, dai) else None
 
 
+def nhac_ngan(giay: float, dai: tuple = CU.dai) -> str | None:
+    """lời ước (chưa có giọng) sát sàn: giọng thật dễ ngắn hơn khung. Chỉ nhắc"""
+    nen = LOI["uoc_nen_tren"]
+    return f"{giay:.1f} s, sát sàn {dai[0]:g} s: giọng thật có thể ngắn hơn rồi bị chặn sau khi đã tốn tiền giọng, nên thêm một ý cho ước từ {nen} s" if dai == CU.dai and dai[0] <= giay < nen else None
+
+
 def soat_dai(k6: dict) -> list[str]:
     """dòng soát độ dài cho các bộ dựng họ v6"""
     dai = tuple(k6.get("dai") or CU.dai)
@@ -177,7 +183,7 @@ def dien(txt: str) -> str:
     """điền số của config/bang_so.json và khán giả, lời mời của config/chu_de.json vào lời nhắc: <<dai>> (mức ưu tiên), <<tran>>, <<dai_max>>…"""
     gia = {"dai": doan(UU_TIEN), "dai_max": UU_TIEN[1], "tran": TRAN, "khan_gia": KENH["khan_gia"], "vi_du": KENH["vi_du_theo_khan_gia"], "loi_moi": KENH["loi_moi"],
            "khong_khi": ", ".join(json.loads((Path(__file__).resolve().parent.parent / "assets/kho/nhac.json").read_text(encoding="utf-8"))["khong_khi"]),
-           "kieu": " | ".join(MO["kieu"])}
+           "kieu": " | ".join(MO["kieu"]), "hinh_that": BS["anh"]["hinh_that_nen_co"], "chu_nhac": BS["chu"]["nhac_duoi_px_390"]}
     return re.sub(r"<<(\w+)>>", lambda m: str(gia[m.group(1)]), txt)
 
 

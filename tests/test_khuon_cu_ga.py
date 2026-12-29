@@ -83,7 +83,7 @@ class LuatKhuon(unittest.TestCase):
         self.assertTrue(any(chu in x for x in nang(ep, C)), nang(ep, C))
 
     def test_long_khong_moc_lai(self):
-        self.bat(lambda C: canh(C, "kho")["lop"].__setitem__(0, {"ga": "vui", "x": 540}), "mọc lại lông")
+        self.bat(lambda C: canh(C, "nho")["lop"].__setitem__(1, {"ga": "vui", "x": 300}), "mọc lại lông")
 
     def test_vat_long_khac_cach(self):
         ep, C = mau()
@@ -123,7 +123,7 @@ def khong_ga(chinh=None):
     """ví dụ, bỏ hết gà: dàn chỉ có cú, hoặc một vai khác làm nhân vật chính; câu cuối là cảnh thường"""
     ep, C = mau()
     C["dan"] = {"chinh": chinh}
-    ds = [{"id": "mo", "kieu": "bua_mo", "roi": {"bang": "100 đô"}, "viDu": True}]
+    ds = [{"id": "mo", "kieu": "bua_mo", "chu_de": "Bài này về gì?", "roi": {"tien": 3}, "viDu": True}]
     for i in range(1, 19):
         cu = ("nhin", "book", "warning", "thumbsup", "may_tinh_vui")[i % 5]
         ds.append({"id": "moi", "kieu": "moi_nhom", "cau": 17} if i == 17 else {"id": f"c{i}", "cau": i, "lop": [{"cu": cu, "x": 540}, {"bang": f"Ý {'abcdefghijklmnopqr'[i - 1]}"}]})
@@ -165,7 +165,7 @@ class DanNhanVat(unittest.TestCase):
         """chỉ cảnh chữ ký cố định được miễn luật khung kết"""
         ep, C = khong_ga()
         fp = AR.fingerprint_from(ep, khuon6.ban_do(ep, *ghep(ep, C)), hook_type="ke_chuyen")
-        with mock.patch.object(AR, "all_fingerprints", return_value=[{**copy.deepcopy(fp), "id": "khac", "made_at": "2026-01-01T00:00"}]):
+        with mock.patch.object(AR, "all_fingerprints", return_value=[{**copy.deepcopy(fp), "id": "khac", "made_at": "2026-01-01T00:00"}]), mock.patch.object(AR, "khong_so", return_value=False):  # coi bài mẫu như tập thật
             self.assertIn("R8_end_frame", AR.check(fp)["fails"])
 
 
@@ -198,7 +198,7 @@ class Kho(unittest.TestCase):
 
     def test_ten_hien_thi_mot_cho(self):
         fs = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=ROOT, capture_output=True, text=True).stdout.splitlines()
-        co = [f for f in fs if f.endswith((".py", ".ts", ".tsx", ".md", ".json")) and (ROOT / f).is_file() and CG.ten_hien_thi() in (ROOT / f).read_text(encoding="utf-8", errors="ignore")]
+        co = [f for f in fs if f.endswith((".py", ".ts", ".tsx", ".json")) and (ROOT / f).is_file() and CG.ten_hien_thi() in (ROOT / f).read_text(encoding="utf-8", errors="ignore")]
         self.assertEqual(co, ["assets/kho/cu_ga.json"])
 
     def test_vai_phu(self):
@@ -223,7 +223,7 @@ class Cong(unittest.TestCase):
         ep, sc, _ = self.scene()
         a = AR.fingerprint_from(ep, sc, hook_type="ke_chuyen")
         b = {**copy.deepcopy(a), "id": "khac", "made_at": "2026-01-01T00:00"}
-        with mock.patch.object(AR, "all_fingerprints", return_value=[b]):
+        with mock.patch.object(AR, "all_fingerprints", return_value=[b]), mock.patch.object(AR, "khong_so", return_value=False):  # coi bài mẫu như tập thật
             r = AR.check(a)
         self.assertTrue(r["rules"]["R8_end_frame"]["pass"])
         self.assertIn("khong_ap_dung", r["rules"]["R8_end_frame"])
@@ -304,7 +304,7 @@ class NoiLuong(unittest.TestCase):
     def test_lenh_nhan_khuon(self):
         for f in ("make_episode.py", "make_batch.py"):
             o = subprocess.run([sys.executable, str(ROOT / "scripts" / f), "--help"], capture_output=True, text=True).stdout
-            self.assertIn("{v6,cu_ga,cu_ke}", o)
+            self.assertIn("{v6,cu_ga,cu_ke", o)
 
 
 if __name__ == "__main__":

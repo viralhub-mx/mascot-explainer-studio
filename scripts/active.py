@@ -66,6 +66,8 @@ def props_file(ep_id: str | None = None, extra: dict | None = None) -> Path:
         f = s / f"{name}.json"
         if f.exists():
             props[name] = json.loads(f.read_text(encoding="utf-8"))
+    if (props.get("scene") or {}).get("buaDau"):  # búa mở màn của khuôn v5 dùng bộ vẽ búa của khuôn v6, bộ đó đọc dữ liệu ở "k6"
+        props["k6"] = props["scene"]["buaDau"]["k6"]
     props.update(extra or {})
     out = s / "remotion_props.json"
     tmp = out.with_suffix(f".{os.getpid()}.tmp")

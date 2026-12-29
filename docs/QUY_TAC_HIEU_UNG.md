@@ -3,9 +3,9 @@
 > Áp cho mọi tập. Trước khi dựng: viết **bảng hiệu ứng từng câu** (`BANG_HIEU_UNG.md`: lời đọc · vào cảnh ·
 > nhấn (từ khoá + thời điểm) · chuyển cảnh ra · SFX · lý do theo bảng dưới) và gửi soát. Checker chấm tiêu chí
 > "hiệu ứng hợp nghĩa câu" (`docs/RUBRIC_CHECKER.md` X11, phần 7).
-> Khuôn v6, cách cho vật va chạm có sức nặng: [`docs/CHUYEN_DONG_CO_LUC.md`](CHUYEN_DONG_CO_LUC.md).
+> Vật va chạm có sức nặng (format Cú Diễn): phần F. Không vẽ cờ nước nào ở mọi tập, kể cả trong dòng tiền.
 
-## 0. Cách khai trong `episode.json` (code đã chặn/hỗ trợ)
+## 0. Cách khai trong `episode.json` (Cú Giảng Bài và thẻ kiểu cũ của Cú Soi Ảnh)
 
 | Muốn | Khai | Code |
 |---|---|---|
@@ -15,7 +15,6 @@
 | Khoanh đúng chi tiết ở câu sau | `{"key": "inv", "circleRow": 1, "circleAt": "một triệu đó"}` (thẻ đang giữ) | khoanh tròn quanh **giá trị** của dòng đó, đúng chữ |
 | Phủ định cả nhóm | `{"key": "<thẻ đang giữ>", "cross": {"at": "Không phải"}}` | dấu X đỏ lớn vẽ 2 nét phủ cả thẻ, tiếng `marker_strike` |
 | Xác nhận | mục logo `"check": "Đã đăng ký"` + `"at": "<tên>"` | tích xanh + chữ xanh bật cùng logo, tiếng `check` tăng cao độ |
-| Thu thuế trong dòng tiền | flow `"tax": {"label": "Thuế Việt Nam", "flag": "vn", "at": "thu thuế"}` | xu tới B rồi tách 1 xu nhỏ rẽ về ô cờ Việt Nam (cờ vẽ SVG, không dùng emoji cờ) |
 | Morph cùng đối tượng | calc `"morphFrom": "<flow có amount>"` (câu liền sau) | nhãn số bay nguyên khối vào ô kết quả; `amount` phải bằng `resultValue` |
 | Tiếng theo chữ không có thẻ | câu `"cues": [{"sfx": "question", "at": "ai đi nộp"}]` | |
 | Bố cục theo phần | `"layout": "sections"` | mọi cảnh mới = đổi phần = **một** kiểu vào (`slide_left`); trong phần chỉ dựng dần |
@@ -87,17 +86,15 @@ Nguyên tắc (tổng hợp từ các hướng dẫn sound design cho explainer)
 | Thẻ/ảnh chính vào cảnh | whoosh ngắn | move-zoom-in | thẻ phụ dựng dần: im lặng hoặc click rất nhỏ |
 | Logo/icon bật theo tên được đọc | pop | pop_1/2, appear-poof | cùng một họ pop cho mọi logo |
 | Số hiện / số chốt | ting | ting_1/2 | |
-| Khoanh tròn, highlight, gạch chân | tiếng bút dạ quẹt | **thiếu** — cần tạo marker_swipe | không dùng boom |
-| Dấu X / gạch đỏ (phủ định) | tiếng bút gạch mạnh + "bụp" trầm nhẹ | **thiếu** — cần tạo marker_strike | hiện code dùng boom-hit cho strike: sai họ |
+| Khoanh tròn, highlight, gạch chân | tiếng bút dạ quẹt | marker_swipe | không dùng boom |
+| Dấu X / gạch đỏ (phủ định) | tiếng bút gạch mạnh + "bụp" trầm nhẹ | marker_strike | không dùng boom |
 | Dấu tích xanh (xác nhận) | ding sáng, ngắn | sfx_ding | |
 | Đồng xu bay | coin | coin_1/2 | chỉ vòng bay đầu |
 | Tổng tiền/hoá đơn chốt | cash/chime | sfx_money | |
 | Tem đóng + rung | stamp | stamp_1/2 | tối đa 2 |
-| Câu hỏi | blip tò mò (lên giọng) | appear-flip-quick (tạm) | nên tạo question_blip |
+| Câu hỏi | blip tò mò (lên giọng) | question_blip | |
 | Gõ chữ CTA | data-tick | data-tick | |
 | Nút gửi, tim | click-button-firm, ding | có | |
-
-Lỗi trong code hiện tại (compose_scene.py): âm thanh gắn theo loại thẻ và xoay vòng ngẫu nhiên giữa các họ khác nhau (pool "slide" trộn spring/flip/zoom/bounce), "strike" và "vs" dùng boom; nhiều loại thẻ (flow, logos, invoice) cùng một whoosh. Cần đổi sang gắn âm thanh theo **nghĩa của hiệu ứng nhấn** trong bảng hiệu ứng từng câu.
 
 ## D. Ngoại lệ liệt kê (Sếp 18/12/2026)
 Một chuỗi liệt kê (logo/icon/tích xanh hiện lần lượt theo tên được đọc) là **một sự kiện**: mỗi mục đều có tiếng cùng họ,
@@ -108,10 +105,20 @@ tích > số/xu > pop > thẻ vào). Chuỗi CTA (gõ, gửi, tim) giữ nhịp 
 ## D2. Tiêu đề phần không lộ đáp án (người chấm hay bắt)
 Pill và phụ đề của tiêu đề số chỉ nêu **chủ đề hoặc câu hỏi trung tính** ("KHÁI NIỆM · Hiểu đúng một chữ",
 "AI TRẢ PHÍ? · Người bán hay người mua trả?", "LƯU Ý · Một trường hợp ngoại lệ"). Đáp án chỉ hiện ở thẻ/tem
-đúng lúc giọng đọc tới.
+đúng lúc giọng đọc tới. Máy chặn từ lúc viết cảnh: tiêu đề trùng cụm từ mà tới câu sau lời mới đọc (`khuon6.loi_lo_dap_an`, số ở `config/bang_so.json` mục `chu`).
 
 ## E. Code
 - Họ âm: `SFX_FAMILY`, `SFX_LIST`, `CARD_SFX`, `SFX_PRIORITY` trong `scripts/compose_scene.py`; tiếng mới tạo bằng
   `scripts/make_sfx.py` (`marker_swipe_*`, `marker_strike_*`, `question_blip_*`, `list_pop_*`, `check_*`, CC0 tự tổng hợp).
 - Thẻ phụ dựng dần dưới tiêu đề (thẻ mới thứ 2 trở đi trong một câu) im lặng.
-- Nhạc nền không hạ theo giọng: một mức suốt bài, chỉ lặng quanh nhát búa (`build_episode.loc_nhac`; cổng `scripts/qa_nhac.py`; luật ở `docs/PRODUCTION_RULES.md` mục 7).
+- Nhạc nền không hạ theo giọng: một mức suốt bài, chỉ lặng quanh nhát búa (`build_episode.loc_nhac`; cổng `scripts/qa_nhac.py`; luật ở `docs/QUY_TRINH_CHUAN.md` mục 5).
+
+## F. Chuyển động có lực (Cú Diễn)
+
+Máy làm sẵn (`remotion-app/src/khuon6/luc.ts`, số ở `config/bang_so.json` mục `luc`); cách khai `chot`, `nghiem` ở [`KHUON_V6.md`](KHUON_V6.md). Ý chính:
+
+- Lấy đà trước, chạm đúng khung của từ khoá, tiếng rơi đúng khung chạm. Vật bị chạm phải lún ngay rồi về chỗ.
+- Cú đáp xuống thì nhún, chân làm gốc. Số và chữ không co giãn, không nhoè.
+- Va mạnh tối đa 2 lần mỗi video, đúng ý chốt, không tính cú gõ búa. Sau cú va để yên 4–6 khung; mỗi lúc một thứ động mạnh.
+- Chuyện buồn, cảnh báo nghiêm túc: không nảy, đi chậm và dừng hẳn.
+- Cú làm trò không che số đang đọc quá 0,2 giây.

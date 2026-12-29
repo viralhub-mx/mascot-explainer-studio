@@ -14,6 +14,7 @@ sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "tests")]
 os.environ.setdefault("VH_MODE", "edit")
 import khuon6 as K  # noqa: E402
 from mau_bua_cuoi import ve_bua_cuoi  # noqa: E402
+from the_v6_cu import the_cu  # noqa: E402
 import vi_text as VT  # noqa: E402
 
 V6 = ROOT / "remotion-app" / "src" / "khuon6"
@@ -23,7 +24,8 @@ BUA_DAI = "Nhường khoảng trống, lót giấy, bọc riêng, nghiêng thùn
 
 
 def mau():
-    return tuple(json.loads((ROOT / "examples" / "mau_v6_dong_goi" / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+    ep, C = (json.loads((ROOT / "examples" / "mau_v6_dong_goi" / f).read_text(encoding="utf-8")) for f in ("episode.json", "canh.json"))
+    return ep, the_cu(C)
 
 
 def bua(cau):
@@ -112,7 +114,7 @@ class NhanChongAnh(unittest.TestCase):
 class BinhLuanChoMoc(unittest.TestCase):
     def ghep(self, **m):
         ep, C = mau()
-        C["canh"][-1].update(kieu="binh_luan", m={**dict(gui="16:lót", link="17:nhóm", nut="17:vào", tra="17:cao"), **m})
+        C["canh"][-1].update(kieu="binh_luan", m={**dict(gui="16:lót", link="17:nhóm", nut="17:vào", tra="17:hỏi"), **m})
         k6, mix = K.ghep(ep, C, K._caps_gia(ep))
         return next(c for c in k6["canh"] if c["kieu"] == "binh_luan")["m"], mix
 
@@ -122,8 +124,8 @@ class BinhLuanChoMoc(unittest.TestCase):
         self.assertGreater(next(c["hinh"] for c in mix["cues"] if "nút tham gia" in c["n"]), m["nut"])
 
     def test_nut_sau_link_thi_giu(self):
-        m, _ = self.ghep(link="17:vào", nut="17:cao", tra="17:chỉ")
-        self.assertEqual(m["nut"], K.Moc(K._caps_gia(mau()[0]))("17:cao"))
+        m, _ = self.ghep(link="17:vào", nut="17:hỏi", tra="17:nhé")
+        self.assertEqual(m["nut"], K.Moc(K._caps_gia(mau()[0]))("17:hỏi"))
 
     def test_khung_nhom_hien_theo_moc_link(self):
         t = (V6 / "mo_ket.tsx").read_text(encoding="utf-8")

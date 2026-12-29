@@ -28,6 +28,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import doi_model as DM  # noqa: E402  bảng model, tự sang dự phòng
+import pixabay_media as PM  # noqa: E402  luật về người trong ảnh
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -48,7 +49,8 @@ Trả lời CHỈ bằng JSON, không thêm chữ nào khác:
 {{"minh_hoa_dung": true/false,  // ảnh trong ô thể hiện đúng "ý riêng" ở trên và không trái nghĩa với câu thoại
  "vat_chinh_bi_cat": true/false, // vật chính bị khung cắt mất phần quan trọng
  "co_dieu_cam": true/false,      // có bất kỳ điều cấm nào ở trên
- "co_nguoi_hoac_tay": true/false,
+ "co_nguoi_ro_mat": true/false,   // thấy rõ mặt người thật (ra mắt, mũi, miệng). Chỉ có bàn tay, người nhìn từ sau lưng, cắt trên vai thì false
+ "co_nguoi_hoac_tay": true/false, // có người hoặc bàn tay, kể cả không rõ mặt. Chỉ để ghi nhận, ảnh thật được phép có
  "co_chu_tieng_anh": true/false, // có chữ tiếng Anh/chữ đọc được trong ảnh gốc
  "mo_ta": "1 câu: trong ô thấy gì",
  "ly_do": "nếu có lỗi: lỗi gì, cần vẽ lại thế nào"}}"""
@@ -77,10 +79,19 @@ def magenta_bbox(img: Image.Image):
     return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
 
 
+def la_ai(probe: dict) -> bool:
+    return bool(probe.get("src")) and (APP / "public" / probe["src"]).with_suffix(".prompt.txt").exists()
+
+
+def nguoi_bi_cam(v: dict, ai: bool) -> bool:
+    """ảnh thật: chỉ cấm rõ mặt. Ảnh AI: cấm cả bàn tay (hay sai ngón)"""
+    return bool(v.get("co_nguoi_ro_mat") or ai and v.get("co_nguoi_hoac_tay"))
+
+
 def ask_vision(slot_img: Image.Image, frame_img: Image.Image, probe: dict) -> dict:
     """1 ô ảnh cho máy nhìn (bước "kiem_anh"); ném DungModel khi không model nào nhìn được"""
     q = QUESTION.format(sentence=probe["sentence"], meaning=probe.get("meaning") or probe["sentence"],
-                        forbid=", ".join(probe.get("forbid") or []) or "(không)")
+                        forbid=", ".join(PM.cam_nguoi(probe.get("forbid"), la_ai(probe))))
     return DM.nhin(q, [slot_img, frame_img], canh=(1024, 768), ten=probe["slot"])
 
 
@@ -131,7 +142,7 @@ def check_once(ep_id: str) -> list[dict]:
             aspect_ok = min(measured, aw / ah) / max(measured, aw / ah) >= 0.55
         v = ask_vision(crop, real, p)
         ok = (not v.get("error") and v.get("minh_hoa_dung") is True and not v.get("vat_chinh_bi_cat")
-              and not v.get("co_dieu_cam") and not v.get("co_nguoi_hoac_tay") and not v.get("co_chu_tieng_anh"))
+              and not v.get("co_dieu_cam") and not nguoi_bi_cam(v, la_ai(p)) and not v.get("co_chu_tieng_anh"))
         reasons = []
         if not aspect_ok:
             reasons.append(f"slot is {w}x{h} = {measured:.2f}:1 but declared {p['aspect']} -> set \"aspect\" to "

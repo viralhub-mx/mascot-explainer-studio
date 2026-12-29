@@ -8,7 +8,8 @@ Luật:
   lỗi mạng         thử lại đúng 1 lần, vẫn lỗi mới chuyển
   lỗi đăng nhập    dừng, báo Sếp (không lách); riêng bước khai "thieu_khoa_thi_chuyen" (giọng) thì chuyển
   tài khoản bị khoá  công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi công cụ đó nữa
-  lỗi lạ, quá giờ  dừng, báo; không tự chuyển
+  không có model   tài khoản không gọi được đúng model đó: chuyển ngay sang model kế, công cụ vẫn dùng tiếp
+  lỗi lạ, quá giờ  dừng, báo; không tự chuyển; riêng bước khai "qua_gio_thi_chuyen" (chấm video) quá giờ thì chuyển
   VH_TAT_CONG_CU=agy  tắt hẳn một công cụ (nhiều công cụ cách nhau dấu phẩy): mọi bước đi thẳng sang dự phòng, không một lệnh nào của nó được chạy
   model tuy_chon   (Grok) là phần thêm: không gọi được vì bất cứ lý do gì thì bỏ qua, ghi một dòng, không dừng vì nó
   điểm trượt       là KẾT QUẢ, không phải lỗi: không bao giờ đổi người chấm
@@ -45,10 +46,10 @@ import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CFG = ROOT / "config" / "model_buoc.json"
-VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
+VH_HOME = vh_paths.vh_home()
 ROUTER = "http://127.0.0.1:20128/v1/chat/completions"
-HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT, BI_KHOA = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat", "tai_khoan_bi_khoa"
-TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm", BI_KHOA: "tài khoản bị khoá"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
+HET, MANG, DANG_NHAP, QUA_GIO, LA, KHONG_DAT, BI_KHOA, KHONG_CO = "het_han_muc", "mang", "dang_nhap", "qua_gio", "loi_la", "khong_dat", "tai_khoan_bi_khoa", "khong_co_model"
+TEN_LOI = {HET: "hết hạn mức", MANG: "lỗi mạng", DANG_NHAP: "lỗi đăng nhập", QUA_GIO: "quá giờ", LA: "lỗi lạ", KHONG_DAT: "hình vẽ trượt máy kiểm", BI_KHOA: "tài khoản bị khoá", KHONG_CO: "tài khoản không gọi được model này"}  # KHONG_DAT chỉ dùng cho bước vẽ: đổi máy VẼ, không đổi người chấm
 CACH_KHAC = "cach_khac"  # không phải model: bước tự xoay cách khác (tìm ảnh thật, dùng dáng có sẵn)
 
 
@@ -108,6 +109,7 @@ def chinh(buoc: str) -> Model:
 class LoiModel(Exception):
     """một lượt gọi hỏng, đã biết thuộc loại nào"""
 
+    usd = None  # lượt hỏng vẫn có thể đã tốn tiền
     da_thu_lai = False  # hàm gọi đã tự thử lại đủ 1 lần: khỏi thử nữa
 
     def __init__(self, loai: str, chi_tiet: str = ""):
@@ -140,6 +142,7 @@ _NHAP = {
     "grok": r"not logged in|not signed in|not_signed_in|unauthenticated",
     "9router": r"invalid api key|unauthorized|missing api key",
 }
+_KHONG_CO = {"claude": r"issue with the selected model|may not exist or you may not have access"}  # chỉ hỏng đúng model đó, model khác của cùng công cụ vẫn gọi được
 _KHOA_TK = {"agy": r"disabled in this account|violation of (the )?terms of service|account (has been |is )?(disabled|suspended)"}
 _MANG = (r"overloaded|connection (error|refused|reset|closed)|unable to connect|ECONNRE|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up|no such host|dial tcp|network (error|is unreachable)|"
          r"error sending request|temporarily unavailable|service unavailable|bad gateway|gateway timeout|internal server error|no capacity available|exhausted your capacity|"
@@ -152,6 +155,8 @@ def phan_loai(cong_cu: str, chu: str, http: int | None = None) -> str:
     chu = (chu or "").replace("’", "'")
     if re.search(_KHOA_TK.get(cc, "(?!)"), chu, re.I):
         return BI_KHOA
+    if re.search(_KHONG_CO.get(cc, "(?!)"), chu, re.I):
+        return KHONG_CO
     if re.search(_HET.get(cc, "$^"), chu, re.I):
         return HET
     if re.search(_NHAP.get(cc, "$^"), chu, re.I) or http == 401:
@@ -236,7 +241,7 @@ def da_dung_grok() -> float | None:
 
 
 def can_nhuong(buoc: str, m: Model) -> str | None:
-    """luật 85 %: nhóm Gemini của Antigravity sắp cạn thì kiểm ảnh sang Opus, để dành cho soát lời và chấm cuối"""
+    """luật 85 %: nhóm Gemini của Antigravity sắp cạn thì kiểm ảnh sang model kế, để dành cho soát lời và chấm cuối"""
     n = cfg()["nguong_antigravity"]
     if buoc not in n["buoc"] or m.cong_cu != "agy" or len(thu_tu(buoc)) < 2:
         return None
@@ -305,7 +310,7 @@ class So:
         ra: dict = {}
         for x in ds:
             if x["viec"] == "goi" and x["ket"] == "ok":
-                r = ra.setdefault((x["buoc"], x["model"]), {"buoc": x["buoc"], "model": x["model"], "id": x.get("id_that") or x.get("id"), "luot": 0, "du_phong": x["model"] != buoc_cfg(x["buoc"])["thu_tu"][0]})
+                r = ra.setdefault((x["buoc"], x["model"]), {"buoc": x["buoc"], "model": x["model"], "id": x.get("id_that") or x.get("id"), "luot": 0, "usd": round(sum(z.get("usd") or 0 for z in ds if (z["buoc"], z.get("model")) == (x["buoc"], x["model"])), 3), "du_phong": x["model"] != buoc_cfg(x["buoc"])["thu_tu"][0]})
                 r["luot"] += 1
         for r in ra.values():
             r["vi_sao"] = next((x["vi_sao"] for x in ds if x["viec"] == "chuyen" and x["buoc"] == r["buoc"] and x["sang"] == r["model"]), "")
@@ -328,7 +333,7 @@ def bang_md(so: So) -> list[str]:
     ds, moi = so.doc(), so.tong_hop()
     if not ds:
         return []
-    L = ["", "## Model đã dùng", "", "| Bước | Model | Lượt | Ghi chú |", "|---|---|---:|---|"]
+    L = ["", "## Model đã dùng", "", "| Bước | Model | Lượt | Chi | Ghi chú |", "|---|---|---:|---:|---|"]
     for r in moi:
         b, m = buoc_cfg(r["buoc"]), model(r["model"])
         ghi = f"**DỰ PHÒNG**: {r['vi_sao'] or 'tập khai dùng'}" if r["du_phong"] else ""
@@ -336,9 +341,9 @@ def bang_md(so: So) -> list[str]:
             ghi += ". Chấm mù, phiên mới; model này chỉ nhận khung hình, bản chép tiếng và số đo âm lượng, KHÔNG xem video"
         if r["model"] in b.get("cho_tu_soat", {}) and r["model"] in so.da_viet(*b["soat_bai_cua"]):
             ghi += (". " if ghi else "") + "Model này cũng là người viết: ngoại lệ khai trong cấu hình"
-        L.append(f"| {b['so']}. {b['ten']} | {m['ten']} (`{r['id']}`) | {r['luot']} | {ghi.replace('|', '/')} |")
+        L.append(f"| {b['so']}. {b['ten']} | {m['ten']} (`{r['id']}`) | {r['luot']} | {f"~${r['usd']:.2f}" if r['usd'] else '-'} | {ghi.replace('|', '/')} |")
     khac = list({(x["buoc"], x["sang"]): x for x in ds if x["viec"] == "chuyen" and model(x["sang"])["cong_cu"] == CACH_KHAC}.values())
-    L += [f"| {buoc_cfg(x['buoc'])['so']}. {buoc_cfg(x['buoc'])['ten']} | {model(x['sang'])['ten']} | - | **DỰ PHÒNG**: {x['vi_sao'].replace('|', '/')} |" for x in khac]
+    L += [f"| {buoc_cfg(x['buoc'])['so']}. {buoc_cfg(x['buoc'])['ten']} | {model(x['sang'])['ten']} | - | - | **DỰ PHÒNG**: {x['vi_sao'].replace('|', '/')} |" for x in khac]
     dung = [x for x in ds if x["viec"] == "dung"]
     L += [f"- **Đã dừng** {x['luc'][11:16]}: {x['vi_sao']}" for x in dung[-3:]]
     if not any(r["du_phong"] for r in moi) and not khac:
@@ -385,7 +390,7 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
             try:
                 kq = lam(m)
             except LoiModel as e:
-                so.ghi(**chung, ket=e.loai, sec=round(time.time() - t0, 1), loi=e.chi_tiet[-400:])
+                so.ghi(**chung, ket=e.loai, sec=round(time.time() - t0, 1), loi=e.chi_tiet[-400:], **({"usd": e.usd} if e.usd else {}))
                 if e.loai == MANG and lan == 1 and not m.tuy_chon and not e.da_thu_lai:
                     print(f"[MODEL] {ten_buoc(buoc)}, {m['ten']}: {e}. Thử lại 1 lần", flush=True)
                     _cho()
@@ -394,13 +399,14 @@ def chay_buoc(buoc: str, lam, so: So | None = None, viet: set | None = None, ten
                 truot = truot or e.loai == KHONG_DAT
                 if e.loai == BI_KHOA:
                     _BI_KHOA[cong_cu_goc(m)] = e.chi_tiet[:300]
-                if e.loai in (HET, MANG, KHONG_DAT, BI_KHOA) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen"):
+                if e.loai in (HET, MANG, KHONG_DAT, BI_KHOA, KHONG_CO) or m.tuy_chon or e.loai == DANG_NHAP and b.get("thieu_khoa_thi_chuyen") or e.loai == QUA_GIO and b.get("qua_gio_thi_chuyen"):
                     break
                 dung = DungModel(buoc, loi, e.loai)
                 so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung), ten=ten)
                 raise dung from e
             that = kq.get("id_that") if isinstance(kq, dict) else None
-            so.ghi(**chung, ket="ok", sec=round(time.time() - t0, 1), **({"id_that": that} if that else {}))
+            usd = kq.get("usd") if isinstance(kq, dict) else None
+            so.ghi(**chung, ket="ok", sec=round(time.time() - t0, 1), **({"id_that": that} if that else {}), **({"usd": usd} if usd else {}))
             return kq
     dung = DungModel(buoc, loi)
     so.ghi(viec="dung", buoc=buoc, vi_sao=str(dung), ten=ten)
@@ -535,11 +541,11 @@ def goi_agy(m: Model, prompt: str, cwd: Path, timeout: int = 1500) -> dict:
     _cam_goi()
     _chan_da_tat("agy")
     from proc_slot import slot
-    cmd = ["agy", "--model", m["id"], "--add-dir", str(cwd), "--print-timeout", f"{timeout}s", "--output-format", "json", f"--print={prompt}"]
+    cmd = ["agy", "--model", m["id"], "--add-dir", str(cwd), "--print-timeout", f"{max(30, timeout - 30)}s", "--output-format", "json", f"--print={prompt}"]
     with slot("neon"):  # ≤ VH_NEON_MAX lượt agy cùng lúc trên máy
         t0 = time.time()
         try:
-            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout + 120, stdin=subprocess.DEVNULL)
+            p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         except subprocess.TimeoutExpired:
             raise LoiModel(QUA_GIO, f"agy quá {timeout} s") from None
         except OSError as e:

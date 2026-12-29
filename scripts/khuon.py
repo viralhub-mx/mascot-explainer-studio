@@ -4,7 +4,7 @@ compose_scene.py gọi ap_dung() sau khi đã có beats. Tập không khai "khuo
 """
 from __future__ import annotations
 
-from bang_so import BO_CUC, BS, la_khuon_moi  # noqa: F401
+from bang_so import BO_CUC, BS, bua_dau_v5, la_khuon_moi  # noqa: F401
 
 
 class KhuonError(Exception):
@@ -107,7 +107,38 @@ def loi_bua(beats: list[dict]) -> list[str]:
     return loi
 
 
+def bua_dau(ep: dict, beats: list[dict]) -> dict:
+    """búa mở màn của tập khai "buaDau": cùng nhịp, cùng hình với khuôn v6 (config/bang_so.json, cu.bua_dau). Bàn thấp có chân, đứng trọn trên vạch đáy sạch.
+    "k6" là phần dữ liệu mà bộ vẽ búa của khuôn v6 (remotion-app/src/khuon6/cu.tsx) đọc"""
+    import khuon6
+    if co := [b["id"] for b in beats if any(c.get("kieu") == "go_bua" for c in b.get("cards") or [])]:
+        raise KhuonError(f"{co[0]}: tập có búa mở màn thì không dùng khung cuối go_bua (búa đúng một phát). Đổi sang the_nhom hoặc binh_luan")
+    dau = beats[0]["caption"]["start"]
+    if dau > khuon6.BD["cau_1_toi_da"]:
+        raise KhuonError(khuon6.loi_vao_muon(dau))
+    try:
+        B = khuon6._bua_dau({"bua": {"ban": "ngan"}}, [beats[0]["caption"]])
+    except khuon6.LoiCanh as e:
+        raise KhuonError(str(e)) from e
+    kho = khuon6.doc_kho("dang")["dang"]
+    dai = beats[-1]["end"]
+    return {"go": B["go"], "ra": B["ra"], "cau_1": dau, "k6": dict(caps=[], canh=[], tro=[], dang=[], glue=[], dur=dai, het=dai, nenLoop=dai, bua=B, cu={k: kho[k] for k in kho if k == "dat_de" or k.startswith("bua_")})}
+
+
+def mix_bua(scene: dict) -> dict:
+    """bản trộn cho dung_v6.tron: nhạc lặng quanh nhát búa, tiếng búa bằng 120 % giọng. Tiếng khác của cảnh đã nằm trong video thô"""
+    b = scene["buaDau"]
+    return dict(dur=float(scene["durationSec"]), music_cut=cat_nhac(scene), hit=b["go"], bua_dau=True, cues=[dict(n="GÕ BÚA", sfx="sfx/v6/bua.wav", vol=1.0, t=round(b["go"] - .001, 3), hinh=b["go"])])
+
+
+def cat_nhac(scene: dict) -> list:
+    """đoạn nhạc phải lặng: từ giây 0 tới lúc bàn búa rút xong"""
+    return [[0.0, round(scene["buaDau"]["ra"] + .22, 3)]] if scene.get("buaDau") else []
+
+
 def soat_the(c: dict, w: str) -> None:
+    if c.get("doan") or c.get("phim") or any(str((x.get("image") or {}).get("src", "")).lower().endswith((".mp4", ".mov", ".webm")) for _, x in anh_cua(c) if isinstance(x.get("image"), dict)):
+        raise KhuonError(f"{w}: khuôn v5 (Cú Soi Ảnh) chưa chiếu được đoạn phim. Dùng ảnh chụp trong \"image\", hoặc làm tập bằng khuôn v6, cu_ke, cu_ga (docs/DOAN_PHIM.md)")
     bang = KIEU if c["type"] == "hienThi" else KHUNG_CUOI
     if c.get("kieu") not in bang:
         raise KhuonError(f"{w}: kieu {c.get('kieu')!r} không có; chọn trong {sorted(bang)} hoặc \"auto\"")
@@ -311,4 +342,4 @@ def ap_dung(ep: dict, beats: list[dict], phrases: list[dict], warn) -> dict:
         warn(f"cú lên thẻ {n} lần > {BS['cu']['tuong_tac_toi_da']}: chỉ giữ ở ý chốt, câu khác đổi cuLam thành tuLam (thẻ tự chạy)")
     if lap:
         warn(f"cú lặp động tác {lap}: mỗi lần lên thẻ một động tác khác nhau")
-    return {"khuon": ep["khuon"]}
+    return {"khuon": ep["khuon"], **({"buaDau": bua_dau(ep, beats)} if bua_dau_v5(ep) else {})}

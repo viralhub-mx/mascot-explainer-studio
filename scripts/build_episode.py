@@ -31,6 +31,7 @@ import subprocess
 import sys
 from pathlib import Path
 from bang_so import BS, ho_v6  # noqa: E402
+import mau  # noqa: E402  bài mẫu chạy trên bản chép
 import nhac  # noqa: E402  kho nhạc nền, đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
@@ -156,7 +157,13 @@ def bgm_graph(bgm_in: str, mix_in: str, chain: str) -> str:
 
 
 def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
-    dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
+    scene = json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))
+    if scene.get("buaDau"):  # khuôn v5 có búa mở màn: cùng bản trộn với khuôn v6
+        import dung_v6
+        import khuon
+        dung_v6.tron(ffmpeg, raw_mp4, out, ep, voice_mp3, khuon.mix_bua(scene))
+        return
+    dur = float(scene["durationSec"])
     bgm_mp3, chain = loc_nhac(ffmpeg, ep, voice_mp3, dur)
     inputs = ["-i", str(raw_mp4), "-i", str(bgm_mp3)]
     pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, voice_mp3)
@@ -214,7 +221,8 @@ def render_stills(env: dict, active_src: Path, active_pub: Path, out_dir: Path, 
     t1 = _t.time()
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     dur = float(scene["durationSec"])
-    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur)
+    import khuon
+    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur, khuon.cat_nhac(scene))
     inputs = ["-i", str(active_pub / "voice.mp3"), "-i", str(bgm_mp3)]
     pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, active_pub / "voice.mp3")
     subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[a]", "-map", "[a]", "-ar", "48000", "-b:a", "192k",
@@ -281,6 +289,10 @@ class Timer:
         print(f"  {'TỔNG (wall)':<34} {self.time() - self.t0:7.1f} s")
 
 
+def cong_truot(report: dict) -> list[str]:
+    return [k for k, v in report.get("gates", {}).items() if isinstance(v, dict) and v.get("pass") is False and v.get("blocking", True)]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("episode_json")
@@ -297,12 +309,14 @@ def main():
                     help="soát ảnh tĩnh: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
+    ap.add_argument("--soat-khung", action="store_true", help="khuôn v6, cu_ga, cu_ke: soát khung tĩnh trước, có lỗi hình thì dừng mã 10, chưa dựng cả bài (scripts/soat_khung.py)")
+    ap.add_argument("--hop-cau", action="store_true", help="khuôn cu_ke, v6: thêm lượt soát hình có đúng ý từng câu trên khung tĩnh, lạc thì dừng mã 10 (scripts/hop_cau.py)")
     ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng để xem khi asset chưa đạt máy tự kiểm (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:
         os.environ["VH_NO_CACHE"] = "1"  # inherited by every sub-step
 
-    ep_path = Path(a.episode_json).resolve()
+    ep_path = mau.ban_lam(a.episode_json)  # bài mẫu trong examples/ không bao giờ bị ghi ngược
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
     if ho_v6(ep):  # khuôn v6 (docs/KHUON_V6.md) và cu_ga (docs/KHUON_CU_GA.md): đường dựng riêng, khuôn cũ không đổi
@@ -340,9 +354,10 @@ def main():
             report = run_qa(cand, out_dir, ep_id)
         T.table()
         if not report["passed"]:
+            vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
             sys.exit(1)
-        shutil.copy2(cand, final_mp4)
+        shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
     raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
@@ -364,9 +379,10 @@ def main():
             T.add(f"   · {k}", v)
         T.table()
         if not report["passed"]:
+            vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
             sys.exit(1)
-        shutil.copy2(cand, final_mp4)
+        shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
     ok, msg = script_review_check(ep_path)  # 0. script reviewed by someone else, for THIS script text
@@ -495,9 +511,10 @@ def main():
             T.add(f"   · {k}", v)
     T.table()
     if not report["passed"]:
+        vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
         print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate for inspection only: {cand}")
         sys.exit(1)
-    shutil.copy2(cand, final_mp4)
+    shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
     print(f"\n[DONE] gates passed -> {final_mp4}\n       next: independent checker grades it with docs/RUBRIC_CHECKER.md")
 
 

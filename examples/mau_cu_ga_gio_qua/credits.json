@@ -1,0 +1,49 @@
+{
+ "images": [
+  {
+   "src": "vi_du/gio_tao.webp",
+   "kind": "photo",
+   "provider": "Wikimedia Commons",
+   "id": "File:Apples in basket 2018 G1.jpg",
+   "page_url": "https://commons.wikimedia.org/wiki/File:Apples_in_basket_2018_G1.jpg",
+   "author": "George Chernilevsky",
+   "license": "phạm vi công cộng"
+  },
+  {
+   "src": "vi_du/chuoi_hong.webp",
+   "kind": "photo",
+   "provider": "Wikimedia Commons",
+   "id": "File:Black-banana.JPG",
+   "page_url": "https://commons.wikimedia.org/wiki/File:Black-banana.JPG",
+   "author": "TwoWings",
+   "license": "phạm vi công cộng"
+  },
+  {
+   "src": "vi_du/may_tinh.webp",
+   "kind": "photo",
+   "provider": "Wikimedia Commons",
+   "id": "File:Unicom 141P Calculator 1.jpg",
+   "page_url": "https://commons.wikimedia.org/wiki/File:Unicom_141P_Calculator_1.jpg",
+   "author": "Swtpc6800 Michael Holley",
+   "license": "phạm vi công cộng"
+  },
+  {
+   "src": "vi_du/gio_rau.webp",
+   "kind": "photo",
+   "provider": "Wikimedia Commons",
+   "id": "File:Basket with vegetables 2017 G1.jpg",
+   "page_url": "https://commons.wikimedia.org/wiki/File:Basket_with_vegetables_2017_G1.jpg",
+   "author": "George Chernilevsky",
+   "license": "phạm vi công cộng"
+  },
+  {
+   "src": "vi_du/gio_cherry.webp",
+   "kind": "photo",
+   "provider": "Wikimedia Commons",
+   "id": "File:Sweet cherries in basket 2018 G1.jpg",
+   "page_url": "https://commons.wikimedia.org/wiki/File:Sweet_cherries_in_basket_2018_G1.jpg",
+   "author": "George Chernilevsky",
+   "license": "phạm vi công cộng"
+  }
+ ]
+}

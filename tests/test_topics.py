@@ -152,22 +152,26 @@ class Diem(unittest.TestCase):
 
 
 class Caption(unittest.TestCase):
-    def test_mau_sep_duyet(self):
+    TAG = "\n\n#a #b #c #d #kienthucecom"
+
+    def test_cau_nao_cung_qua_mien_dung_5_dieu(self):
         self.assertEqual(tp.caption_issues(CAP), [])
-        for c in ("Mở gian hàng lần đầu: ảnh thật, hàng thật, sao vẫn bị ẩn? 🤔", "Gói hàng ba lớp giấy, sao khách vẫn nhận bình vỡ? 🤔"):
-            self.assertEqual(tp.caption_issues(c + "\n\n#a #b #c #d #kienthucecom"), [])
+        for c in ("Ai đang gửi hàng thu hộ coi chừng, thiếu một tấm ảnh thôi là có thể mất trắng. Bạn chụp đủ chưa?",  # nhắc coi chừng, có câu hỏi, không emoji
+                  "Một chiếc điện thoại cũ là đủ chụp ảnh sản phẩm sáng và rõ.",  # nói lợi ích, câu khẳng định, không emoji
+                  "Chụp ảnh đẹp hơn trong năm phút 📸✨", "Đừng bấm vào link lạ người mua gửi.", "Khách nhắn tin đòi hoàn, làm gì trước?", "Bán hàng một mình vẫn kịp trả lời khách."):
+            self.assertEqual(tp.caption_issues(c + self.TAG), [], c)
 
     def test_sai_luat(self):
         cau, tag = CAP.split("\n\n")
-        for sai in (cau, f"{cau}\n{tag}", CAP.replace(" 🤔", ""), CAP.replace("🤔", "🤔🔥"), CAP.replace("#kienthucecom", "#ecom"), CAP + " #sau",
-                    CAP.replace("#doanhthu", "#thue2027"), f"{cau}\n\n{tag}\n\nVào nhóm nhé", CAP.replace("sao vẫn", "vào nhóm hỏi sao vẫn"),
-                    CAP.replace("Bán cả năm", "Mình bán cả năm"), CAP.replace("Bán cả năm", "Thuế đổi rồi. Bán cả năm"), CAP.replace("Bán cả năm", "Chuyện hot: bán cả năm"), ""):
-            self.assertTrue(tp.caption_issues(sai), sai)
+        for sai, chu in ((cau, "0 hashtag"), (CAP + " #sau", "6 hashtag"), (CAP.replace("#doanhthu", "#thue2027"), "4 hashtag"), (CAP.replace("#kienthucecom", "#ecom"), "thiếu #kienthucecom"),
+                         (f"{cau} Vào nhóm nhé\n\n{tag}", "kêu gọi"), (f"{cau} Bấm theo dõi để xem tiếp\n\n{tag}", "kêu gọi"), (CAP.replace("Bán cả năm", "Mình bán cả năm"), "xưng"),
+                         ("a" * 161 + self.TAG, "161 ký tự"), (tag, "chưa có câu"), ("", "chưa có câu")):
+            self.assertTrue(any(chu in x for x in tp.caption_issues(sai)), (sai, tp.caption_issues(sai)))
 
-    def test_so_khong_co_nguon(self):
-        c = CAP.replace("Bán cả năm", "Bán 900 triệu")
-        self.assertTrue(tp.caption_issues(c, "ngưỡng 1 tỷ"))
-        self.assertEqual(tp.caption_issues(c, "bán 900 triệu một năm"), [])
+    def test_loi_dan_may_theo_loai_tap(self):
+        for x in ("coi chừng", "KHÔNG cảnh báo", "5 hashtag", "#kienthucecom", "160 ký tự"):
+            self.assertIn(x, tp.LUAT_CAPTION)
+        self.assertNotIn("ĐÚNG 1 câu hỏi", tp.LUAT_CAPTION)
 
 
 class Nguon(unittest.TestCase):

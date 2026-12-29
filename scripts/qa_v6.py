@@ -149,7 +149,9 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
             G["G20_anti_repeat"]["khong_ap_dung"] = r["rules"]["R8_end_frame"].get("khong_ap_dung")
         for k, g in f_safe.result()["cong"].items():
             if k != "S9":  # chống lặp đã có G20
-                G[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "blocking": g["chan"]}
+                G[f"{k}_safe"] = {"pass": g["dat"] is not False, "ten": g["ten"], "chi_tiet": g["chi_tiet"], "blocking": g["chan"], **({"khong_do": True} if g["dat"] is None else {})}
+        import dem_hinh
+        G["HINH_THAT"] = dem_hinh.cong(ep_path, scene, k6, qc / "qa_safe" / "khung")
         if f_loi:
             rows = f_loi.result()
             sai = [{"text": x["text"], "both_wrong": x["both_wrong"], "mlx": x["heard"], "fw": x["heard_fw"]} for x in rows if x["both_wrong"]]
@@ -169,9 +171,11 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     rep = {"mp4": str(mp4), "khuon": k6.get("khuon", "v6"), "passed": dat, "warnings": canh + (["G4_cung_am"] if G["G4_voice"].get("cung_am_chi_canh_bao") else []), "gates": G}
     (qc / "qa_report.json").write_text(json.dumps(rep, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     for k, g in G.items():
-        ct = {a: b for a, b in g.items() if a not in ("pass", "blocking", "ten") and b not in ([], None)}
-        print(f"  [{'ĐẠT ' if g['pass'] else 'CHẶN' if g['blocking'] else 'BÁO '}] {k}: {json.dumps(ct, ensure_ascii=False, default=str)[:260]}")
-    print(f"[QA {k6.get('khuon', 'v6')}] {'ĐẠT' if dat else 'TRƯỢT'} · {sum(g['pass'] for g in G.values())}/{len(G)} cổng" + (f" · cảnh báo {', '.join(canh)}" if canh else "") + f" -> {qc / 'qa_report.json'}")
+        ct = {a: b for a, b in g.items() if a not in ("pass", "blocking", "ten", "khong_do", "hinh") and b not in ([], None)}
+        print(f"  [{'—   ' if g.get('khong_do') else 'ĐẠT ' if g['pass'] else 'CHẶN' if g['blocking'] else 'BÁO '}] {k}: {json.dumps(ct, ensure_ascii=False, default=str)[:260]}")
+    do = [g for g in G.values() if not g.get("khong_do")]
+    print(f"[HÌNH] {G['HINH_THAT']['chi_tiet']}")
+    print(f"[QA {k6.get('khuon', 'v6')}] {'ĐẠT' if dat else 'TRƯỢT'} · {sum(g['pass'] for g in do)}/{len(do)} cổng" + (f" · {len(G) - len(do)} cổng không có gì để đo" if len(do) < len(G) else "") + (f" · cảnh báo {', '.join(canh)}" if canh else "") + f" -> {qc / 'qa_report.json'}")
     return rep
 
 

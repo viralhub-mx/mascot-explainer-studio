@@ -5,11 +5,11 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
 
   S1 đáy sạch      18 % đáy (y >= 1574) chỉ có nền giấy
   S2 đầu sạch      không chữ ở 14 % đầu (y < 269)
-  S3 tốc độ        không câu nào quá trần tiếng/giây của giọng đang dùng (trần từng giọng: bang_so.tran_toc_do)
+  S3 tốc độ        không câu nào quá trần tiếng/giây của giọng đang dùng (trần từng giọng: bang_so.tran_toc_do; tắt chặn: bang_so.chan_toc_do)
   S3b nghỉ rõ      nghỉ khi sang mục dài hơn nghỉ giữa câu
   S4 ảnh đủ lâu    ảnh minh hoạ ở trên màn >= 2,5 s
   S4b không dồn    hình trong vùng thẻ không đổi lớn 2 lần trong < 1,5 s
-  S5 chữ đủ to     chữ trên thẻ >= 10 px ở màn hình rộng 390 px, không châm chước
+  S5 chữ đủ to     chữ trên thẻ >= 10 px ở màn hình rộng 390 px, không châm chước; từ 10 tới dưới 12 px thì nhắc
   S6 thẻ có ruột   phần mực thật (trừ nền thẻ) đủ, không để thẻ gần trống > 1 s
   S6b khung trống  không khung nào vùng thẻ trống trơn
   S7 không che chữ phụ đề đọc được đủ; chữ trên thẻ không bị che giữa chừng > 0,3 s
@@ -20,7 +20,7 @@ qa_safe.py — MÁY TỰ KIỂM trước khi xuất (Đợt 1.4, Sếp duyệt 2
   S12 màu          không chỉ 1 màu nhấn suốt video
   S13 cú vừa phải  cú lên thẻ <= 4 lần, không lặp động tác, dáng không lặp 2 câu liền / không dồn 1 dáng (cảnh báo)
   S14 búa          búa đúng 1 phát: khuôn v6 mở màn, từ giây 0 tới câu 1 không quá 1 s, chưa đọc thì chưa có phụ đề (tập cũ ghi búa cuối
-                   và khuôn v5: ngay trước câu mời nhóm); không cầm búa ở cảnh khác, không dùng búa hiện chữ
+                   và khuôn v5 không khai "buaDau": ngay trước câu mời nhóm); không cầm búa ở cảnh khác, không dùng búa hiện chữ
 
   python scripts/qa_safe.py <video.mp4> [--scene scene.json] [--episode episode.json] [--props remotion_props.json] [--voice voice_report.json]
          [--public <remotion-app/public của workspace dựng video>] [--out thư_mục]
@@ -46,7 +46,7 @@ from PIL import Image, ImageDraw, ImageFont
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
-from bang_so import BS, so_tieng, tran_toc_do  # noqa: E402
+from bang_so import BS, chan_toc_do, so_tieng, tran_toc_do  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FPS_PX, FPS_OCR = 6, 2
@@ -160,8 +160,13 @@ def dai_lien(mask, fps: float, toi_thieu: float) -> list[tuple[float, float]]:
 
 def _hcn_trong(m: np.ndarray) -> float:
     """hình chữ nhật trống (False) lớn nhất, tỉ lệ trên cả lưới"""
+    return _o_trong(m)[0]
+
+
+def _o_trong(m: np.ndarray) -> tuple[float, tuple[float, float, float, float]]:
+    """(tỉ lệ, chỗ của nó: trái, trên, phải, dưới theo phần của lưới) của hình chữ nhật trống lớn nhất"""
     h, w = m.shape
-    cao, lon = np.zeros(w, int), 0
+    cao, lon, cho = np.zeros(w, int), 0, (0.0, 0.0, 0.0, 0.0)
     for r in range(h):
         cao = np.where(m[r], 0, cao + 1)
         ngan: list[tuple[int, int]] = []
@@ -169,9 +174,10 @@ def _hcn_trong(m: np.ndarray) -> float:
             dau = i
             while ngan and ngan[-1][1] >= c:
                 dau, k = ngan.pop()
-                lon = max(lon, k * (i - dau))
+                if k * (i - dau) > lon:
+                    lon, cho = k * (i - dau), (dau / w, (r + 1 - k) / h, i / w, (r + 1) / h)
             ngan.append((dau, c))
-    return lon / (h * w)
+    return lon / (h * w), cho
 
 
 def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
@@ -181,7 +187,8 @@ def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
     o = cv2.getStructuringElement(cv2.MORPH_RECT, (17, 17))
     M = np.stack([cv2.dilate((cv2.cornerMinEigenVal(cv2.cvtColor(np.ascontiguousarray(f), cv2.COLOR_RGB2GRAY), 5, 3) > 0.0008).astype(np.uint8), o)[::8, ::8] > 0 for f in z])
     k = max(1, int(round(giay * fps)))
-    r = np.array([_hcn_trong(M[i:i + k].any(0)) for i in range(max(1, len(M) - k + 1))])
+    o_ = [_o_trong(M[i:i + k].any(0)) for i in range(max(1, len(M) - k + 1))]
+    r = np.array([x[0] for x in o_])
 
     def doan(tran: float) -> list[tuple[float, float]]:
         out: list[list[float]] = []
@@ -192,7 +199,27 @@ def khoang_trong(z: np.ndarray, fps: float, giay: float) -> dict:
             else:
                 out.append([a, b])
         return [(round(float(a), 1), round(float(b), 1)) for a, b in out]
-    return {"max": float(r.max()), "luc": round(float(r.argmax()) / fps, 1), "doan": doan}
+
+    def chi_tiet(tran: float) -> list[dict]:
+        """mỗi đoạn vượt trần: từ, đến (giây), trống nhất bao nhiêu, lúc nào, chỗ nào"""
+        ra = []
+        for a, b in doan(tran):
+            i = max((i for i in np.nonzero(r > tran)[0] if a - 0.06 <= i / fps <= b), key=lambda i: r[i])
+            ra.append({"tu": a, "den": b, "trong": float(r[i]), "luc": round(float(i) / fps, 1), "cho": o_[i][1]})
+        return ra
+    return {"max": float(r.max()), "luc": round(float(r.argmax()) / fps, 1), "doan": doan, "chi_tiet": chi_tiet}
+
+
+def ta_trong(tr: dict, tran: float, giay: float, tren: float, duoi: float) -> str:
+    """câu báo của cổng S6: số chưa làm tròn, vượt bao nhiêu, giây nào, chỗ nào trên màn hình 1080x1920. Trần không đổi"""
+    pt = lambda x: f"{x * 100:.2f}%"  # noqa: E731
+    dau = f"khoảng trống đứng yên {giay:g} s lớn nhất {pt(tr['max'])} vùng thẻ, trần {pt(tran)}"
+    ds = tr["chi_tiet"](tran)
+    if not ds:
+        return f"{dau}, còn cách trần {pt(tran - tr['max'])}"
+    mot = lambda d: (f"giây {d['tu']:g}–{d['den']:g}: trống {pt(d['trong'])}, vượt {pt(d['trong'] - tran)}, ô trống x {51 + d['cho'][0] * 978:.0f}–{51 + d['cho'][2] * 978:.0f}, "  # noqa: E731
+                     f"y {tren + d['cho'][1] * (duoi - tren):.0f}–{tren + d['cho'][3] * (duoi - tren):.0f}")
+    return f"{dau}, VƯỢT {pt(tr['max'] - tran)}; {len(ds)} đoạn: " + " | ".join(mot(d) for d in ds[:5]) + ". Đặt chữ hay hình vào ô trống đó, hoặc cho thứ sắp hiện vào sớm hơn"
 
 
 def co_chu_px(text: str, h: float) -> float:
@@ -343,8 +370,9 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     # S3 tốc độ, S3b nghỉ
     if caps:
         nhanh, chi_tiet, tong = toc_do(caps, voice)
-        dat("S3", "tốc độ đọc", not nhanh, chi_tiet, trung_binh=round(tong, 2), cau_nhanh=nhanh[:6])
-        if nhanh:
+        chan = chan_toc_do((((voice or {}).get("summary") or {}).get("giong") or {}).get("khoa", "vieneu"))
+        dat("S3", "tốc độ đọc", not (nhanh and chan), chi_tiet, trung_binh=round(tong, 2), cau_nhanh=nhanh[:6])
+        if nhanh and chan:
             khung_loi.append((max(nhanh)[2] + 0.8, f"S3 {max(nhanh)[0]} tiếng/s"))
         if caps[0].get("muc") and not caps[0].get("uoc"):
             trong = [b["start"] - a["end"] for a, b in zip(caps, caps[1:]) if a["muc"] == b["muc"] and not b.get("noi")]
@@ -357,7 +385,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
     if scene and scene.get("beats"):
         from khuon6 import anh_ngan
         ngan, span = anh_ngan(scene)
-        dat("S4", "ảnh hiện đủ lâu", not ngan, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
+        dat("S4", "ảnh hiện đủ lâu", (not ngan) if span else None, f"{len(ngan)}/{len(span)} ảnh dưới {BS['anh']['hien_toi_thieu_giay']} s" if span else "không có ảnh", ngan=ngan)
         if ngan:
             khung_loi.append((min(v[0] for k, v in span.items() if Path(k).name in ngan) + 0.6, "S4 ảnh ngắn"))
     vung = px[:, y(285):y(1030), int(48 / 3):int(1032 / 3)]
@@ -377,21 +405,27 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
     # S5 chữ nhỏ
     k390 = BS["chu"]["dien_thoai_px"] / 1080
-    gom = defaultdict(list)
+    phim = [x for b in (scene or {}).get("beats", []) for c in b.get("cards", []) for x in c.get("items") or [] if isinstance(x, dict) and x.get("doan")]  # chữ của trang web trong đoạn quay màn hình, không phải chữ mình vẽ
+    gom, trong_phim = defaultdict(list), 0
     for i, ds in enumerate(chu):
         im = None
         for L in ds:
             if L["conf"] < 0.5 or len(re.findall(r"[^\W\d_]", L["text"])) < 4 or not 285 <= L["y0"] <= Y_DAY:
                 continue
+            if any(x["t"] - 0.3 <= t_oc(i) <= x["het"] + 0.3 and x["hop"][0] <= L["x0"] and L["x1"] <= x["hop"][2] and x["hop"][1] <= L["y0"] and L["y1"] <= x["hop"][3] for x in phim):
+                trong_phim += 1
+                continue
             p = co_chu_px(L["text"], L["y1"] - L["y0"]) * k390
-            if p < BS["chu"]["nho_nhat_px_390"] + 1:
+            if p < BS["chu"]["nhac_duoi_px_390"] + 1:
                 im = im if im is not None else np.asarray(Image.open(fs[i]).convert("L"))
                 if nam_trong_anh(im, L):
                     continue
             gom[(chuan(L["text"])[:14], round(L["y0"] / 40))].append((p, t_oc(i), L["text"]))
     do = sorted((float(np.median([x[0] for x in v])), v[0][1], v[0][2]) for v in gom.values() if len(v) >= 2)
     nho = [(round(p, 1), t, s) for p, t, s in do if p < BS["chu"]["nho_nhat_px_390"]]
-    dat("S5", "chữ đủ to trên điện thoại", not nho, f"nhỏ nhất {do[0][0]:.1f} px («{do[0][2]}»), {len(nho)} dòng dưới {BS['chu']['nho_nhat_px_390']} px" if do else "không đọc được chữ", nho=nho[:6])
+    nhac = [(round(p, 1), t, s) for p, t, s in do if BS["chu"]["nho_nhat_px_390"] <= p < BS["chu"]["nhac_duoi_px_390"]]
+    dat("S5", "chữ đủ to trên điện thoại", (not nho) if do or trong_phim else None, f"nhỏ nhất {do[0][0]:.1f} px («{do[0][2]}»), {len(nho)} dòng dưới {BS['chu']['nho_nhat_px_390']} px"
+        + (f"; NHẮC: {len(nhac)} dòng dưới {BS['chu']['nhac_duoi_px_390']} px" if nhac else "") if do else "chỉ có chữ trong đoạn phim" if trong_phim else "không đọc được chữ", nho=nho[:6], nhac=nhac[:6])
     if nho:
         khung_loi.append((nho[0][1], f"S5 chữ {nho[0][0]} px"))
 
@@ -410,8 +444,8 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         tr = khoang_trong(px[:, y(the_a):y(the_b), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
         doan = [d for d in tr["doan"](BS["the"]["trong_dung_yen_toi_da"])]
         dat("S6", "thẻ có nội dung thật", tg <= 0.1 * dur and not doan,
-            f"khoảng trống đứng yên {BS['the']['trong_dung_yen_giay']:g} s lớn nhất {tr['max']:.0%} vùng thẻ (trần {BS['the']['trong_dung_yen_toi_da']:.0%})" + (f"; {len(doan)} đoạn: {doan[:5]}" if doan else ""),
-            trong_max=round(tr["max"], 3), luc=tr["luc"], doan=doan[:8])
+            ta_trong(tr, BS["the"]["trong_dung_yen_toi_da"], BS["the"]["trong_dung_yen_giay"], the_a, the_b) + (f"; ngoài ra thẻ gần trống {tg:.1f} s, trần {0.1 * dur:.1f} s: {trong_[:4]}" if tg > 0.1 * dur else ""),
+            trong_max=round(tr["max"], 4), luc=tr["luc"], doan=doan[:8])
         if doan:
             khung_loi.append((sum(doan[0]) / 2, "S6 thẻ trống lâu"))
     co_the = (np.abs(px[:, y(290):y(1025), 17:343].astype(np.int16) - GIAY).max(axis=3) > 12).mean(axis=(1, 2))  # kể cả nền thẻ trắng
@@ -482,7 +516,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
     # S11 nguồn ảnh
     if scene and scene.get("beats") and public:
-        srcs = sorted({m for m in re.findall(r'"src":\s*"([^"]+\.(?:jpe?g|png|webp))"', json.dumps(scene)) if not m.startswith(("logos/", "mascot/"))})
+        srcs = sorted({m for m in re.findall(r'"src":\s*"([^"]+\.(?:jpe?g|png|webp|mp4))"', json.dumps(scene)) if not m.startswith(("logos/", "mascot/"))})
         cr = {}
         for f in [*public.glob("episodes/*/credits.json"), *(public.parent.parent / "episodes").glob("*/credits.json")]:
             j = json.loads(f.read_text(encoding="utf-8"))
@@ -509,7 +543,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         import khuon
         C, bs = BS["cu"], scene["beats"]
         if v6:
-            C = {**C, "tuong_tac_toi_da": 8}
+            C = {**C, "tuong_tac_toi_da": C["tuong_tac_toi_da_v6"]}
         n, lap = ((v6.get("vung") or {}).get("so_tro", len(v6["tro"])) + 1, sorted({t for t in v6["tro"] if v6["tro"].count(t) > 1})) if v6 else khuon.viec_lap(bs)
         ps = [b["caption"].get("pose") or "pointing" for b in bs]
         lien_ = [a for a, b in zip(ps, ps[1:]) if a == b]
@@ -522,12 +556,12 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
 
         # S14 búa: đúng một nhát, đúng chỗ (chặn với khuôn v5; tập khuôn cũ không có cảnh này nên chỉ báo)
         loi = khuon.loi_bua(bs) if not v6 else [x for x in v6["loi"] if "búa" in x and not x.startswith("(nhắc)")]
-        dau = (v6 or {}).get("bua_dau")
+        dau = (v6 or {}).get("bua_dau") or (scene.get("buaDau") or {}).get("cau_1")
         if dau:  # búa mở màn: chưa đọc thì chưa có phụ đề, đọc trên khung hình thật
-            pd_a, pd_b = (v6.get("vung") or {}).get("phu_de", (953, 1120))
+            pd_a, pd_b = (v6.get("vung") or {}).get("phu_de", (953, 1120)) if v6 else (1030, Y_DAY)
             som = [L["text"] for i, ds in enumerate(chu) for L in ds if t_oc(i) < dau - 0.05 and L["y0"] > pd_a and L["y1"] < pd_b]
             loi += [f"phụ đề hiện trước khi đọc: {som[0]}"] if som else []
-        dat("S14", f"búa gõ 1 phát mở màn, câu 1 bắt đầu trong {BS['cu']['bua_dau']['cau_1_toi_da']:g} s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
+        dat("S14", f"búa gõ 1 phát mở màn, câu 1 bắt đầu trong {BS['cu']['bua_dau']['cau_1_toi_da']:g} s" if dau else "búa chỉ gõ 1 phát trước lời mời", not loi, "; ".join(loi) or ("gõ 1 phát, đúng chỗ" if v6 or dau or any((b.get("cuLam") or {}).get("viec") == "bua" for b in bs) else "không dùng búa"))
 
     chan = [k for k, g in G.items() if g["chan"] and g["dat"] is False]
     kq = {"video": str(mp4), "dai": round(dur, 2), "dat": not chan, "truot_chan": chan, "canh_bao": [k for k, g in G.items() if not g["chan"] and g["dat"] is False], "cong": G}

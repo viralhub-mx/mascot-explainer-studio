@@ -32,7 +32,7 @@ import numpy as np
 import doi_model as DM
 import vh_cache
 import vh_paths
-from bang_so import giong_cua, giong_doc, so_tieng, ten_vieneu
+from bang_so import chan_toc_do, giong_cua, giong_doc, so_tieng, ten_vieneu, tran_toc_do
 from proc_slot import slot
 from vi_text import align_caption, doc_ai, norm_display, timed_hyp
 
@@ -125,6 +125,11 @@ def kho(loi: str, m: DM.Model, c: dict) -> Path:
 
 def ban_co(d: Path) -> list[int]:
     return sorted(int(p.stem.split("_")[1]) for p in d.glob("luot_*.json"))
+
+
+def luot_moi(cau: list[dict], m: DM.Model) -> int:
+    """số thứ tự của bản đọc kế tiếp, khi người dùng chủ động xin đọc mới (--fresh-tts)"""
+    return max([-1, *ban_co(kho(" ".join(k["tts"] for k in cau), m, giong_doc("eleven")))]) + 1
 
 
 def doc_luot(d: Path, k: int, loi: str, m: DM.Model, c: dict, so: DM.So) -> dict:
@@ -288,23 +293,66 @@ def tach(ban: dict, cau: list[dict], loi: str, c: dict, ffmpeg: str, pron: dict,
 
 
 # ---------------------------------------------------------------- đọc
+def qua_tran(cau: list[dict], kq: dict) -> list[str]:
+    """các câu đọc quá trần tiếng/giây, chỉ tính khi giọng này đang bật chặn: bang_so.chan_toc_do, cùng công tắc với cổng S3"""
+    if not chan_toc_do("eleven"):
+        return []
+    tran = tran_toc_do("eleven")
+    return [f"«{x['text'][:60]}» đọc nhanh {y['tieng_giay']:g} tiếng/giây, trần {tran:g}" for x, y in zip(cau, kq["cau"]) if y["tieng_giay"] > tran + 0.02]
+
+
 def doc_ca_bai(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, kiem, ra: Path, tu_luot: int = 0) -> dict:
     """cau: [{text, tts, nghi (giây khuôn cần sau câu), ...}] cả bài, đúng thứ tự. nghe(wav) -> {"words"}: Whisper nghe cả bài. kiem(wav, câu) -> bản chép
     một câu, chỉ để ghi báo cáo. tu_luot: chỉ xét bản đọc từ lượt này (đọc mới hoàn toàn).
-    Đọc MỘT lượt là dùng (Sếp chốt 28/12/2026): đã có bản đọc thì dùng bản mới nhất, chưa có mới gọi máy chủ. Bản đọc hỏng thật (tach) thì ném GiongTruot,
-    không tự trả tiền đọc lại. Không tạo được tiếng thì ném LoiModel."""
+    Đọc MỘT lượt là dùng (Sếp chốt 28/12/2026): đã có bản đọc thì dùng bản mới nhất, chưa có mới gọi máy chủ. Bản đọc hỏng thật (tach), hoặc có câu quá trần
+    tốc độ mà cổng S3 đằng nào cũng chặn (qua_tran), thì ném GiongTruot, không tự trả tiền đọc lại. Không tạo được tiếng thì ném LoiModel."""
     c = giong_doc("eleven")
     loi = " ".join(k["tts"] for k in cau)
     d = kho(loi, m, c)
     k = max((x for x in ban_co(d) if x >= tu_luot), default=tu_luot)
     try:
         kq = tach(doc_luot(d, k, loi, m, c, so), cau, loi, c, ffmpeg, pron, nghe, ra / f"eleven_{d.name}_{k:02d}")
+        if (nhanh := qua_tran(cau, kq)):
+            raise GiongTruot(f"{len(nhanh)} câu đọc nhanh quá trần: {' · '.join(nhanh)}. Nối câu ngắn vào câu kế hoặc thêm dấu phẩy rồi duyệt lại lời. {DOC_MOI}")
     except GiongTruot as e:
         so.ghi(viec="dung", buoc="giong", vi_sao=str(e))
         raise
     for x, y in zip(cau, kq["cau"]):
         y.update({**kiem(y["wav"], x), "words": y["words"], "take": k})
     return {**kq, "luot": k + 1}
+
+
+# ---------------------------------------------------------------- đọc sớm: ngay sau khi khoá lời, chưa có cảnh (27/12/2026)
+def tu_dien(text: str) -> str | None:
+    """cách viết đỡ sai nhất đã đo cho giọng này (config/tts_lexicon.json, when "eleven"); không trúng mục nào thì None"""
+    from vi_text import load_lexicon, nfc
+    ra = text = nfc(text)
+    for e in load_lexicon():
+        if e.get("when") == "eleven":
+            ra = re.sub(e["match"], e["tts"], ra, flags=re.IGNORECASE)
+    return ra if ra != text and len(ra.split()) == len(text.split()) else None
+
+
+def doc_som(cau: list[dict], m: DM.Model, so: DM.So, ffmpeg: str, pron: dict, nghe, ra: Path, fresh: bool = False) -> dict:
+    """đọc cả bài một lượt ngay sau khi khoá lời: bản đọc hỏng thì dừng lúc chưa tốn tiền cảnh, ảnh. -> {"cach": {câu: bản gửi giọng}, "luot"}.
+    Lần dựng dùng lại đúng bản này trong bộ đệm, bản chép từng câu cho báo cáo cũng để tới lúc đó"""
+    cach = {x["text"]: t for x in cau if (t := tu_dien(x["text"]))}
+    for x, t in cach.items():
+        print(f"[GIỌNG] từ điển: câu «{x[:60]}» gửi giọng là «{t[-40:]}»", flush=True)
+    ds = [{**x, "tts": loi_gui({"text": x["text"], "ttsEleven": cach.get(x["text"])})} for x in cau]
+    return {"cach": cach, "luot": doc_ca_bai(ds, m, so, ffmpeg, pron, nghe, lambda wav, x: {}, ra, luot_moi(ds, m) if fresh else 0)["luot"]}
+
+
+def chia_cach(cum: list[str], cach: str) -> list[str] | None:
+    """cách viết của cả câu -> từng cụm phụ đề, theo số chữ; lệch số chữ thì None"""
+    ws, ra = cach.split(), []
+    if len(ws) != sum(len(x.split()) for x in cum):
+        return None
+    for x in cum:
+        n = len(x.split())
+        ra.append(" ".join(ws[:n]))
+        ws = ws[n:]
+    return ra
 
 
 # ---------------------------------------------------------------- báo cáo tập

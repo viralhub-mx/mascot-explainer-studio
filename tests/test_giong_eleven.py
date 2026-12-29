@@ -24,7 +24,7 @@ import doi_model as DM  # noqa: E402
 import giong_eleven as GE  # noqa: E402
 
 KHOA_GIA = "khoa-gia-khong-duoc-lo"
-SR, TIENG, NGHI = 44100, 0.2, 0.25  # giọng giả: mỗi chữ 0,2 giây, giữa hai câu lặng 0,25 giây (trước khi tăng tốc)
+SR, TIENG, NGHI = 44100, 0.23, 0.25  # giọng giả: mỗi chữ 0,23 giây (dưới trần 5,2 tiếng/giây), giữa hai câu lặng 0,25 giây (trước khi tăng tốc)
 LOI = [["Quầy bánh của mình đông khách nhất phố hôm qua.", "Vậy mà tối về, hộp tiền của mình trống trơn."],
        ["Cả quầy không có lấy một tấm bảng giá.", "Khách cứ tưởng cả khay là bánh cho không."],
        ["Vào nhóm ở bình luận, kể mình nghe với nhé."]]
@@ -106,6 +106,7 @@ class Nen(unittest.TestCase):
         self.sai = {}  # lượt đọc -> chữ máy nghe sai ở câu đầu
         env = {"VH_OUT_ROOT": str(self.d / "out"), "VH_CACHE_DIR": str(self.d / "cache"), "VH_HOME": str(self.d), "VH_THU_LAI_CHO": "0", "VH_ELEVEN_URL": self.may.url, GE.KHOA: KHOA_GIA}
         for p in (mock.patch.dict(os.environ, env), mock.patch.object(BA, "flow_check", self.nghe_cau), mock.patch.object(BA, "music_flow", return_value=([], 1)),
+                  mock.patch("kiem_tieng.soat", return_value=[]), mock.patch("kiem_tieng.tai_whisper", return_value=[]),  # máy chạy test có thể thiếu mô hình thật
                   mock.patch.object(BA, "set_music_bed"), mock.patch.object(BA.nhac, "chuan_bi"), mock.patch.object(BA.nhac, "cat", side_effect=self.nhac_gia), mock.patch("asr.transcribe", self.nghe_ca),
                   mock.patch.object(BA.Voice, "tts", mock.PropertyMock(side_effect=AssertionError("không được nạp VieNeu")))):
             p.start()
@@ -257,6 +258,23 @@ class DocMotLuot(Nen):
             self.chay()
         self.assertEqual(len(self.may.nhan), 1)
 
+    def test_cau_qua_tran_toc_do_thi_dung_sau_mot_luot(self):
+        """trần 5,2 vẫn chặn, nhưng máy không tự đọc lại; tắt công tắc thì dùng luôn bản đã đọc"""
+        with mock.patch.object(GE, "tran_toc_do", return_value=1.0):
+            self.dung("đọc nhanh quá trần")
+            with mock.patch.object(GE, "chan_toc_do", return_value=False):
+                self.chay()
+        self.assertEqual(len(self.may.nhan), 1)
+
+    def test_cong_tac_tran_toc_do_dung_chung_voi_cong_s3(self):
+        self.assertTrue(bang_so.chan_toc_do("eleven"))  # đang chờ Sếp chốt; đổi thì sửa voice_profile.json và dòng này
+        self.assertTrue(bang_so.chan_toc_do("vieneu"))
+        g = {**bang_so.giong_doc("eleven"), "chan_tran_toc_do": False}
+        with mock.patch.object(bang_so, "giong_doc", return_value=g):
+            self.assertFalse(bang_so.chan_toc_do("eleven"))
+            self.assertEqual(GE.qua_tran([{"text": "x"}], {"cau": [{"tieng_giay": 9.0}]}), [])
+        self.assertEqual(len(GE.qua_tran([{"text": "x"}] * 2, {"cau": [{"tieng_giay": 5.22}, {"tieng_giay": 5.23}]})), 1)
+
     def test_doc_moi_theo_y_nguoi_dung(self):
         self.chay()
         self.chay(fresh=True)
@@ -323,6 +341,7 @@ class CongSauKhiTron(unittest.TestCase):
             (d / f"{n}.json").write_text(json.dumps(x), encoding="utf-8")
         dat, sai = {"pass": True}, [{"n": 0, "text": "x", "heard": "y", "heard_fw": "y", "both_wrong": ["x"], "cung_am": []}]
         import anti_repeat as AR
+        import dem_hinh
         import khuon6
         import qa_extra
         import qa_safe
@@ -330,7 +349,7 @@ class CongSauKhiTron(unittest.TestCase):
         with contextlib.ExitStack() as st:
             for o, n, v in ((Q.active, "src_dir", d), (Q.active, "pub_dir", d), (Q, "bua_to_nhat", dat), (Q, "cap_mo", dat), (Q.qa_nhac, "cong", dat), (Q.nhac, "lang", [0]),
                             (RQ, "loudness", -14.5), (RQ, "probe", {"streams": [{"codec_type": "video"}], "format": {"duration": 5}}), (RQ, "pause_gate", {"pass": True, "too_short": []}),
-                            (RQ, "luu_doan_nghe", []), (qa_safe, "kiem", {"cong": {}}), (qa_v38, "g5b_lipsync", dict(dat)), (khuon6, "soat", []), (khuon6, "so_la", []), (khuon6, "tim_canh", d / "canh.json"),
+                            (RQ, "luu_doan_nghe", []), (qa_safe, "kiem", {"cong": {}}), (dem_hinh, "cong", {**dat, "chi_tiet": ""}), (qa_v38, "g5b_lipsync", dict(dat)), (khuon6, "soat", []), (khuon6, "so_la", []), (khuon6, "tim_canh", d / "canh.json"),
                             (AR, "all_fingerprints", []), (AR, "fingerprint_from", {}), (AR, "check", {"pass": True, "fails": [], "rules": {}, "compared_with": []}), (AR, "write", None), (qa_extra, "contact_1s", None)):
                 st.enter_context(mock.patch.object(o, n, return_value=v))
             nghe = st.enter_context(mock.patch.object(RQ, "wer_gate", return_value=sai))
@@ -341,6 +360,85 @@ class CongSauKhiTron(unittest.TestCase):
         self.assertEqual((g["pass"], g["cau_sai"], n), (True, [], 0))
         g, n = self.v6("vieneu")
         self.assertEqual((g["pass"], g["cau_sai"], n), (False, [0], 1))
+
+
+class DocSom(Nen):
+    """đọc cả bài một lượt ngay sau khi khoá lời, chưa có cảnh, chưa có nhạc; lần dựng dùng lại đúng bản đó"""
+
+    def som(self, ep=None, **k):
+        f = self.d / "episode.json"
+        f.write_text(json.dumps(ep or tap()), encoding="utf-8")
+        with mock.patch.object(BA, "nen_nhac", side_effect=AssertionError("đọc sớm không được cần nhạc")):
+            return BA.doc_som(f, self.d / "w", **k)
+
+    def test_doc_mot_luot_la_du_lan_dung_dung_lai(self):
+        self.sai = {0: ["quầy"]}  # máy chép lệch cũng không đọc lại
+        self.assertEqual(self.som(), {"cach": {}, "luot": 1})
+        self.chay()
+        self.assertEqual(len(self.may.nhan), 1)
+
+    def test_ban_hong_thi_dung_khong_tra_them_xin_moi_thi_doc_moi(self):
+        with mock.patch.object(GE, "tran_toc_do", return_value=1.0):
+            for _ in range(2):
+                with self.assertRaises(GE.GiongTruot):
+                    self.som()
+        self.assertEqual(len(self.may.nhan), 1)
+        self.assertEqual(self.som(fresh=True)["luot"], 2)
+        self.chay()  # lần dựng dùng bản mới nhất
+        self.assertEqual((len(self.may.nhan), self.bao["summary"]["giong"]["luot"]), (2, 2))
+
+    def test_tu_dien_doi_cach_viet_ngay_luot_dau(self):
+        with mock.patch.object(GE, "tu_dien", lambda t: t[:-1] + "..." if t == CAU[2] else None):
+            kq = self.som()
+            self.assertEqual(self.som(fresh=True)["luot"], 2)  # đếm lượt theo đúng bản gửi giọng
+        self.assertEqual(kq["cach"], {CAU[2]: CAU[2][:-1] + "..."})
+        ep = tap()
+        ep["segments"][1]["phrases"][0]["ttsEleven"] = kq["cach"][CAU[2]]
+        t = self.chay(ep)
+        self.assertEqual(len(self.may.nhan), 2)
+        self.assertEqual([c["text"] for s in t["segments"] for c in s["captions"]], CAU)  # phụ đề đúng lời đã khoá
+
+    def test_cach_viet_rieng(self):
+        self.assertEqual(GE.tu_dien("Rồi mang hết lên sàn."), "Rồi mang hết lên sàn...")
+        self.assertIsNone(GE.tu_dien("Lau sàn nhà cho sạch."))
+        self.assertEqual(GE.chia_cach(["Còn chuyện", "cái ấm."], "Còn chuyện, cái ấm..."), ["Còn chuyện,", "cái ấm..."])
+        self.assertIsNone(GE.chia_cach(["Còn chuyện"], "Còn"))
+
+    def test_buoc_1c_trong_luong(self):
+        import types
+        import make_episode as ME
+        import narration as nr
+        d = self.d / "ep"
+        (d / "mk").mkdir(parents=True)
+        nr.save(d, {"id": "zz", "parts": [{"part": "than", "cau": CAU[:2]}, {"part": "cta", "cau": CAU[2:]}]})
+        nar = nr.load(d)
+        r = types.SimpleNamespace(id="zz", ep_dir=d, ep_json=d / "episode.json", mk=d / "mk", s={}, step=mock.Mock(), save=lambda: None)
+        cach = {CAU[1]: CAU[1][:-1] + "..."}
+
+        def sh(cmd, log):
+            Path(cmd[-1]).write_text(json.dumps({"cach": cach}), encoding="utf-8")
+            return 0
+        with mock.patch.object(nr, "lock_valid", return_value={"sha": "s1", "cau": nr.sentences(nar)}), mock.patch.object(ME, "sh", side_effect=sh) as goi:
+            ME.giong_som(r)
+            ME.giong_som(r)
+            self.assertEqual(goi.call_count, 1)  # --resume không đọc lại
+            dau, cuoi = CAU[1].split(", ")
+            r.ep_json.write_text(json.dumps({"segments": [{"phrases": [{"text": CAU[0], "ttsEleven": "khác hẳn"}, {"text": dau + ","}, {"text": cuoi, "noi": True}]}]}), encoding="utf-8")
+            ME.dat_cach_doc(r)
+            ph = json.loads(r.ep_json.read_text())["segments"][0]["phrases"]
+            self.assertEqual([p.get("ttsEleven") for p in ph], [None, None, cuoi[:-1] + "..."])
+            r.s.clear()  # tập cũ đã có file cảnh khớp lời, chưa từng qua bước này: đi đường cũ
+            with mock.patch.object(nr, "mismatch", return_value=""):
+                ME.giong_som(r)
+            self.assertEqual(goi.call_count, 1)
+
+            goi.side_effect = lambda cmd, log: Path(log).write_text("...\n[STOP] câu 2 đọc sai", encoding="utf-8") and 1
+            r.ep_json.unlink()
+            with mock.patch.object(ME, "stop", side_effect=SystemExit) as st, self.assertRaises(SystemExit):
+                ME.giong_som(r)
+            self.assertEqual(st.call_args[0][1], 7)
+            self.assertIn("câu 2 đọc sai", st.call_args[0][3])
+            self.assertIn("--fresh-tts", st.call_args[0][3])  # chỉ cách đọc bản mới, không thì --resume gặp lại đúng bản hỏng
 
 
 class ChuyenGiong(Nen):

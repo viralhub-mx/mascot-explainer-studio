@@ -99,7 +99,7 @@ class MocGiay(unittest.TestCase):
     def test_loi_uoc(self):
         for _, giay, kq in self.moi((None,)):
             e = ME.kiem_uoc(giay)
-            self.assertEqual([x.startswith("cảnh báo: ") for x in e], {"dat": [], "nhac": [True]}.get(kq, [False]), e)
+            self.assertEqual([x.startswith("cảnh báo: ") for x in e], {"dat": [True] if giay < NL.LOI["uoc_nen_tren"] else [], "nhac": [True]}.get(kq, [False]), e)
             self.assertTrue(all(ME.is_word_error(x) for x in e if not x.startswith("cảnh báo: ")))
 
     def test_script_lint(self):

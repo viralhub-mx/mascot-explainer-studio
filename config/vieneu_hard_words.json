@@ -1,5 +1,5 @@
 {
-  "_doc": "Từ giọng VieNeu (Hải Đăng) hay đọc sai — đo thật qua Whisper và người chấm (docs/VIENEU_TU_KHO.md). script_lint.py cảnh báo khi kịch bản có các từ này. 'heard' = máy nghe ra; 'use' = từ thay gợi ý. Thêm từ mới: ghi kèm tập + giây phát hiện.",
+  "_doc": "Từ giọng VieNeu (Hải Đăng) hay đọc sai — đo thật qua Whisper và người chấm (docs/GIONG_DOC.md mục 7). script_lint.py cảnh báo khi kịch bản có các từ này. 'heard' = máy nghe ra; 'use' = từ thay gợi ý. Thêm từ mới: ghi kèm tập + giây phát hiện.",
   "words": [
     {
       "word": "gộp",

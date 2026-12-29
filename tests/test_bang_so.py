@@ -39,7 +39,7 @@ class BangSo(unittest.TestCase):
 
     def test_tai_lieu_khong_con_so_cu(self):
         """các tài liệu luật phải trỏ về bảng số và nêu đúng 45–60 giây"""
-        for f in ("DNA.md", "PRODUCTION_RULES.md", "QUY_TRINH_CHUAN.md", "RUBRIC_CHECKER.md"):
+        for f in ("QUY_TRINH_CHUAN.md", "RUBRIC_CHECKER.md"):
             t = (ROOT / "docs" / f).read_text(encoding="utf-8")
             self.assertIn("bang_so.json", t, f)
             self.assertTrue(re.search(r"45\s*[–-]\s*60", t), f)

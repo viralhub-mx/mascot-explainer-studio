@@ -1392,13 +1392,16 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
       shakeY = Math.cos(lf * 3.1) * 5 * decay;
     }
   }
+  // búa mở màn của khuôn v5: thẻ của câu 1 đã đứng sẵn từ giây 0 (như lúc vừa bắt đầu đọc), khoảng này chỉ có búa chuyển động
+  const dau: number = (SCENE as any).buaDau?.cau_1 ?? 0;
+  const ctxThe: Ctx = sec < dau ? { ...ctx, sec: dau, frame: Math.round(dau * fps) } : ctx;
   const signLines = SCENE.signTextLines || ['Đến lượt', 'bạn!'];
   const M = TOK.mascot;
   const S = TOK.subtitle;
   const cards = beat.enter && LAYERED.includes(beat.enter.anim) && prevBeat && sec >= beat.enter.t && sec < beat.enter.t + TRANS_SEC ? (
         <SceneSwap beat={beat} prev={prevBeat} ctx={ctx} />
       ) : (
-        <CardStack beat={beat} ctx={ctx} />
+        <CardStack beat={beat} ctx={ctxThe} />
       );
 
   return (
@@ -1423,7 +1426,7 @@ export const MascotExplainer: React.FC<{ frameOverride?: number; debugSlot?: str
         ))}
 
       {KHUON_MOI ? (
-        <KhungMoi rung={[shakeX, shakeY]} anCu={anCu} sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={<BuaVaoThe sec={sec} beat={beat} beats={SCENE.beats} the={cards} veThe={(b) => <CardStack beat={b} ctx={ctx} noEnter />} />} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
+        <KhungMoi buaDau={(SCENE as any).buaDau} rung={[shakeX, shakeY]} anCu={anCu} sec={sec} beat={beat} beats={SCENE.beats} moMo={isMouthOpen} the={<BuaVaoThe sec={sec} beat={beat} beats={SCENE.beats} the={cards} veThe={(b) => <CardStack beat={b} ctx={ctx} noEnter />} />} phuDe={MOTION_KIT ? <AnimatedCaption cap={cap} ctx={ctx} /> : renderHighlightedCaption(cap.text, cap.hl)} />
       ) : (
         <>
       {cards}
