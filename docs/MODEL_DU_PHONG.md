@@ -1,13 +1,14 @@
 # Model dự phòng cho từng bước
 
 > Sếp chốt 24/12/2026. Bảng thật nằm ở [`config/model_buoc.json`](../config/model_buoc.json), mọi script đọc từ đó. Tài liệu này giải thích cách chạy.
+> Sếp chốt tối 27/12/2026: ba bước QC (soát lời, kiểm ảnh, chấm video cuối) khi Gemini không dùng được thì **Opus 5.6 Medium** làm: phiên mới, chấm mù, không phải phiên đã viết hay sửa bài. Fable 5.2 ngừng dùng ở mọi bước tới khi Sếp yêu cầu lại; bảng còn giữ tên để đọc báo cáo của các tập đã chấm.
 > Đổi bảng thì sửa file cấu hình qua PR, không ghi tên model vào script. In bảng đang dùng: `python scripts/doi_model.py bang`.
 
 ## 1. Bảng model
 
 Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không dùng Sonnet.
 
-| Bước | Model chính | Dự phòng 1 | Dự phòng 2 | Hết cả |
+| Bước | Model chính | Dự phòng 1 | Dự phòng 2 trở đi | Hết cả |
 |---|---|---|---|---|
 | 1. Điều phối, sửa code | Opus 5.6 | Opus 5.5 (Antigravity) | GPT-6.3 Astra | đổi **bằng tay**, máy không tự chuyển |
 | 2. Gom chủ đề | Gemini Neon | Opus 5.6 | *Grok* | dừng |
@@ -21,10 +22,10 @@ Mức **medium** ở mọi bước, kể cả chất lượng ảnh vẽ. Không
 | 9. Vẽ ảnh | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | tìm ảnh thật khác | người viết đổi sang ảnh thật |
 | 10. Vẽ dáng cú | GPT Image 2.6 Sunburst | công cụ vẽ của Antigravity | *Grok* | dùng dáng có sẵn |
 | 11. Giọng ([`GIONG_DOC.md`](GIONG_DOC.md)) | Quoc Thinh (ElevenLabs) | Hải Đăng (VieNeu), đọc lại cả bài | không | dừng |
-| 12. Nghe lại giọng | Whisper | chạy lại 1 lần | không | dừng |
+| 12. Nghe lại giọng (Quoc Thinh: chỉ lấy mốc thời gian, không chấm chữ) | Whisper | chạy lại 1 lần | không | dừng |
 | 13. Sửa lỗi dựng | Opus 5.6 | Opus 5.5 | *Grok* | dừng |
 | 14. Chấm video cuối | Gemini Neon | Opus 5.6 | *Grok* | dừng |
-| 14b. Đối chiếu nhận xét về hình | Opus 5.6 | Gemini Neon | không | giữ nguyên nhận xét, báo cáo ghi "chưa đối chiếu đủ" |
+| 14b. Đối chiếu nhận xét về hình | Gemini Neon | Opus 5.6 | không | giữ nguyên nhận xét, báo cáo ghi "chưa đối chiếu đủ" |
 | 15. Caption | Opus 5.6 | Opus 5.5 | Gemini Neon | dừng |
 
 *Grok* là phần thêm (`tuy_chon` trong cấu hình): lúc có lúc không, luôn đứng cuối. Không có lệnh, chưa đăng nhập hay hết hạn mức thì máy bỏ qua và ghi một dòng.
@@ -45,17 +46,19 @@ Trượt thì chỉ dáng đó sang máy vẽ kế; dáng sau vẫn bắt đầu
 | Lỗi mạng, máy chủ đông | Thử lại đúng 1 lần, vẫn lỗi mới chuyển |
 | Chưa đăng nhập | Dừng, báo Sếp. Không tự đăng nhập, không lách. Riêng bước giọng: thiếu khoá thì chuyển sang Hải Đăng (`thieu_khoa_thi_chuyen`) |
 | Tài khoản bị khoá (agy báo `disabled in this account…`, `violation of Terms of Service`) | Công cụ hỏng hẳn: chuyển ngay, không thử lại, các bước sau của tập không gọi lại |
-| Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức |
+| Tài khoản không gọi được đúng model đó (`issue with the selected model`) | Chuyển ngay sang model kế; model khác của cùng công cụ vẫn dùng được |
+| Quá giờ, lỗi lạ | Dừng, báo. Không đoán là hết hạn mức. Riêng **chấm video**: chờ tối đa 15 phút (`gioi_han.cho_cham_giay`), quá thì chuyển sang model kế (27/12/2026) |
 | Dáng cú vẽ ra trượt kiểm (bước 10) | Đổi máy **vẽ** cho dáng đó, không đổi người kiểm |
 | Điểm trượt, soát không qua | Đó là kết quả. **Không đổi người chấm** |
-| Máy nghe lại giọng thấy sai chữ | Đọc lại cả bài, tối đa 3 lượt, rồi dừng. **Không đổi giọng** |
+| Máy chép lệch lời của Quoc Thinh | Không làm gì, ghi một dòng trong báo cáo (Sếp chốt 28/12/2026). Hải Đăng: đọc lại câu sai như cũ |
+| Bản đọc của Quoc Thinh hỏng (không có tiếng, thiếu cả câu, không căn được thời gian) | Dừng, báo. **Không đổi giọng** |
 | Hết mọi model của bước | Dừng, nói rõ bước nào và từng model hỏng vì sao |
 
 - Đã sang dự phòng thì bước đó dùng luôn model ấy tới hết tập. **Tập sau tự quay về model chính.** Riêng bước vẽ: đã hết máy vẽ thì lần chạy sau thử lại từ đầu.
-- **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14: phiên mới, không thấy kết luận của
+- **Người viết không tự soát bài mình.** Ngoại lệ phải khai ở `cho_tu_soat`, kèm lý do. Hiện chỉ có Opus ở bước 6, 6b, 8, 14, 14b: phiên mới, không thấy kết luận của
   bên khác, báo cáo ghi rõ. Bước không khai mà model đó đã viết bài thì máy bỏ qua, sang model kế.
-- **Người chấm không tự đối chiếu nhận xét của mình:** bước 14b bỏ qua model vừa chấm ở bước 14 và sang model kế.
-- **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus. Các bước khác vẫn dùng Gemini.
+- **Đối chiếu nhận xét của người chấm (14b):** Gemini chấm thì Opus đối chiếu, Opus chấm thì Gemini đối chiếu. Gemini tắt thì Opus 5.6 Medium làm cả hai bước, nhưng 14b là một phiên mới, khác phiên chấm và phiên viết, không biết điểm (Sếp giao 27/12/2026).
+- **Để dành Gemini:** nhóm Gemini của Antigravity dùng quá 85 % (cửa sổ 5 giờ hoặc tuần) thì bước 8 sang Opus 5.6. Các bước khác vẫn dùng Gemini.
 - **Không tự tốn thêm tiền:** tài khoản Grok có thể bật trả thêm theo lượng dùng, nên máy đọc mức trước mỗi lượt. Đã 100 % hoặc không đọc được thì không gọi Grok.
 
 ## 3. Máy nhận ra lỗi bằng gì
@@ -69,6 +72,7 @@ Chỉ xét khi công cụ báo **lỗi**. Câu trả lời thành công có ch�
 | agy | `DEADLINE_EXCEEDED … print_timeout` → quá giờ; `No capacity available` → máy chủ đông | Có |
 | agy | `Individual quota reached`, `exhausted your quota` → hết hạn mức | **Chưa.** Chuỗi lấy từ bản cài |
 | claude | `You've hit your … limit` → hết hạn mức; `Not logged in` → chưa đăng nhập | **Chưa.** Chuỗi lấy từ bản cài |
+| claude | `There's an issue with the selected model` → tài khoản không gọi được model đó | Có, gọi thử 27/12/2026 |
 | grok | `hit your … limit` → hết hạn mức | **Chưa.** Chuỗi lấy từ bản cài |
 
 9router trả mã 503 cho cả hai loại, nên phải đọc thân trả lời, không chỉ nhìn mã.
@@ -107,9 +111,9 @@ Chỉ ghi được `episode.json`, `canh.json`, `CAN_DOI_LOI.md`, `LOI_KY_THUAT.
 |---|---:|---|
 | `make_episode.py` | 2 | hết model viết, hoặc lọc văn chưa chạy được |
 | | 6 | hết model nghiên cứu, người soát, người chấm, hoặc hết Opus đối chiếu |
-| | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
+| | 7 | bước dựng dừng: hết máy nhìn ảnh, không giọng nào tạo được, bản đọc hỏng, hoặc Whisper lỗi cả 2 lần |
 | `build_episode.py` | 4 | hết máy nhìn ảnh |
-| | 9 | không giọng nào tạo được, đọc hết số lượt vẫn sai chữ, hoặc Whisper lỗi cả 2 lần |
+| | 9 | không giọng nào tạo được, bản đọc hỏng, hoặc Whisper lỗi cả 2 lần |
 
 Sau khi hạn mức mở lại, chạy tiếp bằng `--resume`.
 

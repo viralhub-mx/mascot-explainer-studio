@@ -3,7 +3,7 @@
 narration.py — LỜI THUYẾT MINH tách trước KỊCH BẢN (item 37, Sếp chốt 20/12/2026). Phần máy thuần (không gọi AI);
 make_episode.py dùng các hàm này cho bước "narration" và bước "script".
 
-Luồng (chi tiết: docs/LUONG_MOT_LENH.md; cách viết: docs/VIET_LOI.md):
+Luồng (chi tiết: docs/QUY_TRINH_CHUAN.md; cách viết: docs/VIET_LOI.md):
   1 narration  người viết nói liền một mạch (scripts/viet_loi.py), đọc lại cả bài một lượt -> C0 và đối chiếu nguồn SONG SONG (≤ 3 vòng: hỏng cách viết thì
                viết lại cả bài, sai dữ kiện thì chỉ sửa đúng chỗ) -> episodes/<id>/narration.md -> DỪNG (mã 9) chờ Sếp duyệt.
                Lời viết sẵn ở ngoài: make_episode.py --loi <file .txt>, máy không đổi chữ nào.
@@ -301,6 +301,8 @@ def to_md(nar: dict, info: dict) -> str:
                  f"Đã được phép: {cp.get('nguoi')}, {cp.get('ngay')}: «{cp.get('nguyenVan')}»")
     elif NL.nhac_dai(float(info.get("est_sec") or 0)):
         L.append(f"- **Dài hơn mức ưu tiên {NL.doan(NL.UU_TIEN)} s:** lời ước **{info['est_sec']} s**, {len(lines)} câu. Vẫn được (trần: dưới {NL.TRAN} s); nếu ôm nhiều ý thì nên tách tập")
+    elif not lk and (ngan := NL.nhac_ngan(float(info.get("est_sec") or 0))):
+        L.append(f"- **⚠ Dễ bị ngắn quá:** lời ước {ngan}")
     if rv:
         L.append(f"- **Soát lời (C0, {rv.get('reviewer', '?')}):** {rv.get('verdict')}" + (f" · {rv['summary']}" if rv.get("summary") else ""))
         L += [f"  - **CHẶN** câu {', '.join(map(str, x.get('cau') or [])) or '(cả bài)'}: {x.get('ly_do')}" for x in rv.get("loi") or []]

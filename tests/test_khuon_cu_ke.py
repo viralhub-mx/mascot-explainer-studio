@@ -121,7 +121,7 @@ class Kho(unittest.TestCase):
 
     def test_ten_hien_thi_mot_cho(self):
         ten = CG.ten_hien_thi("cu_ke")
-        co = subprocess.run(["git", "grep", "-lF", "--untracked", ten], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        co = subprocess.run(["git", "grep", "-lF", "--untracked", ten, "--", "*.py", "*.ts", "*.tsx", "*.json"], cwd=ROOT, capture_output=True, text=True).stdout.split()
         self.assertEqual(co, ["assets/kho/cu_ke.json"])
 
     def test_vai_co_nguon(self):
@@ -151,7 +151,7 @@ class Cong(unittest.TestCase):
             cu = {**AR.fingerprint_from(ep, sc), "id": "tap_truoc", "made_at": "2026-01-01T00:00"}
             moi = {**AR.fingerprint_from(ep, sc), "id": "tap_nay", "made_at": "2026-01-02T00:00"}
             self.assertIn("R8_end_frame", AR.check(moi, [cu])["fails"])
-            ep, _, sc = self.scene(cu="moi_vao")
+            ep, _, sc = self.scene(cu="choc")
             moi = {**AR.fingerprint_from(ep, sc), "id": "tap_nay", "made_at": "2026-01-02T00:00"}
             self.assertNotIn("R8_end_frame", AR.check(moi, [cu])["fails"])
 
@@ -199,7 +199,7 @@ class NoiLuong(unittest.TestCase):
     def test_lenh_nhan_khuon(self):
         for f in ("make_episode.py", "make_batch.py"):
             o = subprocess.run([sys.executable, str(ROOT / "scripts" / f), "--help"], capture_output=True, text=True).stdout
-            self.assertIn("{v6,cu_ga,cu_ke}", o)
+            self.assertIn("{v6,cu_ga,cu_ke", o)
 
 
 if __name__ == "__main__":

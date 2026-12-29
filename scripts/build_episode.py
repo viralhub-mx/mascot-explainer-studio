@@ -3,7 +3,7 @@
 build_episode.py — one command from an APPROVED episode.json (schema v2) to a gated FINAL video.
 
   1. stage episode.json -> remotion-app/src/active_episode/
-  2. voice: Quoc Thinh (ElevenLabs) whole script, or VieNeu takes; Whisper check + word timings  (build_audio.py)
+  2. voice: Quoc Thinh (ElevenLabs) whole script, or VieNeu takes; Whisper word timings (Hải Đăng: + word check)  (build_audio.py)
   3. compose: anchors -> scene.json; GATE: anchors exist, VS rule, length under 120 s (compose_scene.py; 45-60 s preferred)
   4. images: render slots as-built, separate vision AI checks each one; GATE      (image_check.py)
   5. render Remotion "Mascot-Explainer" -> raw.mp4
@@ -24,7 +24,6 @@ Usage:
 import argparse
 import json
 import os
-import platform
 import re
 import shutil
 import sqlite3
@@ -32,6 +31,7 @@ import subprocess
 import sys
 from pathlib import Path
 from bang_so import BS, ho_v6  # noqa: E402
+import mau  # noqa: E402  bài mẫu chạy trên bản chép
 import nhac  # noqa: E402  kho nhạc nền, đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
@@ -47,7 +47,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 
 
-HET_GIONG = 9  # mã thoát: giọng hoặc Whisper dừng (lỗi cả 2 lần, hoặc đọc đủ trần số lượt mà máy vẫn nghe sai)
+HET_GIONG = 9  # mã thoát: giọng hoặc Whisper dừng (lỗi cả 2 lần, hoặc bản đọc hỏng: không có tiếng, thiếu cả câu, không căn được thời gian)
 
 
 def het_giong(e: DungModel) -> int:
@@ -157,7 +157,13 @@ def bgm_graph(bgm_in: str, mix_in: str, chain: str) -> str:
 
 
 def mix_video(ffmpeg: str, raw_mp4: Path, out: Path, ep: dict, voice_mp3: Path, preview: bool = False) -> None:
-    dur = float(json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))["durationSec"])
+    scene = json.loads((active.src_dir() / "scene.json").read_text(encoding="utf-8"))
+    if scene.get("buaDau"):  # khuôn v5 có búa mở màn: cùng bản trộn với khuôn v6
+        import dung_v6
+        import khuon
+        dung_v6.tron(ffmpeg, raw_mp4, out, ep, voice_mp3, khuon.mix_bua(scene))
+        return
+    dur = float(scene["durationSec"])
     bgm_mp3, chain = loc_nhac(ffmpeg, ep, voice_mp3, dur)
     inputs = ["-i", str(raw_mp4), "-i", str(bgm_mp3)]
     pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, voice_mp3)
@@ -183,7 +189,7 @@ def raw_signature(active_src: Path, active_pub: Path) -> str:
                         active_pub / "voice.mp3", *[pub / i for i in imgs if (pub / i).exists()])
 
 
-def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_dir: Path, ep: dict, T) -> None:
+def render_stills(env: dict, active_src: Path, active_pub: Path, out_dir: Path, ep: dict, T) -> None:
     """Soát ảnh tĩnh (not an approval gate): one still per sentence (middle of the sentence) + voice-with-music MP3 + one grid.
     Sentences whose picture changed since the last --stills run are marked ĐỔI (per-sentence content hash)."""
     import time as _t
@@ -205,7 +211,7 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     changed = [i for i, sg in enumerate(sigs) if i >= len(old) or old[i] != sg]
     t0 = _t.time()
     seq = rev / "_frames"
-    subprocess.run([npx, "remotion", "render", "src/index.ts", "Review-Stills", str(seq), "--sequence", "--image-format=jpeg",
+    subprocess.run([*active.remotion("render", "src/index.ts", "Review-Stills", seq), "--sequence", "--image-format=jpeg",
                     "--jpeg-quality=88", "--concurrency=6", "--log=error", *active.props_args()], cwd=str(ROOT / "remotion-app"),
                    env=env, check=True)
     files = sorted([*seq.glob("*.jpg"), *seq.glob("*.jpeg")])
@@ -215,7 +221,8 @@ def render_stills(npx: str, env: dict, active_src: Path, active_pub: Path, out_d
     t1 = _t.time()
     ffmpeg = shutil.which("ffmpeg") or "ffmpeg"
     dur = float(scene["durationSec"])
-    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur)
+    import khuon
+    bgm_mp3, chain = loc_nhac(ffmpeg, ep, active_pub / "voice.mp3", dur, khuon.cat_nhac(scene))
     inputs = ["-i", str(active_pub / "voice.mp3"), "-i", str(bgm_mp3)]
     pre, ln = bgm_graph("[1:a]", "[0:a]", chain), muc_giong(ffmpeg, active_pub / "voice.mp3")
     subprocess.run([ffmpeg, "-y", *inputs, "-filter_complex", f"{pre},{ln}[a]", "-map", "[a]", "-ar", "48000", "-b:a", "192k",
@@ -282,17 +289,8 @@ class Timer:
         print(f"  {'TỔNG (wall)':<34} {self.time() - self.t0:7.1f} s")
 
 
-def ensure_active_template(active_src: Path) -> list[str]:
-    """fresh clone: active_episode/ is not in git (data of the episode being built) -> copy the empty template files so
-    Remotion / tsc compile before the first build overwrites them. Never overwrites an existing file."""
-    tpl = ROOT / "remotion-app" / "src" / "active_episode.template"
-    active_src.mkdir(parents=True, exist_ok=True)
-    made = []
-    for f in sorted(tpl.glob("*.json")):
-        if not (active_src / f.name).exists():
-            shutil.copy2(f, active_src / f.name)
-            made.append(f.name)
-    return made
+def cong_truot(report: dict) -> list[str]:
+    return [k for k, v in report.get("gates", {}).items() if isinstance(v, dict) and v.get("pass") is False and v.get("blocking", True)]
 
 
 def main():
@@ -311,12 +309,14 @@ def main():
                     help="soát ảnh tĩnh: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
+    ap.add_argument("--soat-khung", action="store_true", help="khuôn v6, cu_ga, cu_ke: soát khung tĩnh trước, có lỗi hình thì dừng mã 10, chưa dựng cả bài (scripts/soat_khung.py)")
+    ap.add_argument("--hop-cau", action="store_true", help="khuôn cu_ke, v6: thêm lượt soát hình có đúng ý từng câu trên khung tĩnh, lạc thì dừng mã 10 (scripts/hop_cau.py)")
     ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng để xem khi asset chưa đạt máy tự kiểm (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:
         os.environ["VH_NO_CACHE"] = "1"  # inherited by every sub-step
 
-    ep_path = Path(a.episode_json).resolve()
+    ep_path = mau.ban_lam(a.episode_json)  # bài mẫu trong examples/ không bao giờ bị ghi ngược
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
     ep_id = ep["id"]
     if ho_v6(ep):  # khuôn v6 (docs/KHUON_V6.md) và cu_ga (docs/KHUON_CU_GA.md): đường dựng riêng, khuôn cũ không đổi
@@ -342,7 +342,6 @@ def main():
         d.mkdir(parents=True, exist_ok=True)
     if active.adopt_legacy(ep_id):
         print(f"[ACTIVE] chép dữ liệu tập {ep_id} từ thư mục chung cũ active_episode/ sang {active_src}")
-    ensure_active_template(ROOT / "remotion-app" / "src" / "active_episode")  # chỉ để tsc / Studio biên dịch được
     final_mp4 = out_dir / f"{ep_id}-FINAL.mp4"
     T = Timer(work_dir / "timing.json")
     cand = work_dir / f"{ep_id}-candidate.mp4"
@@ -355,9 +354,10 @@ def main():
             report = run_qa(cand, out_dir, ep_id)
         T.table()
         if not report["passed"]:
+            vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
             sys.exit(1)
-        shutil.copy2(cand, final_mp4)
+        shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
     raw_mp4 = work_dir / f"{ep_id}_raw.mp4"
@@ -379,9 +379,10 @@ def main():
             T.add(f"   · {k}", v)
         T.table()
         if not report["passed"]:
+            vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
             print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate: {cand}")
             sys.exit(1)
-        shutil.copy2(cand, final_mp4)
+        shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
         print(f"\n[DONE] gates passed -> {final_mp4}")
         return
     ok, msg = script_review_check(ep_path)  # 0. script reviewed by someone else, for THIS script text
@@ -451,19 +452,18 @@ def main():
         r = subprocess.run([PY, str(ROOT / "scripts" / "compose_scene.py"), str(ep_path)])
     if r.returncode:
         sys.exit(r.returncode)
-    npx = "npx.cmd" if "windows" in platform.system().lower() else "npx"
     env = os.environ.copy()
     env.pop("NR_KEY", None)
     env["TEMP"] = env["TMP"] = str(work_dir)
     if a.stills:
-        render_stills(npx, env, active_src, active_pub, out_dir, ep, T)
+        render_stills(env, active_src, active_pub, out_dir, ep, T)
         T.table()
         return
     if a.preview:
         prev_raw, prev = work_dir / f"{ep_id}_preview_raw.mp4", work_dir / f"{ep_id}-PREVIEW.mp4"
         t_r = _time.time()
         with slot("render"):
-            subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(prev_raw), "--codec=h264", "--scale=0.5",
+            subprocess.run([*active.remotion("render", "src/index.ts", "Mascot-Explainer", prev_raw), "--codec=h264", "--scale=0.5",
                             "--crf=28", f"--concurrency={a.concurrency}", "--log=error", *active.props_args()],
                            cwd=str(ROOT / "remotion-app"), env=env, check=True)
         T.add("5 render nháp (nửa cỡ)", _time.time() - t_r)
@@ -495,7 +495,7 @@ def main():
         # 5
         print("[RENDER] Mascot-Explainer ...")
         t_r = _time.time()
-        subprocess.run([npx, "remotion", "render", "src/index.ts", "Mascot-Explainer", str(raw_mp4), "--codec=h264",
+        subprocess.run([*active.remotion("render", "src/index.ts", "Mascot-Explainer", raw_mp4), "--codec=h264",
                         f"--concurrency={a.concurrency}", "--log=error", *active.props_args()], cwd=str(ROOT / "remotion-app"), env=env,
                        check=True)
         raw_sig_file.write_text(raw_signature(active_src, active_pub))
@@ -511,9 +511,10 @@ def main():
             T.add(f"   · {k}", v)
     T.table()
     if not report["passed"]:
+        vh_paths.ghi_chu_truot(out_dir, ep_id, cand, cong_truot(report))
         print(f"\n[BLOCKED] QA gates failed — FINAL not written. Candidate for inspection only: {cand}")
         sys.exit(1)
-    shutil.copy2(cand, final_mp4)
+    shutil.copy2(cand, final_mp4); vh_paths.bo_ghi_chu(out_dir, ep_id)
     print(f"\n[DONE] gates passed -> {final_mp4}\n       next: independent checker grades it with docs/RUBRIC_CHECKER.md")
 
 

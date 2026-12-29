@@ -33,11 +33,12 @@ import shutil
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 import librosa
 import numpy as np
-from bang_so import BS, giong_cua, giong_doc, ho_v6, nhip_moi, so_tieng, ten_vieneu  # noqa: E402
+from bang_so import BS, bua_dau_v5, giong_cua, ho_v6, nhip_moi, so_tieng, ten_vieneu  # noqa: E402
 import giong_eleven as GE  # noqa: E402  giọng chính, đọc cả bài một lượt
 import nhac  # noqa: E402  đoạn nhạc của tập
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
@@ -46,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chia_cau import gop_cau  # noqa: E402
 import doi_model  # noqa: E402  sổ ghi giọng, credit của tập
 from vi_text import (align_caption, apply_alias, apply_pronunciation, both_wrong, cer_vs_script, dem_ai, doc_ai, expand_numbers,  # noqa: E402
-                     load_pron, loi_doc_ai, loi_vieneu, norm_display, timed_hyp, tokenize, wer_vs_script, wrong_words)
+                     load_pron, loi_asr_alias, loi_doc_ai, loi_vieneu, norm_display, timed_hyp, tokenize, wer_vs_script, wrong_words)
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILE = ROOT / "config" / "voice_profile.json"
@@ -474,7 +475,8 @@ def khoang_nghi(ep: dict, prof: dict, seg: dict, ph: dict, idx: int) -> float:
 
 
 class Voice:
-    """Lazy VieNeu + faster-whisper, take cache on disk."""
+    """Lazy VieNeu + faster-whisper, take cache on disk.
+    Nạp VieNeu là giữ khoá máy "voice" + "tts" (proc_slot.giu_giong) tới khi dong() hoặc tiến trình thoát."""
 
     def __init__(self, voice: str, tempo: float, cache: Path, fresh: bool, whisper_model: str, session: str = ""):
         self.voice, self.tempo, self.cache, self.fresh, self.session = voice, tempo, cache, fresh, session
@@ -482,15 +484,46 @@ class Voice:
         self.ffmpeg = find_ffmpeg()
         self._tts = None
         self._asr = None
+        self._nap = threading.Lock()
+        self.pool = None
         cache.mkdir(parents=True, exist_ok=True)
 
     @property
     def tts(self):
-        if self._tts is None:
-            from vieneu import Vieneu
-            print(f"[TTS] Loading VieNeu-TTS (voice: {self.voice})...")
-            self._tts = Vieneu()
-        return self._tts
+        with self._nap:
+            if self._tts is None:
+                import proc_slot
+                proc_slot.giu_giong()  # trước cả import: thư viện giọng cũng nặng
+                try:
+                    from vieneu import Vieneu
+                    print(f"[TTS] Loading VieNeu-TTS (voice: {self.voice})...")
+                    self._tts = Vieneu()
+                except BaseException as e:
+                    proc_slot.nha_giong()
+                    if not isinstance(e, Exception):
+                        raise
+                    import kiem_tieng
+                    raise RuntimeError(f"không nạp được giọng dự phòng VieNeu ({type(e).__name__}: {str(e)[:120]}). "
+                                       + (f"Mô hình tải lần đầu cần mạng, chạy: {kiem_tieng.TAI}" if kiem_tieng.co_goi("vieneu") else f"Thiếu gói vieneu, {kiem_tieng.PIP}")) from e
+            return self._tts
+
+    def dong(self) -> None:
+        """đưa VieNeu ra khỏi RAM rồi mới nhả khoá máy; gọi lại nhiều lần không sao, đọc tiếp thì tự nạp và khoá lại"""
+        if self.pool is not None:  # luồng đọc trước còn câu chờ (khi lỗi giữa chừng) thì bỏ, không để nó nạp lại mô hình
+            self.pool.shutdown(wait=True, cancel_futures=True)
+        with self._nap:
+            if self._tts is None:
+                return
+            import gc
+            import proc_slot
+            try:
+                getattr(self._tts, "close", lambda: None)()
+            finally:
+                self._tts = None
+                gc.collect()
+                if "torch" in sys.modules and sys.modules["torch"].backends.mps.is_available():
+                    sys.modules["torch"].mps.empty_cache()
+                proc_slot.nha_giong()
 
     def doc(self, chu: str, ra: Path) -> None:
         """bước 11: VieNeu đọc ra file; lỗi thì chạy lại đúng 1 lần, vẫn lỗi thì dừng (không đổi giọng)"""
@@ -519,7 +552,6 @@ class Voice:
 
     def synth(self, tts_text: str, k: int, boost_db: float) -> Path:
         """TTS + tempo/EQ only (no ASR) -> processed wav; cached on disk; safe to call from the TTS pipeline thread"""
-        import threading
         if not hasattr(Voice, "_tts_lock"):
             Voice._tts_lock = threading.Lock()
         sess = f"|{self.session}" if self.session else ""
@@ -527,10 +559,8 @@ class Voice:
         raw = self.cache / f"{key}_raw.wav"
         with Voice._tts_lock:
             if self.fresh or not raw.exists():
-                from proc_slot import slot
                 tmp = raw.with_suffix(".part.wav")
-                with slot("tts"):  # one VieNeu reader on the machine (make_batch: voice lane next to a render lane)
-                    self.doc(tts_text, tmp)
+                self.doc(tts_text, tmp)  # khoá máy nằm ở self.tts, giữ suốt lúc mô hình còn trong RAM
                 tmp.replace(raw)
         proc = self.cache / f"{key}_{self.tempo}_{boost_db}.wav"
         if self.fresh or not proc.exists():
@@ -702,7 +732,19 @@ def nen_nhac(ffmpeg: str, episode_json: Path, ep: dict) -> None:
     set_music_bed(ffmpeg, nhac.cat(ffmpeg, ep, nhac.uoc_dai(ep)))
 
 
-def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict | None:
+def doc_som(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict:
+    """đọc cả bài một lượt khi mới có lời đã khoá (chưa có cảnh, chưa có nhạc) -> {"cach": {câu: bản gửi giọng}, "luot"} hoặc {"vieneu": True}. Bản đọc nằm trong bộ đệm, lần dựng dùng lại"""
+    ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    if giong_cua(ep) != "eleven":
+        return {"vieneu": True}
+    import kiem_tieng
+    loi = loi_doc_ai(ep) + (kiem_tieng.chan(ep, nhac_nen=False) or kiem_tieng.tai_whisper())
+    if loi:
+        raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(loi))
+    return doc_eleven(episode_json, work_dir, fresh, som=True) or {"vieneu": True}
+
+
+def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False, som: bool = False) -> dict | None:
     """giọng chính đọc cả bài. None = tập này đọc bằng VieNeu: khai tên giọng VieNeu, hoặc không tạo được giọng chính (lý do nằm trong sổ của tập).
     Chạy TRƯỚC khoá máy "voice": khoá đó chỉ để giữ chỗ cho VieNeu."""
     import asr
@@ -710,54 +752,70 @@ def doc_eleven(episode_json: Path, work_dir: Path, fresh: bool = False) -> dict 
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
     if giong_cua(ep) != "eleven":
         return None
-    prof, pron, ffmpeg, so = load_profile(), load_pron(), find_ffmpeg(), DM.so_tap(ep["id"])
-    nen_nhac(ffmpeg, episode_json, ep)  # nhạc lỗi thì dừng ở đây, chưa tốn credit
+    prof, pron, ffmpeg, so = load_profile(), load_pron(ep), find_ffmpeg(), DM.so_tap(ep["id"])
+    if not som:
+        nen_nhac(ffmpeg, episode_json, ep)  # nhạc lỗi thì dừng ở đây, chưa tốn credit
     cau, nhip = [], {k: v for k, v in ep.items() if k != "voiceTempo"}  # voiceTempo là hệ số của giọng VieNeu ở tập cũ
     for seg in ep["segments"]:
         for ph, vt in gop_cau(seg["phrases"]):  # câu dài chia nhiều cụm phụ đề: giọng vẫn đọc nguyên câu
             idx = vt[-1]
             cau.append({"text": ph["text"], "tts": GE.loi_gui(ph), "keys": sentence_keys(ph["text"], ph, pron), "nghi": khoang_nghi(nhip, prof, seg, ph, idx)})
 
-    def kiem(wav: Path, c: dict) -> dict:  # cùng phép nghe lại với bản đọc VieNeu 1 bản/câu
+    def kiem(wav: Path, c: dict) -> dict:  # Sếp chốt 28/12/2026: giọng này không chấm chữ, chữ máy chép lệch chỉ ghi vào báo cáo
         r = flow_check(ffmpeg, wav, c["text"], c["keys"], pron)
-        r["music_both"], them = music_flow(ffmpeg, wav, c["text"], pron, int(prof.get("flow_music_spots", 1))) if not r["both"] else ([], 0)
-        return {**r, "asr_calls": r["asr_calls"] + them}
+        return {**r, "both": [], "music_both": [], "chep_lech": r["both"]}
 
     tu_luot = 0
     if fresh:  # đọc mới hoàn toàn: thử lại từ giọng chính, bỏ qua bản đã có (vẫn giữ trên đĩa)
         so.ghi(viec="tu_dau", buoc="giong")
         m = DM.chinh("giong")
-        tu_luot = max([-1, *GE.ban_co(GE.kho(" ".join(c["tts"] for c in cau), m, giong_doc("eleven")))]) + 1
+        tu_luot = GE.luot_moi(cau, m)
     audio_parts = work_dir / "audio_parts"
     audio_parts.mkdir(parents=True, exist_ok=True)
+    if som:
+        return DM.chay_buoc("giong", lambda m: GE.doc_som(cau, m, so, ffmpeg, pron, lambda w: asr.transcribe(pcm16k(ffmpeg, w)), audio_parts, fresh)
+                            if m.cong_cu == "elevenlabs" else {"vieneu": True}, so)
     kq = DM.chay_buoc("giong", lambda m: GE.doc_ca_bai(cau, m, so, ffmpeg, pron, lambda w: asr.transcribe(pcm16k(ffmpeg, w)), kiem, audio_parts, tu_luot)
                       if m.cong_cu == "elevenlabs" else {"vieneu": True}, so)
     return None if "vieneu" in kq else kq
+
+
+_PHIEN = threading.RLock()  # khoá "voice" tính theo tiến trình, nên 2 luồng cùng tiến trình xếp hàng ở đây
 
 
 def build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
                      fresh: bool = False, takes: int | None = None) -> dict:
     """Giọng của MỘT tập trong MỘT phiên liền (luật Sếp): khi chạy 2–3 tập cùng lúc, cả khâu giọng của tập này giữ
     khoá máy "voice" (1 tập một lúc) — không đọc xen kẽ câu của tập khác, không chia câu ra nhiều tiến trình.
-    (Khoá "tts" bên trong vẫn giữ từng lượt VieNeu như cũ.)"""
+    Xong khâu giọng (kể cả khi lỗi) thì đưa VieNeu ra khỏi RAM rồi mới nhả khoá, nên lúc render không ôm mô hình."""
     from proc_slot import slot
-    mo_ho = loi_doc_ai(json.loads(episode_json.read_text(encoding="utf-8-sig")))
-    if mo_ho:
-        raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(mo_ho))
+    ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    loi = loi_doc_ai(ep) + loi_asr_alias(ep)
+    if loi:
+        raise GE.GiongTruot("chưa đọc câu nào. " + " · ".join(loi))
+    import kiem_tieng
+    loi = kiem_tieng.chan(ep, nhac_nen=False) or kiem_tieng.tai_whisper()  # đủ máy nghe rồi mới đọc: thiếu Whisper thì không căn được thời gian, tốn credit vô ích
+    if loi:
+        raise GE.GiongTruot("máy chưa đủ đồ làm tiếng, chưa đọc câu nào. " + " · ".join(loi))
     ca_bai = doc_eleven(episode_json, work_dir, fresh)
-    if ca_bai:
+    if ca_bai:  # giọng chính gọi qua mạng, không nạp VieNeu nên không cần khoá máy
         return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes, ca_bai=ca_bai)
-    with slot("voice", 1):
-        return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes)
+    with _PHIEN, slot("voice", 1):
+        mo: list[Voice] = []
+        try:
+            return _build_audio_pack(episode_json, active_src_dir, active_pub_dir, work_dir, fresh, takes, mo=mo)
+        finally:
+            for vx in mo:
+                vx.dong()
 
 
 def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: Path, work_dir: Path,
-                      fresh: bool = False, takes: int | None = None, ca_bai: dict | None = None) -> dict:
-    """ca_bai: bản đọc cả bài của giọng chính (doc_eleven); None = đọc từng câu bằng VieNeu"""
+                      fresh: bool = False, takes: int | None = None, ca_bai: dict | None = None, mo: list | None = None) -> dict:
+    """ca_bai: bản đọc cả bài của giọng chính (doc_eleven); None = đọc từng câu bằng VieNeu. mo: chỗ ghi mô hình đã mở để người gọi đóng"""
     prof = load_profile()
-    pron = load_pron()
     ffmpeg = find_ffmpeg()
     ep = json.loads(episode_json.read_text(encoding="utf-8-sig"))
+    pron = load_pron(ep)
     if ho_v6(ep):  # khuôn v6 luôn đọc theo luồng 1 bản/câu, kể cả khi người viết quên khai (thiếu thì trước đây rơi về 3 bản/câu)
         ep.setdefault("voiceTakes", 1)
     if ep.get("voiceTakes"):  # make_episode.py flow: 1 take/sentence, at most voiceRetakes re-reads of a bad one
@@ -777,13 +835,15 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
     active_src_dir.mkdir(parents=True, exist_ok=True)
     active_pub_dir.mkdir(parents=True, exist_ok=True)
     vx = Voice(ten_vieneu(ep), tempo, audio_parts / "takes", fresh, prof["whisper_model"], str(ep.get("voiceSession", "")))
+    if mo is not None:
+        mo.append(vx)  # build_audio_pack đóng mô hình
 
     parts: list[Path] = []
     timeline, report = [], []
     import khuon6
     # khuôn v6: chừa chỗ cho búa mở màn; tập cũ ghi búa cuối thì vào lời như lúc dựng
     fc = khuon6.tim_canh(episode_json)
-    mo_man = ho_v6(ep) and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
+    mo_man = bua_dau_v5(ep) or ho_v6(ep) and not khuon6.bua_cuoi(ep, json.loads(fc.read_text(encoding="utf-8")) if fc.exists() else None)
     lead = float(BS["cu"]["bua_dau"]["cau_1"] if mo_man else prof["lead_sec"])
     cursor = lead
     lead_p = audio_parts / "_lead.wav"
@@ -839,7 +899,7 @@ def _build_audio_pack(episode_json: Path, active_src_dir: Path, active_pub_dir: 
                         info["note"] = f"{info.get('note', '')} · còn {best['tieng_giay']} tiếng/giây > trần dù đã atempo {best['atempo']}".strip(" ·")
                 words, matched = align_caption(text, [tuple(w) for w in best["words"]], best["dur"], pron)
                 deviate = not info["clean"]
-                flag = f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
+                flag = f"chép lệch {best['chep_lech']} (chỉ ghi lại)" if best.get("chep_lech") else f"BOTH_MODELS_WRONG {best['both']}" if best["both"] else (f"MUSIC_BOTH_WRONG {best['music_both']}" if best["music_both"] else ("ONE_MODEL_WRONG" if deviate else ""))
                 print(f"  [{seg['id']}#{idx}] takes={[(c['take'], c['wrong'], c['wrong2']) + ((c['music_both'],) if c['music_both'] else ()) for c in cands]} -> take {best['take']} {flag}"
                       f"\n      script: {text}\n      mlx   : {best['hyp']}\n      fw    : {best['hyp2']}")
                 report.append({
@@ -1016,6 +1076,7 @@ def main():
     ap.add_argument("--flow", action="store_true", help="force the make_episode voice flow (voiceTakes 1, voiceRetakes 2)")
     ap.add_argument("--session", help="override voiceSession (a new session = every sentence read fresh; for measuring)")
     ap.add_argument("--work-dir", help="override outputs/<id>/_work (measurements without touching the episode's takes)")
+    ap.add_argument("--doc-som", type=Path, metavar="KQ.json", help="chỉ đọc lời vừa khoá, chưa cần cảnh và nhạc; ghi cách viết đã dùng ra file này")
     a = ap.parse_args()
     ep_path = Path(a.episode_json).resolve()
     ep = json.loads(ep_path.read_text(encoding="utf-8-sig"))
@@ -1035,7 +1096,13 @@ def main():
         import active  # thư mục riêng của tập (chạy nhiều tập cùng lúc không đè nhau)
         src, pub = active.src_dir(ep["id"]), active.pub_dir(ep["id"])
     work = Path(a.work_dir) if a.work_dir else vh_paths.out_root() / ep["id"] / "_work"
-    build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
+    try:
+        if a.doc_som:
+            a.doc_som.write_text(json.dumps(doc_som(ep_path, work, a.fresh_tts), ensure_ascii=False, indent=1), encoding="utf-8")
+            return
+        build_audio_pack(ep_path, src, pub, work, fresh=a.fresh_tts, takes=a.takes)
+    except (doi_model.DungModel, nhac.LoiNhac) as e:
+        sys.exit(f"[STOP] {e}")
 
 
 if __name__ == "__main__":

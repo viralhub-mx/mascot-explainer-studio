@@ -25,13 +25,27 @@ def nfc(s: str) -> str:
     return unicodedata.normalize("NFC", s)
 
 
-def load_pron(path: Path = PRON_PATH) -> dict:
-    if not path.exists():
-        return {"tts_rewrite": {}, "asr_alias": {}}
-    d = json.loads(path.read_text(encoding="utf-8"))
-    d.setdefault("tts_rewrite", {})
-    d.setdefault("asr_alias", {})
+def load_pron(ep: dict | None = None, path: Path = PRON_PATH) -> dict:
+    """từ điển chung. ep: tập đang làm, "asr_alias" trong episode.json của nó ({"máy chép ra": "chữ trong lời"}) nhập vào nhóm asr_alias_theo_loi,
+    nên cũng chỉ có hiệu lực ở đúng vị trí lời có chữ đó"""
+    d = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    for k in ("tts_rewrite", "asr_alias", "asr_alias_theo_loi"):
+        d.setdefault(k, {})
+    d["asr_alias_theo_loi"] = {**d["asr_alias_theo_loi"], **((ep or {}).get("asr_alias") or {})}
     return d
+
+
+def loi_asr_alias(ep: dict) -> list[str]:
+    """"asr_alias" của tập khai sai dạng, hoặc trỏ tới chữ không có trong lời (gõ nhầm thì alias im lặng không chạy)"""
+    a = ep.get("asr_alias")
+    if a is None:
+        return []
+    if not isinstance(a, dict) or not all(isinstance(v, str) and tokenize(k) and tokenize(v) for k, v in a.items()):
+        return ["\"asr_alias\" phải có dạng {\"máy chép ra\": \"chữ trong lời\"}"]
+    from chia_cau import cau_tron
+    pron = load_pron()
+    cau = [chuan(c, pron) for c in cau_tron(ep)]
+    return [f"\"asr_alias\": lời không có chữ «{v}» (khai cho «{k}»)" for k, v in a.items() if not any(_co(c, chuan(v, pron)) for c in cau)]
 
 
 # ---------------------------------------------------------------- "AI" đọc là "ây-ai" (Sếp dặn 26/12/2026), luật DUY NHẤT cho mọi giọng, mọi khuôn
@@ -123,9 +137,9 @@ def lexicon_fallback(text: str, words: list[str], pron: dict | None = None, trie
     """next TTS text to try for a sentence whose words `words` were wrong in two reads: the lexicon entries
     (when 'fallback', or 'avoid' with spellings to try) matching those words, alternative k = k-th spelling in
     "tts" (a string or a list, tried in order); None when every spelling was tried or the lexicon has nothing"""
-    ws = {nfc(w).lower() for w in words}
+    ws = {dau_thanh(w.lower()) for w in words}
     hit = [e for e in load_lexicon() if e.get("when") in ("fallback", "avoid") and _tts_list(e)
-           and (nfc(e["word"]).lower().split(" (")[0] in ws or any(w in nfc(e["word"]).lower() for w in ws))
+           and (dau_thanh(e["word"].lower()).split(" (")[0] in ws or any(w in dau_thanh(e["word"].lower()) for w in ws))
            and re.search(e["match"], nfc(text), flags=re.IGNORECASE)]
     if not hit:
         return None
@@ -272,13 +286,80 @@ def tokenize(text: str) -> list[str]:
     return [x.strip().rstrip(".,") if not x.strip().endswith("%") else x.strip() for x in toks if x.strip(" .,")]
 
 
+# ---------------------------------------------------------------- cùng một cách đọc, hai cách viết (27/12/2026: cổng giọng bắt oan «mã hoá» vì máy chép «mã hóa»)
+_DAU_THANH = "\u0300\u0301\u0303\u0309\u0323"
+_DAU_CU = re.compile(rf"(o)([{_DAU_THANH}])([ae](?![\u0306\u0302]))|(u)([{_DAU_THANH}])(y)")
+
+
+def dau_thanh(w: str) -> str:
+    """chỗ đặt dấu thanh của oa, oe, uy về một kiểu: hóa -> hoá, khỏe -> khoẻ, thủy -> thuỷ. Chỉ dời dấu trong cùng một vần nên cách đọc không đổi;
+    khác thanh, khác vần, khác âm đầu vẫn là hai chữ khác nhau"""
+    return nfc(_DAU_CU.sub(lambda m: m[1] + m[3] + m[2] if m[1] else m[4] + m[6] + m[5], unicodedata.normalize("NFD", w)))
+
+
+_DIA_CHI = re.compile(r"(?<![\w.])[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*\.[a-z]{2,}(?![\w])(?!\.\w)", re.I)
+
+
+def dia_chi_theo_loi(script: str, hyp: str) -> str:
+    """địa chỉ web: lời đọc «a chấm b», máy chép «a.b» (hoặc ngược lại) là một. Chỉ đổi khi bên kia có đúng địa chỉ đó; đọc thiếu chữ «chấm», sai tên vẫn là sai"""
+    noi = lambda d: " chấm ".join(d.lower().split("."))  # noqa: E731
+    co = lambda cum, t: re.search(rf"(?<!\w){re.escape(cum)}(?!\w)", re.sub(r"\s+", " ", nfc(t).lower()))  # noqa: E731
+    hyp = _DIA_CHI.sub(lambda m: noi(m[0]) if co(noi(m[0]), script) else m[0], nfc(hyp))
+    for d in _DIA_CHI.findall(nfc(script)):
+        hyp = re.sub(rf"(?<!\w){re.escape(noi(d))}(?!\w)", d, hyp, flags=re.I)
+    return hyp
+
+
 def apply_alias(words: list[str], pron: dict) -> list[str]:
-    s = " " + " ".join(words) + " "
+    s = " " + " ".join(dau_thanh(w) for w in words) + " "
     for src, dst in sorted(pron.get("asr_alias", {}).items(), key=lambda kv: -len(kv[0])):
         if src.startswith("_"):
             continue
-        s = s.replace(" " + nfc(src).lower() + " ", " " + nfc(dst).lower() + " ")
+        s = s.replace(" " + dau_thanh(src.lower()) + " ", " " + dau_thanh(dst.lower()) + " ")
     return s.split()
+
+
+def chuan(text: str, pron: dict) -> list[str]:
+    """chữ -> danh sách từ đã chuẩn hoá: số đọc thành chữ (cách đọc đầu tiên), alias chung"""
+    return apply_alias(expand_numbers(tokenize(text))[0], pron)
+
+
+def _co(ws: list[str], cum: list[str]) -> bool:
+    return any(ws[i:i + len(cum)] == cum for i in range(len(ws) - len(cum) + 1))
+
+
+def alias_theo_loi(ref: list[str], hyp: list[str], pron: dict) -> list[tuple[int, int, list[str]]]:
+    """asr_alias_theo_loi: chỗ trong hyp được coi là đúng chữ của lời -> [(từ, tới, chữ của lời)]. Khớp hai chuỗi với ít chỗ lệch nhất, alias chỉ được dùng khi
+    cách chép đó nằm ĐÚNG chỗ lời có chữ ấy; hoà nhau thì chọn cách không dùng alias. Máy chép y như vậy ở chỗ khác vẫn là đọc sai"""
+    luat = [(chuan(k, pron), chuan(v, pron)) for k, v in pron.get("asr_alias_theo_loi", {}).items()]
+    luat = [(s, d) for s, d in luat if s and d and s != d and _co(hyp, s) and _co(ref, d)]
+    if not luat:
+        return []
+    # o[i][j] = (số chỗ lệch, số alias đã dùng, ô trước, luật vừa dùng) khi khớp ref[:i] với hyp[:j]
+    o: list[list[tuple]] = [[(0, 0, None, None)] * (len(hyp) + 1) for _ in range(len(ref) + 1)]
+    for i in range(len(ref) + 1):
+        for j in range(len(hyp) + 1):
+            if not i and not j:
+                continue
+            ung = []
+            if i and j:
+                ung.append((o[i - 1][j - 1][0] + (ref[i - 1] != hyp[j - 1]), o[i - 1][j - 1][1], (i - 1, j - 1), None))
+            if i:
+                ung.append((o[i - 1][j][0] + 1, o[i - 1][j][1], (i - 1, j), None))
+            if j:
+                ung.append((o[i][j - 1][0] + 1, o[i][j - 1][1], (i, j - 1), None))
+            for s, d in luat:
+                a, b = i - len(d), j - len(s)
+                if a >= 0 and b >= 0 and ref[a:i] == d and hyp[b:j] == s:
+                    ung.append((o[a][b][0], o[a][b][1] + 1, (a, b), d))
+            o[i][j] = min(ung, key=lambda x: x[:2])
+    ra, i, j = [], len(ref), len(hyp)
+    while i or j:
+        _, _, (a, b), d = o[i][j]
+        if d:
+            ra.append((b, j, d))
+        i, j = a, b
+    return ra[::-1]
 
 
 def edit_distance(a: list[str], b: list[str]) -> int:
@@ -309,8 +390,10 @@ def wer_vs_script(script: str, hyp: str, pron: dict | None = None) -> tuple[floa
     pron = pron or load_pron()
     ref = apply_alias([w for x in expand_numbers(tokenize(script))[0:1] for w in x], pron)
     best = None
-    for hyp_words in expand_numbers(tokenize(hyp)):
+    for hyp_words in expand_numbers(tokenize(dia_chi_theo_loi(script, hyp))):
         h = apply_alias(hyp_words, pron)
+        for a, b, chu in reversed(alias_theo_loi(ref, h, pron)):
+            h[a:b] = chu
         d = edit_distance(ref, h)
         if best is None or d < best[0]:
             best = (d, h)
@@ -322,7 +405,7 @@ def norm_display(text: str, pron: dict | None = None) -> list[tuple[str, list[st
     """Split a caption into display tokens (as shown on screen) + their normalized spoken words.
     Digits use their first reading; single-word ASR aliases are applied 1:1 so indices stay stable."""
     pron = pron or load_pron()
-    single = {nfc(k).lower(): nfc(v).lower() for k, v in pron.get("asr_alias", {}).items()
+    single = {dau_thanh(k.lower()): dau_thanh(v.lower()) for k, v in pron.get("asr_alias", {}).items()
               if not k.startswith("_") and " " not in k.strip() and " " not in v.strip()}
     out = []
     for tok in nfc(text).split():
@@ -330,7 +413,7 @@ def norm_display(text: str, pron: dict | None = None) -> list[tuple[str, list[st
         for t in tokenize(tok):
             v = number_variants(t)
             nw += v[0] if v else [t]
-        out.append((tok, [single.get(w, w) for w in nw]))
+        out.append((tok, [single.get(w, w) for w in map(dau_thanh, nw)]))
     return out
 
 
@@ -344,7 +427,7 @@ def timed_hyp(words: list[tuple[str, float, float]], ref_words: list[str], pron:
     ref_str = " " + " ".join(ref_words) + " "
     flat: list[tuple[str, float, float]] = []
     for w, s, e in words:
-        toks = tokenize(w)
+        toks = [dau_thanh(t) for t in tokenize(dia_chi_theo_loi(ref_str, w))]
         parts: list[str] = []
         for t in toks:
             vs = number_variants(t)
@@ -357,7 +440,7 @@ def timed_hyp(words: list[tuple[str, float, float]], ref_words: list[str], pron:
             continue
         step = (e - s) / len(parts)
         flat += [(p, s + i * step, s + (i + 1) * step) for i, p in enumerate(parts)]
-    aliases = sorted(((nfc(k).lower().split(), nfc(v).lower().split()) for k, v in pron.get("asr_alias", {}).items()
+    aliases = sorted(((dau_thanh(k.lower()).split(), dau_thanh(v.lower()).split()) for k, v in pron.get("asr_alias", {}).items()
                       if not k.startswith("_")), key=lambda kv: -len(kv[0]))
     out: list[tuple[str, float, float]] = []
     i = 0
@@ -372,6 +455,9 @@ def timed_hyp(words: list[tuple[str, float, float]], ref_words: list[str], pron:
                 break
         else:
             out.append(flat[i]); i += 1
+    for a, b, chu in reversed(alias_theo_loi(ref_words, [x[0] for x in out], pron)):
+        s, step = out[a][1], (out[b - 1][2] - out[a][1]) / len(chu)
+        out[a:b] = [(w, s + j * step, s + (j + 1) * step) for j, w in enumerate(chu)]
     return out
 
 

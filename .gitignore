@@ -42,3 +42,6 @@ remotion-app/public/active/
 # nhạc nền: giấy phép cấm phát lại nguyên file, chỉ để ngoài git (scripts/nhac.py). Tiếng động ở public/sfx vẫn vào git
 *.mp3
 !remotion-app/public/sfx/**/*.mp3
+
+# bộ nhớ tạm của Remotion
+.remotion/

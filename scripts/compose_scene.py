@@ -814,6 +814,8 @@ def compose(ep: dict, timings: dict) -> dict:
             for k in clash:
                 kept_ev.remove(k)
             kept_ev.append((t, kind, grp))
+    if them.get("buaDau"):  # khoảng gõ búa chỉ có tiếng búa
+        kept_ev = [k for k in kept_ev if k[0] >= them["buaDau"]["cau_1"] - 0.05]
     kept_ev.sort(key=lambda x: x[0])
     dedup = []
     for t, kind, grp in kept_ev:

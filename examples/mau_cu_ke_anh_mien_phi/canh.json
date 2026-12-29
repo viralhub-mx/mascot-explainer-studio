@@ -1,0 +1,33 @@
+{
+ "_doc": "Ví dụ để đọc cách khai cảnh có ảnh thật và để test, không phải tập đã làm. Ảnh: Wikimedia Commons, giấy phép từng tấm ở credits.json.",
+ "doi": 2,
+ "chu_de": "Ảnh trên mạng có được dùng để bán hàng không",
+ "khong_khi": "tò mò",
+ "dinh": ["giấy phép", "giỏ trái cây", "bánh mì", "giỏ táo đỏ"],
+ "anh": {
+  "vi_du/gio_cherry.webp": {"vat": "cherries in a wicker basket", "y": "giỏ anh đào", "ti_le": "16:15"},
+  "vi_du/trang_kho_anh.webp": {"vat": "web page", "y": "trang tìm ảnh của Wikimedia Commons", "ti_le": "1:1", "loai": "man_hinh"},
+  "vi_du/trang_banh_mi.webp": {"vat": "web page", "y": "trang của một tấm ảnh", "ti_le": "10:9", "loai": "man_hinh"},
+  "vi_du/trang_giay_phep.webp": {"vat": "web page", "y": "mục Giấy phép của tấm ảnh đó", "ti_le": "1:1", "loai": "man_hinh"},
+  "vi_du/gio_tao.webp": {"vat": "apples in a wicker basket", "y": "giỏ táo", "ti_le": "8:7"},
+  "vi_du/gio_rau.webp": {"vat": "vegetables in a wicker basket", "y": "giỏ rau củ", "ti_le": "5:4"},
+  "vi_du/banh_mi.webp": {"vat": "bread slices on a plate", "y": "đĩa bánh mì", "ti_le": "4:3"}
+ },
+ "canh": [
+  {"id": "mo", "kieu": "bua_mo", "chu_de": "Ảnh mạng, dùng được?", "vat": {"anh": "vi_du/gio_cherry.webp"}},
+  {"id": "dep", "kieu": "anh_lon", "cau": [1, 2], "anh": "vi_du/gio_cherry.webp", "phong": [["1:đẹp", 0.2, 0.25, 0.6, 0.5]], "cu": [["nhin", null], ["nheo_mat", "2:có"]], "nhan": [["Lấy luôn?", "2:Tải", "cam"]]},
+  {"id": "hoi_ban", "kieu": "chat", "cau": [3, 4], "ten": "Bạn thiết kế", "tin": [["ban", "Ảnh trên mạng, mình lấy bán hàng được không?", "3:hỏi"], ["kia", "Đừng nhìn ảnh vội", "4:đừng"], ["kia", "Nhìn giấy phép trước nhé", "4:giấy"]]},
+  {"id": "chua", "cau": 5, "nen": "cang", "lop": [{"cu": "warning", "x": 540, "cao": 820}, {"bang": ["Không giấy phép:", "chưa được dùng"], "luc": "5:coi", "mau": "do"}]},
+  {"id": "o_dau", "cau": 6, "lop": [{"cu": [["nguoc_nhin", null], ["vo_le", "6:đâu"]], "x": 330, "cao": 820}, {"hoi": "?", "x": 800, "y": 800, "co": 300, "luc": "6:tìm"}]},
+  {"id": "kho", "kieu": "trang_web", "cau": [7, 8], "anh": "vi_du/trang_kho_anh.webp", "dia_chi": "commons.wikimedia.org", "phong": [["8:Gõ", 0.0, 0.015, 0.7, 0.055], ["8:ảnh", 0.0, 0.21, 1, 0.5]], "nhan": [["Kho ảnh mở", "7:kho"], ["Miễn phí", "7:miễn", "xanh_la"]], "ben": "phai", "cu": "thumbsup"},
+  {"id": "tam", "kieu": "trang_web", "cau": 9, "anh": "vi_du/trang_banh_mi.webp", "dia_chi": "commons.wikimedia.org", "cu": "nhin"},
+  {"id": "giay", "kieu": "trang_web", "cau": [10, 11], "anh": "vi_du/trang_giay_phep.webp", "dia_chi": "commons.wikimedia.org", "phong": [["10:giấy", 0.0, 0.255, 0.35, 0.07], ["11:Tấm", 0.02, 0.37, 0.96, 0.26]], "nhan": [["Dùng tự do", "11:tự", "xanh_la"]], "cu": [["nhin", null], ["thumbsup", "11:tự"]]},
+  {"id": "hai_loai", "kieu": "hai_cot", "cau": [12, 13], "trai": {"ten": "Dùng tự do", "mau": "xanh_la", "dong": [["Bán hàng được", "S12+0.3"], ["Khỏi ghi tên", "12:tác"]]}, "phai": {"ten": "Ghi tên", "mau": "xanh", "dong": [["Bán hàng được", "13:bán"], ["Phải ghi tên tác giả", "13:cần"]]}, "nguon": "hai loại giấy phép, không phải số liệu"},
+  {"id": "ba_tam", "kieu": "cong_cu", "cau": [14, 15, 16], "ds": [{"ten": "Giỏ táo: ảnh bìa", "anh": "vi_du/gio_tao.webp"}, {"ten": "Giỏ rau: cuối tuần", "anh": "vi_du/gio_rau.webp", "luc": "S15"}, {"ten": "Bánh mì: buổi sáng", "anh": "vi_du/banh_mi.webp", "luc": "S16"}], "cu": [["thumbsup", null], ["nhin", "S15"], ["celebrate", "S16"]]},
+  {"id": "chep", "kieu": "lenh", "cau": 17, "tieu_de": "Cửa sổ lệnh", "dong": [["$ ls *.jpg", "S17+0.1"], ["gio_tao.jpg  gio_rau.jpg", "17:mình"], ["$ open nguon.txt", "17:link"]]},
+  {"id": "bang_chung", "cau": 18, "nen": "vui", "lop": [{"cu": [["khoanh_tay", null], ["celebrate", "18:bằng"]], "x": 540, "cao": 820}, {"bang": "Có bằng chứng!", "luc": "18:bằng", "mau": "xanh_la"}]},
+  {"id": "chot", "cau": 19, "lop": [{"cu": "book", "x": 540, "cao": 780}, {"bang": ["1. Xem giấy phép", "2. Tải ảnh"], "luc": "19:xem", "mau": "cam"}], "nguon": "thứ tự hai bước, không phải số liệu"},
+  {"id": "hoi", "cau": 20, "lop": [{"cu": "nhin", "x": 330, "cao": 800}, {"hoi": "?", "x": 800, "y": 820, "co": 300, "luc": "20:đâu"}]},
+  {"id": "moi", "kieu": "moi_nhom", "cau": 21, "cu": "bung"}
+ ]
+}

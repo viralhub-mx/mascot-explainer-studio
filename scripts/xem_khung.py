@@ -12,6 +12,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import active
+
 APP = Path(__file__).resolve().parent.parent / "remotion-app"
 
 
@@ -37,7 +39,7 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         pj = Path(d) / "p.json"
         pj.write_text(json.dumps({**json.loads(Path(a.props).read_text(encoding="utf-8")), "giay": g}), encoding="utf-8")
-        subprocess.run(["npx", "remotion", "render", a.bundle or "src/index.ts", "Khung-Giay", f"{d}/f", "--sequence", "--image-format=jpeg", "--muted",
+        subprocess.run([*active.remotion("render", a.bundle or "src/index.ts", "Khung-Giay", f"{d}/f"), "--sequence", "--image-format=jpeg", "--muted",
                         f"--props={pj}",  # file props được chỉ định, thay cho active.props_args
                         "--concurrency=4", "--log=error"], cwd=APP, check=True, stdin=subprocess.DEVNULL)
         ims = [Image.open(f).convert("RGB").crop((0, y0, 1080, y1)) for f in sorted(Path(f"{d}/f").glob("*.jpeg"), key=lambda q: int(q.stem.split("-")[-1]))]

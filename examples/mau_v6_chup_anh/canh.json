@@ -1,5 +1,6 @@
 {
  "_doc": "Ví dụ mẫu tự đặt để đọc cách khai và để test, không phải tập đã làm. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "bo_cuc": "lon",
  "chu_de": "Tự chụp ảnh sản phẩm tại nhà",
  "khong_khi": "tích cực/kiếm tiền",
  "canh": [
@@ -27,7 +28,7 @@
   },
   {
    "id": "sang",
-   "kieu": "nhan_dan",
+   "kieu": "anh_lon",
    "cau": 3,
    "muc": {
     "so": "01",
@@ -37,12 +38,10 @@
     "cham": 1
    },
    "anh": "episodes/mau_v6_chup_anh/cua_so.jpg",
-   "nhan": "Sát cửa sổ",
+   "chu": "*Sát* cửa sổ",
    "mau": "Y",
-   "phu": "*Đủ sáng*, khỏi đèn",
    "m": {
-    "dan": "3:sát",
-    "phu": "3:sáng"
+    "chu": "3:sát"
    }
   },
   {
@@ -119,18 +118,18 @@
   },
   {
    "id": "tam",
-   "kieu": "anh_so",
+   "kieu": "anh_lon",
    "cau": 8,
    "muc": "nhu_truoc",
    "anh": "episodes/mau_v6_chup_anh/coc_su.jpg",
-   "tag": "Mỗi món",
-   "tagMau": "Y",
-   "so": "2 ảnh",
-   "nhan": "mặt trước\nvà cỡ thật",
+   "tem": "Mỗi món",
+   "chu": "*2 ảnh*\ntrước và cỡ thật",
    "mau": "G",
    "m": {
-    "so": "8:hai",
-    "tag": "S8+0.1"
+    "chu": [
+     "8:hai",
+     "8:trước"
+    ]
    }
   },
   {
@@ -165,30 +164,26 @@
   },
   {
    "id": "nhan",
-   "kieu": "chong_anh",
+   "kieu": "anh_lon",
    "cau": [
     10,
     11
    ],
    "muc": "nhu_truoc",
-   "nen": "B",
-   "anhs": [
-    {
-     "anh": "episodes/mau_v6_chup_anh/nhan_mo.jpg",
-     "nhan": "Nhãn mờ",
-     "mau": "A"
-    },
-    {
-     "anh": "episodes/mau_v6_chup_anh/nhan_ro.jpg",
-     "nhan": "Nhãn rõ",
-     "mau": "G"
-    }
+   "anh": "episodes/mau_v6_chup_anh/trang_tro_giup.png",
+   "nguon": "Trợ giúp Google Merchant Center",
+   "cho": "duoi_trai",
+   "chu": "Ảnh rõ, *dễ tin*",
+   "mau": "G",
+   "khung": [
+    1.5,
+    54,
+    97,
+    10.8
    ],
    "m": {
-    "anh": [
-     "S10-0.1",
-     "11:rõ"
-    ]
+    "chu": "11:rõ",
+    "khung": "11:tin"
    }
   },
   {
@@ -247,34 +242,21 @@
   },
   {
    "id": "moi",
-   "kieu": "thiep_moi",
+   "kieu": "ghim_nhom",
    "cau": [
     15,
     16
    ],
    "muc": {
-    "ten": "Cần góp ý ảnh?",
+    "ten": "Còn chỗ chưa rõ?",
     "hinh": "chat",
     "mau": "B",
     "cham": "het"
    },
    "anh": "episodes/mau_v6_chup_anh/ban_lam_viec.jpg",
-   "ten": [
-    "Hỗ Trợ Seller",
-    "Kiếm Tiền Quốc Tế"
-   ],
-   "nut": "Tham gia nhóm",
-   "link": "Link ở *bình luận*",
-   "hoi": "Cái nhẫn nhỏ\nchụp thế nào?",
-   "tra": [
-    "Người trong nhóm",
-    "Để mình xem giúp"
-   ],
    "m": {
-    "nut": "15:chụp",
-    "link": "16:vào",
-    "gui": "16:hỏi",
-    "tra": "16:cao"
+    "ghim": "S15+0.5",
+    "bam": "16:vào"
    }
   }
  ],
@@ -285,7 +267,7 @@
   },
   {
    "ten": "nhin_xa",
-   "luc": "3:cửa"
+   "luc": "4:kéo"
   },
   {
    "ten": "go_bang",
@@ -356,7 +338,7 @@
   },
   {
    "cau": 11,
-   "p": "celebrate",
+   "p": "thumbsup",
    "x": 500
   },
   {
@@ -409,7 +391,6 @@
    "y": "điện thoại đặt trên bàn",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -423,7 +404,6 @@
    "y": "cửa sổ sáng",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -437,7 +417,6 @@
    "y": "rèm mỏng màu trắng",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -451,7 +430,6 @@
    "y": "cuộn giấy trắng",
    "ti_le": "4:3",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -465,7 +443,6 @@
    "y": "đèn bàn",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -479,35 +456,6 @@
    "y": "một chiếc cốc sứ",
    "ti_le": "16:9",
    "cam": [
-    "người",
-    "chữ tiếng Anh to"
-   ]
-  },
-  "episodes/mau_v6_chup_anh/nhan_mo.jpg": {
-   "cau": 10,
-   "vat": "glass jar",
-   "tu_khoa": [
-    "glass jar",
-    "jar"
-   ],
-   "y": "hũ thuỷ tinh có nhãn trống",
-   "ti_le": "4:3",
-   "cam": [
-    "người",
-    "chữ tiếng Anh to"
-   ]
-  },
-  "episodes/mau_v6_chup_anh/nhan_ro.jpg": {
-   "cau": 11,
-   "vat": "kraft box",
-   "tu_khoa": [
-    "kraft box",
-    "cardboard box"
-   ],
-   "y": "hộp giấy có nhãn",
-   "ti_le": "4:3",
-   "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -521,7 +469,6 @@
    "y": "cây thước gỗ",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
   },
@@ -535,10 +482,26 @@
    "y": "laptop trên bàn làm việc",
    "ti_le": "16:9",
    "cam": [
-    "người",
     "chữ tiếng Anh to"
    ]
+  },
+  "episodes/mau_v6_chup_anh/trang_tro_giup.png": {
+   "cau": 10,
+   "vat": "help page",
+   "tu_khoa": [
+    "Google Merchant Center help",
+    "image link"
+   ],
+   "y": "trang trợ giúp của Google nói về ảnh sản phẩm: ảnh rõ tạo niềm tin (ảnh chụp màn hình thật)",
+   "ti_le": "3:2",
+   "cam": [],
+   "loai": "man_hinh",
+   "web": {
+    "page": "https://support.google.com/merchants/answer/6324350?hl=vi",
+    "license": "trang trợ giúp công khai của Google, trích để minh hoạ, có ghi nguồn"
+   }
   }
  },
- "dang_moi": {}
+ "dang_moi": {},
+ "nhip_dau": true
 }

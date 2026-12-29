@@ -145,7 +145,7 @@ class NoHitCache(unittest.TestCase):
 # ------------------------------------------------------------------------------------------------ 2. locked words
 class WordErrorClassifiers(unittest.TestCase):
     def test_validate_word_errors(self):
-        self.assertTrue(me.is_word_error("từ VieNeu hay đọc sai «đều» (docs/VIENEU_TU_KHO.md) — dùng: cùng"))
+        self.assertTrue(me.is_word_error("từ VieNeu hay đọc sai «đều» (docs/GIONG_DOC.md mục 7) — dùng: cùng"))
         self.assertTrue(me.is_word_error("độ dài ước lượng 62.0 s ngoài 45–60 s (17 câu)"))
         self.assertTrue(me.is_word_error("câu 4: giọng không đọc được «xyz» (config/tts_lexicon.json) — đổi lời: abc"))
         self.assertFalse(me.is_word_error("ghép cảnh lỗi: KeyError 'at'"))
@@ -265,6 +265,10 @@ class LockedFixSteps(unittest.TestCase):
         self.assertIn("G4_voice_wer", task)
         self.assertNotIn("\"G3_length\"", task)
         self.assertEqual(r.s["gate_fixes"], 1)
+        r.s["loi_khung"] = True  # khung tĩnh trước khi dựng: ô đếm riêng
+        with mock.patch.object(me, "writer"), mock.patch.object(me, "ensure_c0"):
+            self.assertTrue(me.gate_fix(r))
+        self.assertEqual((r.s["gate_fixes"], r.s["khung_fixes"]), (1, 1))
 
     def test_report_lists_locked_notes(self):
         r = FakeRun(self.t, locked=True)

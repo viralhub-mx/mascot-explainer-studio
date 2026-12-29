@@ -57,6 +57,8 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vh_paths  # noqa: E402
+from mau import la_mau  # noqa: E402
 from bang_so import BS, HO_V6, KHUON_CU_GA  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -77,7 +79,7 @@ LIMITS = {"bgm_prev": int(BS["nhac"]["khac_tap_truoc"]), "overlap_window": 5, "o
 def kho_doc() -> list[Path]:
     if os.environ.get("VH_FP_DIR"):
         return [Path(os.environ["VH_FP_DIR"])]
-    data = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe")) / "data"
+    data = vh_paths.vh_home() / "data"
     run, edit = data / FP_REL, data / "_sandbox" / FP_REL
     return [run, edit] if os.environ.get("VH_MODE") == "edit" else [run]
 
@@ -140,7 +142,7 @@ def bo_sung(ep_id: str, them: dict, ghi: bool = False) -> tuple[Path, dict]:
         raise SystemExit(f"[anti_repeat] không có dấu vân tay {ep_id} trong {', '.join(map(str, kho_doc()))}")
     import khuon6
     tro = khuon6.doc_kho("tro")["tro"]
-    la = [x for x in (them.get("tro") or []) if x not in tro] + [x for x in (them.get("mo_dau"),) if x and x not in khuon6.MO_DAU] + [x for x in (them.get("ket"),) if x and x not in khuon6.KET]
+    la = [x for x in (them.get("tro") or []) if x not in tro] + [x for x in (them.get("mo_dau"),) if x and x not in khuon6.MO_DAU] + [x for x in (them.get("ket"),) if x and x.split("+")[0] not in khuon6.KET]
     if la:
         raise SystemExit(f"[anti_repeat] tên không có trong kho: {', '.join(la)}")
     q = kho_ghi() / f"{ep_id}.json"
@@ -272,7 +274,7 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
 # ---------------------------------------------------------------- library of previous episodes
 def all_fingerprints() -> list[dict]:
     seen: dict[str, dict] = {}
-    files = sorted(EPISODES.glob("*/fingerprint.json"))
+    files = [] if os.environ.get("VH_FP_DIR") else sorted(EPISODES.glob("*/fingerprint.json"))  # đã chỉ định kho thì chỉ đọc đúng kho đó
     for d in kho_doc():
         files += sorted(d.glob("*.json")) if d.is_dir() else []
     for p in files:  # kho chung thắng bản cũ trong workspace
@@ -308,8 +310,15 @@ def lich_su_gon(bo: str | None = None, n: int = 5) -> list[dict]:
     return out
 
 
+def khong_so(ep_id: str | None) -> bool:
+    """bài mẫu trong examples/ không so với kho dùng chung và không ghi vào đó: nó là ví dụ, trùng với ai cũng không phải là lặp. Chỉ định kho bằng VH_FP_DIR thì vẫn so"""
+    return la_mau(ep_id) and not os.environ.get("VH_FP_DIR")
+
+
 def previous(fp: dict, fps: list[dict] | None = None) -> list[dict]:
     """episodes made before fp, most recent first (the episode itself excluded)"""
+    if fps is None and khong_so(fp.get("id")):
+        return []
     fps = all_fingerprints() if fps is None else fps
     prev = [f for f in fps if f.get("id") != fp.get("id") and f.get("made_at", "") <= fp.get("made_at", "9999")]
     return sorted(prev, key=lambda f: (f.get("made_at", ""), f.get("id", "")), reverse=True)
@@ -336,7 +345,7 @@ def check(fp: dict, fps: list[dict] | None = None) -> dict:
     prev = previous(fp, fps)
     L = LIMITS
     rules, fails = {}, []
-    rong, thieu = thieu_kho(fp.get("id")) if fps is None else (False, [])
+    rong, thieu = thieu_kho(fp.get("id")) if fps is None and not khong_so(fp.get("id")) else (False, [])
     if thieu:
         rules["R0_kho"] = {"pass": not rong, "thieu": thieu}
     # R1: chỉ cần có ghi kiểu mở đầu, không so với tập trước
@@ -403,6 +412,8 @@ def luat_moi(fp: dict, prev: list[dict]) -> dict:
     top = Counter(tr).most_common(1)[0] if tr else ("", 0)
     don = len(tr) >= 4 and top[1] / len(tr) > L["chuyen_canh_trung_toi_da"]
     # trùng tập trước chỉ tính khi tập đó cũng dồn vào cùng 1 kiểu; xoay đều 4 kiểu ở cả hai tập là đa dạng, không phải lặp
+    if tr and not fp.get("khuon") and set(tr) == {SECTION_ENTER}:  # khuôn cũ Cú Giảng Bài: đổi phần luôn trượt trái, người viết không đổi được
+        don = False
     out["R6_transitions"] = {"pass": not don, "most_used": top[0], "share": round(top[1] / len(tr), 2) if tr else 0,
                              "max": L["chuyen_canh_trung_toi_da"], "vs": rows}
     ps = fp.get("poses") or []
@@ -465,6 +476,11 @@ def mo_ta(ma: str, r: dict) -> str:
 def write(fp: dict) -> Path:
     """ghi vào workspace (như cũ) VÀ kho chung ngoài git (mọi workspace cùng thấy); trả về đường dẫn kho chung"""
     body = json.dumps(fp, ensure_ascii=False, indent=1) + "\n"
+    if khong_so(fp["id"]):
+        q = vh_paths.out_root() / "_mau" / fp["id"] / "fingerprint.json"
+        q.parent.mkdir(parents=True, exist_ok=True)
+        q.write_text(body, encoding="utf-8")
+        return q
     p = EPISODES / fp["id"] / "fingerprint.json"
     q = kho_ghi() / f"{fp['id']}.json"
     for f in (p, q):

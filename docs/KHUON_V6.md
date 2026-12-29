@@ -1,14 +1,14 @@
-# Khuôn v6 (Sếp duyệt 22/12/2026)
+# Cú Diễn: khuôn v6 (Sếp duyệt 22/12/2026)
 
-Bật bằng một dòng trong `episode.json`: `"khuon": "v6"`. Tập không khai dòng này dựng y như trước. Tập mới làm bằng một lệnh:
-`make_episode.py --topic '…' --series … --id <id> --khuon v6`.
+Còn gọi là **Cú Diễn**, là format mặc định của tập mới: `make_episode.py --topic '…' --series … --id <id>` (thêm `--khuon v6` cũng vậy).
+Trong `episode.json` ghi `"khuon": "v6"`. Tập cũ không ghi dòng này là Cú Giảng Bài, dựng lại y như trước.
 
 ## 1. Cái gì cố định, cái gì phải khác
 
 | Cố định ở mọi tập | Khác nhau từng tập |
 |---|---|
-| Giọng Quoc Thinh đọc cả bài một lượt; dự phòng Hải Đăng, từng câu về 4,46 tiếng/giây (`GIONG_DOC.md`); trần Quoc Thinh 5,2, Hải Đăng 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (4 kiểu) |
-| ưu tiên 45–60 s, trần dưới 120 s (`docs/LUONG_MOT_LENH.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
+| Giọng Quoc Thinh đọc cả bài một lượt; dự phòng Hải Đăng, từng câu về 4,46 tiếng/giây (`GIONG_DOC.md`); trần Quoc Thinh 5,2, Hải Đăng 4,5; nghỉ ~0,22 s giữa câu, ~0,52 s sang mục | kiểu mở đầu (4 kiểu), khung kết (5 kiểu) |
+| ưu tiên 45–60 s, trần dưới 120 s (`docs/QUY_TRINH_CHUAN.md`), −14,5 LUFS, nhạc 20 % giọng | ảnh thật từng câu |
 | Thẻ kem, nền giấy kẻ ô, đề mục 01/02/03 màu #CC6B49, nhãn 4 màu | kiểu thẻ thân bài, thứ tự, chuyển động |
 | Phụ đề vệt bút dạ ở từ khoá; phần tử trên thẻ hiện theo từ đang đọc | 5–7 trò của cú và dáng cú |
 | Mở bằng số lớn + ảnh thật, cú phá thẻ trong 3 s đầu | tiếng động từng trò |
@@ -34,6 +34,7 @@ không chạm chữ; câu dài thì khối thẻ thu thêm vừa đủ, nhiều 
 
 Ví dụ để chép cách khai: `examples/mau_v6_chup_anh/` và `examples/mau_v6_dong_goi/` (nội dung bịa, trung tính, chưa có ảnh).
 Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
+Va chạm và sức nặng của vật: mục "Chuyển động có lực" dưới đây.
 
 ### Cách khai `canh.json`
 
@@ -43,6 +44,12 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - Mốc luôn neo vào chữ trong giọng: `"5:tám-0.5"` (chữ "tám" ở câu 5, sớm 0,5 s), `"S8"` / `"E8+0.2"` (đầu / cuối câu 8),
   `"@s8.sap"` (mốc của cảnh khác). Không ghi số giây cứng.
 - `tro`: `{"ten": <trò trong kho>, "luc": <mốc>}`; chỉnh thêm được `x`, `y`, `H`, `giu`.
+  `luc` là khung va: neo đúng từ khoá, máy tự cho cú lấy đà sớm hơn, không đẩy cú va muộn đi.
+- `chot` (không bắt buộc, khai trong cảnh): **ý chốt, tối đa 2 cảnh mỗi video**, không tính cú gõ búa. Hai cách:
+  `"chot": {"luc": "8:phí", "chu": "PHÍ 15%", "mau": "A"}` đóng con dấu xuống đúng từ khoá (chỉ thẻ có mảng ảnh trống: `anh_so`,
+  `hoa_don`, `soi_hoa_don`, `bang_lat`; `chu` ngắn 1–3 từ); `"chot": true` nâng cú va có sẵn của thẻ lên đủ mức (`nhan_dan`, `dan_mo`, `bang_lat`, `giu_lai`, `keo_rem`).
+  Quanh ý chốt không cho cú diễn trò khác. Số trên dấu cũng phải có trong lời như mọi số trên thẻ.
+- `nghiem` (không bắt buộc, khai trong cảnh): `"nghiem": true` cho chuyện buồn, cảnh báo nghiêm túc. Máy bỏ nảy, nhún, lún, cho hình đi chậm rồi dừng hẳn. Không khai cùng `chot`.
 - `dang`: dáng đứng chờ từng câu, `{"cau": 4, "p": "book", "x": 430}`.
 - `bua`: **không khai**, máy tự đặt búa mở màn. Tập viết mới lỡ khai búa cuối thì máy gỡ. (Tập cũ: `{"cau": <câu tóm ý>, "dat": …, "lay": …, "nang": …, "gio": …}`, giữ nguyên.)
 - `anh`: từng ảnh `{"cau", "vat": <1 vật chính, tiếng Anh>, "tu_khoa": […], "y": …, "ti_le", "cam": […]}`.
@@ -62,9 +69,74 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 - `dien_thoai`: câu hỏi hiện đúng mốc `gui`, kể cả khi `gui` sớm hơn `link`. Đặt `gui` vào đúng câu nêu câu hỏi.
 - Mở đầu có chữ hoa nhiều dấu ("VỠ HẾT"): máy tự dời dòng nhãn lên và chỉnh cỡ để dấu không đè dòng trên (`khuon6.cho_dau`). Số và chữ không dấu giữ nguyên.
 - Máy tự lo: đế gỗ chỉ đặt khi bàn đã đứng yên; trò kéo dài quá lúc đổi thẻ thì tự rút ngắn; cú không đứng che nhãn (`nhan_dan`), cột giá (`phieu`),
-  chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
+  số ở thẻ mở đầu `lat_mo` (`hat_the`: cú thò vào từ mép phải, phía trên hàng số), chữ hai ô (`khen` ở `so_hai`) và chữ trên rèm (`keo_rem`: cú đu phía ngoài sợi dây). Trò có khai `x` riêng thì máy giữ đúng chỗ đã khai.
 - Hải Đăng (dự phòng) luôn đọc 1 bản/câu, câu nghe sai mới đọc lại tối đa 2 lần. Không cần khai `voiceTakes`; thiếu thì máy tự hiểu là 1.
 - Cảnh có số minh hoạ phải có chữ "VÍ DỤ", hoặc `"viDu": true` nếu tính tiếp từ ví dụ trước.
+
+### Cảnh tràn khung: ảnh lớn và bình luận ghim (Sếp duyệt 27/12/2026)
+
+Hai kiểu thẻ này để hình phủ hết bề ngang từ mép trên xuống y = 1000. Cú đứng to ở góc dưới, đầu đè góc hình; phụ đề đứng cạnh cú, canh trái.
+Người viết không khai chỗ của cú hay phụ đề, máy tự đặt (số ở `config/bang_so.json`, mục `tran_khung`). Không khai trò ở hai kiểu này.
+
+**`anh_lon`: 2–5 cảnh mỗi tập** (thiếu hoặc thừa thì máy nhắc, không chặn).
+
+| Trường | Cách khai |
+|---|---|
+| `anh`, `chu` (bắt buộc) | `chu` ngắn, tối đa 2 dòng (`\n`), tô màu bằng `*…*`; mốc `m.chu` là một mốc, hoặc mỗi dòng một mốc |
+| `cho` | chỗ trống của ảnh để đặt chữ: `tren_trai` (mặc định), `tren_phai`, `duoi_trai`. Cú đứng bên trái thì `duoi_phai` thay cho `duoi_trai` |
+| `ben` | `phai` (mặc định) hoặc `trai`: cú đứng bên nào. Chọn bên không có vật chính của ảnh |
+| `tem`, `mau`, `pos` | nhãn nhỏ trên chữ; màu A/B/G/Y; phần ảnh cần giữ khi cắt (`"50% 30%"`) |
+| `nguon` | tên trang ghi ở góc ảnh màn hình; bỏ trống thì máy lấy tên miền. Ảnh khai là ảnh màn hình thì máy tự vẽ cửa sổ trình duyệt và ẩn thanh đề mục, nên mở mục mới bằng thẻ khác |
+| `soi`, `khung` | phóng vào `{"x", "y", "to"}`, khoanh `[x, y, rộng, cao]`, đều tính theo % của ảnh; mỗi thứ cần mốc cùng tên trong `m`. Ảnh màn hình không khai `soi` mà chữ còn nhỏ thì máy tự phóng vào đoạn có chữ `den`; `khung` tự nới cho ôm trọn dòng chữ |
+
+Ảnh màn hình thật: khai `"loai": "man_hinh"` ở mục `anh`, máy tự chụp trang. Cách khai chung cho mọi format: [`DOAN_PHIM.md`](DOAN_PHIM.md) mục 1.
+
+### Cú né chữ, máy quay trang web theo câu (mặc định của tập mới, Sếp giao 27/12/2026)
+
+`"ne_chu": 4` ở đầu `canh.json`; tập mới máy tự ghi (`true`, `2`, `3` là các bản trước, tập đã khoá asset giữ nguyên). Tập đã khoá asset hoặc đã có FINAL không có dòng này thì dựng lại y như trước. Có khai thì:
+
+- **Cú làm trò không đè chữ của thẻ.** Máy đo hộp từng dòng chữ bằng trình duyệt và bóng thật của cú, rồi chọn chỗ gần chỗ cũ nhất: nhích, lật bên, thu nhỏ, đổi lối vào, đáp vào góc. Bản 2 còn tránh che biểu tượng và tránh bay ngang chữ. Tay cú vẫn chạm thẻ. Không còn chỗ nào sạch thì `khuon6.py kiem` và `--validate` báo lỗi: đổi trò, hoặc đổi `luc`. Mã: `scripts/ne_chu.py`.
+- **Trang web giữ trọn bề ngang**, không phóng, nên thanh đầu trang và câu chữ không bị cắt. Ảnh được chụp cao; máy quay đi dọc trang tới dòng trùng chữ với câu đang đọc và khoanh dòng đó, câu đổi ý thì đổi chỗ; khung dừng ở dấu chấm câu, không ôm sang câu kế. Không dòng nào khớp thì không khoanh bừa. Một trang ghi nhiều bước thì gộp các câu vào một cảnh. Mã: `scripts/diem_nhin.py`.
+- `"nhin": [{"luc": "8:chữ trong lời", "chu": "chữ y như trên trang"}]` ở cảnh `anh_lon` hoặc `doan_phim`: tự chỉ dòng cần khoanh.
+- **Nhãn `chu` không đè chữ của trang**: máy đổi góc, hết chỗ thì bỏ nhãn vì phụ đề đã có lời.
+- Ảnh chụp trang web chỉ dùng ở `anh_lon`; đặt vào thẻ khác thì `--validate` báo lỗi.
+- **Bài chỉ cách làm**: câu nào bảo bấm gì, vào đâu thì cảnh đó phải là màn hình thật của bước đó (`anh_lon` với ảnh màn hình, hoặc đoạn phim), và không quá 14 giây liền thiếu hình thật. Trang công khai không có bước đó thì ghi `"khong_co_man_hinh": "lý do"` ở cảnh.
+
+- **Tiêu đề không lộ đáp án**: tiêu đề trùng cụm từ mà tới câu sau lời mới đọc thì `--validate` chặn, so theo mốc từng từ (đã có giọng thật thì theo giọng thật). Đổi thành tiêu đề trung tính, câu hỏi, hoặc cho tiêu đề vào ở đúng cảnh của câu đó.
+- **Đổi cảnh không đẩy chữ vào 14 % đầu khung (bản 4)**: máy tự chọn hướng, không cần khai `huong`. Chỉ trượt lên khi cả hai cảnh cùng có thanh đề mục (cảnh cũ bị cắt ở mép dưới thanh); còn lại trượt ngang, xen trái phải. Không mờ chồng. Mã: `huong_an_toan` trong `scripts/khuon6.py`.
+- **Thanh trình duyệt của `anh_lon` để trống (bản 4)** vì thanh nằm trong 14 % đầu; tên trang đã ghi ở nhãn nguồn dưới đáy cửa sổ. Bóng dưới chân cú to không lan xuống 18 % đáy.
+
+Số ở `config/bang_so.json`, mục `ne_chu`, `diem_nhin`, `anh`, `chu`.
+
+Trước khi dựng cả bài, `scripts/hop_cau.py` cho một lượt nhìn độc lập xem hình có đúng điều từng câu nói không; ảnh yếu nghĩa thì trả về cho người viết cảnh đổi. Mỗi lần chấm lại soát trên chính video đó.
+
+### Bố cục to (mặc định của tập mới, Sếp chốt 27/12/2026)
+
+`"bo_cuc": "lon"` ở đầu `canh.json`: khối thẻ to hơn và hạ xuống gần phụ đề, cú nhỏ lại để nhường chỗ. Tập mới quên khai thì máy tự ghi vào `canh.json` trước khi khoá asset. Tập đã khoá asset, đã có FINAL hoặc gõ búa cuối thì máy không đụng: không khai (hoặc `"goc"`) là bố cục cũ, dựng lại y như trước. Cảnh tràn khung và cảnh nhóm không đổi. Số ở `config/bang_so.json`, mục `bo_cuc_lon`.
+
+**`ghim_nhom`: khung kết mời vào nhóm.** Bình luận được ghim có ô link mang tên nhóm; cú chỉ tay chạm đúng ô link từ chữ mời bấm.
+Chỉ cần mốc `bam`. Tên và link nhóm máy lấy ở `config/kenh.json`; chưa có link thì máy ghi chữ chung "Link vào nhóm", đừng tự nghĩ ra link.
+Thêm được: `anh`, `loiGhim`, `dang` (`nguoc_nhin` mặc định, `hat_the`, `dan`), `ben` (`phai` mặc định, `trai`). Ba dáng và hai bên thành sáu khung kết khác nhau;
+tập mới trùng khung kết với 3 tập gần nhất thì máy tự đổi dáng hoặc bên.
+
+### 10 giây đầu không đứng hình
+
+`"nhip_dau": true` trong `canh.json`: đoạn nào ở 10 giây đầu không có gì đổi quá 1,5 giây thì máy thêm một nhịp phóng nhẹ. Thẻ có ảnh thì chỉ ảnh phóng, chữ đứng nguyên;
+thẻ không có ảnh lớn thì cả thẻ phóng 2 %. Tập viết mới máy tự bật; tập cũ không có dòng này dựng y như trước, `khuon6.py kiem` chỉ nhắc.
+
+### Chuyển động có lực
+
+Áp sẵn cho mọi trò và thẻ, người viết cảnh không phải làm gì. Số nằm một chỗ: `config/bang_so.json` mục `luc`; hàm dùng chung: `remotion-app/src/khuon6/luc.ts`.
+
+| Mức | Khi nào | Máy làm gì |
+|---|---|---|
+| Giữ nguyên | thẻ, ảnh, nhãn không bị chạm | như cũ |
+| Nhẹ | cú làm trò | lùi lấy đà 4 khung, lao tới 3 khung, chạm đúng từ khoá; vật bị chạm lún 10 px ngay khung va rồi về chỗ, không dội; cú đáp xuống thì nhún (cao 0,92, ngang 1,05, chân làm gốc); rời hình trong 0,25 s |
+| Đủ mức | `chot` | thêm: vật nhích ngược 10 px trước khi va, lún xuống dưới chỗ cũ 14 px (tổng quãng đi 24 px), dội đúng một lần, rồi yên tới khung 15 |
+| Tắt | `nghiem` | không nảy, không nhún, không lún |
+
+Chữ và số chỉ dời chỗ theo thẻ quanh cú va, không co giãn, không nhoè. Mực của con dấu chỉ hiện từ khung va. Tiếng của cú va rơi đúng khung va.
+Thêm trò mới vào `assets/kho/tro.json`: `va` = [lực về phía trước, lực xuống] để vật phản ứng, `da` = số giây lên sớm thêm để lấy đà, `dap` = cú có nhún khi đáp.
 
 ## 3. Bước tạo asset theo tập (máy tự kiểm, không chờ duyệt)
 
@@ -72,13 +144,13 @@ Bảng kiểu thẻ, trò, dáng đầy đủ: `python scripts/khuon6.py bang`.
 
 1. `python scripts/asset_tap.py lam episodes/<id>/episode.json`
    - lập bảng asset theo câu: ảnh, logo, trò, dáng, tiếng, 1 bài nhạc;
-   - tìm trong kho chung trước (ảnh chưa dùng ở 3 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
+   - tìm trong kho chung trước (ảnh chưa dùng ở 10 tập gần nhất); thiếu thì tìm ảnh thật có giấy phép (Pixabay, Pexels, Wikimedia), né
      ảnh của 10 tập trước; vẫn thiếu mới vẽ AI và ghi rõ là ảnh AI; quá nửa phải là ảnh thật;
    - dáng cú mới vẽ PNG nguyên con (`scripts/ve_dang.py`), không tách bộ phận, không mờ chồng; vẽ xong máy so với cú gốc, trượt thì sang máy vẽ kế (`docs/MODEL_DU_PHONG.md`);
    - máy tự kiểm: ảnh khớp câu, đủ nguồn, cú nguyên con, không lặp;
    - xuất **tờ asset** `outputs/<id>/asset/to-asset.jpg` để xem lại.
 2. Đạt hết thì máy tự khoá (`asset.lock.json`), cất ảnh vào kho chung và **chạy tiếp sang dựng**. Sếp chốt 23/12/2026: không cần duyệt tờ asset.
-   Trượt mục nào thì Opus sửa cảnh 1 lượt rồi kiểm lại; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7). Không có trần tiền, trừ khi đặt `VH_CAP_USD` hoặc `--tran-usd` (vượt thì thoát 5).
+   Trượt mục nào thì Opus sửa cảnh, tối đa 2 lượt (`gioi_han.sua_asset`), kèm đúng lý do máy nhìn loại từng ảnh; ảnh hỏng không làm dừng các ảnh khác; vẫn trượt là dừng, không khoá, không dựng (`make_episode.py` thoát 7). Không có trần tiền, trừ khi đặt `VH_CAP_USD` hoặc `--tran-usd` (vượt thì thoát 5).
 3. Đổi ảnh, trò, dáng hay nhạc sau khi khoá thì khoá hết hiệu lực: trước khi dựng máy tự kiểm lại, đạt thì khoá lại, trượt thì chặn.
 
 Tập cũ đang dừng ở mã 12: chạy `--resume`, máy kiểm lại asset có sẵn rồi đi tiếp, không tải hay vẽ lại. Lệnh cũ `--approve-asset --by '<tên>'`
@@ -94,7 +166,6 @@ Chặn ở 3 chỗ: lời nhắc cho máy viết + kiểm `canh.json`, lọc tag
 **Máy nhìn lỗi hoặc hết hạn mức** khác với "không có ảnh thật hợp": `asset_tap.py lam` thử lại một lần rồi dừng, mã thoát 6, không vẽ ảnh AI thay.
 Ảnh AI đã vẽ mà chưa chấm được thì cất ở `outputs/<id>/asset/cho_nhin/`; đợi máy nhìn chạy lại rồi chạy lại đúng lệnh đó.
 
-Trần tiền ảnh của cả tập, cộng dồn qua các lần chạy lại: `--tran-usd` (mặc định 2). Sắp vượt thì máy dừng để hỏi.
 Dựng thử: `build_episode.py … --thu` dựng được khi asset chưa đạt, nhưng **không bao giờ ra FINAL**. FINAL khuôn v6 cần **lời đã được Sếp duyệt và
 khoá** (`narration.lock.json` khớp lời của tập). Chạy thử trọn luồng thì duyệt lời hoặc asset bằng tên bắt đầu là `THU NGHIEM`: chạy hết các bước
 nhưng cũng không ra FINAL.
@@ -112,13 +183,16 @@ nhưng cũng không ra FINAL.
 
 ### Nhạc: file ngoài git, mỗi tập một đoạn
 
-Luật chung cho mọi khuôn: `docs/PRODUCTION_RULES.md` mục 7. Khuôn khác v6 khai `"khongKhi"` trong `episode.json`, máy chọn bài và đoạn.
+Luật chung cho mọi khuôn: `docs/QUY_TRINH_CHUAN.md` mục 5. Khuôn khác v6 khai `"khongKhi"` trong `episode.json`, máy chọn bài và đoạn.
 
 - **File mp3 không vào git** (giấy phép Pixabay cấm phát lại nguyên file). Chỗ để: `$VH_HOME/data/kien-thuc-ecom/_nhac/`, đổi bằng `VH_NHAC_DIR`;
   cạnh đó có ảnh chụp trang từng bài (`trang/`) và ngày tải (`NGUON.json`).
-- Máy mới: `VH_MODE=run python scripts/nhac.py tai` rồi `python scripts/nhac.py kiem`. Thiếu file hay sai sha256 thì dừng và báo, không dùng bài khác thay.
+- Máy mới: `VH_MODE=run python scripts/kiem_tieng.py --tai` (cả nhạc lẫn mô hình giọng), hoặc riêng nhạc: `VH_MODE=run python scripts/nhac.py tai` rồi `python scripts/nhac.py kiem`. Thiếu file hay sai sha256 thì dừng và báo, không dùng bài khác thay.
 - `episode.json` lưu bài (`bgmFile`) và giây bắt đầu (`bgmBatDau`, đầu một đoạn trong `nhac.json`). Máy lấy đoạn đầu tiên trong danh sách đủ dài cho video;
   bài không có đoạn nào đủ dài thì mới lặp, có in cảnh báo. Đổi bài hay đổi đoạn thì khoá asset hết hiệu lực.
+- Video dài hơn các đoạn thường: Acoustic Guitar, Solving Mysteries và Comedy Detective có thêm một đoạn gần trọn bài (137, 138, 114 giây). Giữa bài nhạc
+  nghỉ, nhỏ đi 3–5 dB; đường san mức kéo về trong ±1,5 dB, cổng cho ±2 dB. Hai đoạn dài bắt đầu cùng giây với một đoạn ngắn nên `episode.json` có thêm
+  `bgmDen` (giây cuối đoạn). Tập không có `bgmDen` dùng đoạn ngắn như lúc dựng.
 - Đo mức, san mức, trộn, nghe thử giọng trên nền nhạc và dò nhịp đều lấy nhạc từ `nhac.cat()`: cùng một đoạn.
 - Nhạc lặng theo đúng lúc gõ búa, búa ở đâu cũng được. Búa ở đầu video thì nhạc chỉ bắt đầu sau nhát búa, vào ở đầu đoạn.
 - Thêm bài: mở trang bài bằng trình duyệt, chỉ nhận khi JSON-LD không có `Content ID Registered: true`, trang không có nhãn "AI generated", bài không có lời hát, và ghi Pixabay
@@ -131,7 +205,7 @@ Kiểu mở đầu (câu và thẻ) được trùng: Sếp bỏ luật này 24/1
 Kho đa dạng của khuôn v5 (8 kiểu trưng bày, 3 khung kết) vẫn còn cho tập khuôn v5; hướng "cú quay lại gõ búa vào khung chữ" đã
 **tắt mặc định** theo quyết định 22/12/2026, khuôn v6 không dùng.
 
-Tập ghi trước khi có hai mục khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/CHONG_LAP_VA_KHO.md` mục 1.
+Tập ghi trước khi có hai mục khung kết, trò thì máy in cảnh báo "chưa so được". Cách bổ sung: `docs/QUY_TRINH_CHUAN.md` mục 7.
 
 ## 6. Máy tự kiểm
 
@@ -143,11 +217,13 @@ có danh sách, số mục phải bằng số mốc.
 dòng đó phóng to đọc lại vẫn đúng chữ với độ tin cao hơn (`qa_safe.chu_de`).
 
 **Nhạc và mức giọng** (`scripts/qa_nhac.py`, cổng `G23_nhac_va_giong`, áp cho mọi khuôn): đo trên chính video cuối. Riêng giọng −14,5 ± 1 LUFS; nhạc dưới giọng
-14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/PRODUCTION_RULES.md` mục 7.
+14 dB (± 0,5), từng 5 giây lệch không quá 2 dB; im quanh nhát búa; đỉnh không quá −2 dBTP. Luật gốc: `docs/QUY_TRINH_CHUAN.md` mục 5.
 
-`scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, giọng đúng chữ, số, chống lặp),
+`scripts/qa_v6.py` chạy sau khi dựng; trượt cổng chặn là không có FINAL. Gồm các cổng cũ (kỹ thuật, nhép mỏ, cặp mỏ, chỗ nghỉ của giọng (Hải Đăng thêm đúng chữ), số, chống lặp),
 `qa_safe.py` S1–S14, và hai cổng riêng: `V6_luat_khuon` (luật cú và nhịp), `V6_bua_to_nhat` (tiếng búa). Búa mở màn: đỉnh 50 ms của búa phải bằng 120 % đỉnh 50 ms của riêng giọng trong bản đã trộn (cao hơn 1,6 dB, lệch tối đa 0,5 dB; `to_bang_giong`, `to_sai_so_db`), và không tiếng nào to hơn búa: lúc trộn máy tự hạ tiếng đó, không nâng búa. Tập cũ ghi búa cuối: búa to nhất video, như cũ. Tập có búa mở màn thêm `V6_bua_mo_man`: đo trên bài giọng thật, từ giây 0 tới tiếng nói
 đầu tiên quá 1 s là chặn. Giọng đọc từ trước 26/12/2026 chừa 1,38 s nên phải chạy lại bước giọng; S14 đọc chữ trên khung hình để chắc chưa đọc thì chưa có phụ đề.
+
+**Quoc Thinh không bị chấm chữ** (Sếp chốt 28/12/2026, `docs/GIONG_DOC.md` mục 3). Hai đoạn dưới đây chỉ áp cho giọng dự phòng Hải Đăng.
 
 **Nghe lệch chỉ ở cặp r/d/gi hoặc tr/ch** (cả hai mô hình): giọng miền Bắc đọc giống nhau nên máy chỉ cảnh báo, cắt đoạn đó ra `outputs/<id>/qc/nghe_lai/cau_NN.mp3` để Sếp nghe.
 Lệch thêm bất cứ chỗ nào khác (dấu, vần, chữ khác, thiếu chữ) thì vẫn chặn.

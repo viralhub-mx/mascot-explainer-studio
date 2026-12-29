@@ -26,11 +26,11 @@ const PhuDe: React.FC<{ s: number }> = ({ s }) => {
   const toks = c.text.split(' '), pos: number[] = [], thap = c.text.toLowerCase();
   toks.reduce((p, k) => { pos.push(p); return p + k.length + 1; }, 0);
   const vung = (ds: string[]) => ds.flatMap((g) => { const o: [number, number][] = []; let i = thap.indexOf(g.toLowerCase()); while (g && i >= 0) { o.push([i, i + g.length]); i = thap.indexOf(g.toLowerCase(), i + 1); } return o; });
-  const hl = vung(c.hl || []), dinh = [...hl, ...vung(V.glue || [])];
+  const hl = vung(c.hl || []), dinh = [...(c.tachHl ? [] : hl), ...vung(V.glue || [])];
   const nhom: number[][] = [];
   toks.forEach((_, j) => { if (j && dinh.some(([a, b]) => pos[j] > a && pos[j] < b)) nhom[nhom.length - 1].push(j); else nhom.push([j]); });
   const ve = (j: number) => { const h = hl.some(([a, b]) => pos[j] >= a && pos[j] < b), mk = h ? eo((s - (c.words[j]?.start ?? c.start)) / 0.3) : 0; return <span key={j} style={{ display: 'inline-block', marginRight: j < toks.length - 1 ? '0.27em' : 0, color: h ? A : INK, backgroundImage: h ? 'linear-gradient(rgba(204,107,73,0.26), rgba(204,107,73,0.26))' : undefined, backgroundRepeat: 'no-repeat', backgroundPosition: '0 88%', backgroundSize: `${(mk * 100).toFixed(1)}% 34%`, borderRadius: 6 }}>{toks[j]}</span>; };
-  return <div style={{ ...abs(54, 1408, 972, 142), ...mid, textAlign: 'center', transform: `translateY(${((1 - eo((s - c.start + 0.12) / 0.2)) * 12).toFixed(1)}px)` }}><div style={{ fontSize: 50, fontWeight: 900, lineHeight: 1.28, letterSpacing: -0.3, textWrap: 'balance' as any }}>{nhom.map((n) => <span key={n[0]} style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>{n.map(ve)}</span>)}</div></div>;
+  return <div style={{ ...abs(54, 1408, 972, 142), ...mid, textAlign: 'center', transform: `translateY(${((1 - eo((s - c.start + 0.12) / 0.2)) * 12).toFixed(1)}px)` }}><div style={{ fontSize: c.co ?? 50, fontWeight: 900, lineHeight: 1.28, letterSpacing: -0.3, textWrap: 'balance' as any }}>{nhom.map((n) => <span key={n[0]} style={{ whiteSpace: 'nowrap', display: 'inline-block' }}>{n.map(ve)}</span>)}</div></div>;
 };
 
 export const taoCuGa = (rieng: CanhRieng): React.FC => () => {

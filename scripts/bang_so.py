@@ -36,6 +36,11 @@ def la_khuon_moi(ep: dict) -> bool:
     return True
 
 
+def bua_dau_v5(ep: dict | None) -> bool:
+    """tập v5 khai "buaDau": true = búa mở màn trong 1 giây đầu như mọi khuôn mới (27/12/2026). Tập v5 cũ không khai thì dựng y như lúc trước"""
+    return bool((ep or {}).get("buaDau")) and (ep or {}).get("khuon") == KHUON_MOI
+
+
 def nhip_moi(ep: dict) -> bool:
     """bộ chỉnh nhịp chuẩn là MẶC ĐỊNH; chỉ tập cũ (không khai khuôn mới) còn ghi "voiceTempo" mới đi đường 1 hệ số như lúc dựng"""
     return la_khuon_moi(ep) or ho_v6(ep) or "voiceTempo" not in ep
@@ -69,6 +74,11 @@ def nhip_uoc(ep: dict | None = None) -> tuple[float, float]:
 def tran_toc_do(khoa: str = "vieneu") -> float:
     """trần tiếng/giây của một câu, riêng từng giọng (cổng S3)"""
     return float(BS["giong"]["tran_tieng_giay"] if khoa == "vieneu" else giong_doc(khoa)["tran_tieng_giay"])
+
+
+def chan_toc_do(khoa: str = "vieneu") -> bool:
+    """câu quá trần thì dừng (bước giọng và cổng S3) hay chỉ ghi số đo. Đổi ở một chỗ: config/voice_profile.json, giong_doc.<giọng>.chan_tran_toc_do; không khai là chặn"""
+    return bool(giong_doc(khoa).get("chan_tran_toc_do", True))
 
 
 def ten_vieneu(ep: dict | None = None) -> str:

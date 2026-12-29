@@ -137,7 +137,7 @@ class KiemNguon(unittest.TestCase):
     def chay_the(self, kq, tra_lai):
         """kq: mã/trích -> kết quả máy kiểm; tra_lai: facts Neon trả ở lượt tra lại"""
         with tempfile.TemporaryDirectory() as d, mock.patch.object(KN, "kiem", side_effect=lambda link, trich, *a: {"kq": kq[trich], "ly_do": "", "link": link}), \
-                mock.patch.object(research.vh_paths, "out_root", return_value=Path(d)), mock.patch.dict(os.environ, {"VH_CACHE_DIR": d}), \
+                mock.patch.object(research.vh_paths, "out_root", return_value=Path(d)), mock.patch.dict(os.environ, {"VH_CACHE_DIR": d, "VH_HOME": d}), \
                 mock.patch.object(research.neon, "run", return_value=(0, {"parsed": {"facts": tra_lai}, "seconds": 1, "stem": "x", "meta": {}})) as g, \
                 contextlib.redirect_stdout(io.StringIO()):
             return (*research.kiem_the(self.the(), "zz", "gói cây"), g.call_count)
@@ -433,6 +433,15 @@ class LuongLoi(Nen):
         self.assertEqual(self.dung(), 9)
         self.assertIn("Hộp mà rộng quá thì cây lắc suốt cả đường đi.", self.cau())
         self.assertTrue(list(self.r.ep_dir.glob("narration.truoc-*.json")))
+
+    def test_loi_qua_ngan_thi_dung_truoc_khi_tra_nguon(self):
+        self.nap("Hộp to quá. Cây lắc lư.\n\nChèn giấy vào.\n\nVào nhóm ở bình luận nhé.")
+        with self.assertRaises(SystemExit) as e, contextlib.redirect_stdout(io.StringIO()) as ra:
+            ME.soat_loi_som(self.r, self.r.loi_file)
+        self.assertEqual(e.exception.code, 3)
+        self.assertIn("độ dài ước lượng", ra.getvalue())
+        self.nap(tho(loi_mau()))
+        ME.soat_loi_som(self.r, self.r.loi_file)  # lời đạt: đi tiếp
 
     def test_file_khong_phai_loi_thi_tu_choi(self):
         self.nap("Một câu thôi.")

@@ -32,7 +32,7 @@ import doi_model as DM  # noqa: E402  bảng model từng bước + phân loại
 import vh_paths  # noqa: E402  nơi ghi kết quả: $VH_JOB_DIR/work (item 47) hoặc outputs/
 
 ROOT = Path(__file__).resolve().parent.parent
-VH_HOME = Path(os.environ.get("VH_HOME", "/Users/ViralHub-Universe"))
+VH_HOME = vh_paths.vh_home()
 MODEL = DM.model("neon")["id"]  # mặc định khi gọi tay (--model đổi được); luồng video chỉ dùng mức Medium (Sếp chốt 20/12/2026)
 # Tên model lấy ở config/model_buoc.json; mỗi bước vẫn có 1 biến môi trường để đổi tạm khi chạy thử.
 STEP_MODELS = {"topics": ("VH_NEON_MODEL_TOPICS", MODEL), "research": ("VH_NEON_MODEL_RESEARCH", MODEL), "c0": ("VH_NEON_MODEL_C0", MODEL), "qc": ("VH_NEON_MODEL_QC", MODEL)}
@@ -93,14 +93,14 @@ def run(ep_id: str, name: str, prompt: str, files: list[Path], timeout: int = 15
     stem = out_dir / f"{name}_{ts}"
     Path(f"{stem}.prompt.txt").write_text(full, encoding="utf-8")
 
-    cmd = ["agy", "--model", model, "--add-dir", str(work), "--print-timeout", f"{timeout}s",
+    cmd = ["agy", "--model", model, "--add-dir", str(work), "--print-timeout", f"{max(30, timeout - 30)}s",  # agy tự báo quá giờ trước khi bị cắt
            "--output-format", "json"]
     if schema:
         cmd += ["--json-schema", schema]
     cmd += [f"--print={full}"]
     t0 = time.time()
     try:
-        p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=timeout + 120)
+        p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=timeout)
         rc, so, se = p.returncode, p.stdout, p.stderr
     except subprocess.TimeoutExpired as e:
         rc, so, se = 124, (e.stdout or b"").decode() if isinstance(e.stdout, bytes) else (e.stdout or ""), "TIMEOUT"
@@ -156,7 +156,9 @@ def hoi_buoc(step: str, ep_id: str, name: str, prompt: str, files: list[Path], t
         if khi_xong:
             khi_xong(m, r)
         if r["parsed"] is None:
-            raise DM.LoiModel(DM.LA, f"trả lời không có JSON, xem {r['stem']}.raw.json")
+            e = DM.LoiModel(DM.LA, f"trả lời không có JSON, xem {r['stem']}.raw.json")
+            e.usd = r.get("usd")
+            raise e
         return {**r, "model": m.khoa}
     return DM.chay_buoc(BUOC[step], lam, so=so, ten=name)
 

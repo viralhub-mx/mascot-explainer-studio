@@ -74,10 +74,9 @@ def render_frames3(ep_id: str, n_beats: int) -> list[list[Path]] | None:
     import subprocess
     out = vh_paths.out_root() / ep_id / "_review" / "dry3"
     out.mkdir(parents=True, exist_ok=True)
-    npx = shutil.which("npx")
-    if not npx:
+    if not shutil.which("npx"):
         return None
-    r = subprocess.run([npx, "remotion", "render", "src/index.ts", "Review-Frames3", str(out), "--sequence",
+    r = subprocess.run([*active.remotion("render", "src/index.ts", "Review-Frames3", out), "--sequence",
                         "--image-format=jpeg", "--jpeg-quality=85", "--concurrency=6", "--log=error", *active.props_args(ep_id)],
                        cwd=ROOT / "remotion-app",
                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

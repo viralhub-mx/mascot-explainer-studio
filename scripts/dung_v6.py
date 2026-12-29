@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "remotion-app"
 LUFS = BS["video"]["do_to_lufs"]
 ASSET_TRUOT = 3
+CONG_CU_HONG = 11  # máy đo, trình duyệt hỏng: không phải lỗi file cảnh
 
 
 def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, chi_tieng: bool = False) -> Path:
@@ -100,7 +101,7 @@ def lui_nhac_vao(mix: dict, lui: float) -> dict:
 
 def _dau_nhac(ep: dict, voice: Path, mix: dict) -> str:
     """đổi giọng, đổi bài, đổi đoạn hay đổi chỗ lặng thì mức đã nhớ hết hiệu lực"""
-    return hashlib.sha1(voice.read_bytes() + json.dumps([ep.get("bgmFile"), ep.get("bgmBatDau"), mix["music_cut"]]).encode()).hexdigest()[:16]
+    return hashlib.sha1(voice.read_bytes() + json.dumps([ep.get("bgmFile"), ep.get("bgmBatDau"), *([ep["bgmDen"]] if ep.get("bgmDen") else []), mix["music_cut"]]).encode()).hexdigest()[:16]
 
 
 def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timings: dict, sai: list[int], work: Path, khong_khi: str | None = None, dang: float = 0) -> float | None:
@@ -109,7 +110,9 @@ def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timin
     mix: bản trộn GỐC, chưa lùi; dang: số giây đang lùi, vừa nghe sai. -> số giây lùi đã đạt, hoặc None. Nhớ lại cho lần dựng sau."""
     import qa_nhac
     import run_qa as RQ
-    kho = [x["text"] for x in RQ.wer_gate(voice, timings, chi=set(sai)) if x["both_wrong"]]
+    from vi_text import load_pron
+    pron = load_pron(ep)
+    kho = [x["text"] for x in RQ.wer_gate(voice, timings, chi=set(sai), pron=pron) if x["both_wrong"]]
     if kho:
         print(f"[NHẠC VÀO] giọng khô cũng bị nghe sai ở {len(kho)} câu: lỗi của giọng, không thử đổi nhạc")
         return None
@@ -122,7 +125,7 @@ def thu_nhac_vao(ffmpeg: str, raw: Path, ep: dict, voice: Path, mix: dict, timin
         if loi:
             print(f"[NHẠC VÀO] thử {vao:.2f} s: trượt cổng nhạc ({'; '.join(loi)})")
             continue
-        dat = not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, chi=set(sai))) and not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings))
+        dat = not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, chi=set(sai), pron=pron)) and not any(x["both_wrong"] for x in RQ.wer_gate(wav, timings, pron=pron))
         print(f"[NHẠC VÀO] thử {vao:.2f} s: {'đủ câu nghe đúng chữ' if dat else 'vẫn có câu nghe sai'}")
         if dat:
             (work / "nhac_vao.json").write_text(json.dumps({"dau": _dau_nhac(ep, voice, mix), "lui": lui, "vao": vao}), encoding="utf-8")
@@ -150,7 +153,7 @@ def loi_vao(props: Path) -> tuple[str, str]:
 
 def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = None) -> None:
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
-    subprocess.run(["npx", "remotion", "render", *loi_vao(props), str(out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
+    subprocess.run([*active.remotion("render", *loi_vao(props), out), "--codec=h264", f"--concurrency={concurrency}", "--log=error",
                     f"--props={props}", *(them or [])], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
 
 
@@ -160,13 +163,13 @@ def anh_tinh(props: Path, k6: dict, out: Path) -> list[Path]:
     ts = [round((c["start"] * .35 + c["end"] * .65) * 30) for c in k6["caps"]] + [round(k6["bua"]["go"] * 30) + 1]
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
     goi, (vao, phim) = out / "_goi", loi_vao(props)
-    subprocess.run(["npx", "remotion", "bundle", vao, f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
+    subprocess.run([*active.remotion("bundle", vao), f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
     from concurrent.futures import ThreadPoolExecutor
 
     def mot(it):
         i, f = it
         p = out / f"{i + 1:02d}.jpg"
-        subprocess.run(["npx", "remotion", "still", str(goi), phim, str(p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
+        subprocess.run([*active.remotion("still", goi, phim, p), f"--frame={f}", f"--props={props}", "--image-format=jpeg", "--log=error"],
                        cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
         return p
     with ThreadPoolExecutor(5) as ex:
@@ -229,6 +232,9 @@ def dung(ep_path: Path, a) -> int:
     except khuon6.LoiCanh as e:
         print(f"[KHUON6] LỖI: {e}")
         return 2
+    except khuon6.LoiCongCu as e:
+        print(f"[CÔNG CỤ] DỪNG: {e}")
+        return CONG_CU_HONG
     loi = [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)")]
     for x in khuon6.soat(k6, mix):
         print("[KHUON6]", x)
@@ -251,8 +257,24 @@ def dung(ep_path: Path, a) -> int:
         with T("ảnh tĩnh"):
             rev = od / "_review"
             print("[STILLS]", to_ghep(anh_tinh(props, k6, rev), rev / "stills_grid.jpg"))
+            import soat_khung
+            soat_khung.in_ra(soat_khung.soat(ep_path))
         T.table()
         return 0
+    if (getattr(a, "soat_khung", False) or getattr(a, "hop_cau", False)) and not (a.qa_only or a.audio_only or a.preview):  # luồng một lệnh còn lượt sửa: lỗi hình báo ngay, khỏi dựng cả bài
+        import soat_khung
+        with T("soát khung tĩnh"):
+            r = soat_khung.soat(ep_path)
+        soat_khung.in_ra(r)
+        import hop_cau
+        lac, truot = [], not r["dat"] and getattr(a, "soat_khung", False)
+        if getattr(a, "hop_cau", False) and ep.get("khuon") in hop_cau.KHUON and hop_cau.con_luot(od):  # không chạy thì không ghi giờ: bảng giờ không được báo một bước chưa làm
+            with T("soát hình đúng câu"):
+                lac = hop_cau.soat(ep, ep_path, k6["caps"], od, soat_khung.FPS)
+        if lac or truot:  # hai loại lỗi đi chung một đề sửa
+            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {**(r["gates"] if truot else {}), **({hop_cau.CONG: {"pass": False, "blocking": True, "ten": "hình và nét mặt cú đúng ý từng câu", "cau": lac}} if lac else {})}}, ensure_ascii=False, indent=1), encoding="utf-8")
+            T.table()
+            return soat_khung.TRUOT
     with slot("render"):
         if not (a.qa_only or a.audio_only):
             t = time.time()
@@ -287,6 +309,7 @@ def dung(ep_path: Path, a) -> int:
                     r = qa_v6.chay(cand, ep_path, od)
     T.table()
     if not r["passed"]:
+        vh_paths.ghi_chu_truot(od, ep_id, cand, [k for k, v in r["gates"].items() if v.get("pass") is False and v.get("blocking", True)])
         print(f"[BLOCKED] cổng QA trượt — không ra FINAL. Bản xem: {cand}")
         return 1
     vi_sao = asset_tap.khong_final(ep_path) or (None if ok and ok_c0 else "asset chưa đạt máy tự kiểm hoặc lời chưa qua C0")
@@ -296,6 +319,7 @@ def dung(ep_path: Path, a) -> int:
     if final.exists():
         final.rename(od / f"{ep_id}-FINAL.prev.mp4")
     shutil.copy2(cand, final)
+    vh_paths.bo_ghi_chu(od, ep_id)
     asset_tap.ghi_da_dung(ep_path)
     print(f"[DONE] {final}")
     return 0

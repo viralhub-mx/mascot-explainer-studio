@@ -276,7 +276,7 @@ class Asset(unittest.TestCase):
         with mock.patch.object(AR, "previous", return_value=[{"id": "a", "bgm": f} for f in het][:3]):
             self.assertNotIn(asset_tap.chon_nhac(ep, C)["file"], het)
 
-    def test_kho_khong_lay_anh_3_tap_gan(self):
+    def test_kho_khong_lay_anh_tap_gan_da_dung(self):
         with tempfile.TemporaryDirectory() as d:
             (Path(d) / "a.jpg").write_bytes(b"x")
             m = dict(loai="anh", ma="m1", file="a.jpg", vat="receipt", tu_khoa=["receipt"], tap=["gan"], _goc=d)
@@ -285,6 +285,9 @@ class Asset(unittest.TestCase):
                     self.assertIsNone(asset_tap._tim_kho({"vat": "receipt"}, "moi", set()))
                 with mock.patch.object(asset_tap, "_gan_day", return_value=[{"id": "khac"}]):
                     self.assertEqual(asset_tap._tim_kho({"vat": "receipt"}, "moi", set())["ma"], "m1")
+                m["credit"] = {"provider": "pixabay", "id": "9"}  # kho không ghi tập đã dùng, nhưng dấu vân tay tập gần đây có đúng ảnh này
+                with mock.patch.object(asset_tap, "_gan_day", return_value=[{"id": "khac", "media": [{"id": "pixabay:9", "kind": "photo"}]}]):
+                    self.assertIsNone(asset_tap._tim_kho({"vat": "receipt"}, "moi", set()))
 
 
 class AnhCam(unittest.TestCase):
@@ -549,7 +552,8 @@ class TrungKieuMoDau(unittest.TestCase):
         self.assertIn("R1_hook", r["fails"])
         self.assertIn("hookType", AR.mo_ta("R1_hook", r["rules"]["R1_hook"]))
 
-    def test_validate(self):
+    @mock.patch.object(AR, "khong_so", return_value=False)  # coi bài mẫu như tập thật
+    def test_validate(self, _):
         import make_episode as ME
         for m in ("mau_v6_chup_anh", "mau_khuon_cu"):
             f = ROOT / "examples" / m / "episode.json"

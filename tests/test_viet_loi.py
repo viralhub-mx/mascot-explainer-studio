@@ -285,6 +285,15 @@ class TuThu(unittest.TestCase):
             self.assertIn("không hộp nào vỡ", t)
             self.assertNotIn("KHÔNG BẰNG CHỨNG", t)
 
+    def test_chi_hoi_tu_thu_khi_tap_co_bang_chung(self):
+        with tempfile.TemporaryDirectory() as d:
+            nar, ds = {"hook": "Hộp to quá."}, [{"ma": "C1", "chu": "Hộp to quá."}]
+            self.assertNotIn("tu_thu", DC.cau_hoi(Path(d), nar, "hộp", ds))
+            f = Path(d) / "anh.png"
+            f.write_bytes(b"x")
+            (Path(d) / "research.json").write_text(json.dumps({"facts": [{"ma": "T1", "su_that": "Đã thử", "tu_thu": True, "bang_chung": str(f)}]}), encoding="utf-8")
+            self.assertIn("|tu_thu", DC.cau_hoi(Path(d), nar, "hộp", ds))
+
     def test_chi_nhan_khi_tap_co_dieu_tu_thu(self):
         m = [{"ma": "C1", "chu": "Gói thử hai mươi hộp.", "khoa": "k"}]
         tra = [{"ma": "C1", "ket_qua": "tu_thu", "thuc_te": "bằng chứng"}]
