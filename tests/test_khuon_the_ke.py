@@ -692,6 +692,22 @@ class ChuKhuonTuIn(unittest.TestCase):
         k6["kenh"]["ten"] = "Một cái tên kênh rất dài không thể nào đặt vừa một dòng nhỏ"
         self.assertTrue([x for x in K.soat(k6, mix) if "tên kênh" in x])
 
+    def test_phu_de_khong_truot_xuong_day(self):
+        """phụ đề hiện ra ở mọi khung, kể cả khung đầu và lúc nảy quá đà, không thấp hơn chỗ đứng: dưới đó là đáy sạch. Dấu của dòng trên cũng không chui vào dòng tên kênh"""
+        src = (ROOT / "remotion-app/src/the_ke/TheKe.tsx").read_text(encoding="utf-8")
+        nen = (ROOT / "remotion-app/src/khuon6/nen.tsx").read_text(encoding="utf-8")
+        ham = lambda s, ten: re.search(rf"const {ten} = (.*?);(?: *//.*)?\n", s)[1].replace(": number", "")  # noqa: E731
+        self.assertIn("translateY(${truotPhuDe(k).toFixed(1)}px)", src)
+        nay = float(re.search(r"bo\(P\(s, c\.start - 0\.06, 0\.2\), ([\d.]+)\)", src)[1])
+        js = f"const PD={json.dumps(BS['the_ke']['phu_de'])}, cl=(x)=>Math.max(0,Math.min(1,x)), bo={ham(nen, 'bo')}, f={ham(src, 'truotPhuDe')}; console.log(JSON.stringify([...Array(201).keys()].map(i=>f(bo(i/200,{nay})))))"
+        y = json.loads(subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True).stdout)
+        self.assertLessEqual(max(y), 0)
+        self.assertEqual(y[-1], 0)
+        p, ten = BS["the_ke"]["phu_de"], BS["the_ke"]["ten_kenh"]
+        self.assertGreaterEqual(min(y), -p["truot"])
+        dau = p["y"] + (p["h"] - 2 * 1.24 * p["co"]) / 2 - 15  # đo trên khung thật: dấu của Ấ, Ổ cao hơn mép dòng 15 px
+        self.assertGreaterEqual(dau - 0.8 * p["truot"], ten["y"] + ten["h"] - 1)  # khung đầu tiên nhìn thấy được đã đi hơn 1/5 quãng
+
     def test_ten_kenh_nam_giua_the_va_phu_de(self):
         S = BS["the_ke"]
         self.assertGreaterEqual(S["ten_kenh"]["y"], S["vung"]["day"])
