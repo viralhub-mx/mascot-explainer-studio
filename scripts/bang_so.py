@@ -12,14 +12,20 @@ KHUON_V6 = "v6"                       # khuôn v6 (docs/KHUON_V6.md), khuôn chu
 KHUON_CU_GA = "cu_ga"                 # khuôn kể chuyện hai nhân vật (docs/KHUON_CU_GA.md, Sếp duyệt 25/12/2026); tên hiển thị ở assets/kho/cu_ga.json
 KHUON_CU_KE = "cu_ke"                 # khuôn kể chuyện một mình cú luật sư (docs/KHUON_CU_KE.md, Sếp chốt 25/12/2026); tên hiển thị ở assets/kho/cu_ke.json
 KE_CHUYEN = (KHUON_CU_GA, KHUON_CU_KE)  # cùng bộ dựng scripts/khuon_cu_ga.py
-HO_V6 = (KHUON_V6, *KE_CHUYEN)        # cùng luồng: episode.json chỉ giữ lời, canh.json giữ cảnh, dung_v6.py dựng, qa_v6.py kiểm
+KHUON_THE_KE = "the_ke"               # thẻ thông tin, không nhân vật, không búa (docs/KHUON_THE_KE.md); tên hiển thị ở assets/kho/the_ke.json
+HO_V6 = (KHUON_V6, *KE_CHUYEN, KHUON_THE_KE)  # cùng luồng: episode.json chỉ giữ lời, canh.json giữ cảnh, dung_v6.py dựng, qa_v6.py kiểm
 BO_CUC = ("B", "C", "A")
 NGHIA = ("canh_bao", "thong_tin", "da_kiem", "vi_du")
 
 
 def ho_v6(ep: dict | None) -> bool:
-    """tập đi đường dựng của họ v6 (v6, cu_ga, cu_ke)"""
+    """tập đi đường dựng của họ v6 (v6, cu_ga, cu_ke, the_ke)"""
     return (ep or {}).get("khuon") in HO_V6
+
+
+def the_ke(ep: dict | None) -> bool:
+    """tập khuôn thẻ thông tin: không có cú, không có búa mở màn"""
+    return (ep or {}).get("khuon") == KHUON_THE_KE
 
 
 def ke_chuyen(ep: dict | None) -> bool:

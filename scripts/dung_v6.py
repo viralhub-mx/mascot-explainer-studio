@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active  # noqa: E402
 import khuon6  # noqa: E402
 import nhac  # noqa: E402
-from bang_so import BS, ke_chuyen  # noqa: E402
+from bang_so import BS, ke_chuyen, the_ke  # noqa: E402
 import vh_paths  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,7 +40,9 @@ def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, ch
     bgm, chain = BE.loc_nhac(ffmpeg, ep, voice, mix["dur"], mix["music_cut"])
     pub = APP / "public"
     cues = [c for c in mix["cues"] if c["n"] != "GÕ BÚA"]
-    bua = next(c for c in mix["cues"] if c["n"] == "GÕ BÚA")
+    bua = next((c for c in mix["cues"] if c["n"] == "GÕ BÚA"), None)
+    if bua is None and not mix.get("khong_bua"):  # chỉ khuôn không có búa (the_ke) mới được thiếu
+        raise ValueError("bản trộn thiếu nhát búa")
     inp = ["-i", str(raw), "-i", str(bgm)]
     dau = [f"[1:a]{chain}[bgm]"]
     for i, c in enumerate(cues):
@@ -51,6 +53,11 @@ def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, ch
         fc = dau + [f"[{i + 2}:a]aresample=48000,aformat=channel_layouts=stereo,volume={vol[i]:.4g},adelay={int(c['t'] * 1000)}|{int(c['t'] * 1000)}[s{i}]" for i, c in enumerate(cues)]
         return ";".join([*fc, "[0:a]aresample=48000,aformat=channel_layouts=stereo[v]"]) + f";[v][bgm]{''.join(f'[s{i}]' for i in range(len(cues)))}amix=inputs={len(cues) + 2}:duration=first:normalize=0"
     ln = BE.muc_giong(ffmpeg, voice, LUFS)
+    if bua is None:
+        wav = out.with_name(out.stem + "_tieng.wav")
+        subprocess.run([ffmpeg, "-loglevel", "error", "-y", *inp, "-filter_complex", f"{truoc()},{ln},aresample=48000,{BE.LIMIT}[aout]", "-map", "[aout]", "-c:a", "pcm_s16le", str(wav)], check=True, stdin=subprocess.DEVNULL)
+        print(f"[TRỘN] không búa, {len(cues)} tiếng động")
+        return wav if chi_tieng else _gan_tieng(ffmpeg, raw, wav, out)
     nb, ms = 2 + len(cues), int(bua["t"] * 1000)
     inp += ["-i", str(pub / bua["sfx"])]
     import qa_v6
@@ -80,8 +87,11 @@ def tron(ffmpeg: str, raw: Path, out: Path, ep: dict, voice: Path, mix: dict, ch
     if ha:
         print("[TRỘN] hạ tiếng to hơn búa:", ", ".join(f"{n} −{x:.1f} dB" for n, x in ha.items()))
     print(f"[TRỘN] búa {d['bua_db']} dB" + (f" = {d['bang_giong']:.0%} giọng ({d['giong_db']} dB)" if mo_man else "") + f", chỗ to nhất còn lại {d['con_lai_db']} dB (sau {lan + 1} lượt)")
-    if chi_tieng:
-        return wav
+    return wav if chi_tieng else _gan_tieng(ffmpeg, raw, wav, out)
+
+
+def _gan_tieng(ffmpeg: str, raw: Path, wav: Path, out: Path) -> Path:
+    """hình của bản thô + tiếng đã trộn -> bản ứng viên"""
     subprocess.run([ffmpeg, "-loglevel", "error", "-y", "-i", str(raw), "-i", str(wav), "-map", "0:v:0", "-map", "1:a:0",
                     "-vf", "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
@@ -145,6 +155,8 @@ def nhac_lui_da_chon(ep: dict, voice: Path, mix: dict, work: Path) -> float:
 def loi_vao(props: Path) -> tuple[str, str]:
     """(file Remotion, tên phim) theo khuôn ghi trong props: v6, hoặc kể chuyện (cu_ga, cu_ke). Tập kể chuyện có cảnh viết riêng thì có lối vào riêng"""
     d = json.loads(Path(props).read_text(encoding="utf-8"))
+    if the_ke(d["k6"]):
+        return "src/the_ke/index.tsx", "TheKe"
     if not ke_chuyen(d["k6"]):
         return "src/khuon6/index.tsx", "Khuon6"
     import khuon_cu_ga
@@ -160,7 +172,7 @@ def ve_hinh(props: Path, out: Path, concurrency: int = 6, them: list | None = No
 def anh_tinh(props: Path, k6: dict, out: Path) -> list[Path]:
     """1 ảnh giữa mỗi câu + khung gõ búa (để xem nhanh trước khi render cả bài)"""
     out.mkdir(parents=True, exist_ok=True)
-    ts = [round((c["start"] * .35 + c["end"] * .65) * 30) for c in k6["caps"]] + [round(k6["bua"]["go"] * 30) + 1]
+    ts = [round((c["start"] * .35 + c["end"] * .65) * 30) for c in k6["caps"]] + ([round(k6["bua"]["go"] * 30) + 1] if k6["bua"].get("go") else [])
     env = {k: v for k, v in os.environ.items() if k != "NR_KEY"}
     goi, (vao, phim) = out / "_goi", loi_vao(props)
     subprocess.run([*active.remotion("bundle", vao), f"--out-dir={goi}", "--log=error"], cwd=str(APP), env=env, check=True, stdin=subprocess.DEVNULL)
@@ -272,7 +284,7 @@ def dung(ep_path: Path, a) -> int:
             with T("soát hình đúng câu"):
                 lac = hop_cau.soat(ep, ep_path, k6["caps"], od, soat_khung.FPS)
         if lac or truot:  # hai loại lỗi đi chung một đề sửa
-            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {**(r["gates"] if truot else {}), **({hop_cau.CONG: {"pass": False, "blocking": True, "ten": "hình và nét mặt cú đúng ý từng câu", "cau": lac}} if lac else {})}}, ensure_ascii=False, indent=1), encoding="utf-8")
+            (od / "qc" / "qa_report.json").write_text(json.dumps({"khuon": k6.get("khuon", "v6"), "passed": False, "truoc_khi_dung": True, "gates": {**(r["gates"] if truot else {}), **({hop_cau.CONG: {"pass": False, "blocking": True, "ten": hop_cau.ten_cong(ep["khuon"]), "cau": lac}} if lac else {})}}, ensure_ascii=False, indent=1), encoding="utf-8")
             T.table()
             return soat_khung.TRUOT
     with slot("render"):

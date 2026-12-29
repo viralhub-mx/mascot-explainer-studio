@@ -8,7 +8,7 @@
 |---|---|
 | Các bước, lệnh, mã thoát, cổng, nhạc, hình, chống lặp, chạy nhiều tập, độ dài, đăng | [`docs/QUY_TRINH_CHUAN.md`](docs/QUY_TRINH_CHUAN.md) |
 | Viết lời (trang duy nhất về cách viết) | [`docs/VIET_LOI.md`](docs/VIET_LOI.md) |
-| Cú Diễn (`v6`, mặc định) · Cú Kể Chuyện (`cu_ke`) · Cú và Gà (`cu_ga`) · Cú Soi Ảnh (`v5`) | [`KHUON_V6`](docs/KHUON_V6.md) · [`KHUON_CU_KE`](docs/KHUON_CU_KE.md) · [`KHUON_CU_GA`](docs/KHUON_CU_GA.md) · [`KHUON_V5`](docs/KHUON_V5.md) |
+| Cú Diễn (`v6`, mặc định) · Cú Kể Chuyện (`cu_ke`) · Cú và Gà (`cu_ga`) · Cú Soi Ảnh (`v5`) · Phong cách 6, không có cú (`the_ke`) | [`KHUON_V6`](docs/KHUON_V6.md) · [`KHUON_CU_KE`](docs/KHUON_CU_KE.md) · [`KHUON_CU_GA`](docs/KHUON_CU_GA.md) · [`KHUON_V5`](docs/KHUON_V5.md) · [`KHUON_THE_KE`](docs/KHUON_THE_KE.md) |
 | Cú Giảng Bài: chỉ dựng lại tập cũ | [`docs/BANG_THE_CANH.md`](docs/BANG_THE_CANH.md) |
 | Ảnh màn hình, đoạn phim | [`docs/DOAN_PHIM.md`](docs/DOAN_PHIM.md) |
 | Hiệu ứng và tiếng động theo nghĩa câu | [`docs/QUY_TAC_HIEU_UNG.md`](docs/QUY_TAC_HIEU_UNG.md) |
@@ -24,10 +24,10 @@
 2. Lời đã khoá thì không đổi một chữ.
 3. Người làm không tự chấm. Điểm trượt không đổi người chấm.
 4. Không bịa số, nguồn, link, trải nghiệm. Tin, luật, thuế phải có link cụ thể máy mở được.
-5. 18 % đáy sạch. Không mờ chồng. Cú là ảnh nguyên con. Nền giấy kem `#F5F1E8`, màu nhấn `#CC6B49`.
-6. Búa mở màn trong 1 giây đầu, bằng 120 % giọng. Nhạc trong kho `assets/kho/nhac.json`, bằng 20 % giọng. Chữ `AI` đọc "ây-ai". Quoc Thinh đọc một lượt là dùng, máy không chấm chữ; Hải Đăng vẫn kiểm.
+5. 18 % đáy sạch. Không mờ chồng. Cú là ảnh nguyên con. Nền giấy kem `#F5F1E8`, màu nhấn `#CC6B49`; riêng `the_ke` không có cú, màu theo bộ nhận diện của kênh.
+6. Búa mở màn trong 1 giây đầu, bằng 120 % giọng (trừ `the_ke`: không có búa, vào lời ngay). Nhạc trong kho `assets/kho/nhac.json`, bằng 20 % giọng. Chữ `AI` đọc "ây-ai". Quoc Thinh đọc một lượt là dùng, máy không chấm chữ; Hải Đăng vẫn kiểm.
 7. Ảnh thật được có bàn tay, hoặc người không rõ mặt (từ sau lưng, cắt trên vai); thấy rõ mặt thì cấm. Ảnh AI không vẽ người, không vẽ tay. Không bản đồ, cờ, watermark, ảnh dính chữ tiếng Anh, ảnh lệch câu.
-8. Mọi con số nằm ở `config/bang_so.json`; kênh và nhóm ở `config/kenh.json`; model ở `config/model_buoc.json`. Không ghi số hay tên model rải trong code.
+8. Mọi con số nằm ở `config/bang_so.json`; kênh, nhóm và màu theo kênh ở `config/kenh.json`; model ở `config/model_buoc.json`. Không ghi số hay tên model rải trong code.
 
 ## 3. Khi sửa code
 

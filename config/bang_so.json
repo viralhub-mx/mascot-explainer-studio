@@ -71,13 +71,16 @@
     "phu_de": { "x": 48, "y": 1030, "w": 470, "co": 54, "co_san": 44, "dong": 4 }
   },
   "the_ke": {
-    "_doc": "Khuôn the_ke (thẻ thông tin, không nhân vật). Toạ độ màn hình 1080x1920. vung: chỗ đặt thẻ và chữ của thẻ, nằm trong khung.dau_khong_chu_den_y và khung.day_sach_tu_y; ảnh thật được phủ lên tới mép trên màn hình. cot_nut: từ y trở xuống, bên phải x không đặt chữ (cột nút tim, bình luận, chia sẻ của Reels). phu_de: ô phụ đề, tối đa `dong` dòng, câu dài thì chia khúc. chu: cỡ chữ; san là cỡ nhỏ nhất của chữ cần đọc.",
+    "_doc": "Khuôn the_ke (thẻ thông tin, không nhân vật). Toạ độ màn hình 1080x1920. vung: chỗ đặt thẻ và chữ của thẻ, nằm trong khung.dau_khong_chu_den_y và khung.day_sach_tu_y; ảnh thật được phủ lên tới mép trên màn hình. ten_kenh: dòng tên kênh nhỏ giữa vùng thẻ và phụ đề, rộng nhất w. cot_nut: từ y trở xuống, bên phải x không đặt chữ (cột nút tim, bình luận, chia sẻ của Reels). phu_de: ô phụ đề, tối đa `dong` dòng, câu dài thì chia khúc. chu: cỡ chữ; san là cỡ nhỏ nhất của chữ cần đọc.",
     "_nguon_cot_nut": "x 890, y 1150: số đo trên Reels thường của Studio Ugoki, 16/11/2026, joinugoki.com/blog/instagram-reels-safe-zone. Meta chỉ công bố lề quảng cáo (14 % trên, 35 % dưới, 6 % hai bên), không có số cho cột nút.",
     "vung": { "x": 48, "y": 285, "w": 984, "day": 1310 },
     "cot_nut": { "x": 890, "y": 1150 },
-    "phu_de": { "x": 60, "y": 1336, "w": 826, "h": 224, "co": 70, "co_san": 62, "dong": 2 },
+    "phu_de": { "x": 60, "y": 1352, "w": 826, "h": 216, "co": 70, "co_san": 62, "dong": 2 },
+    "ten_kenh": { "x": 60, "y": 1313, "h": 42, "co": 36, "w": 600 },
     "chu": { "hero": 128, "to": 92, "tieu_de": 76, "than": 58, "nhan": 48, "san": 44 },
-    "chuyen_giay": 0.3
+    "chuyen_giay": 0.3,
+    "_luat": "duoi: giây hình đứng sau tiếng cuối. cau_1_toi_da: câu 1 bắt đầu trước giây này (không có búa mở màn). canh_dai: một cảnh dài nhất. kieu_toi_thieu: số kiểu cảnh khác nhau trong bài. anh_that_toi_thieu: phần thời gian có ảnh thật trên màn hình. tieng_cach: hai tiếng động cách nhau ít nhất. ti_le_chup: khổ ảnh chụp trang web cho cảnh man_hinh.",
+    "duoi": 0.9, "cau_1_toi_da": 0.5, "canh_dai": 7.5, "kieu_toi_thieu": 5, "anh_that_toi_thieu": 0.5, "tieng_cach": 0.4, "ti_le_chup": "390:600"
   },
   "bo_cuc_lon": { "_doc": "Khuôn v6, bố cục mặc định của tập mới (Sếp chốt 27/12/2026); máy ghi \"bo_cuc\": \"lon\" vào canh.json, tập cũ không khai thì giữ bố cục cũ. Có khai thì khối thẻ to hơn (thu thay cho 0,9), hạ xuống tu_y, phụ đề và cú hạ theo cho kín khoảng trống phía dưới; 18 % đáy vẫn sạch. phu_de_y: mép trên ô phụ đề; cu_cao: cú đứng dưới phụ đề.", "thu": 0.99, "tu_y": 300, "phu_de_y": 1062, "cu_cao": 356 },
   "diem_nhin": { "_doc": "Trang web trên hình (Sếp giao 27/12/2026): câu nói tới dòng nào thì máy quay tới và khoanh dòng đó. hang_toi_da: khoanh nhiều nhất mấy hàng. khop_toi_thieu: cụm hai tiếng trùng nhau tính 3 điểm, cụm có ở nhiều hàng trên trang thì chia nhỏ; dưới mức này thì không khoanh. som_giay: khoanh trước lúc đọc tới chữ, muộn nhất muon_nhat giây sau khi câu bắt đầu. yen_giay: không có gì mới quá chừng này thì máy quay đi tiếp. di_giay: một lần máy quay đi. cho_nhin: chỗ đặt dòng đang nói, theo chiều cao khung. ti_le_chup: tỉ lệ ảnh chụp trang, cao để máy quay có chỗ đi.", "hang_toi_da": 3, "khop_toi_thieu": 2, "som_giay": 0.15, "muon_nhat": 0.7, "yen_giay": 1.8, "di_giay": 0.6, "cho_nhin": 0.4, "ti_le_chup": "390:760" },

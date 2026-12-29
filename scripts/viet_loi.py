@@ -27,6 +27,7 @@ Khoảng 45 đến 60 giây khi đọc lên, cần thì dài hơn, dưới 120 g
 AI_NOI = {  # mỗi khuôn tối đa 2 câu: ai đang nói
     "cu_ke": "Người nói là chú cú luật sư của kênh, xưng \"mình\", gọi người nghe là \"bạn\".",
     "cu_ga": "Người nói là chú cú luật sư của kênh, nói với \"bạn\" (trên hình là một chú gà đang gặp chuyện này). Câu cuối cùng của bài máy tự thêm là «{ky}», đừng viết câu đó.",
+    "the_ke": "Người nói là người kể của kênh, không phải cú, gọi người nghe là \"bạn\".",
 }
 CU_NOI = "Người nói là chú cú luật sư của kênh, gọi người nghe là \"bạn\"."
 

@@ -1,4 +1,16 @@
 {
- "_doc": "PHẦN RIÊNG CỦA KHUÔN the_ke: thẻ thông tin, không có nhân vật. ten_hien_thi là chỗ DUY NHẤT ghi tên hiển thị (tên tạm, đổi ở đây); mã nội bộ luôn là the_ke.",
- "ten_hien_thi": "Thẻ Kể Chuyện"
+ "_doc": "PHẦN RIÊNG CỦA KHUÔN the_ke: thẻ thông tin, không có nhân vật, không có búa. ten_hien_thi là chỗ DUY NHẤT ghi tên hiển thị (tên tạm, Sếp chưa chốt; đổi ở đây); mã nội bộ luôn là the_ke. tieng: tiếng động, file trong remotion-app/public. bo_nhan_dien (màu, tên kênh) nằm ở config/kenh.json.",
+ "ten_hien_thi": "Phong cách 6",
+ "giay_phep_tieng": "Wyzowl SFX Kit, CC0",
+ "tieng": {
+  "vut": { "file": "sfx/v6/swish-soft.wav", "vol": 0.4, "off": 0.07, "mo_ta": "đổi cảnh" },
+  "truot": { "file": "sfx/v6/foley-card-slide.wav", "vol": 0.4, "off": 0, "mo_ta": "thẻ trượt vào" },
+  "dap": { "file": "sfx/v6/impact-medium-soft.wav", "vol": 0.8, "off": 0, "mo_ta": "chữ, con số đập xuống" },
+  "cham": { "file": "sfx/v6/impact-light-soft.wav", "vol": 0.6, "off": 0, "mo_ta": "vật nhẹ chạm xuống" },
+  "pop": { "file": "sfx/v6/pop-small-out.wav", "vol": 0.25, "off": 0, "mo_ta": "ô sáng lên, nhãn hiện ra" },
+  "bam": { "file": "sfx/v6/click-button-medium.wav", "vol": 0.6, "off": 0, "mo_ta": "bấm nút" },
+  "khoa": { "file": "sfx/v6/mechanical-lock-light.wav", "vol": 0.9, "off": 0, "mo_ta": "khoá sập" },
+  "xu": { "file": "sfx/v6/money-coin-drop.wav", "vol": 0.5, "off": 0, "mo_ta": "tiền, con số chốt" },
+  "giay": { "file": "sfx/v6/foley-paper-slide.wav", "vol": 0.5, "off": 0, "mo_ta": "giấy, hoá đơn" }
+ }
 }

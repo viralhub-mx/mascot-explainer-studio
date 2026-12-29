@@ -65,6 +65,8 @@ def ghep(ep_path: Path) -> tuple[dict, list[dict], tuple[str, str]]:
         props = dict(k6=k6, lipsync={}, voiceSrc="", activeEp="")
         if ep["khuon"] == "v6":
             return props, k6["caps"], ("src/khuon6/index.tsx", "Khuon6")
+        if ep["khuon"] == "the_ke":
+            return props, k6["caps"], ("src/the_ke/index.tsx", "TheKe")
         import khuon_cu_ga
         return props, k6["caps"], (khuon_cu_ga.loi_vao(ep_path), "CuGa")
     from slots import compose_estimated

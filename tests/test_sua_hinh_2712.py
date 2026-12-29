@@ -322,13 +322,13 @@ class AnhThu(unittest.TestCase):
                 self.assertTrue((ROOT / "remotion-app" / vao).is_file())
                 self.assertEqual(len(anh_thu.giay_xem(caps)), len(caps) + 1)
                 thay.add(vao)
-        self.assertEqual(len(thay), 3)
+        self.assertEqual(len(thay), 4)
 
     def test_readme_ghi_lenh(self):
         import re
         ds = re.findall(r"scripts/anh_thu\.py (examples/\S+/episode\.json)", (ROOT / "README.md").read_text(encoding="utf-8"))
         khuon = [json.loads((ROOT / f).read_text(encoding="utf-8")).get("khuon") for f in ds]
-        self.assertEqual(sorted(map(str, khuon)), ["None", "cu_ga", "cu_ke", "v5", "v6"])  # đủ năm format
+        self.assertEqual(sorted(map(str, khuon)), ["None", "cu_ga", "cu_ke", "the_ke", "v5", "v6"])  # đủ sáu format
 
     def test_de_giao_uu_tien_man_hinh_cong_cu(self):
         import make_episode as ME

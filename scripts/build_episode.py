@@ -309,8 +309,8 @@ def main():
                     help="soát ảnh tĩnh: still per sentence + voice-with-music MP3 + grid -> outputs/<id>/_review/ (no video)")
     ap.add_argument("--qa-only", action="store_true",
                     help="re-run the QA gates on the existing _work/<id>-candidate.mp4 (same active episode) and promote it if all pass")
-    ap.add_argument("--soat-khung", action="store_true", help="khuôn v6, cu_ga, cu_ke: soát khung tĩnh trước, có lỗi hình thì dừng mã 10, chưa dựng cả bài (scripts/soat_khung.py)")
-    ap.add_argument("--hop-cau", action="store_true", help="khuôn cu_ke, v6: thêm lượt soát hình có đúng ý từng câu trên khung tĩnh, lạc thì dừng mã 10 (scripts/hop_cau.py)")
+    ap.add_argument("--soat-khung", action="store_true", help="khuôn v6, cu_ga, cu_ke, the_ke: soát khung tĩnh trước, có lỗi hình thì dừng mã 10, chưa dựng cả bài (scripts/soat_khung.py)")
+    ap.add_argument("--hop-cau", action="store_true", help="khuôn cu_ke, v6, the_ke: thêm lượt soát hình có đúng ý từng câu trên khung tĩnh, lạc thì dừng mã 10 (scripts/hop_cau.py)")
     ap.add_argument("--thu", action="store_true", help="khuôn v6: dựng để xem khi asset chưa đạt máy tự kiểm (không bao giờ ra FINAL)")
     a = ap.parse_args()
     if a.no_cache:

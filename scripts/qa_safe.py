@@ -64,6 +64,14 @@ def khung_px(mp4: Path) -> np.ndarray:
     return np.frombuffer(raw, np.uint8).reshape(-1, H, W, 3)
 
 
+def quy_nen(px: np.ndarray, nen: str) -> np.ndarray:
+    """bộ màu kênh có nền khác nền kem: điểm ảnh là nền (kể cả đường lưới mờ, cùng sai số 30 của S1) đổi về GIAY, để các phép đo dùng chung một ngưỡng"""
+    mau, ra = np.array([int(nen.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)], np.int16), px.copy()
+    for f in ra:  # từng khung: cả bài một lúc thì tốn bộ nhớ gấp đôi
+        f[np.abs(f.astype(np.int16) - mau).max(axis=2) <= 30] = GIAY
+    return ra
+
+
 def do_dai(mp4: Path) -> float:
     return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(mp4)],
                                 stdout=subprocess.PIPE, text=True, check=True).stdout.strip())
@@ -323,6 +331,9 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         f_px = ex.submit(khung_px, mp4)
         f_oc = ex.submit(lambda: (lambda fs: (fs, doc_chu(fs)))(tach_khung(mp4, out / "khung", FPS_OCR)))
         px, (fs, chu) = f_px.result(), f_oc.result()
+    px_goc, nen = px, ((scene or {}).get("v6") or {}).get("nen")
+    if nen:
+        px = quy_nen(px, nen)
     dur = do_dai(mp4)
     chu_tho = chu
     chu = [[L for L in ds if L["conf"] >= 0.4 and re.search(r"[^\W_]{2,}", L["text"])] for ds in chu]
@@ -441,7 +452,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append(((a + b) / 2, "S6 thẻ gần trống"))
     if v6:  # mảng phẳng một màu không phải nội dung: tìm khoảng trống lớn nhất đứng yên suốt khung_giay giây
         the_a, the_b = (v6.get("vung") or {}).get("the", (269, 953))
-        tr = khoang_trong(px[:, y(the_a):y(the_b), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
+        tr = khoang_trong(px_goc[:, y(the_a):y(the_b), 17:343], FPS_PX, BS["the"]["trong_dung_yen_giay"])
         doan = [d for d in tr["doan"](BS["the"]["trong_dung_yen_toi_da"])]
         dat("S6", "thẻ có nội dung thật", tg <= 0.1 * dur and not doan,
             ta_trong(tr, BS["the"]["trong_dung_yen_toi_da"], BS["the"]["trong_dung_yen_giay"], the_a, the_b) + (f"; ngoài ra thẻ gần trống {tg:.1f} s, trần {0.1 * dur:.1f} s: {trong_[:4]}" if tg > 0.1 * dur else ""),
@@ -455,11 +466,11 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         khung_loi.append((sum(rong[0]) / 2, "S6b khung trống"))
 
     # S7 che chữ: phụ đề thiếu từ / dòng chữ thẻ biến mất giữa chừng
-    che = []
+    che, pd = [], (v6 or {}).get("khuc") or caps  # khuc: khuôn chia câu dài thành khúc phụ đề, mỗi lúc chỉ hiện một khúc
     if caps:
         for i, ds in enumerate(chu):
             t = t_oc(i)
-            c = next((c for c in caps if c["start"] + 0.35 <= t <= c["end"] - 0.1), None)
+            c = next((c for c in pd if c["start"] + 0.35 <= t <= c["end"] - 0.1), None)
             if not c:
                 continue
             thay = " ".join(chuan(L["text"]) for L in ds)  # phụ đề có thể nằm trên thẻ mở đầu
@@ -487,7 +498,7 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
             lien.append((t, thieu))
     lien.sort()
     # hai lớp chữ đè lên nhau quanh lúc đổi câu
-    lien += chu_de(fs, chu_tho, caps, v6 or False, out / "soi") if caps else []
+    lien += chu_de(fs, chu_tho, pd, v6 or False, out / "soi") if caps else []
     dat("S7", "không che phụ đề", (not lien) if caps else None, f"{len(lien)} chỗ phụ đề mất chữ > {BS['cu']['che_chu_toi_da_giay']} s {[(t, w[:4]) for t, w in lien[:4]]}" if caps else "không có lời để đối chiếu",
         cho=[t for t, _ in lien])
     if lien:
@@ -539,7 +550,10 @@ def kiem(mp4: Path, scene: dict | None = None, ep: dict | None = None, props: di
         dat("S12", "nhiều màu có nghĩa", float(cam) < 0.8, f"cam đất chiếm {cam:.0%} phần có màu", cam=round(float(cam), 2))
 
     # S13 cú: số lần lên thẻ, động tác và dáng lặp (chỉ đo được khi có file cảnh)
-    if scene and scene.get("beats"):
+    if (v6 or {}).get("khong_nhan_vat"):
+        dat("S13", "cú vừa phải, không lặp", None, "không áp dụng: khuôn này không có nhân vật")
+        dat("S14", "búa mở màn", None, "không áp dụng: khuôn này không có búa")
+    elif scene and scene.get("beats"):
         import khuon
         C, bs = BS["cu"], scene["beats"]
         if v6:

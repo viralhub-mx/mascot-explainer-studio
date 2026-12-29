@@ -355,7 +355,7 @@ def main():
     ap.add_argument("--by", default=os.environ.get("VH_NGUOI") or "Sếp", help="tên người duyệt lời")
     ap.add_argument("--only", help="pha C chỉ cho các tập này (id1,id2)")
     ap.add_argument("--build-par", type=int, help="pha C: số tập dựng cùng lúc (mặc định VH_BUILD_PAR hoặc 2, tối đa VH_SLOTS=3)")
-    ap.add_argument("--khuon", choices=[*HO_V6, KHUON_MOI], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md), v5 (docs/KHUON_V5.md), cu_ga (docs/KHUON_CU_GA.md) hoặc cu_ke (docs/KHUON_CU_KE.md)")
+    ap.add_argument("--khuon", choices=[*HO_V6, KHUON_MOI], help="cả lô dùng khuôn v6 (docs/KHUON_V6.md), v5 (docs/KHUON_V5.md), cu_ga (docs/KHUON_CU_GA.md), cu_ke (docs/KHUON_CU_KE.md) hoặc the_ke (docs/KHUON_THE_KE.md)")
     ap.add_argument("--report", action="store_true")
     a = ap.parse_args()
     if not os.environ.get("VH_MODE"):

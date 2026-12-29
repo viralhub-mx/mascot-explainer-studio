@@ -68,7 +68,7 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 | 3–4 | Hết giây 3 vẫn chưa rõ chuyện gì; hoặc khung đầu gần trống, chỉ có tiêu đề |
 | 0–2 | Chào hỏi, giới thiệu kênh, hoặc mở không liên quan tới nội dung |
 
-**Búa mở màn** (mọi khuôn mới, từ 24/12/2026; khuôn v5 từ 27/12/2026; người chấm được báo khi tập có búa này): trong 1 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
+**Búa mở màn** (mọi khuôn có cú, từ 24/12/2026; khuôn v5 từ 27/12/2026; người chấm được báo khi tập có búa này): trong 1 giây đầu là cú giơ búa, gõ 1 phát, bàn rút đi, chưa có lời và chưa có phụ đề. Đó là đúng khuôn, **không trừ điểm**. Khi đó:
 - mốc giây 0–1 vẫn phải ghi: thẻ mở đầu phía trên bàn đã có vật thật hoặc con số đúng chuyện chưa (điều a), hình lúc gõ có rõ không;
 - "3 giây", "hình chính vào sau giây 1,5" và mốc giây 2–3 tính **từ lúc bắt đầu đọc câu 1**;
 - quá 1 giây mới đọc câu 1, gõ quá 1 phát, hoặc phụ đề hiện khi chưa đọc: ghi vào lỗi cần sửa.
@@ -83,6 +83,14 @@ Vẫn tính lỗi như thường: hình không khớp câu, gà mọc lại lôn
 - không có thẻ đề mục, không có ảnh chụp; cú có mặt ở hầu hết cảnh vì cú là nhân vật chính;
 - cú xưng "mình" ở phần kể.
 Vẫn tính lỗi: có con cú thứ hai hoặc có gà, nét mặt cú ngược với câu, cả bài một nét mặt, vật lơ lửng vô cớ, số minh hoạ thiếu nhãn VÍ DỤ, chuyện minh hoạ nói như chuyện có thật.
+
+**Khuôn the_ke** (`docs/KHUON_THE_KE.md`; người chấm được báo khi tập dùng khuôn này): thẻ thông tin và ảnh thật, giọng người kể của kênh. Không trừ điểm vì:
+- không có cú, không có nhân vật nào; điều khoản nói về cú (nhép mỏ, dáng, nét mặt) thì bỏ qua;
+- không có búa mở màn: câu 1 đọc ngay, mọi mốc giây tính từ giây 0;
+- không có thẻ đề mục;
+- màu nền, màu nhấn khác nền kem khi tập thuộc kênh khác: so với bộ nhận diện của kênh đó trong `config/kenh.json`;
+- cảnh mời vào nhóm giống bố cục tập trước.
+Vẫn tính lỗi: hình không khớp câu, giao diện vẽ giả trông như ảnh chụp thật, thấy rõ mặt người, số minh hoạ thiếu nhãn VÍ DỤ, còn tên hay màu của kênh khác, chuyện minh hoạ nói như chuyện có thật; có hình cú hoặc tiếng búa.
 
 **Phần 10: nhịp giữa bài (0–5).** Ghi giây của đoạn cuốn nhất và đoạn chùng nhất.
 

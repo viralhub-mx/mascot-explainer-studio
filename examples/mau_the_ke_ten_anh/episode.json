@@ -1,0 +1,176 @@
+{
+ "schema": 2,
+ "layout": "sections",
+ "khuon": "the_ke",
+ "kenh": "kien_thuc_ecom",
+ "id": "mau_the_ke_ten_anh",
+ "channelName": "KIẾN THỨC ECOM",
+ "channelHandle": "",
+ "channelTagline": "Bán hàng thực chiến",
+ "voice": "Quoc Thinh",
+ "bgmFile": "",
+ "bgmBatDau": 0,
+ "voiceTakes": 1,
+ "voiceRetakes": 2,
+ "hookType": "tinh_huong",
+ "validNumbers": [
+  "5"
+ ],
+ "segments": [
+  {
+   "id": "s00_mo_dau",
+   "phrases": [
+    {
+     "text": "Khách hỏi ảnh cái túi màu xanh, bạn tìm mãi không ra.",
+     "hl": [
+      "mãi không ra"
+     ]
+    },
+    {
+     "text": "Vì tấm nào cũng mang tên máy tự đặt.",
+     "hl": [
+      "máy tự đặt"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s01_ba_phan",
+   "phrases": [
+    {
+     "text": "Cách sửa dễ lắm: đổi tên file theo ba phần.",
+     "hl": [
+      "ba phần"
+     ]
+    },
+    {
+     "text": "Phần đầu là tên món hàng.",
+     "hl": [
+      "tên món hàng"
+     ]
+    },
+    {
+     "text": "Phần hai là màu.",
+     "hl": [
+      "màu"
+     ]
+    },
+    {
+     "text": "Phần cuối là góc chụp.",
+     "hl": [
+      "góc chụp"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s02_vi_du",
+   "phrases": [
+    {
+     "text": "Ví dụ túi vải xanh chụp mặt trước thì ghi: túi vải, xanh, mặt trước.",
+     "hl": [
+      "túi vải, xanh, mặt trước"
+     ]
+    },
+    {
+     "text": "Viết không dấu, nối bằng gạch ngang cho máy nào cũng đọc được.",
+     "hl": [
+      "không dấu"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s03_doi_loat",
+   "phrases": [
+    {
+     "text": "Có nhiều ảnh thì đừng đổi từng tấm.",
+     "hl": [
+      "đừng đổi từng tấm"
+     ]
+    },
+    {
+     "text": "Bạn mở trang quản lý ảnh, chọn hết, rồi bấm Đổi tên.",
+     "hl": [
+      "bấm Đổi tên"
+     ]
+    },
+    {
+     "text": "Gõ tên một lần, máy tự đánh số phía sau.",
+     "hl": [
+      "một lần"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s04_thu_muc",
+   "phrases": [
+    {
+     "text": "Đổi xong thì chia ba thư mục.",
+     "hl": [
+      "ba thư mục"
+     ]
+    },
+    {
+     "text": "Một cho ảnh gốc, một cho ảnh đã sửa, một cho ảnh đã đăng.",
+     "hl": [
+      "ảnh gốc"
+     ]
+    },
+    {
+     "text": "Nên giữ ảnh gốc, đừng sửa đè lên.",
+     "hl": [
+      "giữ ảnh gốc"
+     ]
+    },
+    {
+     "text": "Lỡ cắt hỏng thì vẫn còn bản đầu để làm lại.",
+     "hl": [
+      "còn bản đầu"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s05_ket_qua",
+   "phrases": [
+    {
+     "text": "Lần sau khách hỏi, bạn gõ túi vải xanh.",
+     "hl": [
+      "túi vải xanh"
+     ]
+    },
+    {
+     "text": "Ảnh hiện ra ngay, gửi luôn trong lúc khách còn đang xem.",
+     "hl": [
+      "gửi luôn"
+     ]
+    },
+    {
+     "text": "Mỗi tối dành năm phút đổi tên ảnh mới chụp là đủ.",
+     "hl": [
+      "năm phút"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s06_moi",
+   "phrases": [
+    {
+     "text": "Bạn đang để ảnh bán hàng ở đâu?",
+     "hl": [
+      "ở đâu"
+     ]
+    },
+    {
+     "text": "Vào nhóm ở bình luận, có gì vướng về ecom cứ hỏi nhé.",
+     "hl": [
+      "Vào nhóm"
+     ]
+    }
+   ]
+  }
+ ]
+}
