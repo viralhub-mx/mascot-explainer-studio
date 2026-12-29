@@ -104,6 +104,14 @@ class Ghep(unittest.TestCase):
         self.assertEqual(k6["dur"], mix["dur"])
         self.assertEqual(k6["canh"][0]["tem"]["luc"], CAPS[0]["words"][2]["start"])
 
+    def test_tem_doi_chu(self):
+        """tem đổi chữ theo lời: chữ thay vào có mốc riêng, có tiếng riêng, chữ dài quá thì vẫn bị chặn"""
+        k6, _ = ghep(doi(0, tem=dict(chu="KHOAN!", luc="1:dán", doi=dict(chu="NHÃN", luc="1:nhãn"))))
+        t = k6["canh"][0]["tem"]
+        self.assertLess(t["luc"], t["doi"]["luc"])
+        self.assertEqual([n for n, x in K._tieng_san(k6["canh"][0]) if x in (t["luc"], t["doi"]["luc"])].count("dap"), sum(x > 0.05 for x in (t["luc"], t["doi"]["luc"])))
+        self.assertIn("NHÃN", K.chu_canh(k6["canh"][0]))
+
     def test_vao_khai_moc(self):
         k6, _ = ghep(doi(4, vao="6:có"))
         self.assertEqual(k6["canh"][4]["t"], CAPS[5]["words"][1]["start"])

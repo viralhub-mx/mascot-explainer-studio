@@ -30,7 +30,7 @@ CAM_HINH = ("mascot", "cu_ga/", "cu_ke/")  # khuôn này không có nhân vật 
 # kiểu: (dùng làm gì, trường bắt buộc, trường thêm)
 KIEU = {
     "anh_tran": ("ảnh thật tràn khung + thẻ chữ to; hợp câu mở đầu, câu nói về một vật, một con số", "anh dong",
-                 "`anh`; `dong` 1–2 dòng chữ; `doi` {dong, luc} thay chữ khi đọc tới; `tem` {chu, luc} con dấu đập xuống; `so` {gia_tri, don_vi, luc, ben: trai|phai}; `logo` [..] + `logoLuc` {luc}; `mau`; `pos` \"28% 50%\""),
+                 "`anh`; `dong` 1–2 dòng chữ; `doi` {dong, luc} thay chữ khi đọc tới; `tem` {chu, luc, doi?: {chu, luc}} con dấu đập xuống, `doi` là chữ thay vào sau; `so` {gia_tri, don_vi, luc, ben: trai|phai}; `logo` [..] + `logoLuc` {luc}; `mau`; `pos` \"28% 50%\""),
     "luoi_logo": ("4 logo có thật, đọc tên nào thì ô đó sáng", "tieu_de o", "`o` 4 mục {logo, ten, luc}; `doi` {chu, luc, mau} thay tiêu đề"),
     "ten_lon": ("một cái tên cần nhớ: logo, tên thật to, tên trang", "logo ten luc", "`dia_chi` tên trang, máy in kèm chữ «Trang web»; `nhan` đổi chữ đó, để \"\" thì tắt; không có trang web thì bỏ cả `dia_chi`; `anh` ảnh thật phía trên"),
     "man_hinh": ("ảnh màn hình THẬT, phóng tới đúng nút phải bấm và khoanh lại", "anh dia_chi buoc nut", "`anh` khai \"loai\": \"man_hinh\"; `buoc` [{so, chu, luc?}]; `nut` {chu: chữ y như trên trang, luc}; `con_tro` cham (chạm ngón tay, mặc định của ảnh dọc) | chuot (chỉ cho ảnh máy tính nằm ngang) | tat"),
@@ -256,7 +256,7 @@ def _tieng_san(c: dict) -> list[tuple[str, float]]:
     k, o = c["kieu"], []
     luc = lambda x: x.get("luc") if isinstance(x, dict) else None  # noqa: E731
     if k == "anh_tran":
-        o = [("dap", luc(c.get("tem"))), ("dap", luc(c.get("so"))), ("cham", luc(c.get("doi")))]
+        o = [("dap", luc(c.get("tem"))), ("dap", luc((c.get("tem") or {}).get("doi"))), ("dap", luc(c.get("so"))), ("cham", luc(c.get("doi")))]
     elif k == "luoi_logo":
         o = [("pop", luc(x)) for x in c["o"]] + [("xu", luc(c.get("doi")))]
     elif k == "ten_lon":
@@ -368,7 +368,7 @@ def _o_chu(c: dict) -> list[tuple[str, float]]:
     k, o, duoi = c["kieu"], [], 2 * (SO["cot_nut"]["x"] - 540) - 20
     ds = lambda x: x if isinstance(x, list) else [x]  # noqa: E731
     if k == "anh_tran":
-        o = [(x, W - 90) for x in [*c["dong"], *(c.get("doi") or {}).get("dong", [])]] + ([(c["tem"]["chu"], W - 180)] if c.get("tem") else [])
+        o = [(x, W - 90) for x in [*c["dong"], *(c.get("doi") or {}).get("dong", [])]] + [(x["chu"], W - 180) for x in (c.get("tem"), (c.get("tem") or {}).get("doi")) if x]
     elif k == "luoi_logo":
         o = [(c["tieu_de"], W - 220)] + ([(c["doi"]["chu"], W - 70)] if c.get("doi") else []) + [(x["ten"], 440) for x in c["o"]]
     elif k == "ten_lon":

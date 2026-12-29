@@ -6,9 +6,10 @@ import { A, abs, Anh, Bang, card, CH, Chu, cl, dam, dap, eio, eo, Ico, INK, KP, 
 const D = VU.day, X = VU.x, Y = VU.y, W = VU.w;
 const tone = (c: any, m: Tone = 'A'): Tone => c.mau || m;
 
-/** ảnh thật tràn khung + thẻ chữ to chồng lên. dong: 1-2 dòng, doi: {dong, luc} thay chữ lúc đọc tới · logo: hàng logo · tem: {chu, luc} · so: {gia_tri, don_vi, luc} */
+/** ảnh thật tràn khung + thẻ chữ to chồng lên. dong: 1-2 dòng, doi: {dong, luc} thay chữ lúc đọc tới · logo: hàng logo · tem: {chu, luc, doi?: {chu, luc}} · so: {gia_tri, don_vi, luc} */
 const AnhTran: React.FC<KP> = ({ s, c }) => {
-  const k = (s - c.t) / (c.het - c.t), day = c.logo ? 764 : 860, h = D - day, r = c.tem ? rung(s, c.tem.luc) : 0, m = tone(c);
+  const k = (s - c.t) / (c.het - c.t), day = c.logo ? 764 : 860, h = D - day, m = tone(c);
+  const tem = c.tem?.doi && s >= c.tem.doi.luc - 0.13 ? c.tem.doi : c.tem, r = tem ? rung(s, tem.luc) : 0, temSan = tem && (tem !== c.tem || tem.luc - c.t < 0.5); // tem mở cảnh thì có mặt từ khung đầu, tem về sau thì đợi đọc tới
   const da = c.doi && s >= c.doi.luc - 0.13, dong: string[] = da ? c.doi.dong : c.dong, co = Math.min(...dong.map((x) => vua(c.logo ? CH.hero - 16 : CH.hero, x, W - 90)));
   return (
     <div style={{ position: 'absolute', inset: 0, transform: `translate(${r}px,${-r * 0.6}px)` }}>
@@ -18,7 +19,7 @@ const AnhTran: React.FC<KP> = ({ s, c }) => {
         <div style={da ? { textAlign: 'center', ...dap(s, c.doi.luc, 1.35), opacity: 1 } : { textAlign: c.logo ? 'left' : 'center' }}>{dong.map((x, i) => <Chu key={i} co={co} mau={da ? dam(m) : INK} style={{ whiteSpace: 'nowrap', lineHeight: 1.12 }}>{x}</Chu>)}</div>
         {c.logo && <div style={{ display: 'flex', gap: 26 }}>{c.logo.map((l: string, i: number) => <LogoVuong key={i} src={l} s={172} style={{ transform: `scale(${nhip(s, c.logoLuc?.luc !== undefined ? c.logoLuc.luc + i * 0.09 : -9, 0.13)})` }} />)}</div>}
       </The>
-      {c.tem && <div style={{ ...abs(X, 420, W, 300), ...mid }}><div style={{ transform: 'rotate(-5deg)' }}><div style={{ background: T[m].c, border: `10px solid ${WH}`, borderRadius: 40, padding: '6px 60px 16px', boxShadow: '0 20px 50px rgba(40,20,10,0.42)', ...dap(s, c.tem.luc, 1.05), opacity: 1 }}><Chu co={vua(200, c.tem.chu, W - 180)} mau={T[m].on} style={{ whiteSpace: 'nowrap' }}>{c.tem.chu}</Chu></div></div></div>}
+      {tem && <div style={{ ...abs(X, 420, W, 300), ...mid }}><div style={{ transform: 'rotate(-5deg)' }}><div style={{ background: T[m].c, border: `10px solid ${WH}`, borderRadius: 40, padding: '6px 60px 16px', boxShadow: '0 20px 50px rgba(40,20,10,0.42)', ...dap(s, tem.luc, temSan ? 1.05 : 1.5), ...(temSan ? { opacity: 1 } : {}) }}><Chu co={vua(200, tem.chu, W - 180)} mau={T[m].on} style={{ whiteSpace: 'nowrap' }}>{tem.chu}</Chu></div></div></div>}
     </div>
   );
 };
@@ -126,7 +127,7 @@ const Buoc: React.FC<KP> = ({ s, c }) => {
 
 /** hàng thẻ bị khoá. tieu_de, o: [{logo, ten}], khoa: {luc}, bang: {chu, luc} */
 const HangKhoa: React.FC<KP> = ({ s, c }) => {
-  const y0 = Y + 176, hb = 148, g = 22, h = (D - hb - y0 - g * c.o.length) / c.o.length;
+  const y0 = Y + 176, hb = 148, g = 22, n = c.o.length, q = c.bang ? eio(P(s, c.bang.luc - 0.2, 0.3)) : 0, h = lerp((D - y0 - g * (n - 1)) / n, (D - hb - y0 - g * n) / n, q), h0 = (D - y0 - g * (n - 1)) / n;
   return (
     <div style={{ position: 'absolute', inset: 0, transform: `translateX(${rung(s, c.khoa.luc, 9)}px)` }}>
       <NenTren s={s} c={c} t="Y" day={760} />
@@ -134,7 +135,7 @@ const HangKhoa: React.FC<KP> = ({ s, c }) => {
       {c.o.map((o: any, i: number) => { const l = c.khoa.luc + i * 0.08, k = P(s, l, 0.1); return (
         <The key={i} x={X} y={y0 + i * (h + g)} w={W} h={h} t={k > 0 ? 'A' : 'N'} b={k > 0 ? 7 : 5} style={{ display: 'flex', alignItems: 'center', gap: 32, padding: '0 34px' }}>
           <LogoVuong src={o.logo} s={h - 62} style={{ filter: k > 0 ? 'grayscale(1)' : undefined, opacity: k > 0 ? 0.5 : 1 }} />
-          <Chu co={Math.min(...c.o.map((z: any) => vua(CH.tieu_de, z.ten, W - h - 240)))} mau={k > 0 ? SUB : INK} style={{ whiteSpace: 'nowrap' }}>{o.ten}</Chu>
+          <Chu co={Math.min(...c.o.map((z: any) => vua(CH.tieu_de, z.ten, W - h0 - 240)))} mau={k > 0 ? SUB : INK} style={{ whiteSpace: 'nowrap' }}>{o.ten}</Chu>
           <div style={{ marginLeft: 'auto', ...(k > 0 ? dap(s, l + 0.05, 1.9) : { opacity: 0 }) }}><div style={{ width: 128, height: 128, borderRadius: 34, background: A, ...mid }}><Ico k="lock" s={92} col={T.A.on} /></div></div>
         </The>); })}
       {c.bang && <div style={{ ...abs(0, 0, 1080, 1920), ...vaoTu(s, c.bang.luc, -260, 0) }}><Bang x={X} y={D - hb} w={RONG_DUOI} h={hb} t="A" chu={c.bang.chu} co={CH.tieu_de} hinh="card" style={c.viDu ? { boxSizing: 'border-box', paddingBottom: 34 } : undefined} /></div>}
@@ -176,7 +177,7 @@ const HoaDon: React.FC<KP> = ({ s, c }) => {
           {c.dong.map((d: any, i: number) => (
             <div key={i} style={{ height: h, margin: '0 40px', borderBottom: i < c.dong.length - 1 ? `5px dashed ${T.N.c}` : 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingRight: i === c.dong.length - 1 ? 1032 - PHAI - 40 : 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>{d.logo && <LogoVuong src={d.logo} s={132} />}<Chu co={Math.min(...c.dong.map((z: any) => vua(CH.tieu_de, z.ten, 430)))} style={{ whiteSpace: 'nowrap' }}>{d.ten}</Chu></div>
-              {s < (d.luc ?? -9) - 0.13 ? <div style={{ background: T.N.tint, borderRadius: 26, padding: '8px 40px 14px' }}><Chu co={CH.tieu_de} mau={T.N.dk} style={{ opacity: 0.55 }}>?</Chu></div> : <div style={{ background: T[d.mau as Tone].tint, borderRadius: 26, padding: '8px 26px 14px', ...(d.luc === undefined ? {} : dap(s, d.luc, 1.5)) }}><Chu co={CH.tieu_de} mau={T[d.mau as Tone].dk} style={{ whiteSpace: 'nowrap' }}>{d.gia}</Chu></div>}
+              {s < (d.luc ?? -9) - 0.13 ? <div style={{ background: T.N.tint, borderRadius: 26, padding: '8px 40px 14px' }}><Chu co={CH.tieu_de} mau={T.N.dk} style={{ opacity: 0.55 }}>?</Chu></div> : <div style={{ background: T[d.mau as Tone].tint, borderRadius: 26, padding: '8px 26px 14px', transformOrigin: 'right center', ...(d.luc === undefined ? {} : dap(s, d.luc, 1.18)) }}><Chu co={CH.tieu_de} mau={T[d.mau as Tone].dk} style={{ whiteSpace: 'nowrap' }}>{d.gia}</Chu></div>}
             </div>
           ))}
         </div>
