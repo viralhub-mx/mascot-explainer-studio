@@ -350,7 +350,7 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     phu[0]["tu"] = 0
     kh = ngoai_le.khoang(ep)
     k6 = dict(khuon=MA, caps=[{k: c[k] for k in ("text", "hl", "start", "end", "noi") if k in c} | {"words": [{k: w[k] for k in ("w", "start", "end")} for w in c["words"]]} for c in caps],
-              dur=dur, canh=out, phu=phu, tro=[], dang=[], cu={}, hinh={}, bua={}, het=het, glue=C.get("dinh", []), kenh=dict(ma=K["ma"], ten=K["ten"]), mau=K["mau"])
+              dur=dur, canh=out, phu=phu, tro=[], dang=[], cu={}, hinh={}, bua={}, het=het, glue=C.get("dinh", []), kenh=dict(ma=K["ma"], ten=K["ten"], **({"nhan": K["nhan"]} if K.get("nhan") else {})), mau=K["mau"])
     if kh.khai:
         k6["dai"] = list(kh.dai)
     return k6, dict(dur=dur, music_cut=[[round(M(a), 3), round(M(b), 3)] for a, b in C.get("lang_nhac", [])], speech_end=het, cues=sorted(cues, key=lambda z: z["hinh"]), hit=None, khong_bua=True)
@@ -433,13 +433,24 @@ def soat(k6: dict, mix: dict) -> list[str]:
     co_anh = sum(c["het"] - c["t"] for c in canh if anh_canh(c)) / k6["dur"]
     if co_anh < SO["anh_that_toi_thieu"]:
         loi.append(f"ảnh thật chỉ có mặt {co_anh:.0%} thời gian, cần ít nhất {SO['anh_that_toi_thieu']:.0%}: thêm \"anh\" hoặc \"nen_anh\" (dải ảnh phía trên thẻ) cho cảnh nói tới vật có thật")
-    if (r := rong_chu(k6["kenh"]["ten"], SO["ten_kenh"]["co"])) > SO["ten_kenh"]["w"]:
+    if n := k6["kenh"].get("nhan"):
+        x0, _, x1, _ = hop_nhan(n)
+        if x1 - x0 > SO["nhan_kenh"]["w"]:
+            loi.append(f"nhãn tên kênh «{n['chu']}» rộng {x1 - x0:.0f} px, chỗ đặt chỉ {SO['nhan_kenh']['w']} px: rút gọn \"nhan.chu\" trong config/kenh.json")
+    elif (r := rong_chu(k6["kenh"]["ten"], SO["ten_kenh"]["co"])) > SO["ten_kenh"]["w"]:
         loi.append(f"tên kênh «{k6['kenh']['ten']}» rộng {r:.0f} px, chỗ đặt chỉ {SO['ten_kenh']['w']} px: rút gọn \"ten\" trong config/kenh.json")
     if any("bua" in c["sfx"] for c in mix["cues"]):
         loi.append("khuôn này không có búa: bỏ tiếng búa")
     g = mix["cues"]
     loi += [f"(nhắc) hai tiếng sát nhau {q['hinh'] - p['hinh']:.2f} s: {p['n']} | {q['n']}" for p, q in zip(g, g[1:]) if q["hinh"] - p["hinh"] < 0.4]
     return loi + ngoai_le.soat_dai(k6)
+
+
+def hop_nhan(n: dict) -> list[float]:
+    """ô của nhãn tên kênh trên khung 1080 x 1920, kể cả viền: [x0, y0, x1, y1]"""
+    z = SO["nhan_kenh"]
+    w = z["trai"] + z["tron"] + z["khe"] + rong_chu(n["chu"], z["co"]) + z["phai"]
+    return [round(540 - w / 2 - z["vien"], 1), z["y"] - z["vien"], round(540 + w / 2 + z["vien"], 1), z["y"] + z["h"] + z["vien"]]
 
 
 # ---------------------------------------------------------------- dữ liệu cảnh cho các cổng máy + dấu vân tay
@@ -467,7 +478,8 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     return dict(id=ep["id"], khuon=MA, durationSec=k6["dur"], beats=beats, sfx=[dict(file=Path(c["sfx"]).name, t=c["t"]) for c in mix["cues"]],
                 v6=dict(mo_dau=k6["canh"][0]["kieu"], ket=_ta(k6["canh"][-1]), tro=[], than=[_ta(x) for x in k6["canh"][1:-1]], loi=soat(k6, mix), khong_nhan_vat=True,
                         khuc=[dict(text=" ".join(w["w"] for w in p["words"]), start=p["start"], end=p["end"]) for p in k6["phu"]],
-                        vung=dict(the=[VU["y"], VU["day"]], phu_de=[SO["phu_de"]["y"], SO["phu_de"]["y"] + SO["phu_de"]["h"]]), **({"nen": k6["mau"]["nen"]} if k6["mau"] else {})))
+                        vung=dict(the=[VU["y"], VU["day"]], phu_de=[SO["phu_de"]["y"], SO["phu_de"]["y"] + SO["phu_de"]["h"]]), **({"nen": k6["mau"]["nen"]} if k6["mau"] else {}),
+                        **({"nhan_kenh": dict(chu=k6["kenh"]["nhan"]["chu"], hop=hop_nhan(k6["kenh"]["nhan"]))} if k6["kenh"].get("nhan") else {})))
 
 
 def so_la(ep: dict, k6: dict) -> list[str]:

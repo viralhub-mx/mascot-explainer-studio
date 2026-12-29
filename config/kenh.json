@@ -1,23 +1,14 @@
 {
  "_doc": "Thông tin kênh hiện trên hình, dùng chung cho mọi khuôn. nhom: nhóm được mời ở cuối video. Bỏ trống thì cảnh mời vẽ bằng chữ chung («Nhóm của kênh», «Link nằm ở bình luận ghim»), máy không tự bịa tên hay link. link: ghi gọn, không cần https://.",
  "nhom": { "ten": "Hỗ Trợ Seller Kiếm Tiền Quốc Tế", "link": "" },
- "_doc_bo_nhan_dien": "Bộ nhận diện theo kênh: tên kênh, nhóm và bộ màu. Hiện chỉ khuôn the_ke đổi màu theo bộ (docs/KHUON_THE_KE.md mục 4). Chọn bộ cho một tập: make_episode.py --kenh <mã>, hoặc episode.json \"kenh\": \"<mã>\"; không khai thì lấy bộ mac_dinh. nhom của bộ: không khai thì dùng nhom ở trên, khai mà để trống thì ghi chữ chung. mau: không khai thì dùng màu gốc của repo. Mỗi tông trong tong: c = màu chính, tint = nền thẻ, mid = nền nhạt, dk = chữ đậm trên nền thẻ, on = chữ trên màu chính. A nhấn, cảnh báo · B thông tin · G được, đúng · Y tiền, ví dụ · N trung tính. nen_tren: dải màu phía trên thẻ. Máy đo độ tương phản: python scripts/kenh.py do <mã>.",
+ "_doc_bo_nhan_dien": "Bộ nhận diện theo kênh: tên kênh, nhóm và bộ màu. Hiện chỉ khuôn the_ke đổi màu theo bộ (docs/KHUON_THE_KE.md mục 4). Chọn bộ cho một tập: make_episode.py --kenh <mã>, hoặc episode.json \"kenh\": \"<mã>\"; không khai thì lấy bộ mac_dinh. nhom của bộ: không khai thì dùng nhom ở trên, khai mà để trống thì ghi chữ chung. mau: không khai thì dùng màu gốc của repo. Mỗi tông trong tong: c = màu chính, tint = nền thẻ, mid = nền nhạt, dk = chữ đậm trên nền thẻ, on = chữ trên màu chính. A nhấn, cảnh báo · B thông tin · G được, đúng · Y tiền, ví dụ · N trung tính. nen_tren: dải màu phía trên thẻ. nhan: nhãn tên kênh đứng yên phía trên thẻ, thay dòng tên nhỏ dưới thẻ; chu = chữ trên nhãn, nen, mau_chu (cũng là màu viền), bieu_tuong = tên hình vẽ sẵn (có: can_can), nen_bieu_tuong; không khai nhan thì giữ dòng tên nhỏ. Máy đo độ tương phản: python scripts/kenh.py do <mã>.",
  "mac_dinh": "kien_thuc_ecom",
  "bo_nhan_dien": {
   "kien_thuc_ecom": { "ten": "Kiến thức Ecom" },
   "luat_de_hieu": {
    "ten": "Luật Dễ Hiểu",
    "nhom": { "ten": "", "link": "" },
-   "mau": {
-    "nen": "#FFC145", "ke": "rgba(122,24,46,0.07)", "vet": "rgba(122,24,46,0.2)", "nen_tren": ["#7A182E", "#94283F"],
-    "tong": {
-     "A": { "c": "#7A182E", "tint": "#FDF1F0", "mid": "#EBCBD0", "dk": "#7A182E", "on": "#FFFFFF" },
-     "B": { "c": "#2B4C6F", "tint": "#EEF3F8", "mid": "#C6D5E3", "dk": "#22405F", "on": "#FFFFFF" },
-     "G": { "c": "#2F6244", "tint": "#EFF5EF", "mid": "#C5DBCB", "dk": "#264F37", "on": "#FFFFFF" },
-     "Y": { "c": "#FFC145", "tint": "#FFF6E0", "mid": "#FFE2A3", "dk": "#6B4300", "on": "#1F1F1F" },
-     "N": { "c": "#D9BE8C", "tint": "#FFFBF2", "mid": "#F3E4C4", "dk": "#1F1F1F", "on": "#1F1F1F" }
-    }
-   }
+   "nhan": { "chu": "Luật Dễ Hiểu", "nen": "#7A182E", "mau_chu": "#FFFCF6", "bieu_tuong": "can_can", "nen_bieu_tuong": "#FFC145" }
   }
  }
 }

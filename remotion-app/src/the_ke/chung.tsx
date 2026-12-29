@@ -10,7 +10,7 @@ import { paperBackground } from '../MascotExplainer';
 export const IN = (getInputProps() || {}) as any;
 export type Khuc = { start: number; end: number; het: number; tu?: number; words: { w: string; start: number; hl: boolean }[] };
 /** dữ liệu do scripts/khuon_the_ke.py ghép; giọng ở IN.voiceSrc, tiếng động do ffmpeg trộn sau */
-export const D = { canh: [], phu: [], dur: 1, mau: {}, ...(IN.k6 || {}) } as { canh: Ca[]; phu: Khuc[]; dur: number; kenh?: { ma: string; ten: string }; mau: { nen?: string; ke?: string; vet?: string; nen_tren?: [string, string]; tong?: Partial<Record<Tone, { c: string; tint: string; mid: string; dk: string; on: string }>> } };
+export const D = { canh: [], phu: [], dur: 1, mau: {}, ...(IN.k6 || {}) } as { canh: Ca[]; phu: Khuc[]; dur: number; kenh?: { ma: string; ten: string; nhan?: { chu: string; nen: string; mau_chu: string; bieu_tuong: string; nen_bieu_tuong: string } }; mau: { nen?: string; ke?: string; vet?: string; nen_tren?: [string, string]; tong?: Partial<Record<Tone, { c: string; tint: string; mid: string; dk: string; on: string }>> } };
 
 /* màu: bộ của kênh (config/kenh.json, mục bo_nhan_dien); kênh không khai thì màu gốc của repo */
 const M = D.mau || {};
@@ -29,6 +29,8 @@ export const nenGiay = (): CS => (M.nen ? { backgroundColor: M.nen, ...(M.ke ? {
 export const card = (t: Tone, b = 5): CS => ({ background: `linear-gradient(170deg, #FFFCF6 0%, ${T[t].tint} 100%)`, borderRadius: 30, border: `${b}px solid ${vien(t)}`, boxShadow: SH, boxSizing: 'border-box' });
 
 export const S = BS.the_ke, VU = S.vung, CH = S.chu, PD = S.phu_de, NUT = S.cot_nut;
+/** nhãn tên kênh phía trên thẻ (chỉ kênh có khai): mép dưới của nó, kể cả viền. 0 = không có nhãn */
+export const NHAN = D.kenh?.nhan, NHAN_DAY = NHAN ? S.nhan_kenh.y + S.nhan_kenh.h + S.nhan_kenh.vien : 0;
 /** mép phải của chữ nằm dưới y của cột nút */
 export const PHAI = NUT.x, RONG_DUOI = NUT.x - VU.x;
 export type Ca = { kieu: string; t: number; het: number; [k: string]: any };
@@ -54,8 +56,8 @@ export const The: React.FC<{ x: number; y: number; w: number; h: number; t?: Ton
 export const Chu: React.FC<{ co: number; mau?: string; style?: CS; children: React.ReactNode }> = ({ co, mau = INK, style, children }) => (
   <div style={{ fontSize: co, fontWeight: 900, lineHeight: 1.16, letterSpacing: -0.5, color: mau, textWrap: 'balance' as any, ...style }}>{children}</div>
 );
-export const Anh: React.FC<{ src: string; k: number; z?: [number, number]; pos?: string; style?: CS }> = ({ src, k, z = [1.03, 1.14], pos, style }) => (
-  <div style={{ position: 'absolute', overflow: 'hidden', background: '#E9DFD0', ...style }}><Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos || 'center', transform: `scale(${lerp(z[0], z[1], cl(k)).toFixed(4)})` }} /></div>
+export const Anh: React.FC<{ src: string; k: number; z?: [number, number]; pos?: string; goc?: string; style?: CS }> = ({ src, k, z = [1.03, 1.14], pos, goc, style }) => (
+  <div style={{ position: 'absolute', overflow: 'hidden', background: '#E9DFD0', ...style }}><Img src={staticFile(src)} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos || 'center', transform: `scale(${lerp(z[0], z[1], cl(k)).toFixed(4)})`, transformOrigin: goc }} /></div>
 );
 export const LogoVuong: React.FC<{ src: string; s: number; style?: CS }> = ({ src, s, style }) => <Img src={staticFile(src)} style={{ width: s, height: s, objectFit: 'contain', flex: 'none', ...style }} />;
 export const Vong: React.FC<{ so: React.ReactNode; s?: number; t?: Tone; mo?: boolean }> = ({ so, s = 120, t = 'A', mo }) => (
@@ -64,10 +66,12 @@ export const Vong: React.FC<{ so: React.ReactNode; s?: number; t?: Tone; mo?: bo
 /** nen_anh: dải ảnh thật phía trên thẻ, thẻ đè lên mép dưới của dải. Khối màu phủ từ mép trên màn hình xuống: phần trên không còn là mảng trống, chữ vẫn nằm dưới vùng che */
 /** kênh có dải nền trên sẫm: nét vẽ thẳng lên dải đó phải dùng màu sáng */
 export const NEN_SAM = !!M.nen_tren;
+const DOI_DAI = NHAN ? VU.y + 80 - (S.nhan_kenh.y - S.nhan_kenh.vien) : 0;
 export const NenTren: React.FC<{ t: Tone; day: number; s: number; c: Ca }> = ({ t, day, s, c }) => (
   <>
     <div style={{ ...abs(0, 0, 1080, day), background: M.nen_tren ? `linear-gradient(180deg, ${M.nen_tren[0]} 0%, ${M.nen_tren[1]} 100%)` : `linear-gradient(180deg, ${T[t].mid} 0%, ${T[t].tint} 100%)`, borderRadius: '0 0 72px 72px' }} />
-    {c.nen_anh && <Anh src={c.nen_anh} k={(s - c.t) / (c.het - c.t)} pos={c.pos} style={{ left: 0, top: 0, width: 1080, height: VU.y + 80, borderRadius: '0 0 56px 56px' }} />}
+    {/* có nhãn tên kênh: nhãn đứng ngang giữa dải, nên dời tâm ảnh lên khoảng trống phía trên nhãn */}
+    {c.nen_anh && <Anh src={c.nen_anh} k={(s - c.t) / (c.het - c.t)} pos={c.pos} style={{ left: 0, top: -DOI_DAI, width: 1080, height: VU.y + 80 + DOI_DAI, borderRadius: '0 0 56px 56px' }} />}
   </>
 );
 /** băng chữ màu, một dòng */
