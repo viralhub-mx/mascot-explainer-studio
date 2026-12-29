@@ -131,7 +131,7 @@ Dùng cả thang điểm để phân biệt các chủ đề, đừng cho sát n
 - "video_lac": số thứ tự MỌI video trong mục "Video" không nói về đúng chuyện này (chỉ trùng chữ), máy sẽ bỏ khỏi điểm nóng; không có thì [].
 - "trends_lac": true nếu từ khoá Google Trends phần lớn là người tìm chuyện khác. "vi_sao_nong" không được dùng số của video lạc, từ khoá lạc.
 - "cau_hoi": số thứ tự (tối đa 2) trong mục "Câu người ta hỏi" sát chủ đề nhất; không câu nào sát thì [].
-- "cau_mo_dau": 1–2 câu hook đọc lên nghe như người nói, lấy góc từ câu người ta hỏi thật nếu có. Không doạ quá mức nguồn nói.
+- "cau_mo_dau": 1–2 câu nghe như người nói, chạm việc người nghe đang muốn làm hoặc đang vướng rồi cho thấy có cách, lấy góc từ câu người ta hỏi thật nếu có. Không doạ quá mức nguồn nói.
 - "luu_y": điều phải cẩn thận khi viết lời (đang là đề xuất, chưa có nguồn chính thức, hạn thời gian…), không có thì "".
 - "caption": theo luật dưới đây.
 {luat_caption}

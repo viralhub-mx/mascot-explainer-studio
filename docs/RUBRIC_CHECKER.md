@@ -52,7 +52,7 @@ Mọi ngưỡng (đáy sạch, tốc độ đọc, độ dài, cỡ chữ…) l�
 | 8. Âm thanh tổng | 5 | Nhạc trong kho `assets/kho/nhac.json`, đúng không khí, 20 % giọng (−14 dB), đều cả bài, không lấn giọng, lặng đúng lúc búa gõ rồi vào lại êm (số đo: cổng `G23_nhac_va_giong`); SFX theo **nghĩa** (cùng nghĩa = cùng họ tiếng cả video, chuỗi liệt kê cao độ tăng dần), không quá 1 tiếng khác loại trong 0,8 s, chuyển động phụ im lặng; to đều | −2 mỗi lỗi nghe thấy (tiếng sai họ, boom cho gạch/X, tiếng dồn) |
 | 9. Mở đầu 3 giây | 10 | Người đang lướt có dừng lại không: xem giây 0–3 **một lần tắt tiếng, một lần có tiếng** | theo mốc ở mục B1 |
 | 10. Nhịp giữa bài | 5 | Phần giữa luôn có điều mới để nghe tiếp, hình đổi theo lời | theo mốc ở mục B1 |
-| 11. Lời mời | 5 | Lời mời nối tự nhiên từ chuyện đang nói, hứa đúng việc nhóm làm, người xem biết bấm vào đâu | theo mốc ở mục B1 |
+| 11. Lời mời | 5 | Lời mời tự nhiên, hứa đúng việc nhóm làm, người xem biết bấm vào đâu | theo mốc ở mục B1 |
 
 ### B1. Mốc điểm phần 9, 10, 11 (Sếp duyệt 24/12/2026)
 
@@ -62,7 +62,7 @@ Trước đây phần mở đầu và lời mời gộp chung 5 điểm, 19/29 l
 
 | Điểm | Khi nào |
 |---|---|
-| 9–10 | Đủ cả bốn: (a) ngay giây 0–1 đã thấy vật thật, con số hoặc cảnh đúng chuyện đang nói, to và rõ trên điện thoại; (b) tắt tiếng vẫn hiểu video nói chuyện gì; (c) hai câu đầu trực diện: nói thẳng vấn đề của người xem hoặc kết quả họ được, không rào đón, không úp mở, không giới thiệu; (d) hình đổi hoặc chuyển động có nghĩa trong 3 giây. 10 điểm chỉ khi không nghĩ ra cách mở nào mạnh hơn cho chuyện này |
+| 9–10 | Đủ cả bốn: (a) ngay giây 0–1 đã thấy vật thật, con số hoặc cảnh đúng chuyện đang nói, to và rõ trên điện thoại; (b) tắt tiếng vẫn hiểu video nói chuyện gì; (c) hai câu đầu chạm việc của người xem rồi cho thấy có cách hoặc họ được gì, theo `docs/VIET_LOI.md`; hỏi thẳng hay "Khoan…" đều được; (d) hình đổi hoặc chuyển động có nghĩa trong 3 giây. 10 điểm chỉ khi không nghĩ ra cách mở nào mạnh hơn cho chuyện này |
 | 7–8 | Có (b) và (c), thiếu một trong hai điều (a), (d) hoặc có nhưng yếu |
 | 5–6 | Phải nghe tiếng mới hiểu; hoặc hình chung chung dùng cho video nào cũng được (cú đứng, câu hỏi chữ to, biểu tượng); hoặc hình chính vào sau giây 1,5 |
 | 3–4 | Hết giây 3 vẫn chưa rõ chuyện gì; hoặc khung đầu gần trống, chỉ có tiêu đề |
@@ -97,8 +97,8 @@ Vẫn tính lỗi: có con cú thứ hai hoặc có gà, nét mặt cú ngược
 
 | Điểm | Khi nào |
 |---|---|
-| 5 | Mời vào nhóm ở bình luận, nối tự nhiên từ chuyện đang nói, hứa đúng việc nhóm làm (giải đáp về luật, thuế, pháp lý, ecom); màn hình chỉ rõ chỗ bấm, hiện cùng lúc với lời |
-| 3–4 | Lời mời rõ nhưng rời khỏi chuyện đang nói, hoặc hình không chỉ chỗ bấm |
+| 5 | Mời vào nhóm ở bình luận, nối tự nhiên từ chuyện đang nói, hoặc nhẹ như sực nhớ ra (`docs/VIET_LOI.md`), hứa đúng việc nhóm làm (giải đáp về luật, thuế, pháp lý, ecom); màn hình chỉ rõ chỗ bấm, hiện cùng lúc với lời |
+| 3–4 | Lời mời rõ nhưng gượng, như đọc quảng cáo, hoặc hình không chỉ chỗ bấm |
 | 1–2 | Chỉ kêu gọi chung (theo dõi, bấm thích), hoặc bắt gõ số, gõ từ khoá |
 | 0 | Không có lời mời |
 
