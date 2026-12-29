@@ -29,7 +29,7 @@ class TaiLieu(unittest.TestCase):
                 self.assertTrue((ROOT / x).exists(), f"{f.relative_to(ROOT)} -> {x}")
 
     def test_gon(self):
-        self.assertLessEqual(len(list((ROOT / "docs").glob("*.md"))), 12)
+        self.assertLessEqual(len(list((ROOT / "docs").glob("*.md"))), 13)
         self.assertLess(len((ROOT / "README.md").read_text(encoding="utf-8").split("\n")), 110)
 
     def test_trang_cu_co_nhan_luu_tru(self):
@@ -44,10 +44,10 @@ class TaiLieu(unittest.TestCase):
                     continue
                 self.assertIsNone(sai.search(d), f"{f.name}:{i}: {d[:120]}")
 
-    def test_du_nam_format(self):
+    def test_du_sau_format(self):
         for f in ("README.md", "docs/QUY_TRINH_CHUAN.md"):
             t = (ROOT / f).read_text(encoding="utf-8")
-            ke = [json.loads((ROOT / "assets" / "kho" / f"{k}.json").read_text(encoding="utf-8"))["ten_hien_thi"] for k in ("cu_ga", "cu_ke")]
+            ke = [json.loads((ROOT / "assets" / "kho" / f"{k}.json").read_text(encoding="utf-8"))["ten_hien_thi"] for k in ("cu_ga", "cu_ke", "the_ke")]
             for ten in ("Cú Diễn", *ke, "Cú Soi Ảnh", "Cú Giảng Bài"):
                 self.assertIn(ten, t, f)
 

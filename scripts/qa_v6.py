@@ -4,6 +4,7 @@ bỏ các cổng chỉ đo được thẻ khuôn cũ. Báo cáo: outputs/<id>/qc
 
 Chặn: định dạng · độ to −14,5 ±1 LUFS (bang_so.json), búa mở màn = 120 % giọng (tập cũ búa cuối: to nhất) · nhạc và mức giọng (qa_nhac.py) · nhép mỏ · cặp mỏ của mọi dáng dùng · chỗ nghỉ giữa câu, và với Hải Đăng thì giọng đúng chữ (2 mô hình) · số trên thẻ có khai ·
       luật khuôn (6–8 trò, không sát nhau, phá thẻ ≤ 3 s, búa 1 phát mở màn, câu 1 trong 1 s; tập cũ: búa trước lời mời) · qa_safe S1–S8, S11, S14 · G20 chống lặp 3 tập.
+Khuôn the_ke (không cú, không búa): không đo búa, nhép mỏ, cặp mỏ; thay bằng TK_khong_nhan_vat và TK_vao_loi. Các cổng khác giữ nguyên.
 """
 from __future__ import annotations
 
@@ -101,7 +102,7 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     import anti_repeat as AR
     import khuon6
     import run_qa as RQ
-    from bang_so import BS, ke_chuyen
+    from bang_so import BS, ke_chuyen, the_ke
     from qa_safe import kiem as safe
     from qa_v38 import g5b_lipsync
     from vi_text import load_pron
@@ -115,18 +116,20 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
     voice = json.loads(vr.read_text(encoding="utf-8")) if vr.exists() else None
     khong_so_chu = GE.la_giong_chinh(voice)  # Quoc Thinh: chỉ đo chỗ nghỉ, không nghe lại bản trộn
     G: dict[str, dict] = {}
+    khong_cu = the_ke(k6)
+    bo = lambda vi: {"pass": True, "blocking": False, "khong_do": True, "chi_tiet": f"không áp dụng: khuôn {k6['khuon']} {vi}"}  # noqa: E731
     with ThreadPoolExecutor(5) as ex:
         f_loi = ex.submit(lambda: [] if khong_so_chu else RQ.wer_gate(mp4, timings, pron=load_pron(ep))) if chep_loi else None
         f_safe = ex.submit(safe, mp4, scene, ep, None, voice, PUB, qc / "qa_safe")
-        f_lufs, f_bua = ex.submit(RQ.loudness, mp4), ex.submit(muc_bua, mp4, mix["hit"], pub / "voice.mp3") if k6["bua"].get("dau") else ex.submit(bua_to_nhat, mp4, mix["hit"])
-        f_mo = ex.submit(cap_mo, k6)
+        f_lufs, f_bua = ex.submit(RQ.loudness, mp4), None if khong_cu else ex.submit(muc_bua, mp4, mix["hit"], pub / "voice.mp3") if k6["bua"].get("dau") else ex.submit(bua_to_nhat, mp4, mix["hit"])
+        f_mo = None if khong_cu else ex.submit(cap_mo, k6)
         f_nhac = ex.submit(qa_nhac.cong, mp4, ep, pub / "voice.mp3", mix["dur"], mix["music_cut"], json.loads(khuon6.tim_canh(ep_path).read_text(encoding="utf-8")).get("khong_khi"))
         info = RQ.probe(mp4)
         v = next(s for s in info["streams"] if s["codec_type"] == "video")
         a = next((s for s in info["streams"] if s["codec_type"] == "audio"), {})
         G["G6_format"] = {"pass": (v.get("width"), v.get("height"), v.get("pix_fmt"), v.get("color_range"), v.get("color_space"), v.get("color_primaries"), v.get("color_transfer"),
                                    a.get("sample_rate"), a.get("channels")) == (1080, 1920, "yuv420p", "tv", "bt709", "bt709", "bt709", "48000", 2)}
-        G["G5b_lipsync"] = g5b_lipsync(doc("lipsync.json")["mouthCues"])
+        G["G5b_lipsync"] = bo("không có nhân vật nói") if khong_cu else g5b_lipsync(doc("lipsync.json")["mouthCues"])
         loi = [x for x in khuon6.soat(k6, mix)]
         G["V6_luat_khuon"] = {"pass": not [x for x in loi if not x.startswith("(nhắc)")], "loi": loi}
         la = khuon6.so_la(ep, k6)
@@ -136,12 +139,17 @@ def chay(mp4: Path, ep_path: Path, od: Path, chep_loi: bool = True) -> dict:
         G["G20_anti_repeat"] = {"pass": r["pass"], "fails": [AR.mo_ta(k, r["rules"][k]) for k in r["fails"]], "so_voi": r["compared_with"][:3], "blocking": bool(BS["chong_lap"]["chan"])}
         lufs = f_lufs.result()
         G["G7_loudness"] = {"pass": abs(lufs - BS["video"]["do_to_lufs"]) <= BS["video"]["do_to_sai_so"], "lufs": lufs, "dich": BS["video"]["do_to_lufs"]}
-        G["V6_bua_to_nhat"] = f_bua.result()
+        G["V6_bua_to_nhat"] = bo("không có búa") if khong_cu else f_bua.result()
+        if khong_cu:
+            import khuon_the_ke
+            t1, tran = tu_dau_toi_loi(pub / "voice.mp3"), BS["the_ke"]["cau_1_toi_da"]
+            G["TK_khong_nhan_vat"] = khuon_the_ke.cong_khong_nhan_vat(k6, mix)
+            G["TK_vao_loi"] = {"pass": t1 <= tran, "cau_1_luc": t1, "toi_da": tran}
         if k6["bua"].get("dau"):  # Sếp chốt 26/12/2026: màn gõ búa gói trong 1 giây đầu
             t1 = tu_dau_toi_loi(pub / "voice.mp3")
             G["V6_bua_mo_man"] = {"pass": mix["hit"] < t1 <= BS["cu"]["bua_dau"]["cau_1_toi_da"], "go_luc": round(mix["hit"], 2), "cau_1_luc": t1, "toi_da": BS["cu"]["bua_dau"]["cau_1_toi_da"]}
         G["G23_nhac_va_giong"] = f_nhac.result()
-        G["G5_beak_pairs"] = f_mo.result()
+        G["G5_beak_pairs"] = bo("không có nhân vật nói") if khong_cu else f_mo.result()
         if ke_chuyen(k6):  # vai phụ, đồ vật vẽ riêng cho tập cũng phải rõ nguồn
             import asset_tap
             import khuon_cu_ga

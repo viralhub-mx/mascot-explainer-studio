@@ -1,4 +1,14 @@
 {
  "_doc": "Thông tin kênh hiện trên hình, dùng chung cho mọi khuôn. nhom: nhóm được mời ở cuối video. Bỏ trống thì cảnh mời vẽ bằng chữ chung («Nhóm của kênh», «Link nằm ở bình luận ghim»), máy không tự bịa tên hay link. link: ghi gọn, không cần https://.",
- "nhom": { "ten": "Hỗ Trợ Seller Kiếm Tiền Quốc Tế", "link": "" }
+ "nhom": { "ten": "Hỗ Trợ Seller Kiếm Tiền Quốc Tế", "link": "" },
+ "_doc_bo_nhan_dien": "Bộ nhận diện theo kênh: tên kênh, nhóm và bộ màu. Hiện chỉ khuôn the_ke đổi màu theo bộ (docs/KHUON_THE_KE.md mục 4). Chọn bộ cho một tập: make_episode.py --kenh <mã>, hoặc episode.json \"kenh\": \"<mã>\"; không khai thì lấy bộ mac_dinh. nhom của bộ: không khai thì dùng nhom ở trên, khai mà để trống thì ghi chữ chung. mau: không khai thì dùng màu gốc của repo. Mỗi tông trong tong: c = màu chính, tint = nền thẻ, mid = nền nhạt, dk = chữ đậm trên nền thẻ, on = chữ trên màu chính. A nhấn, cảnh báo · B thông tin · G được, đúng · Y tiền, ví dụ · N trung tính. nen_tren: dải màu phía trên thẻ. nhan: nhãn tên kênh đứng yên phía trên thẻ, thay dòng tên nhỏ dưới thẻ; chu = chữ trên nhãn, nen, mau_chu (cũng là màu viền), bieu_tuong = tên hình vẽ sẵn (có: can_can), nen_bieu_tuong; không khai nhan thì giữ dòng tên nhỏ. Máy đo độ tương phản: python scripts/kenh.py do <mã>.",
+ "mac_dinh": "kien_thuc_ecom",
+ "bo_nhan_dien": {
+  "kien_thuc_ecom": { "ten": "Kiến thức Ecom" },
+  "luat_de_hieu": {
+   "ten": "Luật Dễ Hiểu",
+   "nhom": { "ten": "", "link": "" },
+   "nhan": { "chu": "Luật Dễ Hiểu", "nen": "#7A182E", "mau_chu": "#FFFCF6", "bieu_tuong": "can_can", "nen_bieu_tuong": "#FFC145" }
+  }
+ }
 }

@@ -4,7 +4,7 @@ Trang duy nhất về cách viết lời (Sếp chốt 26/12/2026). Trang nào k
 
 ## Đề cho người viết
 
-Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn), chủ đề, người nghe, chừng 6–8 sự thật chính đã có nguồn, lời của reel mẫu nếu có, một bài mẫu để nghe giọng nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
+Người viết mở phiên mới và chỉ nhận: khối dưới đây, ai đang nói (tối đa 2 câu tuỳ khuôn; ở khuôn `the_ke` là người kể của kênh, không phải cú, gọi người nghe là "bạn"), chủ đề, người nghe, chừng 6–8 sự thật chính đã có nguồn, lời của reel mẫu nếu có, một bài mẫu để nghe giọng nếu có. Bản gốc máy dùng là `DE_VIET` trong `scripts/viet_loi.py`.
 
 > Kể cho một người bạn nghe điều này, như đang nói chuyện, không phải đọc bài.
 > Câu đầu chạm đúng việc người nghe đang muốn làm, sắp làm hoặc đang vướng: hỏi thẳng, hoặc cản lại một tiếng. Câu hai cho thấy liền là có cách, hoặc họ được gì. Rồi vào việc luôn, không chào, không giới thiệu, không úp mở.
@@ -74,4 +74,4 @@ Lời vẫn qua C0 và tra nguồn. Có câu sai nguồn thì máy dừng (mã 3
 
 ## Câu dài
 
-Người viết không phải canh câu. `scripts/chia_cau.py` cắt câu dài thành cụm có nghĩa cho phụ đề (dấu phẩy trước, rồi chỗ nghỉ hơi), không đổi chữ. Giọng vẫn đọc nguyên câu; phụ đề, thẻ và cảnh đổi theo từng cụm. Dùng chung cho cả năm khuôn. Xem trước cách cắt: `python scripts/chia_cau.py <file.txt>`.
+Người viết không phải canh câu. `scripts/chia_cau.py` cắt câu dài thành cụm có nghĩa cho phụ đề (dấu phẩy trước, rồi chỗ nghỉ hơi), không đổi chữ. Giọng vẫn đọc nguyên câu; phụ đề, thẻ và cảnh đổi theo từng cụm. Dùng chung cho cả sáu khuôn. Xem trước cách cắt: `python scripts/chia_cau.py <file.txt>`.

@@ -1,6 +1,6 @@
 # Hình thật: ảnh màn hình và đoạn phim
 
-Câu nhắc tới một trang, một công cụ, một sàn thì cho người xem thấy đúng thứ đó. Có hai cách, dùng được ở Cú Diễn, Cú Kể Chuyện, Cú và Gà.
+Câu nhắc tới một trang, một công cụ, một sàn thì cho người xem thấy đúng thứ đó. Có hai cách, dùng được ở Cú Diễn, Cú Kể Chuyện, Cú và Gà. Phong cách 6 chỉ dùng được cách thứ nhất, ảnh màn hình.
 
 ## 1. Ảnh màn hình: một cách khai cho mọi format
 
@@ -28,7 +28,7 @@ Trong `canh.json`, mục `anh`:
 
 Máy chụp ở khổ điện thoại 390. Chữ ở đoạn đang nói (đoạn có `den`) còn nhỏ thì máy tự phóng vào đoạn đó. Mép khung, đường máy quay và khung tô sáng tự rơi vào khe giữa hai dòng chữ, nhờ file `<ảnh>.dong.json` ghi chỗ từng dòng lúc chụp; ảnh chép tay vào không có file này thì đứng đúng số đã khai. Khi tự khai thì giữ trọn bề ngang: `soi` không quá 1.15 lần, vùng `phong` rộng từ 0.85, đưa đúng đoạn vào khung bằng `web.den`; phóng hơn thì câu chữ bị cắt mép và `--validate` báo lỗi. Mục trên thanh đầu trang bị mép phải cắt nửa chừng thì máy ẩn mục đó. Cú Diễn tập mới (`"ne_chu"`): ảnh chụp cao, đoạn phim không phóng, máy tự khoanh dòng đang nói ([`KHUON_V6.md`](KHUON_V6.md)). Bài trợ giúp công khai kiểu `support.<tên>/accounts/answer/…` chụp được; trang đăng nhập thì không. Chụp giữa trang thì máy tự ẩn thanh dính ở đầu trang và canh mép trên vào khe giữa hai dòng chữ. Nguồn ghi trên một dải riêng ở đáy cửa sổ, không đè lên chữ của trang.
 Máy mở trang bằng trình duyệt trắng, chụp nét gấp 3, đưa máy nhìn chấm, rồi ghi nguồn. Trang đòi đăng nhập, không mở được hay bị máy nhìn loại thì bước asset dừng và nói rõ.
-Rồi gọi ảnh trong cảnh: Cú Diễn dùng thẻ `anh_lon`, hai format hoạt hình dùng `trang_web` hoặc `anh_lon`. Cách khai cũ `"man_hinh": "<link>"` hay `"man_hinh": true` không nhận nữa, `--validate` chỉ cách đổi.
+Rồi gọi ảnh trong cảnh: Cú Diễn dùng thẻ `anh_lon`, hai format hoạt hình dùng `trang_web` hoặc `anh_lon`, Phong cách 6 dùng kiểu cảnh `man_hinh` (khổ chụp dọc `390:600`, [`KHUON_THE_KE.md`](KHUON_THE_KE.md) mục 3). Cách khai cũ `"man_hinh": "<link>"` hay `"man_hinh": true` không nhận nữa, `--validate` chỉ cách đổi.
 Chụp thử: `python scripts/doan_phim.py chup <link> <ra.png> --ti-le 3:2 --den "Bảng phí"`.
 
 ## 2. Đoạn phim tắt tiếng
@@ -40,6 +40,7 @@ Dùng khi câu đang nói tới một trang hay một công cụ mà người xe
 |---|---|
 | v6 (Cú Diễn) | thẻ `{"kieu": "doan_phim", "doan": "trang_gia"}` |
 | cu_ke (Cú Kể Chuyện), cu_ga (Cú và Gà) | lớp `{"doan": "trang_gia"}`, thêm được `x`, `y`, `rong`, `cao`, `luc` |
+| the_ke (Phong cách 6) | **chưa hỗ trợ**: dùng ảnh màn hình, kiểu cảnh `man_hinh` |
 | v5 (Cú Soi Ảnh) | **chưa hỗ trợ**: khai vào là máy báo lỗi và chỉ cách đổi |
 
 ### Khai báo

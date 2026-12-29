@@ -28,7 +28,7 @@ import kenh  # noqa: E402
 import ne_chu  # noqa: E402
 import ngoai_le  # noqa: E402
 import vh_paths  # noqa: E402
-from bang_so import BS, KE_CHUYEN  # noqa: E402
+from bang_so import BS, KE_CHUYEN, KHUON_THE_KE  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PUB = ROOT / "remotion-app" / "public"
@@ -57,6 +57,16 @@ def _cu_ga():
     """khuôn cu_ga, cu_ke (docs/KHUON_CU_GA.md, docs/KHUON_CU_KE.md) dùng chung mốc, luồng và cổng với v6, chỉ khác phần ghép cảnh"""
     import khuon_cu_ga
     return khuon_cu_ga
+
+
+def _rieng(khuon: str | None):
+    """bộ dựng riêng của khuôn cùng họ (kể chuyện, thẻ thông tin); None = khuôn v6"""
+    if khuon in KE_CHUYEN:
+        return _cu_ga()
+    if khuon == KHUON_THE_KE:  # docs/KHUON_THE_KE.md: không cú, không búa
+        import khuon_the_ke
+        return khuon_the_ke
+    return None
 
 
 def _nm(x: str) -> str:
@@ -973,7 +983,7 @@ def anh_ngan(scene: dict, them: float = 0) -> tuple[dict, dict]:
 
 def _caps_gia(ep: dict, C: dict | None = None) -> list:
     """chưa có giọng: trải chữ đều 4,46 tiếng/s để soát mốc và thứ tự"""
-    t, out = 0.18 if bua_cuoi(ep, C) else BD["cau_1"], []
+    t, out = 0.18 if bua_cuoi(ep, C) or ep.get("khuon") == KHUON_THE_KE else BD["cau_1"], []
     for sg in ep["segments"]:
         for p in sg["phrases"]:
             if p.get("noi") and out:
@@ -1071,6 +1081,9 @@ def _tieu_de(k6: dict) -> list[tuple]:
     """(cảnh, tiêu đề, giây hiện, giây tắt) của mọi tiêu đề trên hình, trừ cảnh mở màn (chữ chủ đề treo sẵn là cố ý)"""
     o = []
     for c in k6["canh"][1:]:
+        if k6.get("khuon") == KHUON_THE_KE:
+            o += [(c["id"], c[k] if isinstance(c[k], str) else " ".join(c[k]), c["t"], c["het"]) for k in ("tieu_de", "tren") if c.get(k)]
+            continue
         if k6.get("khuon"):
             o += [(c["id"], " ".join([l["chu"]] if isinstance(l["chu"], str) else l["chu"]), l["tu"], l["den"]) for l in c.get("lop", []) if l["k"] == "bang"]
             continue
@@ -1122,8 +1135,8 @@ def loi_trang_trong_the(C: dict) -> list[str]:
 
 def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[dict, dict]:
     """-> (k6 props, mix). Ném LoiCanh kèm lý do dễ hiểu."""
-    if ep.get("khuon") in KE_CHUYEN:  # cùng họ, bộ dựng riêng
-        return _cu_ga().ghep(ep, C, caps, dang_ao)
+    if R := _rieng(ep.get("khuon")):  # cùng họ, bộ dựng riêng
+        return R.ghep(ep, C, caps, dang_ao)
     if C.get("bo_cuc") not in (None, "lon", "goc"):
         raise LoiCanh('"bo_cuc" chỉ nhận "lon" (bố cục to, mặc định của tập mới) hoặc "goc" (bố cục trước 27/12/2026)')
     lon, ne = C.get("bo_cuc") == "lon", int(C.get("ne_chu") or 0)
@@ -1407,8 +1420,8 @@ def phu_de_bua(cap: dict, dinh: list, tach: dict | None = None) -> dict:
 # ---------------------------------------------------------------- luật của khuôn
 def soat(k6: dict, mix: dict) -> list[str]:
     """luật Sếp chốt 22/12/2026 cho cú và nhịp: mỗi dòng = 1 lỗi"""
-    if k6.get("khuon") in KE_CHUYEN:
-        return _cu_ga().soat(k6, mix)
+    if R := _rieng(k6.get("khuon")):
+        return R.soat(k6, mix)
     loi, tro, caps = [], k6["tro"], k6["caps"]
     cau = lambda t: max((i for i, c in enumerate(caps, 1) if c["start"] - 0.3 <= t), default=1)
     ds = [("gõ búa", -1)] * bool(k6["bua"].get("dau")) + [(e["ten"], cau(e["luc"])) for e in tro] + [("gõ búa", k6["bua"]["cau"])] * (not k6["bua"].get("dau"))
@@ -1479,8 +1492,8 @@ def _ma_ket(c: dict) -> str:
 
 def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
     """k6 -> scene.json kiểu cũ (beats, cards, sfx): anti_repeat, qa_safe đọc chung một dạng"""
-    if k6.get("khuon") in KE_CHUYEN:
-        return _cu_ga().ban_do(ep, k6, mix)
+    if R := _rieng(k6.get("khuon")):
+        return R.ban_do(ep, k6, mix)
     muc = [(s["id"], i) for s in ep["segments"] for i, _ in enumerate(s["phrases"])]
     beats = []
     dau = {}
@@ -1517,8 +1530,8 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
 
 def so_la(ep: dict, k6: dict) -> list[str]:
     """số vẽ trên thẻ mà episode.json "validNumbers" không có"""
-    if k6.get("khuon") in KE_CHUYEN:
-        return _cu_ga().so_la(ep, k6)
+    if R := _rieng(k6.get("khuon")):
+        return R.so_la(ep, k6)
     co = {re.sub(r"\D", "", str(v)) for v in ep.get("validNumbers", [])}
     chu: list = []
     _nhat([{k: v for k, v in c.items() if k != "muc"} for c in k6["canh"]], 0, [], chu)
@@ -1563,7 +1576,7 @@ def main():
     for x in loi:
         print("[KHUON6]", x)
     nang = [x for x in loi if not x.startswith("(nhắc)")]
-    print(f"[KHUON6] {k6['dur']:.2f} s · {len(k6['canh'])} cảnh · {len(k6['tro'])} {'lượt cú' if k6.get('khuon') else 'trò'} + búa {k6['bua']['go']:.2f} s · {len(mix['cues'])} tiếng · {len(nang)} lỗi")
+    print(f"[KHUON6] {k6['dur']:.2f} s · {len(k6['canh'])} cảnh · {len(k6['tro'])} {'lượt cú' if k6.get('khuon') else 'trò'}{f" + búa {k6['bua']['go']:.2f} s" if k6['bua'].get('go') else ''} · {len(mix['cues'])} tiếng · {len(nang)} lỗi")
     sys.exit(3 if nang else 0)
 
 

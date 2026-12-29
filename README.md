@@ -43,7 +43,7 @@ $PY scripts/make_episode.py --id bh01_ten_ngan --resume                         
 
 **Sếp duyệt đúng hai lần:** duyệt lời, và duyệt video trước khi đăng. Ngay trước khi đăng chạy `--kiem-truoc-dang` để mở lại nguồn.
 
-## 4. Năm format
+## 4. Sáu format
 
 | Tên | Cờ | Kể bằng |
 |---|---|---|
@@ -51,11 +51,12 @@ $PY scripts/make_episode.py --id bh01_ten_ngan --resume                         
 | Cú Kể Chuyện | `--khuon cu_ke` | hoạt hình, một mình cú |
 | Cú và Gà | `--khuon cu_ga` | hoạt hình, gà gặp chuyện, cú chốt |
 | Cú Soi Ảnh | `--khuon v5` | ảnh chụp lớn (chưa chiếu được đoạn phim) |
+| Phong cách 6 | `--khuon the_ke` | thẻ thông tin và ảnh thật lớn, không có cú, đổi màu theo kênh (`--kenh`) |
 | Cú Giảng Bài | không có | chỉ để dựng lại tập cũ, không nhận tập mới |
 
-Tên nhóm và link nhóm hiện ở cuối video: `config/kenh.json`. Bài mẫu bịa để học cách khai: `examples/`.
+Tên nhóm, link nhóm hiện ở cuối video và bộ màu từng kênh: `config/kenh.json`. Bài mẫu bịa để học cách khai: `examples/`.
 
-**Dựng thử ảnh tĩnh**, một lệnh cho cả năm format, không cần giọng, nhạc, ảnh hay duyệt lời:
+**Dựng thử ảnh tĩnh**, một lệnh cho cả sáu format, không cần giọng, nhạc, ảnh hay duyệt lời:
 
 | Format | Lệnh |
 |---|---|
@@ -63,6 +64,7 @@ Tên nhóm và link nhóm hiện ở cuối video: `config/kenh.json`. Bài mẫ
 | Cú Kể Chuyện | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_cu_ke_anh_mien_phi/episode.json` |
 | Cú và Gà | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_cu_ga_gio_qua/episode.json` |
 | Cú Soi Ảnh | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_v5_xep_ke/episode.json` |
+| Phong cách 6 | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_the_ke_ten_anh/episode.json` |
 | Cú Giảng Bài | `VH_MODE=edit .venv/bin/python scripts/anh_thu.py examples/mau_khuon_cu/episode.json` |
 
 Mỗi câu một khung, gộp ở `outputs/_anh_thu/<id>/to.jpg`; chỉ vài câu thì thêm `--cau 3,7`. Ảnh chưa có hiện ô xám "ẢNH CHƯA CÓ"; giây là ước theo lời, chưa phải giọng thật.

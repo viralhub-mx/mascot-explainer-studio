@@ -41,7 +41,9 @@ import dong_chu  # noqa: E402
 import khuon6  # noqa: E402
 import mau  # noqa: E402
 import khuon_cu_ga  # noqa: E402
-from bang_so import BS, ke_chuyen  # noqa: E402
+import khuon_the_ke  # noqa: E402
+import kenh  # noqa: E402
+from bang_so import BS, ke_chuyen, the_ke  # noqa: E402
 import nhac  # noqa: E402
 import noi_chinh_thuc as NCT  # noqa: E402
 import vh_paths  # noqa: E402
@@ -194,6 +196,8 @@ def _tim_kho(spec: dict, ep_id: str, da: set) -> dict | None:
 
 # ---------------------------------------------------------------- 1. bảng asset theo câu
 def lap(ep: dict, C: dict) -> dict:
+    if the_ke(ep):
+        return khuon_the_ke.lap(ep, C)
     if ke_chuyen(ep):
         return khuon_cu_ga.lap(ep, C)
     kho_tro, kho_dang = khuon6.doc_kho("tro")["tro"], khuon6.doc_kho("dang")["dang"]
@@ -227,7 +231,7 @@ def _caps(ep: dict, C: dict) -> tuple[list, bool]:
     tim = active.src_dir(ep["id"]) / "timings.json"
     if tim.exists():
         caps = [c for s in _doc(tim)["segments"] for c in s["captions"]]
-        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or khuon6.BD["ra"] <= caps[0]["start"] <= khuon6.BD["cau_1_toi_da"]):
+        if [c["text"] for c in caps] == [p["text"] for s in ep["segments"] for p in s["phrases"]] and (khuon6.bua_cuoi(ep, C) or (caps[0]["start"] <= BS["the_ke"]["cau_1_toi_da"] if the_ke(ep) else khuon6.BD["ra"] <= caps[0]["start"] <= khuon6.BD["cau_1_toi_da"])):
             return caps, True
     return khuon6._caps_gia(ep, C), False
 
@@ -483,6 +487,7 @@ def _chup_man_hinh(ep_path: Path, ep: dict, anh: dict, od: Path) -> int:
     loi, cho = [], []
     cau = [p["text"] for s in ep["segments"] for p in s["phrases"]]
     C = _canh(ep_path)
+    doc = BS["the_ke"]["ti_le_chup"] if the_ke(ep) else "3:2"  # khuôn the_ke: khung nhìn đứng
     ne, lon = C.get("ne_chu"), {c.get("anh") for c in C.get("canh", []) if c.get("kieu") == "anh_lon"}  # ảnh trang ở thẻ anh_lon: chụp cao để máy quay đi dọc trang
     for k, v in anh.items():
         w = v.get("web") or {}
@@ -493,7 +498,7 @@ def _chup_man_hinh(ep_path: Path, ep: dict, anh: dict, od: Path) -> int:
             continue
         tam = od / "chup" / Path(k).name
         try:
-            kq = doan_phim.den_co(lambda den: doan_phim.chup(w["page"], tam, BS["diem_nhin"]["ti_le_chup"] if ne and k in lon else v.get("ti_le", "3:2"), den, w.get("an")), w.get("den"))
+            kq = doan_phim.den_co(lambda den: doan_phim.chup(w["page"], tam, BS["diem_nhin"]["ti_le_chup"] if ne and k in lon else v.get("ti_le", doc), den, w.get("an")), w.get("den"))
         except doan_phim.LoiQuay as e:
             loi.append(f"không chụp được {k} từ {w['page']}: {e}. Đổi trang, đổi \"den\", hoặc dùng ảnh khác")
             continue
@@ -555,9 +560,9 @@ def xoay_canh_moi(ep: dict, C: dict) -> bool:
     Không nới luật chống lặp; hết biến thể thì để nguyên cho cổng báo. -> có đổi không"""
     import canh_man_hinh as MH
     c = next((x for x in reversed(C.get("canh") or []) if x.get("kieu") in ("ghim_nhom", "moi_nhom")), None)
-    if not c or c["kieu"] == "moi_nhom" and (C.get("doi") != 2 or ep.get("khuon") != khuon_cu_ga.KHUON_CU_KE):
+    if not c or c["kieu"] == "moi_nhom" and not the_ke(ep) and (C.get("doi") != 2 or ep.get("khuon") != khuon_cu_ga.KHUON_CU_KE):
         return False
-    dang, ds = ("dang", khuon6.DANG_GHIM) if c["kieu"] == "ghim_nhom" else ("cu", tuple(MH.TRO_TAY))
+    dang, ds = ("dang", khuon6.DANG_GHIM) if c["kieu"] == "ghim_nhom" else ("dang", ("duoi", "tren")) if the_ke(ep) else ("cu", tuple(MH.TRO_TAY))
     goc = {k: c[k] for k in (dang, "ben") if k in c}
     for thu in ({}, *({dang: d, "ben": b} for b in ("phai", "trai") for d in ds)):
         c.update(thu)
@@ -604,6 +609,8 @@ def kiem(ep_path: Path) -> list[str]:
         raise SystemExit(f"[CÔNG CỤ] DỪNG: {e}. Không phải lỗi file cảnh, chạy lại lệnh này") from None
     if ke_chuyen(ep):
         loi += khuon_cu_ga.loi_vai(C, _credits(ep_path))
+    if the_ke(ep):
+        loi += khuon_the_ke.loi_nguon(lap(ep, C), _credits(ep_path))
     loi += [x for x in khuon6.soat(k6, mix) if not x.startswith("(nhắc)") and not (x.startswith("video ") and not tim.exists())]
     cr = _credits(ep_path)
     B = lap(ep, C)
@@ -657,7 +664,7 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
     d = ImageDraw.Draw(im)
     ink, dat, mo = "#1F1F1F", "#CC6B49", "#6B6255"
     d.text((LE, 36), f"TỜ ASSET: {B.get('chu_de') or ep['id']}", font=ft(50, "Black"), fill=ink)
-    d.text((LE, 108), f"{ep['id']} · {len(cau_anh)} ảnh · {len(B['tro'])} trò + gõ búa · nhạc: {B['nhac']['ten']} từ giây {B['nhac'].get('tu')} ({B['nhac']['khong_khi']}, {B['nhac']['giay_phep']}) · chi ước {B['chi_phi_usd']:.2f} USD", font=ft(26), fill=mo)
+    d.text((LE, 108), f"{ep['id']} · {len(cau_anh)} ảnh · {'không cú, không búa' if the_ke(ep) else str(len(B['tro'])) + ' trò + gõ búa'} · nhạc: {B['nhac']['ten']} từ giây {B['nhac'].get('tu')} ({B['nhac']['khong_khi']}, {B['nhac']['giay_phep']}) · chi ước {B['chi_phi_usd']:.2f} USD", font=ft(26), fill=mo)
     y = 180
 
     def muc(t):
@@ -685,7 +692,8 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
         ng = B["nguon_anh"].get(a) or ("đoạn phim, " + str((_credits(ep_path).get(a.replace(".k2.jpg", ".mp4")) or {}).get("license", "chưa rõ quyền")))
         d.text((x, yy + 250), gon(ng, ft(18, "SemiBold"), cw - 16), font=ft(18, "SemiBold"), fill=dat if "AI" in ng or "chưa" in ng else mo)
     y += h1
-    muc("Dáng cú (viền cam = dáng mới vẽ cho tập này)")
+    if cu_ds:
+        muc("Dáng cú (viền cam = dáng mới vẽ cho tập này)")
     cw = (W - 2 * LE) // c2
     for i, n in enumerate(cu_ds):
         x, yy = LE + i % c2 * cw, y + i // c2 * 250
@@ -698,13 +706,14 @@ def to_asset(ep_path: Path, out: Path, loi: list[str]) -> Path:
             im.paste(q, (x + (cw - 14 - q.width) // 2, yy + 8 + 186 - q.height), q)
         d.text((x + 10, yy + 202), gon(z["mo_ta"] if z else f"{n}: CHƯA CÓ", ft(19), cw - 34), font=ft(19), fill=ink)
     y += h2
-    muc("Trò của cú trong tập")
-    for i, t in enumerate([*B["tro"], dict(mo_ta=B["bua"], tieng=["bua"])], 1):
+    if not the_ke(ep):
+        muc("Trò của cú trong tập")
+    for i, t in enumerate([] if the_ke(ep) else [*B["tro"], dict(mo_ta=B["bua"], tieng=["bua"])], 1):
         d.text((LE + 28, y), f"{i}. {t['mo_ta']}", font=ft(25), fill=ink)
         d.text((W - 480, y + 3), "tiếng: " + (", ".join(t["tieng"]) or "không"), font=ft(20, "SemiBold"), fill=mo)
         y += 44
     y += 16
-    d.text((LE, y), "MÁY TỰ KIỂM: " + ("ĐẠT (ảnh đủ nguồn, cú nguyên con, không lặp 3 tập gần nhất)" if not loi else f"{len(loi)} LỖI"), font=ft(28, "ExtraBold"), fill="#3F5A2C" if not loi else dat)
+    d.text((LE, y), "MÁY TỰ KIỂM: " + ("ĐẠT (ảnh đủ nguồn, " + ("" if the_ke(ep) else "cú nguyên con, ") + "không lặp 3 tập gần nhất)" if not loi else f"{len(loi)} LỖI"), font=ft(28, "ExtraBold"), fill="#3F5A2C" if not loi else dat)
     y += 46
     for x in loi:
         d.text((LE + 20, y), gon("• " + x, ft(22), W - 2 * LE), font=ft(22), fill=dat)
@@ -719,7 +728,7 @@ def dau(ep_path: Path) -> str:
     ep, C = _doc(ep_path), _canh(ep_path)
     B = lap(ep, C)
     h = hashlib.sha1()
-    h.update(json.dumps([[c["anh"], c["logo"], c["the"], *([c["doan"]] if c.get("doan") else [])] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")] + ([ep["bgmDen"]] if ep.get("bgmDen") else []), ensure_ascii=False).encode())
+    h.update(json.dumps([[c["anh"], c["logo"], c["the"], *([c["doan"]] if c.get("doan") else [])] for c in B["cau"]] + [[t["ten"], t["dang"]] for t in B["tro"]] + [d["ten"] for d in B["dang"]] + [ep.get("bgmFile"), ep.get("bgmBatDau")] + ([ep["bgmDen"]] if ep.get("bgmDen") else []) + ([kenh.bo(ep)] if the_ke(ep) else []), ensure_ascii=False).encode())
     kho_dang = khuon_cu_ga.kho_cu(ep["khuon"]) if ke_chuyen(ep) else khuon6.doc_kho("dang")["dang"]
     for f in [PUB / a for c in B["cau"] for a in [*c["anh"], *c.get("doan", [])]] + [khuon_cu_ga.file_cu(kho_dang[d["ten"]]) for d in B["dang"] if d["ten"] in kho_dang] + [PUB / C["vai"][v].get("src", "") for v in B.get("vai", [])]:
         h.update(f.read_bytes() if f.exists() else b"-")

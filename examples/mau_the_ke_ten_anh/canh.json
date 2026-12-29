@@ -1,0 +1,28 @@
+{
+ "_doc": "Ví dụ mẫu tự đặt để đọc cách khai khuôn the_ke và để test, không phải tập đã làm. Trang vi-du.example không có thật. Số trong bài là số minh hoạ. Ảnh không có trong git.",
+ "chu_de": "Đặt tên file ảnh bán hàng để tìm là thấy",
+ "khong_khi": "nhẹ/giải thích",
+ "dinh": ["máy tự đặt", "túi vải xanh", "Đổi tên", "ảnh gốc"],
+ "anh": {
+  "episodes/mau_the_ke_ten_anh/tui_xanh.jpg": {"cau": 1, "vat": "blue canvas tote bag on a table", "y": "túi vải xanh, thấy trọn cái túi", "tu_khoa": ["blue canvas tote bag", "blue tote bag product"], "cam": ["người rõ mặt", "chữ tiếng Anh trên túi"]},
+  "episodes/mau_the_ke_ten_anh/vai_xanh.jpg": {"cau": 5, "vat": "blue fabric texture close up", "y": "vải xanh chụp gần, để nói về màu", "tu_khoa": ["blue fabric texture"], "cam": ["chữ"]},
+  "episodes/mau_the_ke_ten_anh/mat_truoc.jpg": {"cau": 7, "vat": "canvas tote bag front view", "y": "túi vải nhìn thẳng mặt trước", "tu_khoa": ["tote bag front view", "canvas bag mockup"], "cam": ["người rõ mặt", "chữ tiếng Anh trên túi"]},
+  "episodes/mau_the_ke_ten_anh/trang_quan_ly.png": {"cau": 10, "vat": "web page", "y": "trang quản lý ảnh có nút Đổi tên", "ti_le": "390:600", "loai": "man_hinh", "web": {"page": "https://vi-du.example/quan-ly-anh", "license": "trang công khai, trích để minh hoạ, có ghi nguồn", "den": "Đổi tên"}},
+  "episodes/mau_the_ke_ten_anh/ban_phim.jpg": {"cau": 11, "vat": "hands typing on a laptop keyboard", "y": "bàn tay gõ bàn phím, không thấy mặt", "tu_khoa": ["hands typing laptop"], "cam": ["người rõ mặt"]},
+  "episodes/mau_the_ke_ten_anh/may_anh.jpg": {"cau": 14, "vat": "camera next to a product on a table", "y": "máy ảnh đặt cạnh món hàng: ảnh gốc", "tu_khoa": ["camera product photography table"], "cam": ["người rõ mặt"]},
+  "episodes/mau_the_ke_ten_anh/dien_thoai.jpg": {"cau": 16, "vat": "hand holding a smartphone", "y": "bàn tay cầm điện thoại, sắp gửi ảnh cho khách", "tu_khoa": ["hand holding smartphone"], "cam": ["người rõ mặt", "chữ tiếng Anh to"]},
+  "episodes/mau_the_ke_ten_anh/dong_ho.jpg": {"cau": 18, "vat": "small alarm clock on a desk", "y": "đồng hồ nhỏ trên bàn làm việc", "tu_khoa": ["alarm clock desk"], "cam": ["người"]}
+ },
+ "canh": [
+  {"id": "mo", "kieu": "anh_tran", "cau": [1, 2], "anh": "episodes/mau_the_ke_ten_anh/tui_xanh.jpg", "dong": ["Ảnh túi xanh", "nằm ở đâu?"], "tem": {"chu": "Tìm mãi không ra", "luc": "1:mãi"}, "doi": {"dong": ["Tên file do", "máy tự đặt"], "luc": "2:tên"}, "mau": "A"},
+  {"id": "ba_phan", "kieu": "so_do", "cau": [3, 4, 5, 6], "o": [{"chu": "Tên món hàng", "hinh": "box", "mau": "A", "luc": "4:tên"}, {"chu": "Màu", "anh": "episodes/mau_the_ke_ten_anh/vai_xanh.jpg", "mau": "B", "luc": "5:màu"}, {"chu": "Góc chụp", "hinh": "eye", "mau": "G", "luc": "6:góc"}]},
+  {"id": "ten_file", "kieu": "lenh", "cau": [7, 8], "nhan": "Ví dụ tên file", "lenh": "tui-vai-xanh-mat-truoc", "go": {"luc": "7:ghi", "giay": 2}, "the": [{"anh": "episodes/mau_the_ke_ten_anh/mat_truoc.jpg", "chu": "Chụp mặt trước", "mau": "B"}, {"chu": "Viết không dấu", "luc": "8:không dấu", "mau": "G"}]},
+  {"id": "doi_loat", "kieu": "man_hinh", "cau": [9, 10], "anh": "episodes/mau_the_ke_ten_anh/trang_quan_ly.png", "dia_chi": "vi-du.example", "buoc": [{"so": 1, "chu": "Chọn hết ảnh", "luc": "10:chọn hết"}, {"so": 2, "chu": "Bấm Đổi tên", "luc": "10:bấm"}], "nut": {"chu": "Đổi tên", "luc": "10:Đổi tên"}},
+  {"id": "go_ten", "kieu": "anh_tran", "cau": [11, 12], "anh": "episodes/mau_the_ke_ten_anh/ban_phim.jpg", "dong": ["Gõ tên", "một lần"], "doi": {"dong": ["Rồi chia", "ba thư mục"], "luc": "12:chia"}, "mau": "B"},
+  {"id": "thu_muc", "kieu": "buoc", "cau": 13, "o": [{"chu": "Ảnh gốc"}, {"chu": "Ảnh đã sửa", "luc": "13:ảnh đã sửa"}, {"chu": "Ảnh đã đăng", "luc": "13:ảnh đã đăng"}]},
+  {"id": "ban_goc", "kieu": "hai_cot", "cau": [14, 15], "tieu_de": "Sửa trên bản chép", "trai": {"ten": "Nên", "mau": "G", "o": [{"anh": "episodes/mau_the_ke_ten_anh/may_anh.jpg", "chu": "Giữ ảnh gốc", "luc": "14:giữ"}]}, "phai": {"ten": "Đừng", "mau": "A", "o": [{"hinh": "warn", "chu": "Sửa đè lên", "luc": "14:sửa"}]}},
+  {"id": "gui_khach", "kieu": "anh_tran", "cau": [16, 17], "anh": "episodes/mau_the_ke_ten_anh/dien_thoai.jpg", "dong": ["Gõ tên hàng"], "doi": {"dong": ["Ra ảnh ngay,", "gửi luôn"], "luc": "17:Ảnh"}, "mau": "G"},
+  {"id": "nam_phut", "kieu": "so_to", "cau": 18, "tren": "Mỗi tối chỉ cần", "gia_tri": "5", "don_vi": "phút", "luc": "18:năm", "anh": "episodes/mau_the_ke_ten_anh/dong_ho.jpg", "mau": "Y", "viDu": true},
+  {"id": "moi", "kieu": "moi_nhom", "cau": [19, 20], "tieu_de": ["Hỏi chuyện", "ecom ở đây"], "ghim": {"luc": "20:nhóm"}, "mui": {"luc": "20:bình luận"}}
+ ]
+}

@@ -104,7 +104,7 @@ class LuongMotLenh(unittest.TestCase):
     def test_hai_lenh_nhan_khuon(self):
         for f in ("make_episode.py", "make_batch.py"):
             o = subprocess.run([sys.executable, ROOT / "scripts" / f, "--help"], capture_output=True, text=True).stdout
-            self.assertIn("cu_ke,v5}", o, f)
+            self.assertIn("cu_ke,the_ke,v5}", o, f)
 
     def test_mau_qua_kiem(self):
         p = subprocess.run([sys.executable, ROOT / "scripts/make_episode.py", "--validate", MAU], capture_output=True, text=True, env={**os.environ, "VH_MODE": "edit"})

@@ -59,7 +59,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import vh_paths  # noqa: E402
 from mau import la_mau  # noqa: E402
-from bang_so import BS, HO_V6, KHUON_CU_GA  # noqa: E402
+from bang_so import BS, HO_V6, KHUON_CU_GA, the_ke  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 EPISODES = ROOT / "episodes"
@@ -113,7 +113,7 @@ def canh_bao(ep_id: str | None = None) -> list[str]:
     rong, thieu = thieu_kho(ep_id)
     out = [f"kho dấu vân tay chạy thật thiếu {len(thieu)} tập so với kho thử: {', '.join(thieu)}. Xem trước: anti_repeat.py dong-bo"] if thieu else []
     for f in previous({"id": ep_id})[:int(BS["chong_lap"]["v6"]["so_tap_truoc"])]:
-        t = [k for k in ("ket", "tro") if not f.get(k)]  # mo_dau chỉ ghi lại, không so
+        t = [k for k in ("ket", "tro") if not f.get(k) and not (k == "tro" and the_ke(f))]  # mo_dau chỉ ghi lại, không so
         if t and _la_v6(f):
             out.append(f"dấu vân tay {f['id']} thiếu {', '.join(t)} nên chưa so được phần đó. Bổ sung: anti_repeat.py bo-sung {f['id']}")
     return out
@@ -261,7 +261,7 @@ def fingerprint_from(episode: dict, scene: dict, made_at: str | None = None, hoo
             "opening_segment": opening, "ending_segment": ending, "body_scenes": body, "transitions": tr, "media": media,
             # 22/12/2026: những thứ mắt người xem nhận ra là "lặp" mà dấu vân tay cũ bỏ sót
             "transitions_all": [b["enter"]["anim"] for b in beats if isinstance(b.get("enter"), dict) and b["enter"].get("anim")],
-            "poses": [b["caption"].get("pose") or "pointing" for b in beats if b.get("caption")],
+            "poses": [] if (scene.get("v6") or {}).get("khong_nhan_vat") else [b["caption"].get("pose") or "pointing" for b in beats if b.get("caption")],  # khuôn không có cú thì không có dáng để so
             "sfx": dict(Counter(x.get("kind") or Path(x["file"]).stem for x in scene.get("sfx", []))),
             "fx": [x.get("code") or x.get("ma") for x in (scene.get("fx") or scene.get("hieuUngLon") or [])],
             "end_frame": (f"{ma}:{scene['v6']['ket']}" if scene.get("v6") else f"khungCuoi:{kc.get('kieu')}" if kc else "+".join(last) or None),
@@ -435,7 +435,7 @@ def luat_v6(fp: dict, prev: list[dict]) -> dict:
     L = BS["chong_lap"]["v6"]
     gan = prev[:int(L["so_tap_truoc"])]
     ket = [f"{ma}:{p['ket']}" if p.get("ket") and not str(p.get("end_frame")).startswith(f"{ma}:") else p.get("end_frame") for p in gan for ma in [p.get("khuon") or "v6"]]
-    chua = lambda k: {"chua_so_duoc": x} if (x := [p["id"] for p in gan if not p.get(k) and _la_v6(p)]) else {}  # noqa: E731
+    chua = lambda k: {"chua_so_duoc": x} if (x := [p["id"] for p in gan if not p.get(k) and _la_v6(p) and not (k == "tro" and the_ke(p))]) else {}  # noqa: E731
     out = {"R8_end_frame": {"pass": fp.get("end_frame") not in ket, "end_frame": fp.get("end_frame"), "previous": ket, **chua("ket")}}
     rows = []
     for p in gan:

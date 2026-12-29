@@ -3,7 +3,7 @@
 Trang này là quy trình đang dùng. Trang khác nói khác thì theo trang này; riêng cách viết lời theo [`VIET_LOI.md`](VIET_LOI.md), riêng từng format theo trang của format đó.
 Mọi con số nằm ở `config/bang_so.json`; số ở đây lệch thì bảng số đúng. Trang cũ nằm ở `docs/luu-tru/`, chỉ để tra lịch sử, không còn hiệu lực.
 
-## 1. Năm format
+## 1. Sáu format
 
 | Tên | Khai | Dùng cho | Trang |
 |---|---|---|---|
@@ -11,9 +11,10 @@ Mọi con số nằm ở `config/bang_so.json`; số ở đây lệch thì bản
 | Cú Kể Chuyện | `--khuon cu_ke` | hoạt hình một mình cú kể và chốt | [`KHUON_CU_KE.md`](KHUON_CU_KE.md) |
 | Cú và Gà | `--khuon cu_ga` | hoạt hình hai nhân vật, có câu chữ ký | [`KHUON_CU_GA.md`](KHUON_CU_GA.md) |
 | Cú Soi Ảnh | `--khuon v5` | kể bằng ảnh chụp lớn; chưa chiếu được đoạn phim | [`KHUON_V5.md`](KHUON_V5.md) |
+| Phong cách 6 | `--khuon the_ke` | thẻ thông tin và ảnh thật lớn, không có cú, không có búa, đổi màu theo kênh; chưa chiếu được đoạn phim | [`KHUON_THE_KE.md`](KHUON_THE_KE.md) |
 | Cú Giảng Bài | không có cờ | **chỉ để dựng lại tập cũ**, không nhận tập mới (mục 11) | [`BANG_THE_CANH.md`](BANG_THE_CANH.md) |
 
-Bốn format đầu đi chung một luồng, một bộ cổng, mở bằng cú gõ búa trong 1 giây đầu và kết bằng cảnh mời vào nhóm.
+Năm format đầu đi chung một luồng, một bộ cổng, kết bằng cảnh mời vào nhóm. Bốn format có cú mở bằng cú gõ búa trong 1 giây đầu; Phong cách 6 vào lời ngay.
 
 ## 2. Các bước
 
@@ -29,7 +30,7 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 | 3 | Cảnh | viết cảnh từ lời đã khoá, so khớp chữ 100 %, số trên thẻ phải có nguồn | `episode.json`, `canh.json` | lệch 1 chữ |
 | 4 | Asset | lấy ảnh, ảnh màn hình, đoạn phim, nhạc; mỗi ô tối đa 12 ảnh ứng viên (`anh.ung_vien_toi_da`): lọc rẻ theo mô tả ảnh, xem một tờ ghép, rồi mới nhìn kỹ từng ảnh; tự kiểm rồi tự khoá | `asset.json`, `outputs/<id>/asset/to-asset.jpg` | sửa 1 lượt vẫn trượt |
 | 5 | Giọng | lấy bản đã đọc ở bước 2b; tập làm dở từ trước thì đọc ở đây | `voice.mp3`, `voice_report.json` | hết số lượt vẫn sai |
-| 6 | Dựng | soát khung tĩnh trước (Cú Diễn và Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không, một lượt, chung đề sửa với lỗi khung tĩnh), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
+| 6 | Dựng | soát khung tĩnh trước (Cú Diễn và Cú Kể Chuyện soát thêm hình và nét mặt cú có đúng từng câu không, Phong cách 6 chỉ soát hình, một lượt, chung đề sửa với lỗi khung tĩnh), rồi dựng Full HD, trộn nhạc, chạy cổng máy; trượt thì sửa cảnh, tối đa 2 lượt | bản ứng viên, `qc/` | hết lượt |
 | 7 | Chấm | người chấm khác người làm, theo [`RUBRIC_CHECKER.md`](RUBRIC_CHECKER.md); đạt khi từ 85 điểm, 0 lỗi chặn, mở đầu từ 7/10; tối đa 3 lần. Cùng lúc một máy nhìn khác soát hình đúng câu trên chính video đó: câu lạc đi chung một đề sửa với phiếu chấm; ở bản cuối thì chỉ ghi vào báo cáo | đạt: `<id>-FINAL.mp4`; chưa đạt: `<id>-CHUA-DAT-<điểm>.mp4`; `BAO_CAO.md` | trượt 3 lần: báo Sếp |
 | 8 | Đăng | Sếp xem và duyệt, kiểm lại nguồn, rồi đăng (mục 10) | | **chờ Sếp duyệt** |
 
@@ -46,7 +47,7 @@ Chọn chủ đề là Sếp giao đề bài, không tính là một lần duy�
 export VH_MODE=run
 PY=.venv/bin/python
 $PY scripts/topics.py                                                              # tuỳ chọn: tìm chủ đề
-$PY scripts/make_episode.py --topic '<chủ đề>' --series <mã> --id <id> [--khuon …] [--loi <file.txt>]   # dừng mã 9
+$PY scripts/make_episode.py --topic '<chủ đề>' --series <mã> --id <id> [--khuon …] [--kenh …] [--loi <file.txt>]   # dừng mã 9
 $PY scripts/make_episode.py --id <id> --approve-narration --by '<tên>'             # Sếp duyệt lời
 $PY scripts/make_episode.py --id <id> --resume                                     # chạy tới FINAL
 $PY scripts/make_episode.py --id <id> --kiem-truoc-dang                            # ngay trước khi đăng
@@ -100,7 +101,7 @@ Trượt một cổng chặn thì không có FINAL, chỉ có bản ứng viên 
 | G22 | hai lần chuyển cảnh liền không cùng hướng (Cú Soi Ảnh) |
 | G23, R2 | nhạc và mức giọng (mục 5) |
 | S1 tới S14 | 18 % đáy sạch, 14 % đầu không chữ, tốc độ đọc, ảnh đủ lâu, chữ đủ to trên điện thoại, thẻ trống, chữ đè chữ, độ dài, nguồn ảnh, búa. Bảng ở [`KHUON_V5.md`](KHUON_V5.md) mục 3; mức riêng của từng format ở trang format |
-| `V5_…`, `V6_…`, `CG_…` | búa mở màn, tiếng búa, luật riêng của format |
+| `V5_…`, `V6_…`, `CG_…`, `TK_…` | búa mở màn, tiếng búa, luật riêng của format. Phong cách 6 không có cú và búa nên không đo các cổng đó: [`KHUON_THE_KE.md`](KHUON_THE_KE.md) mục 5 |
 
 Các kiểm khác vẫn chạy nhưng chỉ cảnh báo, trong đó có `HINH_THAT` (dưới 4 hình thật thì nhắc). Cổng ghi "không đo" nghĩa là tập không có gì để đo, không phải đạt.
 Trước khi dựng cả bài, `scripts/soat_khung.py` dựng thưa 6 khung mỗi giây và đo bằng cùng thước, khoảng 10 tới 20 giây.
@@ -135,13 +136,13 @@ Trước khi dựng cả bài, `scripts/soat_khung.py` dựng thưa 6 khung mỗ
 | Luật | Ngưỡng |
 |---|---|
 | Bài nhạc | khác 3 tập gần nhất |
-| Khung kết | khác 3 tập gần nhất (Cú Soi Ảnh: 2 tập; cảnh cốc đầu của Cú và Gà được miễn). Tập mới trùng thì máy tự đổi dáng cú, bên đứng ở cảnh mời |
+| Khung kết | khác 3 tập gần nhất (Cú Soi Ảnh: 2 tập; cảnh cốc đầu của Cú và Gà được miễn). Tập mới trùng thì máy tự đổi dáng cú, bên đứng ở cảnh mời (Phong cách 6: đổi bên và dạng của cảnh mời) |
 | Bộ trò, dáng | trùng không quá một nửa với từng tập trong 3 tập gần nhất |
 | Cảnh thân bài | trùng không quá 50 % với từng tập trong 5 tập gần nhất |
 | Ảnh, đoạn phim | không dùng lại trong 10 tập (logo, trang, văn bản thì được) |
 | Kiểu mở đầu | được trùng, chỉ ghi lại (`hookType`) |
 
-Chặn FINAL ở bốn format nhận tập mới; Cú Giảng Bài chỉ cảnh báo.
+Chặn FINAL ở năm format nhận tập mới; Cú Giảng Bài chỉ cảnh báo.
 
 Repo không chứa dữ liệu tập nào. Mọi thứ của tập nằm ngoài git; `VH_HOME` là thư mục dữ liệu chung (mặc định xem README):
 
@@ -180,7 +181,7 @@ $PY scripts/make_batch.py --batch <lô> --approve-narration --by '<tên>' --appr
 | trên 60, dưới 120 giây | đạt, chỉ nhắc |
 | từ 120 giây | chặn |
 
-Muốn ngoài khoảng này thì Sếp phải cho phép; khai trong `narration.json` (Cú Diễn, Cú Kể Chuyện, Cú và Gà), thiếu người, ngày hay nguyên văn là không tính:
+Muốn ngoài khoảng này thì Sếp phải cho phép; khai trong `narration.json` (Cú Diễn, Cú Kể Chuyện, Cú và Gà, Phong cách 6), thiếu người, ngày hay nguyên văn là không tính:
 
 ```json
 "ngoaiLe": {"thoiLuong": [45, 125], "choPhep": {"nguoi": "Sếp", "ngay": "2026-01-01", "nguyenVan": "<câu cho phép>"}}
@@ -196,6 +197,7 @@ Muốn ngoài khoảng này thì Sếp phải cho phép; khai trong `narration.j
 
 ## 11. Phong cách cố định và tập cũ
 
+- Phong cách 6 lấy màu theo bộ nhận diện của kênh (`config/kenh.json`); các format khác dùng màu dưới đây.
 - Nền giấy kem kẻ ô `#F5F1E8`, thẻ kem `#FFF9F0 → #FBEDE6`, màu nhấn và mọi số đề mục `#CC6B49`, phông Be Vietnam Pro. Nhãn: cam đất là mất tiền hay cảnh báo, xanh dương là thông tin, xanh lá là đã kiểm tra, vàng là ví dụ.
 - 18 % đáy (y ≥ 1574) sạch. Cảnh cắt hoặc trượt, không mờ chồng. Cú là ảnh nguyên con, không tách bộ phận; con cú duy nhất là cú luật sư.
 - Số hiện đúng giá trị cuối từ khung đầu, không đếm, không lăn. Số minh hoạ có nhãn "VÍ DỤ". Không hiện số tim bịa.

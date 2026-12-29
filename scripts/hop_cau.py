@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hop_cau.py — tự soát HÌNH CÓ ĐÚNG CÂU KHÔNG trên khung tĩnh, trước khi dựng cả bài (khuôn cu_ke và v6, 27/12/2026).
+"""hop_cau.py — tự soát HÌNH CÓ ĐÚNG CÂU KHÔNG trên khung tĩnh, trước khi dựng cả bài (khuôn cu_ke, v6, the_ke).
 
 Cổng máy đo được chữ nhỏ, chỗ trống, chữ đè nhau, nhưng không biết hình có nói đúng điều câu đang nói không. Bước này cắt hai khung cho mỗi câu (lúc đầu và gần hết câu) từ
 bộ khung thưa của soat_khung.py, ghép thành vài tờ, rồi nhờ một lượt nhìn độc lập (bước "kiem_anh" trong config/model_buoc.json, phiên mới, không thấy file cảnh) xem từng câu.
@@ -21,11 +21,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import doi_model as DM  # noqa: E402
 import vh_paths  # noqa: E402
-from bang_so import BS, KHUON_CU_KE, KHUON_V6  # noqa: E402
+from bang_so import BS, KHUON_CU_KE, KHUON_THE_KE, KHUON_V6  # noqa: E402
 
 LUOT = BS["gioi_han"]["soat_hop_cau"]
 CONG = "HOP_CAU"
-KHUON = (KHUON_CU_KE, KHUON_V6)  # khuôn có lượt soát này
+KHUON = (KHUON_CU_KE, KHUON_V6, KHUON_THE_KE)  # khuôn có lượt soát này
 MOI_TO = 6  # số câu trên một tờ
 FPS_VIDEO = 30
 
@@ -50,6 +50,16 @@ HOI_V6 = (HOI.replace("một video hoạt hình ngắn", "một video ngắn d�
                    "- vật chính trong ảnh là vật khác với điều câu đang nói, hoặc chỉ liên quan xa phải đoán mới ra (vd câu nói mất máy mà ảnh là máy vỡ, câu nói dặn người nhà mà ảnh là một món đồ), hoặc cú cầm một món không liên quan;\n"
                    "- biểu tượng trên thẻ ngược nghĩa với chữ hay lời (dấu tích xanh ở điều chưa xong, tam giác cảnh báo ở việc nên làm);\n"
                    "- câu chỉ một bước phải bấm, một chỗ phải vào mà trên hình không có màn hình hay chữ nào chỉ đúng bước đó;"))
+
+# khuôn the_ke: thẻ, ảnh, chữ; không có nhân vật nào
+HOI_THE_KE = (HOI_V6.replace("Phần trên là thẻ (ảnh, chữ, trang web), con cú đứng dưới dẫn chuyện.", "Phần trên là thẻ (ảnh, chữ, biểu tượng, trang web), chữ dưới cùng là phụ đề. Video không có nhân vật nào.")
+              .replace("(vật, chữ, nét mặt cú thật sự có trên khung)", "(vật, chữ, biểu tượng thật sự có trên khung, không kể phụ đề)")
+              .replace(", hoặc cú cầm một món không liên quan;", ";")
+              .replace("- nét mặt hay cử chỉ cú ngược với điều câu nói (tin vui, lời khuyên mà cú buồn hay giơ tay ngăn; cảnh báo mà cú cười);\n", ""))
+
+
+def ten_cong(khuon: str | None) -> str:
+    return "hình đúng ý từng câu" if khuon == KHUON_THE_KE else "hình và nét mặt cú đúng ý từng câu"
 
 
 def moc(caps: list, so_khung: int, fps: int) -> list[tuple[int, int]]:
@@ -117,7 +127,7 @@ def con_luot(od: Path) -> bool:
 
 def _hoi(ep: dict, caps: list, tos: list[Path], ten: str, so) -> dict:
     """một lượt nhìn -> {"lac", "parsed"}; ném DungModel khi không máy nào trả phiếu đủ câu"""
-    hoi = (HOI_V6 if ep["khuon"] == KHUON_V6 else HOI).format(ds="\n".join(f"Câu {i}: «{c['text']}»" for i, c in enumerate(caps, 1)))
+    hoi = {KHUON_V6: HOI_V6, KHUON_THE_KE: HOI_THE_KE}.get(ep["khuon"], HOI).format(ds="\n".join(f"Câu {i}: «{c['text']}»" for i, c in enumerate(caps, 1)))
 
     def lam(m):
         kq = DM.hoi(m, hoi, ten, ep["id"], files=tos, timeout=600)
