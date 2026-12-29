@@ -893,8 +893,21 @@ def tim_canh(ep_json: Path) -> Path:
     return ep_json.parent / "canh.json"
 
 
+NE_CHU = 4  # bản "ne_chu" của tập mới
+
+
+def huong_an_toan(canh: list) -> None:
+    """tập mới: máy chọn hướng đổi cảnh, người viết không phải lo. Cảnh cũ trượt lên thì chữ của nó đi qua 14 % đầu khung, trừ khi cả hai cảnh cùng có thanh đề mục
+    (Khuon6.tsx cắt cảnh cũ ở mép dưới thanh đó). Còn lại trượt ngang, chữ giữ nguyên độ cao; xen trái phải cho khỏi lặp một kiểu"""
+    co = lambda c: bool(c.get("muc")) and not c.get("anMuc")  # noqa: E731  = coMuc trong anh_lon.tsx
+    for tr, c in zip(canh, canh[1:]):
+        if c["huong"] == "U" and co(c) and co(tr) and not tr.get("lon"):
+            continue
+        c["huong"] = "R" if tr["huong"] == "L" else "L"
+
+
 def dat_ne_chu(ep_json: Path, cu: int = 0) -> int:
-    """tập Cú Diễn mới: máy ghi "ne_chu": 3 vào canh.json (true, 2: các bản trước trong ngày 27/12/2026, tập đã khoá thì giữ; 3 = bản 2 kèm cổng tiêu đề lộ đáp án) (cú né chữ của thẻ, nhãn né chữ của trang, máy quay theo câu). Tập đã khoá asset, đã có FINAL
+    """tập Cú Diễn mới: máy ghi "ne_chu": 4 vào canh.json (true, 2, 3: các bản trước trong ngày 27/12/2026, tập đã khoá thì giữ; 3 = bản 2 kèm cổng tiêu đề lộ đáp án; 4 = bản 3 kèm đổi cảnh, thanh trình duyệt và bóng cú không phạm 14 % đầu, 18 % đáy) (cú né chữ của thẻ, nhãn né chữ của trang, máy quay theo câu). Tập đã khoá asset, đã có FINAL
     hoặc gõ búa cuối thì để nguyên, dựng lại y như trước. cu: trước lượt sửa đã có, người viết lỡ bỏ thì trả lại"""
     f = tim_canh(ep_json)
     try:
@@ -902,11 +915,11 @@ def dat_ne_chu(ep_json: Path, cu: int = 0) -> int:
     except (OSError, ValueError):
         return False
     co = int(C.get("ne_chu") or 0)
-    if ep.get("khuon") != "v6" or co == (cu or 3):
+    if ep.get("khuon") != "v6" or co == (cu or NE_CHU):
         return co
     if not cu and ((ep_json.parent / "asset.lock.json").exists() or any((vh_paths.out_root() / str(ep.get("id"))).glob("*-FINAL*.mp4")) or bua_cuoi(ep, C)):
         return co
-    moi = cu if cu in (2, 3) else True if cu else 3
+    moi = cu if cu > 1 else True if cu else NE_CHU
     f.write_text(json.dumps({"ne_chu": moi, **{k: v for k, v in C.items() if k != "ne_chu"}}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return int(moi)
 
@@ -1206,6 +1219,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
     for c in out:
         if c["kieu"] == "binh_luan":  # nút nằm trong khung nhóm, mà khung chỉ hiện từ mốc link: nút (và tiếng của nút) không được sớm hơn khung
             c["m"]["nut"] = max(c["m"]["nut"], round(c["m"]["link"] + NUT_SAU_LINK, 3))
+    if ne > 3:
+        huong_an_toan(out)
     mo = out[0]
     if MO_CHOT.get(mo["kieu"]) == "them" and len(out) > 1:  # số chốt hiện sớm hơn chữ đọc một chút để đứng yên đủ lâu, nhưng không trước khi rèm / thẻ / biển tới nơi
         mo["m"]["them"] = round(max(min(mo["m"]["them"], out[1]["t"] - CHOT_YEN - CHOT_NO), mo["m"][{"keo_rem": "keo", "lat_mo": "lat", "dan_mo": "dan"}[mo["kieu"]]] + 0.3), 3)
@@ -1313,6 +1328,8 @@ def ghep(ep: dict, C: dict, caps: list, dang_ao: dict | None = None) -> tuple[di
               dur=dur, canh=out, tro=tro, dang=dang, bua=B, het=het, nenLoop=dur, glue=C.get("dinh", []), cu={p: kho_dang[p] for p in sorted(dung)}, va=va)
     if ne:
         k6["neChu"] = True
+        if ne > 3:
+            k6["anToan"] = True
         try:
             ne_chu.dat(k6, goc=ne > 1)
         except (ne_chu.LoiDo, OSError, subprocess.TimeoutExpired) as e:
@@ -1488,7 +1505,7 @@ def ban_do(ep: dict, k6: dict, mix: dict) -> dict:
         b = dict(id=f"b{i:02d}_{muc[i - 1][0]}_{muc[i - 1][1]}", segment=muc[i - 1][0], start=c["start"], end=c["end"], caption={**c, "pose": pose, **({"tach": k6["bua"]["tach"]} if k6["bua"].get("tach") and i == k6["bua"]["cau"] else {})}, cards=cards)
         moi = [x for x in cs if x["id"] not in dau]
         if moi and i > 1:
-            b["enter"] = dict(anim="slide_up" if moi[0]["huong"] == "U" else "slide_left", t=moi[0]["t"])
+            b["enter"] = dict(anim={"U": "slide_up", "R": "slide_right"}.get(moi[0]["huong"], "slide_left"), t=moi[0]["t"])
         for x in cs:
             dau[x["id"]] = 1
         beats.append(b)

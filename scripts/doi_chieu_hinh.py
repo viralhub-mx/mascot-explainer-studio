@@ -2,7 +2,7 @@
 """doi_chieu_hinh.py — đối chiếu nhận xét về HÌNH của người chấm K5 với khung hình thật (Sếp duyệt 24/12/2026).
 
 Người chấm có lúc tả thứ không có trên màn hình, cả khi khen lẫn khi chê. Vì vậy mỗi nhận xét về hình phải kèm giây; máy cắt 3 khung quanh giây đó rồi
-nhờ một lượt nhìn độc lập (bước "doi_chieu_cham" trong config/model_buoc.json: model vừa chấm thì không được tự đối chiếu) trả lời đúng một câu hỏi:
+nhờ một lượt nhìn độc lập (bước "doi_chieu_cham" trong config/model_buoc.json: ưu tiên model khác model vừa chấm; Gemini tắt thì Opus làm ở một phiên mới) trả lời đúng một câu hỏi:
 thứ được tả có trên khung không. Lượt nhìn này không biết điểm và không biết nhận xét là khen hay chê.
   dung     có như tả
   sai      không có, hoặc khác hẳn: đánh dấu tả sai, không dùng để sửa video, không tính là lỗi
@@ -78,7 +78,7 @@ def dai_khung(mp4: Path, giay: float, out: Path) -> Path:
 
 
 def doi_chieu(v: dict, mp4: Path, od: Path, nhin=None, nguoi_cham: str = "neon") -> dict:
-    """nguoi_cham = khoá model vừa ra phiếu này, không được tự đối chiếu. -> {"dong": [nhận xét kèm "ket_qua", "thay"], "sai", "da_xem", "qua_nguong", "loi"}. Hết máy nhìn thì ghi "loi", giữ nguyên mọi nhận xét"""
+    """nguoi_cham = khoá model vừa ra phiếu này, chỉ được đối chiếu khi bảng model cho phép, và luôn ở phiên mới. -> {"dong": [nhận xét kèm "ket_qua", "thay"], "sai", "da_xem", "qua_nguong", "loi"}. Hết máy nhìn thì ghi "loi", giữ nguyên mọi nhận xét"""
     nhin, od = nhin or DM.nhin, Path(od)
     od.mkdir(parents=True, exist_ok=True)
     dong = nhan_xet(v)

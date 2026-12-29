@@ -65,7 +65,7 @@ Trong `canh.json`, mục `doan` (ví dụ bịa):
 |---|---|
 | `file` hoặc `quay` | đúng một trong hai. `file`: phim có sẵn, tính từ thư mục tập. `quay`: máy tự quay trang; `den` là chữ cần cuộn tới, `an` là bộ chọn CSS cần ẩn, `cho` là số giây chờ trang |
 | `tu`, `dai` | giây bắt đầu trong file gốc (mặc định 0) và độ dài, 2 tới 5 giây |
-| `cat` | vùng cắt `[trái, trên, rộng, cao]`, tính theo phần của khung hình, 0 tới 1 |
+| `cat` | vùng cắt `[trái, trên, rộng, cao]`, tính theo phần của khung hình, 0 tới 1. Phim máy tự quay: máy nới cho trọn bề ngang mọi dòng chữ và đúng tỉ lệ cửa sổ, `phong` cũng bị giới hạn theo bề ngang dòng chữ |
 | `phong` | chỗ phóng vào: tâm `x`, `y` (0 tới 1), `to` số lần phóng (1,1 tới 3), `luc` và `ra` là giây tính từ đầu đoạn, hoặc mốc chữ như `"4:giá"` |
 | `khung` | `trinh_duyet` (mặc định) hoặc `dien_thoai` |
 | `loai` | `man_hinh` (mặc định) hoặc `phim` |

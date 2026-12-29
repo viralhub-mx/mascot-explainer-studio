@@ -2,7 +2,7 @@
 // Mỗi khung đúng 1 PNG cú nguyên con, đổi dáng = cắt thẳng. Không tách bộ phận, không mờ chồng.
 import React from 'react';
 import { Img, staticFile } from 'remotion';
-import { abs, Canh, cl, CUES, eio, eo, GOC, IN, lerp, LON, P, Tro, V } from './nen';
+import { abs, AN_TOAN, Canh, cl, CUES, eio, eo, GOC, IN, lerp, LON, P, Tro, V } from './nen';
 import { gatDi, remY, taut, TEAR, tearAng, tearDx, xuDi } from './diem';
 import BS from '../../../config/bang_so.json';
 import { conCach, khuyu, L, Nhun, nga, nhun, theoVat } from './luc';
@@ -135,7 +135,7 @@ export const Buc: React.FC<{ s: number }> = ({ s }) => {
   const g = GD[gdAt(s)] as any;
   return g.chan ? <div style={{ ...abs(g.x - 190, g.chan - 16, 380, DAY - g.chan + 16), background: 'linear-gradient(180deg,#B0713F 0%,#8F5630 60%,#6E4022 100%)', border: '5px solid #3A2012', borderRadius: '18px 18px 0 0', boxSizing: 'border-box' }}><div style={{ ...abs(-14, -5, 398, 26), background: '#C98A54', border: '5px solid #3A2012', borderRadius: 12, boxSizing: 'border-box' }} /></div> : null;
 };
-export const Shadow: React.FC<{ st: OS; dx?: number }> = ({ st, dx = 0 }) => { const h = cl((GY - st.foot) / 700); return <div style={{ ...abs(st.cx + dx - 170, GY - 34, 340, 40), borderRadius: '50%', background: 'rgba(70,45,20,0.20)', filter: 'blur(9px)', transform: `scale(${((1 - 0.55 * h) * (st.H > 600 ? st.H / GH : 1)).toFixed(3)})`, opacity: 1 - 0.75 * h }} />; };
+export const Shadow: React.FC<{ st: OS; dx?: number }> = ({ st, dx = 0 }) => { const h = cl((GY - st.foot) / 700); return <div style={{ ...abs(st.cx + dx - 170, GY - 34, 340, 40), borderRadius: '50%', background: 'rgba(70,45,20,0.20)', filter: 'blur(9px)', transform: `scale(${((1 - 0.55 * h) * (st.H > 600 ? st.H / GH : 1)).toFixed(3)}${AN_TOAN ? `,${(1 - 0.55 * h).toFixed(3)}` : ''})`, opacity: 1 - 0.75 * h }} />; };
 
 /** bàn gỗ thấp: mặt bàn + mặt trước; đế gỗ nằm trên mặt bàn, hiện từ sau bàn rồi được cú đặt xuống */
 const BAN = GOC ? 420 : LIEN ? 540 : 150;

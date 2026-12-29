@@ -336,7 +336,7 @@ class QuayTrang(unittest.TestCase):
             self.assertEqual({x[0] for x in den}, {"GET"})
             self.assertGreaterEqual(kq["chan"], 1)
             kq = DP.quay(goc + "/dinh", ra, "dien_thoai", "cu_ke", 1, "bảng giá", cho=0.2, _thu=True)  # thanh dính đầu trang: không dòng nào bị mép thanh cắt ngang
-            self.assertEqual(kq["mep"], 1)
+            self.assertEqual(kq["mep"], 2)
             cao = 57 / (int(kq["co"].split("x")[1]) / 4)
             self.assertFalse([x for x in kq["dong"] if x[5].startswith("Dòng") and x[1] + 0.003 < cao < x[3] - 0.003])
             self.assertTrue(any(x[5].startswith("Dòng") for x in kq["dong"]))

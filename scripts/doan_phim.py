@@ -170,8 +170,10 @@ def dat(ep: dict, C: dict, ten: str, M, c: dict, tu: float, hop: list | None = N
         o["ghi"] = d["ghi"]
         if f.get("mep") and f.get("dong") and not d.get("phong"):  # phim quay từ 27/12/2026 tối: có kèm chỗ từng dòng chữ lúc đứng yên
             o["dai"] = dai_nguon(o, f["dong"])
-    if d.get("phong"):
-        p = d["phong"]
+    p = d.get("phong")
+    if p and f.get("mep", 0) > 1 and f.get("dong"):
+        p = phong_vua_chu(p, f["dong"])
+    if p:
         giay = lambda x: round(tu + x if _so(x) else M(x, c), 3)  # noqa: E731  số = giây tính từ đầu đoạn phim
         o["phong"] = dict(x=p["x"], y=p["y"], to=p.get("to", 1.8), luc=giay(p.get("luc", 0.8)), **({"ra": giay(p["ra"])} if p.get("ra") is not None else {}))
     return o
@@ -287,7 +289,44 @@ def file_goc(ep_path: Path, ten: str, d: dict) -> Path:
 def _cat_cua(d: dict, goc: Path) -> list | None:
     f = goc.with_suffix(".json")
     j = json.loads(f.read_text(encoding="utf-8")) if d.get("quay") and d.get("cat") and f.is_file() else {}
-    return cat_khe(d["cat"], j["dong"]) if j.get("mep") and j.get("dong") else d.get("cat")
+    if not (j.get("mep") and j.get("dong")):
+        return d.get("cat")
+    return (cat_vua_chu if j["mep"] > 1 else cat_khe)(d["cat"], j["dong"])
+
+
+def cat_vua_chu(vung: list, dong: list) -> list:
+    """phim quay từ 27/12/2026 khuya: vùng cắt tự nới cho trọn bề ngang mọi dòng chữ nằm trong đó, và giữ đúng tỉ lệ cửa sổ (rộng bằng cao, tính theo phần của phim):
+    lệch tỉ lệ thì lúc phủ kín cửa sổ hai mép bị xén thêm. Nới ra mà kéo theo dòng phía trên người viết đã cắt bỏ (thường là thanh đầu trang, sẽ lộ nửa chừng) thì lấy cả trang"""
+    le, (x, y, w, h) = SO["le_chu_mep"], vung
+    for _ in range(8):
+        hs = [q for q in dong if q[3] > y + 0.004 and q[1] < y + h - 0.004]
+        a, b = min([x, *(q[0] - le for q in hs)]), max([x + w, *(q[2] + le for q in hs)])
+        a, b = max(0.0, a), min(1.0, b)
+        r = min(1.0, max(b - a, h))
+        moi = cat_khe([round(min(max(0.0, a - (r - (b - a)) / 2), 1 - r), 5), round(min(y, 1 - r), 5), round(r, 5), round(r, 5)], dong)
+        if moi == [x, y, w, h]:
+            return [0, 0, 1, 1] if any(q[3] > y + 0.004 and q[3] <= vung[1] + 0.004 for q in dong) else moi
+        x, y, w, h = moi
+    return [0, 0, 1, 1]
+
+
+def phong_vua_chu(p: dict, dong: list) -> dict | None:
+    """mức phóng và tâm phóng để mọi dòng chữ còn trong cửa sổ đều trọn bề ngang; None = chữ đã rộng gần kín trang, không phóng"""
+    le, to, x = SO["le_chu_mep"], p.get("to", 1.8), p["x"]
+    for _ in range(12):
+        nua = 0.5 / to
+        cy = min(max(p["y"], nua), 1 - nua)
+        hs = [q for q in dong if q[3] > cy - nua and q[1] < cy + nua]
+        if not hs:
+            return {**p, "to": to}
+        a, b = max(0.0, min(q[0] for q in hs) - le), min(1.0, max(q[2] for q in hs) + le)
+        moi = min(to, 1 / (b - a))
+        if moi >= to - 1e-6:
+            return {**p, "to": round(to, 4), "x": round(min(max(x, b - nua), a + nua), 4)}
+        to = moi
+        if to < 1.05:
+            return None
+    return None
 
 
 def cat_khe(vung: list, dong: list) -> list:
@@ -310,7 +349,7 @@ def _dong_goc(d: dict, goc: Path) -> dict:
     if d.get("cat"):
         if not j.get("mep"):
             return {}
-        x, y, w, h = cat_khe(d["cat"], j.get("dong") or [])
+        x, y, w, h = _cat_cua(d, goc) or d["cat"]
         gon = lambda v: round(min(1.0, max(0.0, v)), 5)  # noqa: E731
         j["dong"] = [[gon((q[0] - x) / w), (q[1] - y) / h, gon((q[2] - x) / w), (q[3] - y) / h, *q[4:]] for q in j.get("dong") or [] if q[3] > y and q[1] < y + h and q[2] > x and q[0] < x + w]
         if v := j.pop("vung", None):

@@ -3,7 +3,7 @@
 import React from 'react';
 import { Img, staticFile } from 'remotion';
 import BS from '../../../config/bang_so.json';
-import { A, abs, Canh, cl, CS, eio, eo, Ico, INK, lerp, LON, mid, Nhan, P, T, Tone, V, vao, vuaCo, WH, nhipAnh } from './nen';
+import { A, abs, AN_TOAN, Canh, cl, CS, eio, eo, Ico, INK, lerp, LON, mid, Nhan, P, T, Tone, V, vao, vuaCo, WH, nhipAnh } from './nen';
 import { GO_LINK, goLink, K, Y0, Y1 } from './cu';
 
 const TK = BS.tran_khung;
@@ -64,7 +64,7 @@ export const AnhLon: React.FC<{ s: number; c: Canh }> = ({ s, c }) => {
   const may = !!c.man_hinh, dai = c.dai ?? 80, y = may ? TK.man_hinh_tu : 0, tren = coMuc(c) ? (LON ? 458 : 424) : may ? y + 84 : 290;
   return (
     <Man>
-      {may && <div style={{ ...abs(0, y - 54, 1080, 58), background: '#E8E2D8', borderRadius: '26px 26px 0 0', display: 'flex', alignItems: 'center', gap: 14, paddingLeft: 34, boxSizing: 'border-box' }}>{[T.A.c, T.Y.c, T.G.c].map((x) => <div key={x} style={{ width: 20, height: 20, borderRadius: 20, background: x }} />)}<div style={{ height: 44, width: 860, marginLeft: 20, borderRadius: 22, background: WH, boxSizing: 'border-box', padding: '0 22px', color: INK, fontSize: vuaCo(32, c.nguon || '', 800, 24), fontWeight: 800, lineHeight: '42px', whiteSpace: 'nowrap', overflow: 'hidden' }}>{c.nguon}</div></div>}
+      {may && <div style={{ ...abs(0, y - 54, 1080, 58), background: '#E8E2D8', borderRadius: '26px 26px 0 0', display: 'flex', alignItems: 'center', gap: 14, paddingLeft: 34, boxSizing: 'border-box' }}>{[T.A.c, T.Y.c, T.G.c].map((x) => <div key={x} style={{ width: 20, height: 20, borderRadius: 20, background: x }} />)}<div style={{ height: 44, width: 860, marginLeft: 20, borderRadius: 22, background: WH, boxSizing: 'border-box', padding: '0 22px', color: INK, fontSize: vuaCo(32, c.nguon || '', 800, 24), fontWeight: 800, lineHeight: '42px', whiteSpace: 'nowrap', overflow: 'hidden' }}>{AN_TOAN ? null : c.nguon}</div></div>}
       <div style={{ position: 'absolute', left: 0, top: y, width: 1080, height: DAY_HINH - y }}>{c.cam ? <HinhTrang s={s} c={c} h={DAY_HINH - y} /> : <Hinh s={s} c={c} h={DAY_HINH - y} />}</div>
       {may && (c.nguon || c.cam) && <div style={{ ...abs(0, DAY_HINH - dai, 1080, dai), background: '#E8E2D8' }} />}
       <div style={{ ...abs(0, DAY_HINH - 8, 1080, 8), background: T[(c.mau || 'A') as Tone].c }} />

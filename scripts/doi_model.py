@@ -340,7 +340,7 @@ def bang_md(so: So) -> list[str]:
         if r["buoc"] == "cham_video" and not m.xem_video:
             ghi += ". Chấm mù, phiên mới; model này chỉ nhận khung hình, bản chép tiếng và số đo âm lượng, KHÔNG xem video"
         if r["model"] in b.get("cho_tu_soat", {}) and r["model"] in so.da_viet(*b["soat_bai_cua"]):
-            ghi += (". " if ghi else "") + "Model này cũng là người viết: ngoại lệ khai trong cấu hình"
+            ghi += (". " if ghi else "") + f"Model này cũng là người {'chấm' if b['soat_bai_cua'] == ['cham_video'] else 'viết'}: ngoại lệ khai trong cấu hình, phiên mới"
         L.append(f"| {b['so']}. {b['ten']} | {m['ten']} (`{r['id']}`) | {r['luot']} | {f"~${r['usd']:.2f}" if r['usd'] else '-'} | {ghi.replace('|', '/')} |")
     khac = list({(x["buoc"], x["sang"]): x for x in ds if x["viec"] == "chuyen" and model(x["sang"])["cong_cu"] == CACH_KHAC}.values())
     L += [f"| {buoc_cfg(x['buoc'])['so']}. {buoc_cfg(x['buoc'])['ten']} | {model(x['sang'])['ten']} | - | - | **DỰ PHÒNG**: {x['vi_sao'].replace('|', '/')} |" for x in khac]

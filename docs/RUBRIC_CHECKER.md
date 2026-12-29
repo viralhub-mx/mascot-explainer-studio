@@ -108,7 +108,7 @@ Mở đầu trượt thì **sửa hình trước** (hình vào sớm hơn, vật
 
 ### B2. Nhận xét về hình phải đúng với khung hình (Sếp duyệt 24/12/2026)
 
-Mọi nhận xét về hình, khen cũng như chê, phải kèm **giây** và chỉ tả thứ thật sự thấy ở giây đó. Máy cắt 3 khung quanh giây ấy, nhờ một model khác (bước 14b, `docs/MODEL_DU_PHONG.md`) nhìn và đối chiếu:
+Mọi nhận xét về hình, khen cũng như chê, phải kèm **giây** và chỉ tả thứ thật sự thấy ở giây đó. Máy cắt 3 khung quanh giây ấy, nhờ một model khác, Gemini tắt thì Opus ở một phiên mới (bước 14b, `docs/MODEL_DU_PHONG.md`), nhìn và đối chiếu:
 - tả đúng, hoặc nhìn khung chưa kết luận được: giữ;
 - **tả sai** (vật, chữ, số không có trên khung): đánh dấu, không dùng để sửa video;
 - tả sai từ 3 nhận xét trở lên **và** quá 15 % số nhận xét đã kết luận (`config/bang_so.json`, `cham.ta_sai`): bỏ phiếu, chấm lại đúng video đó. Lần chấm lại **vẫn tính** vào tối đa 3 lần; hết lượt thì giữ phiếu và báo cáo ghi rõ "đọc dè dặt".
