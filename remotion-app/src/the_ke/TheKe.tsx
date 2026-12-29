@@ -28,6 +28,8 @@ const San: React.FC<{ s: number }> = ({ s }) => {
     </div>
   );
 };
+/** phụ đề hạ xuống chỗ đứng từ phía trên, kể cả lúc nảy quá đà cũng không xuống thấp hơn chỗ đứng: dưới nó là đáy sạch */
+const truotPhuDe = (k: number) => -Math.max(0, 1 - k) * PD.truot;
 const PhuDe: React.FC<{ s: number }> = ({ s }) => {
   const c = D.phu.find((x) => s >= (x.tu ?? x.start - 0.06) && s < x.het);
   if (!c) return null;
@@ -35,7 +37,7 @@ const PhuDe: React.FC<{ s: number }> = ({ s }) => {
   return (
     <div style={{ ...abs(PD.x, PD.y, PD.w, PD.h), display: 'flex', alignItems: 'center' }}>
       <div style={{ width: 12, alignSelf: 'stretch', margin: '24px 0', background: A, borderRadius: 9, flex: 'none', position: 'absolute', left: -30 }} />
-      <div style={{ fontSize: PD.co, fontWeight: 900, lineHeight: 1.24, letterSpacing: -0.6, color: INK, textWrap: 'balance' as any, transform: `translateY(${((1 - k) * 26).toFixed(1)}px)`, opacity: cl(k * 2) }}>
+      <div style={{ fontSize: PD.co, fontWeight: 900, lineHeight: 1.24, letterSpacing: -0.6, color: INK, textWrap: 'balance' as any, transform: `translateY(${truotPhuDe(k).toFixed(1)}px)`, opacity: cl(k * 2) }}>
         {c.words.map((w, i) => { const m = w.hl ? eo(P(s, w.start, 0.2)) : 0; return <React.Fragment key={i}><span style={{ whiteSpace: 'nowrap', color: w.hl ? A : INK, backgroundImage: `linear-gradient(${VET},${VET})`, backgroundRepeat: 'no-repeat', backgroundPosition: '0 88%', backgroundSize: `${(m * 100).toFixed(1)}% 32%` }}>{w.w}</span>{i < c.words.length - 1 ? ' ' : ''}</React.Fragment>; })}
       </div>
     </div>
