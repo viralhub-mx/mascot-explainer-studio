@@ -654,5 +654,99 @@ class CongQaSafe(unittest.TestCase):
             self.assertFalse(kiem(dung(d, "day", True), d)["S1"]["dat"])
 
 
+class ChuKhuonTuIn(unittest.TestCase):
+    """chữ khuôn tự in mà bài không khai: chỗ nào cũng đổi được, tắt được"""
+
+    def cuoi(self, **k):
+        k6, mix = ghep(doi(6, **k))
+        return k6["canh"][-1], [x for x in K.soat(k6, mix) if "c7" in x]
+
+    def test_canh_moi_tat_tung_chu(self):
+        c, _ = self.cuoi()
+        self.assertTrue(c["nhom"] and c["ghim"]["chu"])
+        c, loi = self.cuoi(nhom="", nhan="", chu_may="", khung="Link nhóm ở bình luận", ghim=dict(luc="8:nhóm", chu=""))
+        self.assertEqual((c["nhom"], c["ghim"]["chu"], loi), ("", "", []))
+        self.assertEqual({"Link nhóm ở bình luận", "Vào nhóm", "hỏi thêm"}, {x for x in K.chu_canh(c) if x and not isinstance(x, float) and not x.replace(".", "").isdigit()})
+        c, loi = self.cuoi(nhan="", khung="", ghim=dict(luc="8:nhóm", chu="Link nhóm ở bình luận"))
+        self.assertEqual((c["ghim"]["chu"], loi), ("Link nhóm ở bình luận", []))
+
+    def test_canh_moi_tat_het_thi_bao(self):
+        with self.assertRaisesRegex(khuon6.LoiCanh, "thẻ trống"):
+            self.cuoi(nhan="", khung="", ghim=dict(luc="8:nhóm", chu=""))
+
+    def test_canh_moi_chu_dai_bi_bao(self):
+        self.assertTrue(self.cuoi(nhan="", ghim=dict(luc="8:nhóm", chu="Đường dẫn vào nhóm của chúng mình nằm ngay dòng đầu phần bình luận dưới video"))[1])
+
+    def test_nua(self):
+        self.assertEqual(K._nua("Link nhóm ở bình luận"), "ở bình luận")
+        self.assertEqual(K._nua("Link"), "Link")
+
+    def test_ten_lon_doi_nhan(self):
+        dai = {n: max((b for a, b in [(x, K.rong_chu(x, 58)) for x, _ in K._o_chu(ghep(doi(4, dia_chi="vi-du.example", **k))[0]["canh"][4])] if "vi-du" in a)) for n, k in (("goc", {}), ("doi", dict(nhan="Ứng dụng")), ("tat", dict(nhan="")))}
+        self.assertLess(dai["tat"], dai["doi"])
+        self.assertLess(dai["tat"], dai["goc"])
+
+    def test_ten_kenh_dai_bi_bao(self):
+        k6, mix = ghep()
+        self.assertFalse([x for x in K.soat(k6, mix) if "tên kênh" in x])
+        k6["kenh"]["ten"] = "Một cái tên kênh rất dài không thể nào đặt vừa một dòng nhỏ"
+        self.assertTrue([x for x in K.soat(k6, mix) if "tên kênh" in x])
+
+    def test_ten_kenh_nam_giua_the_va_phu_de(self):
+        S = BS["the_ke"]
+        self.assertGreaterEqual(S["ten_kenh"]["y"], S["vung"]["day"])
+        self.assertLessEqual(S["ten_kenh"]["y"] + S["ten_kenh"]["h"], S["phu_de"]["y"] + 21)  # hai dòng phụ đề cao 174 px nằm giữa ô 216 px
+        self.assertLess(S["ten_kenh"]["x"] + S["ten_kenh"]["w"], S["cot_nut"]["x"])
+        self.assertIn("D.kenh.ten", (ROOT / "remotion-app/src/the_ke/TheKe.tsx").read_text(encoding="utf-8"))
+
+    def test_chuyen_canh_chi_day_ngang(self):
+        t = (ROOT / "remotion-app/src/the_ke/TheKe.tsx").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"\[(-?\d), (-?\d)\]", t.split("const HUONG")[1].split(";")[0]), [("-1", "0"), ("1", "0")])
+
+
+class ConTro(ManHinh):
+    """ảnh điện thoại không bao giờ có con trỏ chuột"""
+    def lam(self, dia_chi="vidu.vn", **k):
+        c = self.canh(x=0.1, y=0.1, w=0.2, h=0.1)
+        c[3].update(dia_chi=dia_chi, **k)
+        return ghep(c)[0]["canh"][3]
+
+    def test_mac_dinh_la_cham(self):
+        self.assertEqual(self.lam()["con_tro"], "cham")
+        self.assertEqual(self.lam(con_tro="tat")["con_tro"], "tat")
+
+    def test_chuot_tren_anh_doc_bi_chan(self):
+        for x in ("chuot", "la"):
+            with self.assertRaises(K.LoiCanh):
+                self.lam(con_tro=x)
+
+    def test_o_khoa_chi_cho_trang_web(self):
+        self.assertTrue(self.lam()["o_khoa"])
+        self.assertTrue(self.lam("vidu.vn/tro-giup")["o_khoa"])
+        self.assertFalse(self.lam("Ứng dụng Ví Dụ")["o_khoa"])
+
+
+class BaiDai(unittest.TestCase):
+    def test_chin_muoi_giay_hai_ba_canh(self):
+        kieu = [dict(kieu="anh_tran", anh=P + "a.jpg", dong=["Dán nhãn"]), dict(kieu="ten_lon", logo="logos/shopee.svg", ten="Mã phiếu", luc=0, anh=P + "b.jpg"),
+                dict(kieu="buoc", o=[dict(chu="Cân"), dict(chu="Đo")], nen_anh=P + "c.jpg"), dict(kieu="hai_cot", nen_anh=P + "d.jpg", tieu_de="Ghi gì?", trai=dict(ten="Nên", mau="G", o=[dict(hinh="doc", chu="Cạnh")]), phai=dict(ten="Đừng", mau="A", o=[dict(hinh="warn", chu="Đoán")]))]
+        loi = ["Bạn cân thùng rồi ghi số ra giấy cho người lấy hàng nhé."] * 22 + ["Bạn kẹt chỗ nào thì vào nhóm hỏi nhé."]
+        canh = []
+        for i in range(22):
+            c = {**copy.deepcopy(kieu[i % 4]), "cau": i + 1}
+            if c["kieu"] == "ten_lon":
+                c["luc"] = f"S{i + 1}"
+            canh.append(c)
+        canh.append(dict(kieu="moi_nhom", cau=23, tieu_de=["Vào nhóm", "hỏi thêm"], ghim=dict(luc="23:nhóm"), mui=dict(luc="23:hỏi")))
+        ep = {**EP, "segments": [dict(id="than", phrases=[dict(text=t) for t in loi])]}
+        k6, mix = K.ghep(ep, {"canh": canh}, moc(loi))
+        self.assertGreater(k6["dur"], 85)
+        self.assertEqual(len(k6["canh"]), 23)
+        self.assertEqual([x for x in K.soat(k6, mix) if not x.startswith("(nhắc)")], [])
+        self.assertEqual(k6["canh"][-1]["het"], k6["dur"])
+        self.assertAlmostEqual(k6["phu"][-1]["het"], k6["dur"], places=2)
+        self.assertTrue(all(a["kieu"] != b["kieu"] and a["het"] == b["t"] and a["het"] - a["t"] > 1.5 for a, b in zip(k6["canh"], k6["canh"][1:])))
+
+
 if __name__ == "__main__":
     unittest.main()

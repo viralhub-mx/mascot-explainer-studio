@@ -1,7 +1,7 @@
 # Phong cách 6: khuôn the_ke (Sếp cho lên chính thức 29/12/2026)
 
 Thẻ thông tin và ảnh thật cỡ lớn, bố cục chừa chỗ cho nút của Reels. **Không có cú, không có nhân vật nào, không có búa mở màn.**
-"Phong cách 6" là tên tạm. Tên hiển thị nằm ở đúng một chỗ: `assets/kho/the_ke.json`, mục `ten_hien_thi`.
+Tên hiển thị nằm ở đúng một chỗ: `assets/kho/the_ke.json`, mục `ten_hien_thi`.
 Bật bằng `"khuon": "the_ke"` trong `episode.json`. Tập mới:
 
 ```bash

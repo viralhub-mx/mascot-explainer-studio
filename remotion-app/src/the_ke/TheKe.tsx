@@ -22,7 +22,7 @@ const San: React.FC<{ s: number }> = ({ s }) => {
   // cảnh cũ bị đẩy ra cùng lúc cảnh mới vào: không mờ chồng, không có khung trống. Cắt ở mép dưới vùng thẻ nên phụ đề và đáy luôn sạch
   const o = (a: number): React.CSSProperties => ({ transform: `translate(${(hx * a * 1100).toFixed(1)}px,${(hy * a * 1330).toFixed(1)}px)` });
   return (
-    <div style={{ ...abs(0, 0, 1080, VU.day + (coNhan(c) || (tr && coNhan(tr)) ? 26 : 6)), overflow: 'hidden' }}>
+    <div style={{ ...abs(0, 0, 1080, VU.day + (coNhan(c) || (tr && coNhan(tr)) ? 26 : 14)), overflow: 'hidden' }}>
       {k < 1 && tr && <AbsoluteFill style={o(k)}><Canh s={s} c={tr} /></AbsoluteFill>}
       <AbsoluteFill style={k < 1 ? o(k - 1) : undefined}><Canh s={s} c={c} /></AbsoluteFill>
     </div>
@@ -44,7 +44,7 @@ const PhuDe: React.FC<{ s: number }> = ({ s }) => {
 /** tên kênh (config/kenh.json): một dòng nhỏ giữa vùng thẻ và phụ đề, nền cùng màu trang nên cảnh trượt qua không lẫn vào chữ */
 const TenKenh: React.FC = () => {
   const n = S.ten_kenh;
-  return D.kenh?.ten ? <div style={{ ...abs(n.x - 30, n.y, 'auto' as any, n.h), display: 'flex', alignItems: 'center', gap: 14, background: MAU_NEN, borderRadius: n.h / 2, padding: '0 16px 0 0', whiteSpace: 'nowrap', zIndex: 3 }}><div style={{ width: 16, height: 16, borderRadius: 99, background: A, flex: 'none' }} /><div style={{ fontSize: n.co, lineHeight: `${n.h}px`, fontWeight: 800, letterSpacing: 0.2, color: INK }}>{D.kenh.ten}</div></div> : null;
+  return D.kenh?.ten ? <div style={{ ...abs(n.x - 30, n.y, 'auto' as any, n.h), display: 'flex', alignItems: 'center', gap: 14, background: MAU_NEN, borderRadius: n.h / 2, padding: '0 16px 0 0', whiteSpace: 'nowrap', zIndex: 3 }}><div style={{ width: 18, height: 18, borderRadius: 99, background: A, flex: 'none' }} /><div style={{ fontSize: n.co, lineHeight: `${n.h}px`, fontWeight: 900, letterSpacing: 0.2, color: INK }}>{D.kenh.ten}</div></div> : null;
 };
 export const TheKe: React.FC = () => {
   const s = useCurrentFrame() / 30, K = BS.khung;

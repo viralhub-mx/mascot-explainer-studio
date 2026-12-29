@@ -73,10 +73,10 @@
   "the_ke": {
     "_doc": "Khuôn the_ke (thẻ thông tin, không nhân vật). Toạ độ màn hình 1080x1920. vung: chỗ đặt thẻ và chữ của thẻ, nằm trong khung.dau_khong_chu_den_y và khung.day_sach_tu_y; ảnh thật được phủ lên tới mép trên màn hình. ten_kenh: dòng tên kênh nhỏ giữa vùng thẻ và phụ đề, rộng nhất w. cot_nut: từ y trở xuống, bên phải x không đặt chữ (cột nút tim, bình luận, chia sẻ của Reels). phu_de: ô phụ đề, tối đa `dong` dòng, câu dài thì chia khúc. chu: cỡ chữ; san là cỡ nhỏ nhất của chữ cần đọc.",
     "_nguon_cot_nut": "x 890, y 1150: số đo trên Reels thường của Studio Ugoki, 16/11/2026, joinugoki.com/blog/instagram-reels-safe-zone. Meta chỉ công bố lề quảng cáo (14 % trên, 35 % dưới, 6 % hai bên), không có số cho cột nút.",
-    "vung": { "x": 48, "y": 285, "w": 984, "day": 1310 },
+    "vung": { "x": 48, "y": 285, "w": 984, "day": 1284 },
     "cot_nut": { "x": 890, "y": 1150 },
-    "phu_de": { "x": 60, "y": 1352, "w": 826, "h": 216, "co": 70, "co_san": 62, "dong": 2 },
-    "ten_kenh": { "x": 60, "y": 1313, "h": 42, "co": 36, "w": 600 },
+    "phu_de": { "x": 60, "y": 1357, "w": 826, "h": 216, "co": 70, "co_san": 62, "dong": 2 },
+    "ten_kenh": { "x": 60, "y": 1308, "h": 48, "co": 42, "w": 560 },
     "chu": { "hero": 128, "to": 92, "tieu_de": 76, "than": 58, "nhan": 48, "san": 44 },
     "chuyen_giay": 0.3,
     "_luat": "duoi: giây hình đứng sau tiếng cuối. cau_1_toi_da: câu 1 bắt đầu trước giây này (không có búa mở màn). canh_dai: một cảnh dài nhất. kieu_toi_thieu: số kiểu cảnh khác nhau trong bài. anh_that_toi_thieu: phần thời gian có ảnh thật trên màn hình. tieng_cach: hai tiếng động cách nhau ít nhất. ti_le_chup: khổ ảnh chụp trang web cho cảnh man_hinh.",

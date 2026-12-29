@@ -48,12 +48,12 @@ const LuoiLogo: React.FC<KP> = ({ s, c }) => {
 
 /** một cái tên thật to: logo, tên, nhãn tên trang; nhan đổi chữ "Trang web", để "" thì chỉ còn dia_chi (nhãn thường, không giả thanh địa chỉ của trình duyệt). anh: ảnh thật tràn từ mép trên, logo chồng lên mép thẻ */
 const TenLon: React.FC<KP> = ({ s, c }) => {
-  const k = P(s, c.t, 0.42), y = c.anh ? 700 : Y, lo = c.anh ? 330 : 440, nhan = c.dia_chi ? [c.nhan ?? 'Trang web', c.dia_chi].filter(Boolean).join(' · ') : '';
+  const k = P(s, c.t, 0.42), y = c.anh ? 700 : Y, lo = c.anh ? 330 : 440, cho = c.anh ? 0 : 1 - eio(P(s, c.luc - 0.3, 0.26)), nhan = c.dia_chi ? [c.nhan ?? 'Trang web', c.dia_chi].filter(Boolean).join(' · ') : '';
   return (
     <>
       {c.anh ? <Anh src={c.anh} k={(s - c.t) / (c.het - c.t)} pos={c.pos} style={{ left: 0, top: 0, width: 1080, height: y + 90 }} /> : <NenTren s={s} c={c} t="A" day={900} />}
       <The x={X} y={y} w={W} h={D - y} t="A" b={6} />
-      <div style={{ ...abs(X, c.anh ? y - 190 : y + 70, W, lo), ...mid }}><LogoVuong src={c.logo} s={lo} style={{ transform: `scale(${(lerp(0.72, 1, eo(k)) * nhip(s, c.luc, 0.06)).toFixed(4)}) rotate(${((1 - eo(k)) * -10).toFixed(2)}deg)` }} /></div>
+      <div style={{ ...abs(X, c.anh ? y - 190 : y + 70, W, lo), ...mid }}><LogoVuong src={c.logo} s={lo} style={{ transform: `translateY(${(cho * 230).toFixed(1)}px) scale(${(lerp(0.72, 1, eo(k)) * nhip(s, c.luc, 0.06) * (1 + 0.3 * cho)).toFixed(4)}) rotate(${((1 - eo(k)) * -10).toFixed(2)}deg)` }} /></div>
       <div style={{ ...abs(X, c.anh ? 870 : y + 560, W, 220), ...mid }}><Chu co={vua(170, c.ten, RONG_DUOI - 60)} mau={A} style={dap(s, c.luc, 1.12)}>{c.ten}</Chu></div>
       {nhan && <div style={{ ...abs(X, c.anh ? 1120 : y + 830, RONG_DUOI, 120), ...mid }}><div style={{ display: 'flex', alignItems: 'center', gap: 20, background: T.B.tint, border: `5px solid ${T.B.c}`, borderRadius: 999, padding: '10px 36px 14px 28px' }}><Ico k="globe" s={62} col={T.B.c} /><Chu co={vua(CH.than, nhan, RONG_DUOI - 160)} mau={T.B.dk} style={{ whiteSpace: 'nowrap' }}>{nhan}</Chu></div></div>}
     </>
@@ -176,7 +176,7 @@ const HoaDon: React.FC<KP> = ({ s, c }) => {
           {c.dong.map((d: any, i: number) => (
             <div key={i} style={{ height: h, margin: '0 40px', borderBottom: i < c.dong.length - 1 ? `5px dashed ${T.N.c}` : 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, paddingRight: i === c.dong.length - 1 ? 1032 - PHAI - 40 : 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>{d.logo && <LogoVuong src={d.logo} s={132} />}<Chu co={Math.min(...c.dong.map((z: any) => vua(CH.tieu_de, z.ten, 430)))} style={{ whiteSpace: 'nowrap' }}>{d.ten}</Chu></div>
-              <div style={{ background: T[d.mau as Tone].tint, borderRadius: 26, padding: '8px 26px 14px', ...(d.luc === undefined ? {} : dap(s, d.luc, 1.5)) }}><Chu co={CH.tieu_de} mau={T[d.mau as Tone].dk} style={{ whiteSpace: 'nowrap' }}>{d.gia}</Chu></div>
+              {s < (d.luc ?? -9) - 0.13 ? <div style={{ background: T.N.tint, borderRadius: 26, padding: '8px 40px 14px' }}><Chu co={CH.tieu_de} mau={T.N.dk} style={{ opacity: 0.55 }}>?</Chu></div> : <div style={{ background: T[d.mau as Tone].tint, borderRadius: 26, padding: '8px 26px 14px', ...(d.luc === undefined ? {} : dap(s, d.luc, 1.5)) }}><Chu co={CH.tieu_de} mau={T[d.mau as Tone].dk} style={{ whiteSpace: 'nowrap' }}>{d.gia}</Chu></div>}
             </div>
           ))}
         </div>
@@ -211,10 +211,10 @@ const SlideMau: React.FC<{ s: number; luc: number }> = ({ s, luc }) => <div styl
   <div style={{ height: 30, width: 190 * eo(P(s, luc, 0.4)), background: A, borderRadius: 9 }} /><div style={{ display: 'flex', gap: 18, alignItems: 'flex-end', height: 118, marginTop: 16 }}>{[0.45, 0.7, 1].map((h, i) => <div key={i} style={{ flex: 1, height: `${h * 100 * eo(P(s, luc + 0.1 + i * 0.1, 0.4))}%`, background: [T.B.c, T.Y.c, T.G.c][i], borderRadius: 8 }} />)}</div></div>;
 
 const Hinh: React.FC<{ k: string; s: number; col: string }> = ({ k, s, col }) => (k === 'tai' ? <svg width={s} height={s} viewBox="0 0 48 48"><path d="M24 6 V30 M13 20 L24 31 L35 20 M7 34 V41 H41 V34" fill="none" stroke={col} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" /></svg> : <Ico k={k} s={s} col={col} />);
-/** hai cột được / không được. tieu_de, trai, phai: {ten, mau, o: [{hinh, chu, luc?}]} */
+/** hai cột được / không được. Cột có luc thì trước lúc đọc tới chỉ là dấu hỏi, không lộ câu trả lời. tieu_de, trai, phai: {ten, mau, o: [{hinh, chu, luc?}]} */
 const HaiCot: React.FC<KP> = ({ s, c }) => {
   const g = 26, w = (W - g) / 2, y0 = Y + 176;
-  const cot = (k: any, x: number, dau: string) => { const no = k.o.length === 1, bat = k.luc === undefined ? 1 : P(s, k.luc - 0.08, 0.14); return (
+  const cot = (k: any, x: number, dau: string) => { const no = k.o.length === 1, bat = k.luc === undefined ? 1 : P(s, k.luc - 0.08, 0.14); return s < (k.luc ?? -9) - 0.08 ? <The key={x} x={x} y={y0} w={w} h={D - y0} t="N" b={5} style={mid}><Chu co={300} mau={T.N.dk} style={{ opacity: 0.55 }}>?</Chu></The> : (
     <The x={x} y={y0} w={w} h={D - y0} t={k.mau} b={bat ? 8 : 4} style={{ overflow: 'hidden', transform: `translateX(${k.luc === undefined ? 0 : rung(s, k.luc, 10)}px)` }}>
       <div style={{ height: 150, background: T[k.mau as Tone].c, ...mid, gap: 16 }}><Chu co={vua(CH.tieu_de, k.ten, w - 60)} mau={T[k.mau as Tone].on} style={{ whiteSpace: 'nowrap' }}>{k.ten}</Chu></div>
       <div style={{ height: D - y0 - 150 - 90, display: 'flex', flexDirection: 'column', justifyContent: 'space-evenly', padding: '16px 0' }}>

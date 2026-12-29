@@ -1,5 +1,5 @@
 {
- "_doc": "PHẦN RIÊNG CỦA KHUÔN the_ke: thẻ thông tin, không có nhân vật, không có búa. ten_hien_thi là chỗ DUY NHẤT ghi tên hiển thị (tên tạm, Sếp chưa chốt; đổi ở đây); mã nội bộ luôn là the_ke. tieng: tiếng động, file trong remotion-app/public. bo_nhan_dien (màu, tên kênh) nằm ở config/kenh.json.",
+ "_doc": "PHẦN RIÊNG CỦA KHUÔN the_ke: thẻ thông tin, không có nhân vật, không có búa. ten_hien_thi là chỗ DUY NHẤT ghi tên hiển thị (Sếp chốt 29/12/2026); mã nội bộ luôn là the_ke. tieng: tiếng động, file trong remotion-app/public. bo_nhan_dien (màu, tên kênh) nằm ở config/kenh.json.",
  "ten_hien_thi": "Phong cách 6",
  "giay_phep_tieng": "Wyzowl SFX Kit, CC0",
  "tieng": {
