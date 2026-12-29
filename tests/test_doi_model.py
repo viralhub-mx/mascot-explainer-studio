@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 os.environ["VH_CAM_GOI_MODEL"], os.environ["VH_THU_LAI_CHO"] = "1", "0"
 os.environ.setdefault("VH_MODE", "edit")
+os.environ.pop("VH_TAT_CONG_CU", None)  # máy đang tắt agy thì test vẫn chạy như thường; test nào cần thì tự đặt
 import doi_model as D  # noqa: E402
 import make_episode as ME  # noqa: E402
 import neon  # noqa: E402
@@ -348,6 +349,12 @@ class TatCongCu(Nen):
                 D.goi_agy(D.model("neon"), "x", self.tmp)
             with self.assertRaises(D.LoiModel):
                 neon.run("tap", "x", "x", [])
+
+    def test_test_tren_tra_lai_cong_tac_cam_goi_model(self):
+        kq = unittest.TestResult()
+        type(self)("test_cong_tac_tat_agy_thi_khong_lenh_nao_chay").run(kq)
+        self.assertTrue(kq.wasSuccessful() and kq.testsRun == 1)
+        self.assertEqual((os.environ.get("VH_CAM_GOI_MODEL"), os.environ.get("VH_TAT_CONG_CU")), ("1", None))  # test chạy sau vẫn bị cấm gọi model thật
 
     def test_mac_dinh_khong_tat_gi(self):
         self.assertEqual(self.chay("soat_loi")[1], ["neon"])

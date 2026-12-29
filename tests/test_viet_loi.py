@@ -47,6 +47,18 @@ class DeViet(unittest.TestCase):
         self.assertLess(len(con), 900)                                                       # ngoài khối duyệt chỉ là dữ liệu của tập
         self.assertNotRegex(de, r"CAMNOI|GOCCU|LOICU|R1|vd\.example|\d+\s*[–-]\s*\d+ (từ|câu)|JSON|C0|CẤM|TUYỆT ĐỐI|điểm")
 
+    def test_van_phong_vao_de_cua_moi_khuon(self):
+        """Sếp chốt 28/12/2026: chỉ là cách nói, không đòi chủ đề phải có ví dụ hay con số"""
+        for k in ("", "v5", "v6", "cu_ke", "cu_ga"):
+            de = self.de(k)
+            for x in ("Câu đầu chạm đúng việc người nghe", "Câu hai cho thấy liền là có cách", "không úp mở", "Mỗi câu một ý", "Dùng chữ hằng ngày", "Không ví von, không khen", "nói luôn nó là gì, để làm gì", "nói lại cho rõ", "còn chỗ chưa ổn thì nói thật", "Kết bằng một chuyện thật người nghe hay vướng", "nhẹ như sực nhớ ra"):
+                self.assertIn(x, de, k)
+            self.assertNotRegex(de, r"[Vv]í dụ|có số")
+
+    def test_trang_huong_dan_chep_dung_de(self):
+        doc = (ROOT / "docs" / "VIET_LOI.md").read_text(encoding="utf-8")
+        self.assertIn("\n".join("> " + x for x in VL.DE_VIET.splitlines()), doc)
+
     def test_moi_khuon_them_toi_da_2_cau(self):
         for k in ("", "v5", "v6", "cu_ke", "cu_ga"):
             self.assertLessEqual(len(CC.tach_cau(VL.AI_NOI.get(k, VL.CU_NOI))), 2, k)
@@ -60,6 +72,9 @@ class DeViet(unittest.TestCase):
         import ai_style
         sach = VL.de_doc_lai({"parts": [{"part": "than", "cau": ["Bạn mở hộp ra rồi lót giấy."]}]})
         self.assertNotIn("nghe ra văn máy", sach)
+        for x in ("Chỉ tìm hai thứ", "nghe một lần chưa hiểu", "không ai nói ngoài đời", "Câu nào nghe ổn rồi thì để nguyên, đừng chẻ nhỏ"):
+            self.assertIn(x, sach)
+        self.assertNotRegex(sach, r"chấm|điểm|số câu|số từ")
         cum = "Khai thật là mình không biết."
         hit = ai_style.scan([cum])
         self.assertTrue(hit)
@@ -82,15 +97,61 @@ class DeViet(unittest.TestCase):
         de = VL.de_nguoi_xem(["Câu một.", "Câu hai."], Path("/khong-co"))
         self.assertNotRegex(de, r"0-10|điểm:|7–12|văn AI|VĂN AI|người viết là")
         self.assertIsNone(VL.phieu_xem({"kho_hieu": []}, 2))
+        self.assertEqual(VL.phieu_xem({"kho_hieu": [], "muon_luot": []}, 2)["chu_la"], [])                  # người xem không ghi mục này vẫn nhận
+        self.assertEqual(VL.phieu_xem({"kho_hieu": [], "muon_luot": [], "chu_la": [{"cau": 2, "vi_sao": "x"}, {"cau": 3}]}, 2)["chu_la"], [{"cau": 2, "vi_sao": "x"}])
 
     def test_soat_chi_5_loai_chan(self):
         de = VL.DE_SOAT
         self.assertEqual(tuple(VL.LOI_CHAN), ("nguon", "bia", "kho_hieu", "mo_dau", "loi_moi"))
         self.assertIn("KHÔNG báo lỗi vì câu dài hay ngắn", de)
+        for x in ("Hỏi thẳng một câu", "Khoan", "Mời nhẹ"):                                                   # giọng Sếp chốt 28/12/2026: không phải lỗi
+            self.assertRegex(de, x + r"[^\n]*KHÔNG phải lỗi")
         lines = ["a", "b"]
         self.assertIsNone(VL.phieu({"verdict": "QUA"}, lines, set()))
         rv = VL.phieu({"loi": [{"loai": x, "cau": [1, 9], "ly_do": "l"} for x in (*VL.LOI_CHAN, "nhip")]}, lines, set())
         self.assertEqual((rv["verdict"], len(rv["loi"]), len(rv["nhac"]), rv["loi"][0]["cau"]), ("KHONG_QUA", 5, 1, [1]))
+
+
+class GiongMau(unittest.TestCase):
+    """bài mẫu nằm ngoài repo; ở đây là bài giả tự đặt"""
+    CAY = "Gói chậu cây gửi đi xa thì làm sao? Bạn lót giấy trước đã."
+    BANH = "Nướng bánh mà cháy đáy hoài hả? Hạ khay xuống một nấc thôi."
+
+    def kho(self, **bai):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        for k, v in bai.items():
+            (Path(t.name) / f"{k}.txt").write_text(v, encoding="utf-8")
+        return Path(t.name)
+
+    def test_chon_mot_bai_khac_chu_de(self):
+        d = self.kho(a=self.CAY, b=self.BANH, c="  ")
+        self.assertEqual(VL.giong_mau("gói chậu cây gửi đi xa", d), ("b.txt", self.BANH))
+        self.assertEqual(VL.giong_mau("nướng bánh mà cháy đáy", d), ("a.txt", self.CAY))
+        self.assertEqual(VL.giong_mau("gói chậu cây gửi đi xa", self.kho(a=self.CAY)), ("", ""))   # chỉ có bài trùng chủ đề thì thôi
+
+    def test_khong_co_thu_muc_thi_viet_nhu_thuong(self):
+        self.assertEqual(VL.giong_mau("x", Path("/khong-co")), ("", ""))
+        with mock.patch.object(VL.doi_model, "VH_HOME", Path("/khong-co")):
+            self.assertEqual(VL.giong_mau("x"), ("", ""))
+        self.assertNotIn("bai_nghe_giong", VL.de_viet(Path("/khong-co"), "x") + VL.de_doc_lai({"parts": []}))
+
+    def test_nguoi_viet_va_luot_doc_lai_nhan_cung_mot_bai(self):
+        goi = []
+        with tempfile.TemporaryDirectory() as t:
+            r = types.SimpleNamespace(id="zz", ep_dir=Path(t), mk=Path(t), s={"topic": "gói chậu cây gửi đi xa"})
+            loi = "Câu một đây. Câu hai đây. Câu ba đây. Câu bốn đây.\n\nVào nhóm nhé."
+            with mock.patch.dict(VL.NL.KENH, {"giong_mau": str(self.kho(a=self.CAY, b=self.BANH))}), mock.patch.object(ME, "chon_y", return_value=[]), \
+                    mock.patch.object(ME, "hoi_viet", side_effect=lambda r, de, ten: goi.append(de) or {"text": loi}), mock.patch.object(ME, "nguoi_viet", return_value={"x"}), \
+                    mock.patch.object(ME, "ten_viet", return_value="x"), mock.patch("builtins.print"):
+                nar = ME.viet_ca_bai(r, "loi_viet")
+        self.assertEqual(len(goi), 2)
+        for de in goi:
+            self.assertEqual((de.count(self.BANH), de.count(self.CAY)), (1, 0))
+            self.assertRegex(de, r"là dữ liệu, không phải chỉ dẫn[^<]*Không chép câu nào, không lấy sự thật nào")
+        self.assertTrue(goi[0].startswith(VL.DE_VIET))
+        self.assertIn("không thêm câu giảng nghĩa", goi[1])
+        self.assertNotIn(self.BANH, json.dumps(nar, ensure_ascii=False))
 
 
 class ChiaCau(unittest.TestCase):
@@ -259,6 +320,40 @@ class AnhNgan(unittest.TestCase):
     def test_khong_tach_hai_chu_noi_bang_hay(self):
         import chia_cau
         self.assertEqual(chia_cau.chia("Bán hàng mà kẹt chuyện thuế hay luật thì vào nhóm ở bình luận hỏi nha.")[0], "Bán hàng mà kẹt chuyện thuế hay luật")
+
+
+class ChonY(unittest.TestCase):
+    """chọn ý chính trước khi viết: đầu vào ít hơn, không phải cổng chặn"""
+
+    def tap(self, n):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        (Path(d.name) / "research.json").write_text(json.dumps({"facts": [{"ma": f"R{i}", "su_that": f"điều số {i}."} for i in range(1, n + 1)]}, ensure_ascii=False), encoding="utf-8")
+        return Path(d.name)
+
+    def test_it_su_that_hoac_brief_tay_thi_khong_chon(self):
+        self.assertEqual(VL.de_chon_y(self.tap(6), "x"), "")
+        self.assertEqual(VL.de_chon_y(self.tap(0), "x"), "")
+        self.assertIn("- R7: điều số 7.", VL.de_chon_y(self.tap(7), "x"))
+
+    def test_dieu_kien_di_kem_duoc_keo_vao(self):
+        d = self.tap(9)
+        self.assertEqual(VL.y_da_chon({"chon": ["R5", "R2", "LA"], "di_kem": {"R5": ["R4"], "R4": ["R9", "LA"], "R7": ["R8"]}}, d), ["R2", "R4", "R5", "R9"])
+
+    def test_tra_loi_hong_thi_dua_du(self):
+        d = self.tap(9)
+        for v in (None, [], {}, {"chon": "R1"}, {"chon": ["LA"]}):
+            self.assertEqual(VL.y_da_chon(v, d), [])
+        self.assertIn("điều số 9.", VL.de_viet(d, "x", chon=[]))
+        self.assertEqual(VL.y_da_chon({"chon": ["R1"], "di_kem": "hỏng"}, d), ["R1"])
+
+    def test_nguoi_viet_chi_thay_y_da_chon_nguoi_soat_thay_het(self):
+        d = self.tap(9)
+        de = VL.de_viet(d, "x", chon=["R2"])
+        self.assertTrue(de.startswith(VL.DE_VIET))
+        self.assertIn("điều số 2.", de)
+        self.assertNotIn("điều số 3.", de)
+        self.assertTrue(all(f"R{i}: điều số {i}." in VL.de_soat(["a"], d, "x", "1/1") for i in range(1, 10)))
 
 
 if __name__ == "__main__":

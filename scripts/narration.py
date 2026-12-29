@@ -307,14 +307,18 @@ def to_md(nar: dict, info: dict) -> str:
         L.append(f"- **Soát lời (C0, {rv.get('reviewer', '?')}):** {rv.get('verdict')}" + (f" · {rv['summary']}" if rv.get("summary") else ""))
         L += [f"  - **CHẶN** câu {', '.join(map(str, x.get('cau') or [])) or '(cả bài)'}: {x.get('ly_do')}" for x in rv.get("loi") or []]
         L += [f"  - để Sếp biết, không chặn: {x}" for x in rv.get("nhac") or []]
+    if info.get("y_chinh"):
+        y, gon = info["y_chinh"], lambda ds: "; ".join(x if len(x) <= 80 else x[:80].rsplit(" ", 1)[0] + "…" for x in ds) or "(không có)"  # noqa: E731
+        L.append(f"- **Ý chính đưa cho người viết ({len(y['dung'])}/{len(y['dung']) + len(y['de_lai'])} sự thật):** {gon(y['dung'])}")
+        L.append(f"  - để lại: {gon(y['de_lai'])}")
     if info.get("doi_chieu") is not None:
         dc = info["doi_chieu"]
         L.append(f"- **Đối chiếu độc lập (Opus tự tra nguồn gốc, không xem kết luận của Neon):** {'ĐẠT' if not dc['chua_dat'] else 'CHƯA ĐẠT'} · "
                  f"{sum(x['ket_qua'] == 'dung' for x in dc['dong'])} điều đúng nguồn" + (f" · còn {len(dc['chua_dat'])} câu chưa xác nhận" if dc["chua_dat"] else ""))
     if info.get("nguoi_xem"):
         x = info["nguoi_xem"]
-        L.append(f"- **Người xem thử (nghe một lượt, chỉ để Sếp biết, {x.get('ai', '?')}):** nhớ được «{x['nho_gi']}»" + ("" if x["kho_hieu"] or x["muon_luot"] else " · không vướng chỗ nào"))
-        L += [f"  - {ten} ở câu {y['cau']}: {y['vi_sao']}" for k, ten in (("kho_hieu", "khó hiểu"), ("muon_luot", "muốn lướt")) for y in x[k]]
+        L.append(f"- **Người xem thử (nghe một lượt, chỉ để Sếp biết, {x.get('ai', '?')}):** nhớ được «{x['nho_gi']}»" + ("" if x["kho_hieu"] or x.get("chu_la") or x["muon_luot"] else " · không vướng chỗ nào"))
+        L += [f"  - {ten} ở câu {y['cau']}: {y['vi_sao']}" for k, ten in (("kho_hieu", "khó hiểu"), ("chu_la", "chữ không ai nói ngoài đời"), ("muon_luot", "muốn lướt")) for y in x.get(k) or []]
     if info.get("cum_nhac"):
         L.append(f"- **Cụm hay nghe ra văn máy (chỉ nhắc, ổn thì giữ):** {', '.join(info['cum_nhac'])}")
     if info.get("cost"):

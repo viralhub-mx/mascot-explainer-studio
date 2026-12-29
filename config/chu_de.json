@@ -5,6 +5,7 @@
  "loi_moi": "mời vào nhóm ở bình luận, nơi giải đáp về luật, thuế, pháp lý và ecom (chỉ hứa đúng chừng đó, không đọc tên nhóm)",
  "nguoi_nghe": "người Việt bán hàng, kiếm tiền trên mạng, nhiều người mới, không rành thuế với luật",
  "nhom_co_gi": "Nhóm ở bình luận giải đáp về luật, thuế, pháp lý và ecom.",
+ "giong_mau": "$VH_HOME/data/kien-thuc-ecom/_giong-mau",
  "nhom_tim": [
   {"ma": "san", "ten": "Sàn, thanh toán, công cụ quốc tế", "goi_y": "chính sách, phí, tài khoản của Amazon, Etsy, Shopify, TikTok Shop US, eBay, Walmart, PayPal, Payoneer, Wise, Stripe; quảng cáo Meta, Google; kiếm tiền YouTube, TikTok; Apple App Store, Google Play; SaaS, công cụ AI cho người bán"},
   {"ma": "luat", "ten": "Thuế, thuế quan, hải quan, luật chạm người bán hàng", "goi_y": "thuế quan Mỹ với hàng Việt Nam, de minimis, thuế và luật Mỹ mà người bán phổ thông cần biết; thuế hộ kinh doanh, thương mại điện tử, thu nhập từ nước ngoài ở Việt Nam; quy định mới có hiệu lực sắp tới"},
